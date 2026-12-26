@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 
 const MOIS_COURTS = [
   "janv.",
@@ -24,13 +27,17 @@ export default function CarteBillet({
   titre,
   meta,
   creatif,
+  index = 0,
 }: {
   href?: string;
   date?: string | null;
   titre: string;
   meta?: string;
   creatif: boolean;
+  index?: number;
 }) {
+  const reduitMouvement = useReducedMotion();
+
   if (!creatif) {
     return (
       <li>
@@ -45,7 +52,13 @@ export default function CarteBillet({
   const libelleMois = mois ? MOIS_COURTS[Number(mois) - 1] : undefined;
 
   return (
-    <li className="carte-billet">
+    <motion.li
+      className="carte-billet"
+      initial={reduitMouvement ? false : { opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, delay: reduitMouvement ? 0 : index * 0.08 }}
+      whileHover={reduitMouvement ? undefined : { y: -4 }}
+    >
       {jour && (
         <div className="carte-billet__souche">
           <span className="carte-billet__souche-jour">{jour}</span>
@@ -60,6 +73,6 @@ export default function CarteBillet({
         </span>
         {meta && <span className="carte-billet__meta">{meta}</span>}
       </div>
-    </li>
+    </motion.li>
   );
 }

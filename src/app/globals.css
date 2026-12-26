@@ -374,12 +374,42 @@ main.vitrine--creatif h1 {
   color: var(--couleur-texte);
 }
 
+/* Bandeau d'accueil : texte à gauche, scène 3D à droite. */
+main.vitrine--creatif .vitrine-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 20rem);
+  align-items: center;
+  gap: 2rem;
+  margin-bottom: 1.5rem;
+}
+
+main.vitrine--creatif .vitrine-hero__texte p {
+  color: var(--couleur-texte-discret);
+}
+
+@media (max-width: 720px) {
+  main.vitrine--creatif .vitrine-hero {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Scène 3D (WebGL, Three.js) : réservée au thème créatif. Verre avec
    réfraction réelle, pas d'approximation CSS. */
 main.vitrine--creatif .scene-creative {
   width: 100%;
   height: 16rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0;
+}
+
+/* Tuiles de statistiques, thème créatif : même composant que l'accueil
+   interne, mais habillé en verre et coins coupés (pas d'arrondi). */
+main.vitrine--creatif .tuile-stat {
+  background: linear-gradient(145deg, color-mix(in srgb, #fff 8%, var(--couleur-surface)), var(--couleur-surface));
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: none;
+  border-left: none;
+  clip-path: var(--coin-s);
 }
 
 /* Carte billet, thème créatif : coins coupés et verre dépoli (flou

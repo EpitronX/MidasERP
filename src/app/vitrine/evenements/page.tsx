@@ -58,9 +58,10 @@ export default async function VitrineEvenementsPage({
       <SelecteurLangue cheminBase="/vitrine/evenements" langueActuelle={langue} />
       {!creatif && <BoutonTheme theme={theme} />}
       <ul>
-        {liste.map((evenement) => (
+        {liste.map((evenement, index) => (
           <CarteBillet
             key={evenement.id}
+            index={index}
             date={evenement.date}
             titre={evenement.nom}
             meta={

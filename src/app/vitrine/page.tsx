@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { pagesPubliques, pagesPubliquesTraductions } from "@/db/schema-metier";
+import { evenements, pagesPubliques, pagesPubliquesTraductions } from "@/db/schema-metier";
 import BadgeMidasErp from "@/components/badge-midaserp";
 import CarteBillet from "@/components/carte-billet";
 import { estExpiree } from "@/lib/expiration-pages";
@@ -12,6 +12,7 @@ import { themeActuel } from "@/lib/theme";
 import SelecteurLangue from "@/components/selecteur-langue";
 import BoutonTheme from "@/components/bouton-theme";
 import SceneCreativeClient from "@/components/scene-creative-client";
+import EntreeAnimee from "@/components/entree-animee";
 
 export const dynamic = "force-dynamic";
 
@@ -59,27 +60,72 @@ export default async function VitrinePage({
   const creatif = await styleCreatifActif();
   const theme = await themeActuel();
 
+  let evenementsAVenir = 0;
+  if (creatif && portfolio) {
+    const aujourdhui = new Date().toISOString().slice(0, 10);
+    const [{ valeur }] = await db
+      .select({ valeur: count() })
+      .from(evenements)
+      .where(and(gte(evenements.date, aujourdhui), eq(evenements.archive, false)));
+    evenementsAVenir = valeur;
+  }
+
   return (
     <main className={creatif ? "vitrine vitrine--creatif" : "vitrine"}>
+      {creatif ? (
+        <div className="vitrine-hero">
+          <EntreeAnimee>
+            <div className="vitrine-hero__texte">
+              <h1>Actualités</h1>
+              <SelecteurLangue cheminBase="/vitrine" langueActuelle={langue} />
+              {portfolio && (
+                <p>
+                  <Link href="/vitrine/evenements">Événements à venir</Link>
+                  {" · "}
+                  <Link href="/vitrine/informations">Informations</Link>
+                </p>
+              )}
+            </div>
+          </EntreeAnimee>
+          <EntreeAnimee delai={0.15}>
+            <div className="scene-creative">
+              <SceneCreativeClient />
+            </div>
+          </EntreeAnimee>
+        </div>
+      ) : (
+        <>
+          <h1>Actualités</h1>
+          <SelecteurLangue cheminBase="/vitrine" langueActuelle={langue} />
+          <BoutonTheme theme={theme} />
+          {portfolio && (
+            <p>
+              <Link href="/vitrine/evenements">Événements à venir</Link>
+              {" · "}
+              <Link href="/vitrine/informations">Informations</Link>
+            </p>
+          )}
+        </>
+      )}
       {creatif && (
-        <div className="scene-creative">
-          <SceneCreativeClient />
+        <div className="grille-stats">
+          <div className="tuile-stat">
+            <div className="tuile-stat__valeur">{liste.length}</div>
+            <div className="tuile-stat__libelle">Actualités publiées</div>
+          </div>
+          {portfolio && (
+            <div className="tuile-stat">
+              <div className="tuile-stat__valeur">{evenementsAVenir}</div>
+              <div className="tuile-stat__libelle">Événements à venir</div>
+            </div>
+          )}
         </div>
       )}
-      <h1>Actualités</h1>
-      <SelecteurLangue cheminBase="/vitrine" langueActuelle={langue} />
-      {!creatif && <BoutonTheme theme={theme} />}
-      {portfolio && (
-        <p>
-          <Link href="/vitrine/evenements">Événements à venir</Link>
-          {" · "}
-          <Link href="/vitrine/informations">Informations</Link>
-        </p>
-      )}
       <ul>
-        {liste.map((page) => (
+        {liste.map((page, index) => (
           <CarteBillet
             key={page.id}
+            index={index}
             href={langue ? `/vitrine/${page.id}?lang=${langue.toLowerCase()}` : `/vitrine/${page.id}`}
             date={page.date}
             titre={titresTraduits.get(page.id) ?? page.titre}

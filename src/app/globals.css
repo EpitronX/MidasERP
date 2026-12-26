@@ -1,17 +1,29 @@
-/* Palette 60/30/10 : fond neutre (60%), marine pour la structure (30%),
-   accent unique pour les actions principales (10%). */
+/* Système de design MIDAS ERP (D1-D5, décisions du 26/12/2026) :
+   - D1/D4 : univers scène/spectacle vivant, créatif et thématique, avec
+     des composants inspirés de la billetterie (tickets, perforations).
+   - D2 : palette sombre "scène/néon" (fond quasi noir, accent néon).
+   - D3 : police d'affiche (titres) distincte du corps de texte, qui
+     reste en system-ui pour la lisibilité des écrans de gestion.
+   - D5 : la vitrine publique porte l'identité à fond ; l'interface
+     interne (connectée) reste sur les mêmes tokens mais sans les
+     éléments décoratifs, pour rester neutre et efficace au quotidien. */
 :root {
-  --couleur-fond: #f7f7f8;
-  --couleur-structure: #1f2937;
-  --couleur-structure-claire: #374151;
-  --couleur-accent: #2563eb;
+  --couleur-fond: #121018;
+  --couleur-surface: #1c1824;
+  --couleur-structure: #1c1824;
+  --couleur-structure-claire: #332b3e;
+  --couleur-accent: #ff2e63;
   --couleur-accent-texte: #ffffff;
-  --couleur-danger: #b91c1c;
-  --couleur-texte: #111827;
-  --couleur-texte-discret: #6b7280;
-  --couleur-bordure: #d1d5db;
-  --rayon: 6px;
+  --couleur-accent-secondaire: #ffb703;
+  --couleur-danger: #ff6b6b;
+  --couleur-texte: #f3f1f6;
+  --couleur-texte-discret: #a79fb0;
+  --couleur-bordure: #3a3346;
+  --rayon: 10px;
   --espace: 1rem;
+  --police-corps:
+    system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --police-affiche: var(--font-affiche), var(--police-corps);
 }
 
 * {
@@ -22,12 +34,7 @@ body {
   margin: 0;
   background: var(--couleur-fond);
   color: var(--couleur-texte);
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
+  font-family: var(--police-corps);
   line-height: 1.5;
 }
 
@@ -38,8 +45,12 @@ main {
 }
 
 h1 {
-  font-size: 1.5rem;
+  font-family: var(--police-affiche);
+  font-weight: 400;
+  font-size: 2.25rem;
+  letter-spacing: 0.02em;
   margin-bottom: var(--espace);
+  color: var(--couleur-texte);
 }
 
 a {
@@ -67,6 +78,10 @@ th {
   letter-spacing: 0.02em;
 }
 
+tbody tr:hover {
+  background: var(--couleur-surface);
+}
+
 form {
   display: flex;
   flex-direction: column;
@@ -80,7 +95,7 @@ label {
   flex-direction: column;
   gap: 0.25rem;
   font-size: 0.9rem;
-  color: var(--couleur-structure-claire);
+  color: var(--couleur-texte-discret);
 }
 
 input,
@@ -89,8 +104,17 @@ textarea {
   padding: 0.5rem 0.6rem;
   border: 1px solid var(--couleur-bordure);
   border-radius: var(--rayon);
+  background: var(--couleur-surface);
+  color: var(--couleur-texte);
   font-size: 1rem;
   font-family: inherit;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--couleur-accent);
+  outline-offset: 1px;
 }
 
 label:has(input[type="checkbox"]) {
@@ -128,9 +152,18 @@ button[type="button"] {
   font-size: 0.9rem;
 }
 
+code {
+  background: var(--couleur-surface);
+  border-radius: 4px;
+  padding: 0.1rem 0.35rem;
+  font-size: 0.9em;
+}
+
+/* Barre de navigation (interface interne) : sobre, sur les mêmes tokens. */
 nav.barre-navigation {
   background: var(--couleur-structure);
-  color: #e5e7eb;
+  border-bottom: 1px solid var(--couleur-bordure);
+  color: var(--couleur-texte);
   padding: 0.75rem calc(var(--espace) * 1.5);
 }
 
@@ -138,6 +171,7 @@ nav.barre-navigation ul {
   list-style: none;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.9rem;
   margin: 0;
   padding: 0;
@@ -145,25 +179,148 @@ nav.barre-navigation ul {
   margin: 0 auto;
 }
 
+nav.barre-navigation li:first-child a {
+  font-family: var(--police-affiche);
+  font-size: 1.3rem;
+  letter-spacing: 0.03em;
+  color: var(--couleur-accent);
+}
+
 nav.barre-navigation a {
-  color: #e5e7eb;
+  color: var(--couleur-texte-discret);
   text-decoration: none;
   font-size: 0.9rem;
 }
 
 nav.barre-navigation a:hover {
-  color: #ffffff;
-  text-decoration: underline;
+  color: var(--couleur-texte);
 }
 
 nav.barre-navigation .barre-navigation__deconnexion {
   margin-left: auto;
 }
 
-/* Vitrine publique (pages-publiques, widget) */
-.page-publique__photo {
+/* Vitrine publique (pages-publiques, widget) — identité créative à fond :
+   fond scène, halo d'accent, police d'affiche en grand, composants façon
+   billet de spectacle (D4/D5). */
+main.vitrine {
+  position: relative;
+  max-width: 720px;
+}
+
+main.vitrine::before {
+  content: "";
+  position: absolute;
+  top: -4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 140%;
+  height: 22rem;
+  background: radial-gradient(
+    ellipse at top,
+    color-mix(in srgb, var(--couleur-accent) 22%, transparent),
+    transparent 70%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+main.vitrine > * {
+  position: relative;
+  z-index: 1;
+}
+
+main.vitrine h1 {
+  font-size: 2.75rem;
+  background: linear-gradient(
+    120deg,
+    var(--couleur-texte),
+    var(--couleur-accent-secondaire)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+main.vitrine ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Carte billet : liste d'actualités ou d'événements de la vitrine. */
+.carte-billet {
+  display: flex;
+  align-items: stretch;
+  background: var(--couleur-surface);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  overflow: hidden;
+}
+
+.carte-billet__souche {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  min-width: 4.5rem;
+  padding: 0.75rem 0.5rem;
+  background: var(--couleur-accent);
+  color: var(--couleur-accent-texte);
+  font-family: var(--police-affiche);
+  border-right: 2px dashed color-mix(in srgb, var(--couleur-accent-texte) 40%, transparent);
+}
+
+.carte-billet__souche-jour {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.carte-billet__souche-mois {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.9;
+}
+
+.carte-billet__corps {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.2rem;
+  padding: 0.75rem 1rem;
+}
+
+.carte-billet__titre {
+  font-family: var(--police-affiche);
+  font-size: 1.15rem;
+  letter-spacing: 0.01em;
+}
+
+.carte-billet__titre a {
+  color: var(--couleur-texte);
+  text-decoration: none;
+}
+
+.carte-billet__titre a:hover {
+  color: var(--couleur-accent-secondaire);
+}
+
+.carte-billet__meta {
+  font-size: 0.85rem;
+  color: var(--couleur-texte-discret);
+}
+
+main.vitrine .page-publique__photo {
   max-width: 100%;
   border-radius: var(--rayon);
+  border: 1px solid var(--couleur-bordure);
 }
 
 .badge-midaserp {

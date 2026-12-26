@@ -5,6 +5,7 @@ import { evenements, lieux } from "@/db/schema-metier";
 import { portfolioActif } from "@/lib/vitrine-portfolio";
 import { langueValide } from "@/lib/traduction";
 import BadgeMidasErp from "@/components/badge-midaserp";
+import CarteBillet from "@/components/carte-billet";
 import SelecteurLangue from "@/components/selecteur-langue";
 
 export const dynamic = "force-dynamic";
@@ -46,21 +47,21 @@ export default async function VitrineEvenementsPage({
     .orderBy(asc(evenements.date));
 
   return (
-    <main>
+    <main className="vitrine">
       <h1>Événements à venir</h1>
       <SelecteurLangue cheminBase="/vitrine/evenements" langueActuelle={langue} />
       <ul>
         {liste.map((evenement) => (
-          <li key={evenement.id}>
-            <strong>{evenement.date}</strong> — {evenement.nom}
-            {evenement.lieuNom && (
-              <>
-                {" "}
-                ({evenement.lieuNom}
-                {evenement.lieuVille ? `, ${evenement.lieuVille}` : ""})
-              </>
-            )}
-          </li>
+          <CarteBillet
+            key={evenement.id}
+            date={evenement.date}
+            titre={evenement.nom}
+            meta={
+              evenement.lieuNom
+                ? `${evenement.lieuNom}${evenement.lieuVille ? `, ${evenement.lieuVille}` : ""}`
+                : undefined
+            }
+          />
         ))}
       </ul>
       {liste.length === 0 && <p>Aucune date programmée pour l&apos;instant.</p>}

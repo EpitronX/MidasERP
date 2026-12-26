@@ -45,7 +45,7 @@ export default async function VitrineInformationsPage({
   const horaires = traduction?.horaires ?? informations?.horaires;
 
   return (
-    <main>
+    <main className="vitrine">
       <h1>Informations</h1>
       <SelecteurLangue cheminBase="/vitrine/informations" langueActuelle={langue} />
       {texte && <div dangerouslySetInnerHTML={{ __html: rendreTexteRiche(texte) }} />}

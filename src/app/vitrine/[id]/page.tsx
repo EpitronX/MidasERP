@@ -50,7 +50,7 @@ export default async function VitrinePageDetail({
   const photos = page.photoUrls?.split("\n").filter(Boolean) ?? [];
 
   return (
-    <main>
+    <main className="vitrine">
       <h1>{titre}</h1>
       <SelecteurLangue cheminBase={`/vitrine/${page.id}`} langueActuelle={langue} />
       {page.date && <p>{page.date}</p>}

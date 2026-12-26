@@ -3,6 +3,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { pagesPubliques, pagesPubliquesTraductions } from "@/db/schema-metier";
 import BadgeMidasErp from "@/components/badge-midaserp";
+import CarteBillet from "@/components/carte-billet";
 import { estExpiree } from "@/lib/expiration-pages";
 import { portfolioActif } from "@/lib/vitrine-portfolio";
 import { langueValide } from "@/lib/traduction";
@@ -53,7 +54,7 @@ export default async function VitrinePage({
   const portfolio = await portfolioActif();
 
   return (
-    <main>
+    <main className="vitrine">
       <h1>Actualités</h1>
       <SelecteurLangue cheminBase="/vitrine" langueActuelle={langue} />
       {portfolio && (
@@ -65,12 +66,12 @@ export default async function VitrinePage({
       )}
       <ul>
         {liste.map((page) => (
-          <li key={page.id}>
-            <Link href={langue ? `/vitrine/${page.id}?lang=${langue.toLowerCase()}` : `/vitrine/${page.id}`}>
-              {titresTraduits.get(page.id) ?? page.titre}
-            </Link>
-            {page.date && <span> — {page.date}</span>}
-          </li>
+          <CarteBillet
+            key={page.id}
+            href={langue ? `/vitrine/${page.id}?lang=${langue.toLowerCase()}` : `/vitrine/${page.id}`}
+            date={page.date}
+            titre={titresTraduits.get(page.id) ?? page.titre}
+          />
         ))}
       </ul>
       {liste.length === 0 && <p>Aucune actualité pour l&apos;instant.</p>}

@@ -209,6 +209,39 @@ code {
   background: color-mix(in srgb, var(--couleur-danger) 10%, var(--couleur-fond));
 }
 
+.grille-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.tuile-stat {
+  padding: 1.1rem 1.25rem;
+  background: var(--couleur-fond);
+  border: 1px solid var(--couleur-bordure);
+  border-left: 3px solid var(--couleur-accent);
+  border-radius: var(--rayon);
+}
+
+.tuile-stat--alerte {
+  border-left-color: var(--couleur-danger);
+}
+
+.tuile-stat__valeur {
+  font-family: var(--police-affiche);
+  font-weight: 400;
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--couleur-texte);
+}
+
+.tuile-stat__libelle {
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--couleur-texte-discret);
+}
+
 /* Barre de navigation (interface interne) : sobre, sur les mêmes tokens,
    quel que soit le palier. */
 nav.barre-navigation {
@@ -332,7 +365,10 @@ main.vitrine--creatif {
 }
 
 main.vitrine--creatif h1 {
-  font-size: 2.5rem;
+  font-size: 3rem;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
   color: var(--couleur-texte);
 }
 

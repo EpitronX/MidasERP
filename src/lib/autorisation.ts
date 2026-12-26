@@ -87,6 +87,15 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     administrateur: ["lecture", "ecriture"],
     gestionnaire: ["lecture", "ecriture"],
   },
+  // GED. MC exclu par défaut (données personnelles ou financières dans la
+  // plupart des types de document), en attente de confirmation (GED-C) ;
+  // l'accès en lecture scopé de l'artiste à ses propres documents passe par
+  // GET /api/moi/documents, pas par cette matrice table-wide (même logique
+  // que /mes-evenements et /mes-paiements).
+  documents: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+  },
 };
 
 export function estAutorise(role: Role, table: string, droit: Droit): boolean {

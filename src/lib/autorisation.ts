@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifierJetonSession } from "./auth";
 
 export type Role = "administrateur" | "gestionnaire" | "mc" | "artiste";
-export type Droit = "lecture" | "ecriture" | "suppression";
+// "pilotage" ne s'applique qu'aux questionnaires : voir les réponses et
+// les statistiques, séparément du droit de construire le questionnaire
+// (ecriture) ou de simplement le lister (lecture).
+export type Droit = "lecture" | "ecriture" | "suppression" | "pilotage";
 
 // Reprend le principe des droits par table de la config DONNEES (Core.gs) :
 // chaque table définit qui peut lire, éditer ou supprimer. MC est exclu des
@@ -86,6 +89,17 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
   vitrineInformations: {
     administrateur: ["lecture", "ecriture"],
     gestionnaire: ["lecture", "ecriture"],
+  },
+  // Gestion de la structure (lecture/ecriture/suppression) + rôle pilotage
+  // (voir les réponses et les statistiques). Le MC peut construire des
+  // questionnaires (ex. satisfaction en sortie d'événement) mais pas
+  // piloter les résultats d'ensemble. Répondre à un questionnaire publié
+  // n'est pas gouverné par cette matrice : tout utilisateur connecté le
+  // peut (cf. /questionnaires/[id]/repondre).
+  questionnaires: {
+    administrateur: ["lecture", "ecriture", "suppression", "pilotage"],
+    gestionnaire: ["lecture", "ecriture", "pilotage"],
+    mc: ["lecture", "ecriture"],
   },
 };
 

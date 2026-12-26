@@ -37,4 +37,22 @@ describe("droits par rôle", () => {
       false,
     );
   });
+
+  it("le gestionnaire peut piloter les questionnaires (voir réponses/stats)", () => {
+    expect(estAutorise("gestionnaire", "questionnaires", "pilotage")).toBe(true);
+  });
+
+  it("le MC peut construire des questionnaires mais pas les piloter", () => {
+    expect(estAutorise("mc", "questionnaires", "ecriture")).toBe(true);
+    expect(estAutorise("mc", "questionnaires", "pilotage")).toBe(false);
+  });
+
+  it("seul l'administrateur peut supprimer un questionnaire", () => {
+    expect(estAutorise("administrateur", "questionnaires", "suppression")).toBe(
+      true,
+    );
+    expect(estAutorise("gestionnaire", "questionnaires", "suppression")).toBe(
+      false,
+    );
+  });
 });

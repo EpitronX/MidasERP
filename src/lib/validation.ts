@@ -167,6 +167,58 @@ export const utilisateurSchema = z.object({
   artisteId: z.string().uuid().nullable().optional(),
 });
 
+export const questionnaireSchema = z.object({
+  titre: z.string().trim().min(1, "Le titre est requis").max(200),
+  description: z.string().trim().max(2000).nullable().optional(),
+  statut: z.enum(["brouillon", "publie", "ferme"]).optional(),
+});
+
+const TYPES_QUESTION = [
+  "texte_court",
+  "texte_long",
+  "choix_unique",
+  "choix_multiple",
+  "echelle",
+  "oui_non",
+] as const;
+
+export const questionnaireQuestionSchema = z
+  .object({
+    ordre: z.number().int().nonnegative().optional(),
+    type: z.enum(TYPES_QUESTION),
+    libelle: z.string().trim().min(1, "Le libellé est requis").max(500),
+    obligatoire: z.boolean().optional(),
+    options: z.array(z.string().trim().min(1).max(200)).max(50).optional(),
+    echelleMin: z.number().int().optional(),
+    echelleMax: z.number().int().optional(),
+  })
+  .refine(
+    (donnees) =>
+      !["choix_unique", "choix_multiple"].includes(donnees.type) ||
+      (donnees.options?.length ?? 0) >= 2,
+    { message: "Au moins deux options sont requises pour un choix" },
+  )
+  .refine(
+    (donnees) =>
+      donnees.type !== "echelle" ||
+      (donnees.echelleMin !== undefined &&
+        donnees.echelleMax !== undefined &&
+        donnees.echelleMax > donnees.echelleMin),
+    { message: "Bornes d'échelle invalides" },
+  );
+
+export const questionnaireReponseSchema = z.object({
+  valeurs: z.array(
+    z.object({
+      questionId: z.string().uuid(),
+      // Texte libre, nombre d'échelle en texte, ou JSON d'un tableau pour
+      // choix_multiple : interprété côté route selon le type de la
+      // question (voir src/lib/questionnaire-reponses.ts).
+      valeur: z.string().trim().max(5000).nullable().optional(),
+    }),
+  ),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

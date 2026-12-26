@@ -258,3 +258,76 @@ export const vitrineInformationsTraductions = pgTable(
   },
   (table) => [unique().on(table.vitrineInformationsId, table.langue)],
 );
+
+// Questionnaires (éditeur façon Google Forms) : statut "brouillon" tant que
+// la structure n'est pas figée, "publie" pour accepter des réponses,
+// "ferme" pour conserver les réponses sans plus en accepter de nouvelles.
+export const statutQuestionnaireEnum = pgEnum("statut_questionnaire", [
+  "brouillon",
+  "publie",
+  "ferme",
+]);
+
+export const typeQuestionEnum = pgEnum("type_question", [
+  "texte_court",
+  "texte_long",
+  "choix_unique",
+  "choix_multiple",
+  "echelle",
+  "oui_non",
+]);
+
+export const questionnaires = pgTable("questionnaires", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  titre: text("titre").notNull(),
+  description: text("description"),
+  statut: statutQuestionnaireEnum("statut").notNull().default("brouillon"),
+  creeParId: uuid("cree_par_id").references(() => utilisateurs.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const questionnaireQuestions = pgTable("questionnaire_questions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  questionnaireId: uuid("questionnaire_id")
+    .notNull()
+    .references(() => questionnaires.id, { onDelete: "cascade" }),
+  ordre: integer("ordre").notNull().default(0),
+  type: typeQuestionEnum("type").notNull(),
+  libelle: text("libelle").notNull(),
+  obligatoire: boolean("obligatoire").notNull().default(false),
+  // Options de choix_unique/choix_multiple, stockées en JSON (ex.
+  // '["Oui","Non"]') : pas de table séparée, une question n'a jamais plus
+  // d'une poignée d'options.
+  options: text("options"),
+  echelleMin: integer("echelle_min"),
+  echelleMax: integer("echelle_max"),
+});
+
+export const questionnaireReponses = pgTable("questionnaire_reponses", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  questionnaireId: uuid("questionnaire_id")
+    .notNull()
+    .references(() => questionnaires.id, { onDelete: "cascade" }),
+  // NULL si le répondant n'a pas de compte (ex. questionnaire partagé en
+  // dehors de l'application) ; actuellement toujours renseigné, l'éditeur
+  // n'exposant de lien de réponse qu'aux utilisateurs connectés.
+  utilisateurId: uuid("utilisateur_id").references(() => utilisateurs.id),
+  soumisLe: timestamp("soumis_le").notNull().defaultNow(),
+});
+
+export const questionnaireReponseValeurs = pgTable(
+  "questionnaire_reponse_valeurs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reponseId: uuid("reponse_id")
+      .notNull()
+      .references(() => questionnaireReponses.id, { onDelete: "cascade" }),
+    questionId: uuid("question_id")
+      .notNull()
+      .references(() => questionnaireQuestions.id, { onDelete: "cascade" }),
+    // Texte libre, nombre (échelle) en texte, ou JSON d'un tableau de
+    // libellés choisis (choix_multiple) : un seul champ texte, interprété
+    // selon le type de la question associée.
+    valeur: text("valeur"),
+  },
+);

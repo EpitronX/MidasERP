@@ -18,6 +18,7 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
   { href: "/materiel", libelle: "Matériel", table: "materiel" },
   { href: "/echanges", libelle: "Échanges", table: "echanges" },
   { href: "/consentements", libelle: "Consentements", table: "consentements" },
+  { href: "/questionnaires", libelle: "Questionnaires", table: "questionnaires" },
   { href: "/utilisateurs", libelle: "Utilisateurs", table: "utilisateurs" },
   { href: "/pages-publiques", libelle: "Pages publiques", table: "pagesPubliques" },
   {
@@ -32,6 +33,7 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
 const SECTIONS_ARTISTE = [
   { href: "/mes-evenements", libelle: "Mes dates" },
   { href: "/mes-paiements", libelle: "Mes paiements" },
+  { href: "/mes-questionnaires", libelle: "Questionnaires" },
 ];
 
 export default function BarreNavigation({ role }: { role: string }) {

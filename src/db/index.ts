@@ -1,16 +1,25 @@
-import { drizzle } from "drizzle-orm/postgres-js";
+import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as registre from "./schema";
 import * as metier from "./schema-metier";
 
 const schema = { ...registre, ...metier };
 
-const connectionString = process.env.DATABASE_URL;
+let instance: PostgresJsDatabase<typeof schema> | undefined;
 
-if (!connectionString) {
-  throw new Error("DATABASE_URL n'est pas défini");
+function getDb() {
+  if (!instance) {
+    const connectionString = process.env.DATABASE_URL;
+    if (!connectionString) {
+      throw new Error("DATABASE_URL n'est pas défini");
+    }
+    instance = drizzle(postgres(connectionString), { schema });
+  }
+  return instance;
 }
 
-const client = postgres(connectionString);
-
-export const db = drizzle(client, { schema });
+export const db = new Proxy({} as PostgresJsDatabase<typeof schema>, {
+  get(_target, prop) {
+    return Reflect.get(getDb(), prop);
+  },
+});

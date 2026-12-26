@@ -314,19 +314,28 @@ main.vitrine .page-publique__photo {
    sont redéfinis dès body (via :has) pour que le fond scène couvre toute
    la page, pas seulement le bloc <main>. */
 body:has(main.vitrine--creatif) {
-  --couleur-fond: #16130f;
-  --couleur-surface: #211b16;
+  --couleur-fond: #090705;
+  --couleur-surface: #16110d;
   --couleur-accent: #ff2e63;
   --couleur-accent-texte: #ffffff;
   --couleur-accent-secondaire: #e8903a;
   --couleur-texte: #f3efe9;
-  --couleur-texte-discret: #ab9f93;
-  --couleur-bordure: #3b332b;
+  --couleur-texte-discret: #a79b8d;
+  --couleur-bordure: #241d17;
   --rayon: 10px;
   --coin: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
   --coin-s: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
   position: relative;
-  background: var(--couleur-fond);
+  background-color: var(--couleur-fond);
+  background-image:
+    radial-gradient(ellipse 60rem 40rem at 20% -10%, color-mix(in srgb, var(--couleur-accent-secondaire) 14%, transparent), transparent 70%),
+    radial-gradient(ellipse 70rem 50rem at 100% 10%, color-mix(in srgb, var(--couleur-accent) 12%, transparent), transparent 65%),
+    linear-gradient(180deg, rgba(5, 4, 3, 0.45), rgba(5, 4, 3, 0.8)),
+    url("/scene-hero.jpg");
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat;
+  background-position: 20% -10%, 100% 10%, center, center 30%;
+  background-size: auto, auto, auto, cover;
+  background-attachment: fixed, fixed, fixed, fixed;
   color: var(--couleur-texte);
   overflow-x: hidden;
 }
@@ -363,7 +372,19 @@ body:has(main.vitrine--creatif)::after {
 main.vitrine--creatif {
   position: relative;
   z-index: 1;
-  border-color: var(--couleur-bordure);
+  max-width: 1100px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+main.vitrine--creatif .credit-photo {
+  font-size: 0.7rem;
+  color: var(--couleur-texte-discret);
+}
+
+main.vitrine--creatif .credit-photo a {
+  color: inherit;
 }
 
 main.vitrine--creatif h1 {
@@ -404,12 +425,55 @@ main.vitrine--creatif .scene-creative {
 /* Tuiles de statistiques, thème créatif : même composant que l'accueil
    interne, mais habillé en verre et coins coupés (pas d'arrondi). */
 main.vitrine--creatif .tuile-stat {
-  background: linear-gradient(145deg, color-mix(in srgb, #fff 8%, var(--couleur-surface)), var(--couleur-surface));
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border: none;
-  border-left: none;
+  background: linear-gradient(145deg, color-mix(in srgb, #fff 10%, transparent), color-mix(in srgb, #fff 3%, transparent)), color-mix(in srgb, var(--couleur-surface) 55%, transparent);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
   clip-path: var(--coin-s);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  main.vitrine--creatif .tuile-stat,
+  main.vitrine--creatif .carte-billet {
+    background: var(--couleur-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Loupe de verre : grossit optiquement (flou, contraste, luminosité) ce
+   qu'il y a dessous, en rendu réel (pas une image statique). Suit la
+   souris dans sa zone ; masquée
+   sans souris (écran tactile) et au repos. */
+main.vitrine--creatif .zone-loupe {
+  position: relative;
+}
+
+main.vitrine--creatif .loupe-verre {
+  position: absolute;
+  z-index: 5;
+  border-radius: 50%;
+  pointer-events: none;
+  backdrop-filter: blur(3px) saturate(1.5) brightness(1.2) contrast(1.08);
+  -webkit-backdrop-filter: blur(3px) saturate(1.5) brightness(1.2) contrast(1.08);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow:
+    inset 0 -10px 18px rgba(0, 0, 0, 0.3),
+    inset 0 8px 14px rgba(255, 255, 255, 0.25),
+    0 10px 24px rgba(0, 0, 0, 0.4);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  main.vitrine--creatif .loupe-verre {
+    display: none;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  main.vitrine--creatif .loupe-verre {
+    display: none;
+  }
 }
 
 /* Carte billet, thème créatif : coins coupés et verre dépoli (flou
@@ -419,12 +483,17 @@ main.vitrine--creatif .carte-billet {
   display: flex;
   align-items: center;
   gap: 1rem;
-  background: linear-gradient(145deg, color-mix(in srgb, #fff 8%, var(--couleur-surface)), var(--couleur-surface));
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border: none;
+  background: linear-gradient(145deg, color-mix(in srgb, #fff 10%, transparent), color-mix(in srgb, #fff 3%, transparent)), color-mix(in srgb, var(--couleur-surface) 55%, transparent);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   clip-path: var(--coin);
   padding: 0.95rem 1.2rem;
+  transition: border-color 0.2s ease;
+}
+
+main.vitrine--creatif .carte-billet:hover {
+  border-color: rgba(255, 255, 255, 0.4);
 }
 
 main.vitrine--creatif .carte-billet__souche {

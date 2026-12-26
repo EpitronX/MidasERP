@@ -22,6 +22,9 @@ const CHEMINS_PUBLICS = [
   // Photos uploadées pour les pages publiques : doivent rester visibles
   // sans connexion, au même titre que la vitrine elle-même.
   "/uploads",
+  // Photo de fond du thème créatif de la vitrine : chargée par une page
+  // publique, donc sans connexion elle aussi.
+  "/scene-hero.jpg",
   // Encadré intégrable en iframe sur le site existant d'un client.
   "/widget",
   // Pages légales (RGPD) : doivent rester lisibles sans connexion, par les

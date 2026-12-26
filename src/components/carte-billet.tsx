@@ -57,7 +57,7 @@ export default function CarteBillet({
       initial={reduitMouvement ? false : { opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: reduitMouvement ? 0 : index * 0.08 }}
-      whileHover={reduitMouvement ? undefined : { y: -4 }}
+      whileHover={reduitMouvement ? undefined : { y: -4, transition: { duration: 0.2 } }}
     >
       {jour && (
         <div className="carte-billet__souche">

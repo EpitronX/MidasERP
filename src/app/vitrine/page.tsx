@@ -14,6 +14,7 @@ import SelecteurLangue from "@/components/selecteur-langue";
 import BoutonTheme from "@/components/bouton-theme";
 import SceneCreativeClient from "@/components/scene-creative-client";
 import EntreeAnimee from "@/components/entree-animee";
+import LoupeVerre from "@/components/loupe-verre";
 
 export const dynamic = "force-dynamic";
 
@@ -108,34 +109,57 @@ export default async function VitrinePage({
           )}
         </>
       )}
-      {creatif && (
-        <div className="grille-stats">
-          <div className="tuile-stat">
-            <div className="tuile-stat__valeur">{liste.length}</div>
-            <div className="tuile-stat__libelle">Actualités publiées</div>
-          </div>
-          {portfolio && (
+      {creatif ? (
+        <LoupeVerre>
+          <div className="grille-stats">
             <div className="tuile-stat">
-              <div className="tuile-stat__valeur">{evenementsAVenir}</div>
-              <div className="tuile-stat__libelle">Événements à venir</div>
+              <div className="tuile-stat__valeur">{liste.length}</div>
+              <div className="tuile-stat__libelle">Actualités publiées</div>
             </div>
-          )}
-        </div>
+            {portfolio && (
+              <div className="tuile-stat">
+                <div className="tuile-stat__valeur">{evenementsAVenir}</div>
+                <div className="tuile-stat__libelle">Événements à venir</div>
+              </div>
+            )}
+          </div>
+          <ul>
+            {liste.map((page, index) => (
+              <CarteBillet
+                key={page.id}
+                index={index}
+                href={langue ? `/vitrine/${page.id}?lang=${langue.toLowerCase()}` : `/vitrine/${page.id}`}
+                date={page.date}
+                titre={titresTraduits.get(page.id) ?? page.titre}
+                creatif={creatif}
+              />
+            ))}
+          </ul>
+        </LoupeVerre>
+      ) : (
+        <ul>
+          {liste.map((page, index) => (
+            <CarteBillet
+              key={page.id}
+              index={index}
+              href={langue ? `/vitrine/${page.id}?lang=${langue.toLowerCase()}` : `/vitrine/${page.id}`}
+              date={page.date}
+              titre={titresTraduits.get(page.id) ?? page.titre}
+              creatif={creatif}
+            />
+          ))}
+        </ul>
       )}
-      <ul>
-        {liste.map((page, index) => (
-          <CarteBillet
-            key={page.id}
-            index={index}
-            href={langue ? `/vitrine/${page.id}?lang=${langue.toLowerCase()}` : `/vitrine/${page.id}`}
-            date={page.date}
-            titre={titresTraduits.get(page.id) ?? page.titre}
-            creatif={creatif}
-          />
-        ))}
-      </ul>
       {liste.length === 0 && <p>Aucune actualité pour l&apos;instant.</p>}
       <BadgeMidasErp />
+      {creatif && (
+        <p className="credit-photo">
+          Photo :{" "}
+          <a href="https://www.pexels.com" target="_blank" rel="noopener noreferrer">
+            Pexels
+          </a>
+        </p>
+      )}
       <PiedPageLegal />
     </main>
   );

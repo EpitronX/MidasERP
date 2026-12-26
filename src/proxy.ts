@@ -32,6 +32,11 @@ const CHEMINS_PUBLICS = [
   // elle-même : refusé si le questionnaire n'est pas publié ou pas
   // marqué accès public).
   "/repondre",
+  // Store de modules : catalogue, fiche produit, soumission, signalement
+  // et paiement, visibles/utilisables sans connexion (store.midaserp).
+  // La modération (/api/modules/...) reste, elle, authentifiée.
+  "/store",
+  "/api/store",
 ];
 
 // Soumission d'une réponse à un questionnaire public : accessible sans

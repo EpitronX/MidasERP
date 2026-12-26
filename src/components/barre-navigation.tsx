@@ -43,6 +43,10 @@ const SECTION_SAV = (estConteneurClient: boolean) => ({
   table: "tickets",
 });
 
+// Modération du store de modules (store.midaserp) : la table modules vit
+// uniquement dans le schéma du registre central, jamais chez un client.
+const SECTION_MODULES = { href: "/modules", libelle: "Store (modération)", table: "modules" };
+
 // Libre-service pour le rôle artiste : pas de droit table-wide (voir
 // MATRICE), mais un accès dédié en lecture à ses propres données.
 const SECTIONS_ARTISTE = [
@@ -56,9 +60,11 @@ export default function BarreNavigation({ role }: { role: string }) {
   const sections =
     role === "artiste"
       ? SECTIONS_ARTISTE
-      : [...SECTIONS, SECTION_SAV(estConteneurClient)].filter((section) =>
-          estAutorise(role as Role, section.table, "lecture"),
-        );
+      : [
+          ...SECTIONS,
+          SECTION_SAV(estConteneurClient),
+          ...(estConteneurClient ? [] : [SECTION_MODULES]),
+        ].filter((section) => estAutorise(role as Role, section.table, "lecture"));
 
   return (
     <nav className="barre-navigation" aria-label="Navigation principale">

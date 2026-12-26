@@ -3,8 +3,112 @@ import { eq } from "drizzle-orm";
 import Stripe from "stripe";
 import { db } from "@/db";
 import { pagesPubliques } from "@/db/schema-metier";
+import {
+  abonnementsModules,
+  commandesModules,
+  lignesCommandeModules,
+  modules,
+  revenusAuteursModules,
+} from "@/db/schema";
 import { calculerExpiration } from "@/lib/expiration-pages";
 import { obtenirStripe } from "@/lib/stripe";
+
+// Part reversée par défaut à l'auteur d'un module communautaire payant
+// (D4, confirmée à 70 %).
+const PART_AUTEUR_POURCENT_DEFAUT = 70;
+
+// Démarre l'abonnement Stripe récurrent (D5) correspondant à une commande
+// du store de modules : active les abonnements_modules, sans constater de
+// revenu ici (voir enregistrerRevenuFacture, appelé séparément pour
+// chaque facture payée, y compris la toute première — évite de compter
+// deux fois le premier mois).
+async function demarrerAbonnementsModule(commandeId: string, stripeSubscriptionId: string) {
+  const [commande] = await db
+    .select()
+    .from(commandesModules)
+    .where(eq(commandesModules.id, commandeId))
+    .limit(1);
+  if (!commande || commande.statut === "payee") return;
+
+  const lignes = await db
+    .select({
+      moduleId: lignesCommandeModules.moduleId,
+      prixUnitaireCentimes: lignesCommandeModules.prixUnitaireCentimes,
+    })
+    .from(lignesCommandeModules)
+    .where(eq(lignesCommandeModules.commandeId, commandeId));
+
+  for (const ligne of lignes) {
+    await db
+      .insert(abonnementsModules)
+      .values({
+        clientId: commande.clientId,
+        moduleId: ligne.moduleId,
+        prixMensuelCentimes: ligne.prixUnitaireCentimes,
+        stripeSubscriptionId,
+      })
+      .onConflictDoUpdate({
+        target: [abonnementsModules.clientId, abonnementsModules.moduleId],
+        set: {
+          actif: true,
+          dateFin: null,
+          prixMensuelCentimes: ligne.prixUnitaireCentimes,
+          stripeSubscriptionId,
+        },
+      });
+  }
+
+  await db
+    .update(commandesModules)
+    .set({ statut: "payee", payeeLe: new Date(), stripeSubscriptionId })
+    .where(eq(commandesModules.id, commandeId));
+}
+
+// Constate le revenu d'une facture payée (création de l'abonnement ou
+// échéance récurrente suivante) : une ligne par module ayant un auteur
+// communautaire, part fixée à la confirmation du paiement (D4).
+async function enregistrerRevenuFacture(stripeSubscriptionId: string) {
+  const [commande] = await db
+    .select({ id: commandesModules.id })
+    .from(commandesModules)
+    .where(eq(commandesModules.stripeSubscriptionId, stripeSubscriptionId))
+    .limit(1);
+  if (!commande) return;
+
+  const lignes = await db
+    .select({
+      moduleId: lignesCommandeModules.moduleId,
+      prixUnitaireCentimes: lignesCommandeModules.prixUnitaireCentimes,
+      auteurId: modules.auteurId,
+    })
+    .from(lignesCommandeModules)
+    .innerJoin(modules, eq(modules.id, lignesCommandeModules.moduleId))
+    .where(eq(lignesCommandeModules.commandeId, commande.id));
+
+  for (const ligne of lignes) {
+    if (!ligne.auteurId) continue;
+
+    const montantAuteur = Math.round(
+      (ligne.prixUnitaireCentimes * PART_AUTEUR_POURCENT_DEFAUT) / 100,
+    );
+    await db.insert(revenusAuteursModules).values({
+      moduleId: ligne.moduleId,
+      commandeId: commande.id,
+      montantBrutCentimes: ligne.prixUnitaireCentimes,
+      partAuteurPourcent: PART_AUTEUR_POURCENT_DEFAUT,
+      montantAuteurCentimes: montantAuteur,
+    });
+  }
+}
+
+// Résiliation (annulation, échec de paiement persistant...) : désactive
+// les abonnements sans supprimer l'historique de revenu déjà constaté.
+async function resilierAbonnementsModule(stripeSubscriptionId: string) {
+  await db
+    .update(abonnementsModules)
+    .set({ actif: false, dateFin: new Date() })
+    .where(eq(abonnementsModules.stripeSubscriptionId, stripeSubscriptionId));
+}
 
 function joursValiditePages(): number | null {
   const valeur = process.env.PAGES_PUBLIQUES_EXPIRATION_JOURS;
@@ -44,6 +148,31 @@ export async function POST(request: NextRequest) {
         .set({ expireLe: calculerExpiration(joursValiditePages()) })
         .where(eq(pagesPubliques.id, pagePubliqueId));
     }
+
+    const commandeModuleId = session.metadata?.commandeModuleId;
+    const stripeSubscriptionId =
+      typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
+    if (commandeModuleId && stripeSubscriptionId) {
+      await demarrerAbonnementsModule(commandeModuleId, stripeSubscriptionId);
+    }
+  }
+
+  // Chaque échéance payée, la première comme les suivantes : voir
+  // enregistrerRevenuFacture (le détail des lignes vient de la commande,
+  // pas de la facture Stripe elle-même, plus simple que de ré-agréger les
+  // lignes de facture par module).
+  if (evenement.type === "invoice.paid") {
+    const invoice = evenement.data.object as Stripe.Invoice;
+    const brut = invoice.parent?.subscription_details?.subscription;
+    const stripeSubscriptionId = typeof brut === "string" ? brut : brut?.id;
+    if (stripeSubscriptionId) {
+      await enregistrerRevenuFacture(stripeSubscriptionId);
+    }
+  }
+
+  if (evenement.type === "customer.subscription.deleted") {
+    const subscription = evenement.data.object as Stripe.Subscription;
+    await resilierAbonnementsModule(subscription.id);
   }
 
   return NextResponse.json({ received: true });

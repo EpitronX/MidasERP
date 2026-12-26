@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CAPACITES_DISPONIBLES } from "./modules-capacites";
 
 export const evenementSchema = z.object({
   nom: z.string().trim().min(1, "Le nom est requis").max(200),
@@ -302,6 +303,74 @@ export const messageTicketSchema = z.object({
   clientId: z.string().uuid().optional(),
   auteurNom: z.string().trim().max(200).optional(),
   contenu: z.string().trim().min(1, "Le message est requis").max(5000),
+});
+
+// --- Store de modules ---------------------------------------------------
+
+const slugRegex = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+export const soumissionModuleSchema = z.object({
+  nomAuteur: z.string().trim().min(1, "Le nom est requis").max(200),
+  emailAuteur: z.string().trim().email("Email invalide"),
+  nom: z.string().trim().min(1, "Le nom du module est requis").max(200),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(slugRegex, "Slug invalide (minuscules, chiffres, tirets)")
+    .max(100),
+  description: z.string().trim().min(1, "La description est requise").max(5000),
+  categorie: z.string().trim().max(100).nullable().optional(),
+  prixMensuelCentimes: z.number().int().nonnegative().nullable().optional(),
+  numeroVersion: z.string().trim().min(1, "Le numéro de version est requis").max(50),
+  notesVersion: z.string().trim().max(2000).nullable().optional(),
+  cheminPackage: z.string().trim().max(500).nullable().optional(),
+  // Capacités demandées : uniquement dans la liste fermée et prédéfinie
+  // (D3, src/lib/modules-capacites.ts), jamais une valeur libre.
+  capacitesDemandees: z.array(z.enum(CAPACITES_DISPONIBLES)).max(20).optional().default([]),
+  // L'auteur doit explicitement accepter la version courante de la
+  // charte de publication pour pouvoir soumettre un module.
+  versionGuidelineAcceptee: z.string().trim().min(1, "Acceptation de la charte requise"),
+});
+
+export const revueModuleSchema = z.object({
+  statut: z.enum(["approuve", "rejete"]),
+  commentaireRevue: z.string().trim().max(2000).nullable().optional(),
+  // Sous-ensemble des capacités demandées que l'administrateur valide
+  // réellement : un module n'obtient jamais plus que ce qui est approuvé
+  // ici, quelle que soit sa demande.
+  capacitesApprouvees: z.array(z.enum(CAPACITES_DISPONIBLES)).max(20).optional().default([]),
+});
+
+export const signalementModuleSchema = z.object({
+  emailSignalant: z.string().trim().email().nullable().optional().or(z.literal("")),
+  motif: z.string().trim().min(1, "Le motif est requis").max(200),
+  description: z.string().trim().max(2000).nullable().optional(),
+});
+
+export const traitementSignalementSchema = z.object({
+  statut: z.enum(["en_cours", "resolu", "rejete"]),
+});
+
+export const commandeModuleSchema = z.object({
+  // Le client s'identifie par son sous-domaine MIDAS ERP (ex. "moncollectif"
+  // pour moncollectif.midaserp.com), déjà connu de lui, plutôt que par un
+  // identifiant interne : voir deploiements.sousDomaine.
+  sousDomaine: z.string().trim().min(1, "Sous-domaine requis").max(100),
+  moduleIds: z.array(z.string().uuid()).min(1, "Le panier est vide"),
+});
+
+export const activationModuleGratuitSchema = z.object({
+  sousDomaine: z.string().trim().min(1, "Sous-domaine requis").max(100),
+});
+
+// Appel serveur à serveur depuis le conteneur d'un client (même principe
+// que /api/licence/verifier, D13) : identifié par son clientId
+// (CLIENT_ID du conteneur), pas par une session.
+export const executionModuleClientSchema = z.object({
+  clientId: z.string().uuid("clientId requis"),
+  fonctionExportee: z.string().trim().min(1, "Fonction requise").max(200),
+  entree: z.unknown().optional(),
 });
 
 export function validerCorps<T>(

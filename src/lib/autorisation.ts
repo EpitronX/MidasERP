@@ -129,6 +129,12 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     administrateur: ["lecture", "ecriture"],
     gestionnaire: ["lecture", "ecriture"],
   },
+  // Modération du store de modules (registre central uniquement) :
+  // validation des soumissions et traitement des signalements, réservés
+  // à l'administrateur.
+  modules: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+  },
 };
 
 export function estAutorise(role: Role, table: string, droit: Droit): boolean {

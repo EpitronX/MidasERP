@@ -120,6 +120,13 @@
       "when": 1798306511668,
       "tag": "0016_rgpd_consentement_par_defaut",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798306918278,
+      "tag": "0017_ajoute_store_modules",
+      "breakpoints": true
     }
   ]
 }

@@ -1,13 +1,18 @@
 import { cookies } from "next/headers";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
+import Link from "next/link";
 import {
   contributionsCommunaute,
   contributionsCommunauteSignalements,
+  forumFilsCommunaute,
+  forumMessagesCommunaute,
+  forumMessagesCommunauteSignalements,
 } from "@/db/schema";
 import { verifierJetonSession } from "@/lib/auth";
 import ActionsModeration from "./actions-moderation";
 import ActionsSignalement from "./actions-signalement";
+import ActionsSignalementForum from "./actions-signalement-forum";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +56,28 @@ export default async function ModerationCommunautePage() {
     .where(eq(contributionsCommunauteSignalements.statut, "ouvert"))
     .orderBy(asc(contributionsCommunauteSignalements.createdAt));
 
+  const signalementsForum = await db
+    .select({
+      id: forumMessagesCommunauteSignalements.id,
+      messageId: forumMessagesCommunauteSignalements.messageId,
+      motif: forumMessagesCommunauteSignalements.motif,
+      description: forumMessagesCommunauteSignalements.description,
+      filId: forumMessagesCommunaute.filId,
+      titreFil: forumFilsCommunaute.titre,
+      contenuMessage: forumMessagesCommunaute.contenu,
+    })
+    .from(forumMessagesCommunauteSignalements)
+    .innerJoin(
+      forumMessagesCommunaute,
+      eq(forumMessagesCommunauteSignalements.messageId, forumMessagesCommunaute.id),
+    )
+    .innerJoin(
+      forumFilsCommunaute,
+      eq(forumMessagesCommunaute.filId, forumFilsCommunaute.id),
+    )
+    .where(eq(forumMessagesCommunauteSignalements.statut, "ouvert"))
+    .orderBy(asc(forumMessagesCommunauteSignalements.createdAt));
+
   return (
     <main>
       <h1>Modération de l&apos;espace communautaire</h1>
@@ -88,6 +115,32 @@ export default async function ModerationCommunautePage() {
               <ActionsSignalement
                 signalementId={signalement.id}
                 contributionId={signalement.contributionId}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h2>Signalements ouverts sur le forum ({signalementsForum.length})</h2>
+        {signalementsForum.length === 0 && <p>Aucun signalement ouvert.</p>}
+        <ul>
+          {signalementsForum.map((signalement) => (
+            <li key={signalement.id}>
+              <strong>
+                <Link href={`/communaute/forum/${signalement.filId}`}>
+                  {signalement.titreFil}
+                </Link>
+              </strong>
+              {" — "}
+              {signalement.motif}
+              {signalement.description && <p>{signalement.description}</p>}
+              <p>
+                <em>Message signalé :</em> {signalement.contenuMessage}
+              </p>
+              <ActionsSignalementForum
+                signalementId={signalement.id}
+                messageId={signalement.messageId}
               />
             </li>
           ))}

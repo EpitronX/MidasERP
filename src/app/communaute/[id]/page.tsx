@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { eq, sql } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
@@ -89,6 +90,13 @@ export default async function ContributionCommunautePage({
         automatiquement ici. Toute activation chez un client se fait ailleurs,
         avec une validation explicite (store.midaserp).
       </p>
+      {affichee.statut === "publie" && (
+        <p>
+          <Link href={`/communaute/forum/contribution/${id}`}>
+            Discuter de cette contribution
+          </Link>
+        </p>
+      )}
       {affichee.statut === "publie" && <FormulaireSignalement contributionId={id} />}
     </main>
   );

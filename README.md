@@ -291,6 +291,19 @@ déployé par conteneur client (`schema-metier.ts`).
   signalement), `/communaute/nouveau` (soumission), `/communaute/connexion`,
   `/communaute/inscription`, `/communaute/mes-contributions`,
   `/communaute/moderation`. API sous `/api/communaute/*`.
+- **Forum** : par-dessus l'annuaire de contributions, un vrai forum de
+  discussion (`forum_fils_communaute`, `forum_messages_communaute`,
+  `forum_messages_communaute_signalements`). Deux types de fil : `general`
+  (discussion libre, `/communaute/forum`) et `contribution` (un fil au plus
+  par contribution, créé à la demande au premier accès via
+  `/communaute/forum/contribution/[contributionId]`, lien « Discuter de
+  cette contribution » sur la fiche). Modération cohérente avec le reste du
+  module : signalement d'un message sans compte requis (même logique que le
+  signalement d'une contribution), un modérateur peut masquer un message
+  litigieux mais jamais le supprimer (`forum-communaute.ts`,
+  `contenuVisibleMessage`) ; la file de signalements du forum est intégrée à
+  la même page `/communaute/moderation` que celle des contributions. API
+  sous `/api/communaute/forum/*`.
 - **Non fait** : le sous-domaine `blog.midaserp` lui-même est un détail de
   routage d'infrastructure (reverse-proxy, comme `sousDomaine` pour un
   client dans `deploiements`), pas encore câblé ; ce module est pour

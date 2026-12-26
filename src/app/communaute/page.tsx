@@ -52,6 +52,8 @@ export default async function CommunautePage({
         {" · "}
         <Link href="/communaute/mes-contributions">Mes contributions</Link>
         {" · "}
+        <Link href="/communaute/forum">Forum</Link>
+        {" · "}
         <Link href="/communaute/connexion">Connexion</Link>
       </p>
       <table>

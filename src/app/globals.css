@@ -314,8 +314,8 @@ main.vitrine .page-publique__photo {
    sont redéfinis dès body (via :has) pour que le fond scène couvre toute
    la page, pas seulement le bloc <main>. */
 body:has(main.vitrine--creatif) {
-  --couleur-fond: #090705;
-  --couleur-surface: #16110d;
+  --couleur-fond: #000000;
+  --couleur-surface: #120a0e;
   --couleur-accent: #ff2e63;
   --couleur-accent-texte: #ffffff;
   --couleur-accent-secondaire: #e8903a;
@@ -325,6 +325,7 @@ body:has(main.vitrine--creatif) {
   --rayon: 10px;
   --coin: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
   --coin-s: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  --police-affiche: var(--font-affiche-creatif), Georgia, serif;
   position: relative;
   background-color: var(--couleur-fond);
   background-image:
@@ -441,6 +442,8 @@ main.vitrine--creatif .vitrine-hero__texte p a:hover {
 /* Vignette du prochain événement, en verre dépoli (glassmorphism) : fond
    translucide, flou, bordure lumineuse fine — pas de rendu 3D. */
 main.vitrine--creatif .vitrine-hero__vignette {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -453,6 +456,23 @@ main.vitrine--creatif .vitrine-hero__vignette {
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.18);
   clip-path: var(--coin);
+}
+
+/* Halo flouté derrière le panneau de verre, dans le conteneur du hero
+   (pas dans le panneau lui-même) : c'est ce qui est réellement "derrière"
+   que le backdrop-filter du panneau peut flouter, rendant le verre
+   lisible comme tel plutôt que comme un simple fond uni assombri. */
+main.vitrine--creatif .vitrine-hero::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  right: 0;
+  width: 18rem;
+  height: 18rem;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--couleur-accent) 55%, transparent), transparent 70%);
+  filter: blur(10px);
 }
 
 main.vitrine--creatif .vitrine-hero__vignette-libelle {

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Bebas_Neue } from "next/font/google";
+import { Bebas_Neue, Fraunces } from "next/font/google";
 import { cookies } from "next/headers";
 import BarreNavigation from "@/components/barre-navigation";
 import SuiviErreursClient from "@/components/suivi-erreurs-client";
@@ -13,6 +13,17 @@ const policeAffiche = Bebas_Neue({
   weight: "400",
   subsets: ["latin"],
   variable: "--font-affiche",
+  display: "swap",
+});
+
+// Police d'affiche propre à la vitrine créative (D7) : un serif distinct
+// (Fraunces), utilisé uniquement via --police-affiche dans le scope
+// body:has(main.vitrine--creatif), jamais sur le reste de l'application.
+const policeAfficheCreatif = Fraunces({
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+  subsets: ["latin"],
+  variable: "--font-affiche-creatif",
   display: "swap",
 });
 
@@ -31,7 +42,7 @@ export default async function RootLayout({
   const theme = await themeActuel();
 
   return (
-    <html lang="fr" data-theme={theme} className={policeAffiche.variable}>
+    <html lang="fr" data-theme={theme} className={`${policeAffiche.variable} ${policeAfficheCreatif.variable}`}>
       <body>
         {session && <BarreNavigation role={session.role} theme={theme} />}
         {session ? (

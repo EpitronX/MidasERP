@@ -13,7 +13,7 @@ import { themeActuel } from "@/lib/theme";
 import SelecteurLangue from "@/components/selecteur-langue";
 import BoutonTheme from "@/components/bouton-theme";
 import EntreeAnimee from "@/components/entree-animee";
-import LoupeVerre from "@/components/loupe-verre";
+import EffetSourisFond from "@/components/effet-souris-fond";
 import VagueLumineuse from "@/components/vague-lumineuse";
 
 export const dynamic = "force-dynamic";
@@ -135,7 +135,7 @@ export default async function VitrinePage({
         </>
       )}
       {creatif ? (
-        <LoupeVerre>
+        <EffetSourisFond>
           <div className="grille-stats">
             <div className="tuile-stat">
               <div className="tuile-stat__valeur">{liste.length}</div>
@@ -160,7 +160,7 @@ export default async function VitrinePage({
               />
             ))}
           </ul>
-        </LoupeVerre>
+        </EffetSourisFond>
       ) : (
         <ul>
           {liste.map((page, index) => (

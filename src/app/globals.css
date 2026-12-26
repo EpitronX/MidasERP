@@ -503,38 +503,27 @@ main.vitrine--creatif .tuile-stat {
   }
 }
 
-/* Loupe de verre : grossit optiquement (flou, contraste, luminosité) ce
-   qu'il y a dessous, en rendu réel (pas une image statique). Suit la
-   souris dans sa zone ; masquée
-   sans souris (écran tactile) et au repos. */
-main.vitrine--creatif .zone-loupe {
+/* Effet de fond qui suit la souris : un halo radial discret, uniquement
+   en arrière-plan (z-index -1), jamais sur le texte ni les cartes —
+   aucun flou ni déformation du contenu réel. */
+main.vitrine--creatif .zone-effet-souris {
   position: relative;
+  --souris-opacite: 0;
 }
 
-main.vitrine--creatif .loupe-verre {
+main.vitrine--creatif .zone-effet-souris::before {
+  content: "";
   position: absolute;
-  z-index: 5;
-  border-radius: 50%;
+  inset: 0;
+  z-index: -1;
   pointer-events: none;
-  backdrop-filter: blur(3px) saturate(1.5) brightness(1.2) contrast(1.08);
-  -webkit-backdrop-filter: blur(3px) saturate(1.5) brightness(1.2) contrast(1.08);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  box-shadow:
-    inset 0 -10px 18px rgba(0, 0, 0, 0.3),
-    inset 0 8px 14px rgba(255, 255, 255, 0.25),
-    0 10px 24px rgba(0, 0, 0, 0.4);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  main.vitrine--creatif .loupe-verre {
-    display: none;
-  }
-}
-
-@media (hover: none), (pointer: coarse) {
-  main.vitrine--creatif .loupe-verre {
-    display: none;
-  }
+  opacity: var(--souris-opacite, 0);
+  transition: opacity 0.3s ease;
+  background: radial-gradient(
+    420px circle at var(--souris-x, 50%) var(--souris-y, 50%),
+    color-mix(in srgb, var(--couleur-accent) 20%, transparent),
+    transparent 70%
+  );
 }
 
 /* Carte billet, thème créatif : coins coupés et verre dépoli (flou

@@ -89,3 +89,19 @@ avec `npm run db:migrate`.
 `DB_PASSWORD` et `SESSION_SECRET` sont obligatoires (`docker compose up`
 refuse de démarrer sans eux) : copiez `.env.example` vers `.env` et changez
 les valeurs par défaut avant tout déploiement réel.
+
+### Premier compte administrateur
+
+L'application n'a volontairement aucune inscription publique : il n'existe
+donc, après une installation neuve, aucun compte pour se connecter. Créez le
+premier administrateur avec :
+
+```bash
+ADMIN_EMAIL=vous@exemple.fr ADMIN_MOT_DE_PASSE="un mot de passe long" \
+  DATABASE_URL=postgres://midaserp:changeme@localhost:5432/midaserp \
+  npm run db:creer-admin
+```
+
+Rejouer la commande avec le même email met à jour son mot de passe (utile en
+cas d'oubli). `npm run db:seed` peuple la grille tarifaire du registre
+central (`paliers_tarifs`) ; à lancer une fois après les migrations.

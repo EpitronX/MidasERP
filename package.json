@@ -11,7 +11,9 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "db:seed": "tsx src/db/seed.ts",
+    "db:creer-admin": "tsx src/db/creer-administrateur.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
@@ -27,6 +29,7 @@
     "@types/react-dom": "^19.0.0",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.17.0",
+    "tsx": "^4.23.16",
     "typescript": "^5.7.0",
     "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"

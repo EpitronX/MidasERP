@@ -18,4 +18,9 @@ async function seed() {
   console.log(`${grille.length} paliers tarifaires insérés.`);
 }
 
-seed().then(() => process.exit(0));
+seed()
+  .then(() => process.exit(0))
+  .catch((erreur) => {
+    console.error(erreur);
+    process.exit(1);
+  });

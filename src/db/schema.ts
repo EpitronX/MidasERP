@@ -63,6 +63,11 @@ export const paliersTarifs = pgTable("paliers_tarifs", {
   typeStructure: typeStructureEnum("type_structure").notNull(),
   prixMensuel: numeric("prix_mensuel"),
   prixAnnuel: numeric("prix_annuel"),
+  // Garde-fous pour le compte Brevo mutualisé (gratuit, 300 e-mails/jour,
+  // partagé entre tous les clients qui n'ont pas leur propre clé API) :
+  // NULL = illimité (paliers avec compte Brevo dédié, ex. Custom).
+  plafondEnvoisEmailParJour: integer("plafond_envois_email_par_jour"),
+  plafondContactsEmail: integer("plafond_contacts_email"),
 });
 
 export const abonnements = pgTable("abonnements", {

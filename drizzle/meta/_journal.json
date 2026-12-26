@@ -15,6 +15,13 @@
       "when": 1798253992966,
       "tag": "0001_ajoute_sous_domaine_deploiements",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798254146078,
+      "tag": "0002_ajoute_plafonds_brevo",
+      "breakpoints": true
     }
   ]
 }

@@ -6,7 +6,8 @@ export type Role =
   | "gestionnaire"
   | "mc"
   | "artiste"
-  | "pilotage";
+  | "pilotage"
+  | "editeur";
 export type Droit = "lecture" | "ecriture" | "suppression";
 
 // Reprend le principe des droits par table de la config DONNEES (Core.gs) :
@@ -98,6 +99,18 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     mc: ["lecture"],
     // Lecture seule des statistiques, uniquement ce droit dans tout l'ERP.
     pilotage: ["lecture"],
+  },
+  // Écriture ouverte à tous les rôles : toute erreur doit pouvoir être
+  // signalée, quel que soit qui était connecté. Lecture (et purge)
+  // réservées à "editeur" (équipe MIDAS) : jamais aux rôles clients, y
+  // compris administrateur (voir README, suivi d'erreurs).
+  erreursApplication: {
+    administrateur: ["ecriture"],
+    gestionnaire: ["ecriture"],
+    mc: ["ecriture"],
+    artiste: ["ecriture"],
+    pilotage: ["ecriture"],
+    editeur: ["lecture", "ecriture", "suppression"],
   },
 };
 

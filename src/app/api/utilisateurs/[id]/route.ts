@@ -41,6 +41,17 @@ export async function PATCH(
 
   const { id } = await params;
 
+  // Comptes "editeur" (équipe MIDAS) hors de cet écran : jamais modifiables
+  // depuis l'application (voir creer-editeur.ts).
+  const [existant] = await db
+    .select({ role: utilisateurs.role })
+    .from(utilisateurs)
+    .where(eq(utilisateurs.id, id))
+    .limit(1);
+  if (!existant || existant.role === "editeur") {
+    return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+  }
+
   const validation = validerCorps(utilisateurSchema, await request.json());
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
@@ -100,6 +111,17 @@ export async function DELETE(
   if (refus) return refus;
 
   const { id } = await params;
+
+  // Comptes "editeur" (équipe MIDAS) hors de cet écran : jamais
+  // supprimables depuis l'application (voir creer-editeur.ts).
+  const [cibleRole] = await db
+    .select({ role: utilisateurs.role })
+    .from(utilisateurs)
+    .where(eq(utilisateurs.id, id))
+    .limit(1);
+  if (!cibleRole || cibleRole.role === "editeur") {
+    return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+  }
 
   const session = obtenirSession(request);
   if (session?.userId === id) {

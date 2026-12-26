@@ -213,6 +213,12 @@ export const reponseQuestionnaireSchema = z.object({
   reponses: z.record(z.string().uuid(), z.union([z.string(), z.array(z.string())])),
 });
 
+export const erreurClientSchema = z.object({
+  message: z.string().trim().min(1).max(2000),
+  pile: z.string().trim().max(10000).nullable().optional(),
+  route: z.string().trim().max(500).nullable().optional(),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

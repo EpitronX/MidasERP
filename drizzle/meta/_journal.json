@@ -92,6 +92,13 @@
       "when": 1798296432555,
       "tag": "0012_ajoute_champs_export_fec",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798305686253,
+      "tag": "0013_ajoute_suivi_erreurs",
+      "breakpoints": true
     }
   ]
 }

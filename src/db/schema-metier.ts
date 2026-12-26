@@ -18,6 +18,12 @@ export const roleEnum = pgEnum("role", [
   "artiste",
   // Lecture seule des statistiques de questionnaires, aucun autre accès.
   "pilotage",
+  // "editeur" : réservé à l'équipe MIDAS (l'éditeur du logiciel), jamais
+  // assignable depuis l'écran Utilisateurs (voir utilisateurSchema) : un
+  // compte de ce rôle se crée uniquement hors application, via
+  // `npm run db:creer-editeur` (creer-editeur.ts), pour qu'un administrateur
+  // client ne puisse pas se l'auto-attribuer.
+  "editeur",
 ]);
 
 export const questionnaireStatutEnum = pgEnum("questionnaire_statut", [
@@ -352,4 +358,29 @@ export const reponsesValeurs = pgTable("reponses_valeurs", {
     .references(() => questionsQuestionnaire.id, { onDelete: "cascade" }),
   // Choix multiple : plusieurs valeurs jointes par "\n".
   valeur: text("valeur").notNull(),
+});
+
+// Suivi d'erreurs applicatif, local à ce conteneur client (un conteneur par
+// client : inutile de rattacher un clientId, le client concerné est celui
+// de ce déploiement). Capture aussi bien les erreurs serveur (hook global
+// src/instrumentation.ts) que client (src/components/suivi-erreurs-client.tsx),
+// avec le contexte utile au diagnostic (route, utilisateur, pile d'appel).
+// Lecture réservée au rôle "editeur" (équipe MIDAS) : voir MATRICE dans
+// src/lib/autorisation.ts. L'écriture reste ouverte à tous les rôles
+// authentifiés, pour que toute erreur, y compris côté client, soit bien
+// capturée.
+export const typeErreurEnum = pgEnum("type_erreur", ["serveur", "client"]);
+
+export const erreursApplication = pgTable("erreurs_application", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  type: typeErreurEnum("type").notNull(),
+  message: text("message").notNull(),
+  pile: text("pile"),
+  route: text("route"),
+  methode: text("methode"),
+  // NULL si l'erreur survient hors session (page publique, requête non
+  // authentifiée) : jamais pris depuis le corps de la requête (voir la
+  // route /api/erreurs), toujours déduit de la session serveur.
+  utilisateurId: uuid("utilisateur_id").references(() => utilisateurs.id),
+  horodatage: timestamp("horodatage").notNull().defaultNow(),
 });

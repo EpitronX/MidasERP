@@ -34,13 +34,21 @@ const SECTIONS_ARTISTE = [
   { href: "/mes-paiements", libelle: "Mes paiements" },
 ];
 
+// Modules du store souscrits par la structure : ouvert à tout utilisateur
+// connecté, quel que soit son rôle (voir /api/modules-actifs/[slug]/executer),
+// pas de droit table-wide dédié.
+const SECTION_MODULES = { href: "/modules-actifs", libelle: "Modules" };
+
 export default function BarreNavigation({ role }: { role: string }) {
   const sections =
     role === "artiste"
-      ? SECTIONS_ARTISTE
-      : SECTIONS.filter((section) =>
-          estAutorise(role as Role, section.table, "lecture"),
-        );
+      ? [...SECTIONS_ARTISTE, SECTION_MODULES]
+      : [
+          ...SECTIONS.filter((section) =>
+            estAutorise(role as Role, section.table, "lecture"),
+          ),
+          SECTION_MODULES,
+        ];
 
   return (
     <nav className="barre-navigation" aria-label="Navigation principale">

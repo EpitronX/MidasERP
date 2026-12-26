@@ -37,6 +37,13 @@ const CHEMINS_PUBLICS = [
   // La modération (/api/modules/...) reste, elle, authentifiée.
   "/store",
   "/api/store",
+  // Espace communautaire (blog.midaserp) : authentifié par son propre
+  // cookie "session_communaute" (src/lib/communaute-auth.ts), distinct du
+  // cookie "session" des conteneurs clients. Chaque route y vérifie
+  // elle-même cette session dédiée ; le proxy applicatif ne doit pas
+  // exiger une session de conteneur client pour y accéder.
+  "/communaute",
+  "/api/communaute",
 ];
 
 // Soumission d'une réponse à un questionnaire public : accessible sans

@@ -127,6 +127,13 @@
       "when": 1798306918278,
       "tag": "0017_ajoute_store_modules",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798307140598,
+      "tag": "0018_ajoute_espace_communautaire",
+      "breakpoints": true
     }
   ]
 }

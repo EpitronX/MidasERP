@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { pagesPubliques } from "@/db/schema-metier";
 import BadgeMidasErp from "@/components/badge-midaserp";
 import { estExpiree } from "@/lib/expiration-pages";
+import { portfolioActif } from "@/lib/vitrine-portfolio";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,13 @@ export default async function VitrinePage() {
   return (
     <main>
       <h1>Actualités</h1>
+      {portfolioActif() && (
+        <p>
+          <Link href="/vitrine/evenements">Événements à venir</Link>
+          {" · "}
+          <Link href="/vitrine/informations">Informations</Link>
+        </p>
+      )}
       <ul>
         {liste.map((page) => (
           <li key={page.id}>

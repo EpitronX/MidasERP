@@ -145,6 +145,14 @@ export const pagePubliqueSchema = z.object({
   publie: z.boolean().optional(),
 });
 
+export const vitrineInformationsSchema = z.object({
+  texte: z.string().trim().optional(),
+  adresse: z.string().trim().max(500).nullable().optional(),
+  email: z.string().trim().email().nullable().optional().or(z.literal("")),
+  telephone: z.string().trim().max(50).nullable().optional(),
+  horaires: z.string().trim().max(1000).nullable().optional(),
+});
+
 export const utilisateurSchema = z.object({
   nom: z.string().trim().min(1, "Le nom est requis").max(200),
   email: z.string().trim().email("Email invalide"),

@@ -208,3 +208,16 @@ export const pagesPubliques = pgTable("pages_publiques", {
   expireLe: date("expire_le"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+// Portfolio/vitrine (option payante, cf. VITRINE_PORTFOLIO_ACTIVE) : une
+// seule ligne par client, informations générales affichées sur
+// /vitrine/informations (adresse, contact, horaires...).
+export const vitrineInformations = pgTable("vitrine_informations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  texte: text("texte").notNull().default(""),
+  adresse: text("adresse"),
+  email: text("email"),
+  telephone: text("telephone"),
+  horaires: text("horaires"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});

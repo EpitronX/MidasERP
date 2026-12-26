@@ -20,6 +20,11 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
   { href: "/consentements", libelle: "Consentements", table: "consentements" },
   { href: "/utilisateurs", libelle: "Utilisateurs", table: "utilisateurs" },
   { href: "/pages-publiques", libelle: "Pages publiques", table: "pagesPubliques" },
+  {
+    href: "/parametres-vitrine",
+    libelle: "Paramètres vitrine",
+    table: "vitrineInformations",
+  },
 ];
 
 // Libre-service pour le rôle artiste : pas de droit table-wide (voir

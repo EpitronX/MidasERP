@@ -169,6 +169,26 @@ s'affiche en pied de vitrine, masquable via `MASQUER_BADGE_MIDASERP`
   seule page du site conçue pour être embarquée, d'où l'exception. Le code
   à copier-coller est affiché directement dans la page "Pages publiques".
 
+## Portfolio vitrine (option payante)
+
+Au-delà des pages publiques de base (incluses), un volet plus complet de
+site vitrine, activé par client via `VITRINE_PORTFOLIO_ACTIVE=true` (option
+payante, justifiée par l'hébergement et le stockage supplémentaires) :
+
+- `/vitrine/evenements` : événements à venir, générés automatiquement
+  depuis le module Événements interne (jamais les événements annulés ou
+  archivés, jamais de champ interne comme le budget ou les artistes).
+- `/vitrine/informations` : présentation, adresse, contact, horaires —
+  une seule ligne (`vitrine_informations`), éditée sur la page
+  "Paramètres vitrine" (administrateur/gestionnaire).
+- Sans l'option activée, ces deux routes publiques renvoient 404 et
+  l'écriture sur `PUT /api/vitrine-informations` est refusée (403) même
+  si quelqu'un appelle l'API directement — l'activation n'est pas qu'un
+  simple masquage côté interface.
+- La page "Paramètres vitrine" reste accessible même sans l'option
+  activée, pour préparer le contenu à l'avance ; elle affiche alors un
+  message indiquant que l'option n'est pas activée.
+
 ## Limites connues (à arbitrer, pas des bugs)
 
 - **Pas de pagination ni de recherche** sur les listes (Événements, Contacts,

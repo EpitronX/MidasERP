@@ -124,6 +124,12 @@ export const echangeSchema = z.object({
   resume: z.string().trim().max(2000).nullable().optional(),
 });
 
+export const consentementSchema = z.object({
+  contactId: z.string().uuid("Contact requis"),
+  type: z.string().trim().min(1, "Le type est requis").max(100),
+  accorde: z.boolean(),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

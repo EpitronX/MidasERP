@@ -56,4 +56,12 @@ documentation v2 du 24/12/2026) n'est encore migrée : c'est un chantier sépar�
 ```bash
 cp .env.example .env
 docker compose up
+npm run db:migrate
 ```
+
+Les migrations SQL versionnées sont dans `drizzle/`, générées avec
+`npm run db:generate` à chaque évolution du schéma (`src/db/schema.ts`,
+`src/db/schema-metier.ts`) et appliquées avec `npm run db:migrate`. Une
+migration déjà appliquée n'est jamais modifiée ; toute évolution ultérieure
+du schéma donne lieu à une nouvelle migration (modifications additives,
+sans suppression de données).

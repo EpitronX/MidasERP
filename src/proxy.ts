@@ -1,7 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifierJetonSession } from "@/lib/auth";
 
-const CHEMINS_PUBLICS = ["/login", "/api/auth/login", "/api/licence/verifier"];
+// Routes accessibles sans session valide. La déconnexion doit rester
+// joignable même si le jeton est déjà expiré ou invalide, pour que le
+// cookie périmé soit bien supprimé côté client.
+const CHEMINS_PUBLICS = [
+  "/login",
+  "/api/auth/login",
+  "/api/auth/logout",
+  "/api/licence/verifier",
+];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

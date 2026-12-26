@@ -71,6 +71,13 @@
       "when": 1798289967927,
       "tag": "0009_ajoute_traductions_vitrine",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798290543647,
+      "tag": "0010_ajoute_champs_export_fec",
+      "breakpoints": true
     }
   ]
 }

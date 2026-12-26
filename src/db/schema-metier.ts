@@ -105,6 +105,16 @@ export const paiements = pgTable("paiements", {
   dateVersement: date("date_versement"),
 });
 
+// Champs ajoutés pour l'export FEC (Fichier des Écritures Comptables,
+// arrêté du 29 décembre 2013 modifié) : un mouvement de trésorerie reste
+// une écriture à parti simple côté saisie (un seul montant, un sens), mais
+// le FEC exige une écriture équilibrée (débit = crédit) sur un plan de
+// comptes réel. L'export (src/lib/export-fec.ts) construit donc deux
+// lignes par mouvement : une sur le compte métier (compte_num/compte_lib,
+// renseigné au cas par cas, ex. 606100 Achats) et une en contrepartie sur
+// le compte de trésorerie (compte_tresorerie_num/lib, ex. 512000 Banque).
+// Tout mouvement sans compte_num renseigné est signalé comme lacune par
+// l'aperçu d'export plutôt que d'être exporté avec un compte inventé.
 export const mouvements = pgTable("mouvements", {
   id: uuid("id").primaryKey().defaultRandom(),
   date: date("date").notNull(),
@@ -113,6 +123,18 @@ export const mouvements = pgTable("mouvements", {
   montant: numeric("montant").notNull(),
   justificatif: text("justificatif"),
   rapproche: boolean("rapproche").notNull().default(false),
+  compteNum: text("compte_num"),
+  compteLib: text("compte_lib"),
+  compteTresorerieNum: text("compte_tresorerie_num")
+    .notNull()
+    .default("512000"),
+  compteTresorerieLib: text("compte_tresorerie_lib")
+    .notNull()
+    .default("Banque"),
+  journalCode: text("journal_code").notNull().default("BQ"),
+  journalLib: text("journal_lib").notNull().default("Banque"),
+  pieceDate: date("piece_date"),
+  ecritureLib: text("ecriture_lib"),
 });
 
 export const echeances = pgTable("echeances", {

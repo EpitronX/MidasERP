@@ -22,6 +22,8 @@ export default function MouvementForm({
     mouvement?.justificatif ?? "",
   );
   const [rapproche, setRapproche] = useState(mouvement?.rapproche ?? false);
+  const [compteNum, setCompteNum] = useState(mouvement?.compteNum ?? "");
+  const [compteLib, setCompteLib] = useState(mouvement?.compteLib ?? "");
   const [erreur, setErreur] = useState<string | null>(null);
 
   async function soumettre(event: React.FormEvent) {
@@ -43,6 +45,8 @@ export default function MouvementForm({
         montant: montant ? Number(montant) : undefined,
         justificatif: justificatif || null,
         rapproche,
+        compteNum: compteNum || null,
+        compteLib: compteLib || null,
       }),
     });
 
@@ -99,6 +103,29 @@ export default function MouvementForm({
         />
         Rapproché
       </label>
+      <fieldset>
+        <legend>Comptabilité (pour l&apos;export FEC)</legend>
+        <label>
+          Numéro de compte (plan comptable)
+          <input
+            value={compteNum}
+            onChange={(e) => setCompteNum(e.target.value)}
+            placeholder="ex. 606100"
+          />
+        </label>
+        <label>
+          Libellé du compte
+          <input
+            value={compteLib}
+            onChange={(e) => setCompteLib(e.target.value)}
+            placeholder="ex. Achats non stockés"
+          />
+        </label>
+        <p>
+          Sans numéro de compte, ce mouvement ne sera pas inclus dans
+          l&apos;export FEC.
+        </p>
+      </fieldset>
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
       {mouvement && (

@@ -1,0 +1,105 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import type { InferSelectModel } from "drizzle-orm";
+import type { mouvements } from "@/db/schema-metier";
+
+type Mouvement = InferSelectModel<typeof mouvements>;
+
+export default function MouvementForm({
+  mouvement,
+}: {
+  mouvement?: Mouvement;
+}) {
+  const router = useRouter();
+  const [date, setDate] = useState(mouvement?.date ?? "");
+  const [poste, setPoste] = useState(mouvement?.poste ?? "");
+  const [sens, setSens] = useState(mouvement?.sens ?? "");
+  const [montant, setMontant] = useState(mouvement?.montant ?? "");
+  const [justificatif, setJustificatif] = useState(
+    mouvement?.justificatif ?? "",
+  );
+  const [rapproche, setRapproche] = useState(mouvement?.rapproche ?? false);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  async function soumettre(event: React.FormEvent) {
+    event.preventDefault();
+    setErreur(null);
+
+    const url = mouvement
+      ? `/api/mouvements/${mouvement.id}`
+      : "/api/mouvements";
+    const methode = mouvement ? "PATCH" : "POST";
+
+    const response = await fetch(url, {
+      method: methode,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        date,
+        poste,
+        sens,
+        montant: montant ? Number(montant) : undefined,
+        justificatif: justificatif || null,
+        rapproche,
+      }),
+    });
+
+    if (!response.ok) {
+      setErreur("Impossible d'enregistrer le mouvement.");
+      return;
+    }
+
+    router.push("/mouvements");
+    router.refresh();
+  }
+
+  return (
+    <form onSubmit={soumettre}>
+      <label>
+        Date
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          required
+        />
+      </label>
+      <label>
+        Poste
+        <input value={poste} onChange={(e) => setPoste(e.target.value)} required />
+      </label>
+      <label>
+        Sens
+        <input value={sens} onChange={(e) => setSens(e.target.value)} required />
+      </label>
+      <label>
+        Montant (€)
+        <input
+          type="number"
+          step="0.01"
+          value={montant}
+          onChange={(e) => setMontant(e.target.value)}
+          required
+        />
+      </label>
+      <label>
+        Justificatif
+        <input
+          value={justificatif ?? ""}
+          onChange={(e) => setJustificatif(e.target.value)}
+        />
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={rapproche}
+          onChange={(e) => setRapproche(e.target.checked)}
+        />
+        Rapproché
+      </label>
+      {erreur && <p role="alert">{erreur}</p>}
+      <button type="submit">Enregistrer</button>
+    </form>
+  );
+}

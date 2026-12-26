@@ -1,0 +1,90 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import type { InferSelectModel } from "drizzle-orm";
+import type { budget } from "@/db/schema-metier";
+
+type Budget = InferSelectModel<typeof budget>;
+
+export default function BudgetForm({ ligne }: { ligne?: Budget }) {
+  const router = useRouter();
+  const [annee, setAnnee] = useState(
+    ligne?.annee?.toString() ?? new Date().getFullYear().toString(),
+  );
+  const [poste, setPoste] = useState(ligne?.poste ?? "");
+  const [sens, setSens] = useState(ligne?.sens ?? "");
+  const [montantPrevu, setMontantPrevu] = useState(ligne?.montantPrevu ?? "");
+  const [alerte, setAlerte] = useState(ligne?.alerte ?? false);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  async function soumettre(event: React.FormEvent) {
+    event.preventDefault();
+    setErreur(null);
+
+    const url = ligne ? `/api/budget/${ligne.id}` : "/api/budget";
+    const methode = ligne ? "PATCH" : "POST";
+
+    const response = await fetch(url, {
+      method: methode,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        annee: Number(annee),
+        poste,
+        sens,
+        montantPrevu: montantPrevu ? Number(montantPrevu) : undefined,
+        alerte,
+      }),
+    });
+
+    if (!response.ok) {
+      setErreur("Impossible d'enregistrer la ligne de budget.");
+      return;
+    }
+
+    router.push("/budget");
+    router.refresh();
+  }
+
+  return (
+    <form onSubmit={soumettre}>
+      <label>
+        Année
+        <input
+          type="number"
+          value={annee}
+          onChange={(e) => setAnnee(e.target.value)}
+          required
+        />
+      </label>
+      <label>
+        Poste
+        <input value={poste} onChange={(e) => setPoste(e.target.value)} required />
+      </label>
+      <label>
+        Sens
+        <input value={sens} onChange={(e) => setSens(e.target.value)} required />
+      </label>
+      <label>
+        Montant prévu (€)
+        <input
+          type="number"
+          step="0.01"
+          value={montantPrevu}
+          onChange={(e) => setMontantPrevu(e.target.value)}
+          required
+        />
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={alerte}
+          onChange={(e) => setAlerte(e.target.checked)}
+        />
+        Alerte
+      </label>
+      {erreur && <p role="alert">{erreur}</p>}
+      <button type="submit">Enregistrer</button>
+    </form>
+  );
+}

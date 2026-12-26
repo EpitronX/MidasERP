@@ -5,6 +5,8 @@ import {
   artisteSchema,
   contactSchema,
   billetSchema,
+  soumissionModuleSchema,
+  commandeModuleSchema,
   validerCorps,
 } from "./validation";
 
@@ -54,6 +56,40 @@ describe("validerCorps", () => {
     const resultat = validerCorps(billetSchema, {
       evenementId: "00000000-0000-0000-0000-000000000000",
       prix: -5,
+    });
+    expect(resultat.succes).toBe(false);
+  });
+
+  it("accepte une soumission de module valide", () => {
+    const resultat = validerCorps(soumissionModuleSchema, {
+      nomAuteur: "Auteur simulé",
+      emailAuteur: "auteur@exemple.test",
+      nom: "Module simulé",
+      slug: "module-simule",
+      description: "Un module de démonstration.",
+      numeroVersion: "1.0.0",
+      versionGuidelineAcceptee: "1",
+    });
+    expect(resultat.succes).toBe(true);
+  });
+
+  it("rejette un slug avec des majuscules ou des espaces", () => {
+    const resultat = validerCorps(soumissionModuleSchema, {
+      nomAuteur: "Auteur simulé",
+      emailAuteur: "auteur@exemple.test",
+      nom: "Module simulé",
+      slug: "Module Simulé",
+      description: "Un module de démonstration.",
+      numeroVersion: "1.0.0",
+      versionGuidelineAcceptee: "1",
+    });
+    expect(resultat.succes).toBe(false);
+  });
+
+  it("rejette un panier vide", () => {
+    const resultat = validerCorps(commandeModuleSchema, {
+      sousDomaine: "moncollectif",
+      moduleIds: [],
     });
     expect(resultat.succes).toBe(false);
   });

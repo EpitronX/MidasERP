@@ -229,6 +229,40 @@ de traduction à chaque page vue). Fournisseur : DeepL.
 - **Non testé avec une vraie clé DeepL** (aucune fournie pendant le
   développement) : à vérifier avant la première exécution réelle.
 
+## Store de modules (store.midaserp)
+
+Catalogue, panier/paiement et modération des modules proposés par
+l'éditeur ou par la communauté — vit dans le registre central (tables
+`modules`, `modules_versions`, `modules_signalements`, `commandes_modules`,
+`abonnements_modules`, `revenus_auteurs_modules`, `guideline_modules`),
+pas dans le conteneur d'un client. **Volet non sensible uniquement** :
+l'exécution du code d'un module chez un client (sandboxing, permissions)
+est hors scope tant que le cadrage sécurité associé n'est pas validé —
+`modules_versions.chemin_package` n'est qu'une référence déposée en vue
+d'une revue manuelle, jamais installée ni exécutée automatiquement.
+
+- `/store` (public) : catalogue des modules approuvés, fiche produit
+  (`/store/[slug]`), panier côté visiteur (`localStorage`,
+  `/store/panier`), soumission communautaire (`/store/proposer`),
+  signalement (`/store/[slug]/signaler`) et charte de publication
+  (`/store/charte`).
+- Toute soumission passe par le statut `soumis` puis `en_revue` ; seule
+  une approbation (page interne `/modules`, réservée à l'administrateur
+  via `estAutorise(..., "modules", ...)`) la fait apparaître dans le
+  catalogue public. Un module approuvé reste suspendable (`suspendu`)
+  sans suppression de données, notamment suite à un signalement fondé.
+- Paiement : même principe que le renouvellement des pages publiques
+  (Stripe Checkout, confirmé par `/api/stripe/webhook`), le client étant
+  résolu par son sous-domaine (`deploiements.sous_domaine`) plutôt que par
+  une session (le registre central n'a pas de compte client en libre
+  service). Répartition de revenus avec l'auteur communautaire : part par
+  défaut 70 % (`revenus_auteurs_modules.part_auteur_pourcent`), **à
+  confirmer**, constatée en base mais pas encore versée automatiquement.
+- **Non fait** : exécution réelle d'un module chez un client (cadrage
+  sécurité en cours, voir le fil de discussion dédié), vrai versement aux
+  auteurs, et abonnements Stripe récurrents (le paiement couvre le
+  premier mois, comme le reste du dépôt pour les options payantes).
+
 ## Limites connues (à arbitrer, pas des bugs)
 
 - **Pas de pagination ni de recherche** sur les listes (Événements, Contacts,

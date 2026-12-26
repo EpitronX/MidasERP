@@ -21,6 +21,11 @@ const CHEMINS_PUBLICS = [
   "/uploads",
   // Encadré intégrable en iframe sur le site existant d'un client.
   "/widget",
+  // Store de modules : catalogue, fiche produit, soumission, signalement
+  // et paiement, visibles/utilisables sans connexion (store.midaserp).
+  // La modération (/api/modules/...) reste, elle, authentifiée.
+  "/store",
+  "/api/store",
 ];
 
 export function proxy(request: NextRequest) {

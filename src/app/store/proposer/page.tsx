@@ -1,0 +1,147 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+export default function ProposerModulePage() {
+  const [charteVersion, setCharteVersion] = useState<string | null>(null);
+  const [nomAuteur, setNomAuteur] = useState("");
+  const [emailAuteur, setEmailAuteur] = useState("");
+  const [nom, setNom] = useState("");
+  const [slug, setSlug] = useState("");
+  const [description, setDescription] = useState("");
+  const [categorie, setCategorie] = useState("");
+  const [prixMensuel, setPrixMensuel] = useState("");
+  const [numeroVersion, setNumeroVersion] = useState("1.0.0");
+  const [cheminPackage, setCheminPackage] = useState("");
+  const [accepteCharte, setAccepteCharte] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [envoye, setEnvoye] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/store/guideline")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((charte) => setCharteVersion(charte?.version ?? null));
+  }, []);
+
+  async function soumettre(event: React.FormEvent) {
+    event.preventDefault();
+    setErreur(null);
+
+    if (!accepteCharte || !charteVersion) {
+      setErreur("Merci d'accepter la charte de publication.");
+      return;
+    }
+
+    const response = await fetch("/api/store/modules", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        nomAuteur,
+        emailAuteur,
+        nom,
+        slug,
+        description,
+        categorie: categorie || null,
+        prixMensuelCentimes: prixMensuel ? Math.round(Number(prixMensuel) * 100) : null,
+        numeroVersion,
+        cheminPackage: cheminPackage || null,
+        versionGuidelineAcceptee: charteVersion,
+      }),
+    });
+
+    if (!response.ok) {
+      const corps = await response.json().catch(() => null);
+      setErreur(corps?.error ?? "Impossible d'envoyer la soumission.");
+      return;
+    }
+
+    setEnvoye(true);
+  }
+
+  if (envoye) {
+    return (
+      <main>
+        <h1>Module soumis</h1>
+        <p>Il sera examiné par l&apos;équipe MIDAS ERP avant toute mise en vente.</p>
+      </main>
+    );
+  }
+
+  return (
+    <main>
+      <h1>Proposer un module</h1>
+      <p>
+        Toute soumission est examinée avant publication (voir{" "}
+        <a href="/store/charte">la charte de publication</a>).
+      </p>
+      <form onSubmit={soumettre}>
+        <label>
+          Votre nom
+          <input value={nomAuteur} onChange={(e) => setNomAuteur(e.target.value)} required />
+        </label>
+        <label>
+          Votre e-mail
+          <input
+            type="email"
+            value={emailAuteur}
+            onChange={(e) => setEmailAuteur(e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          Nom du module
+          <input value={nom} onChange={(e) => setNom(e.target.value)} required />
+        </label>
+        <label>
+          Identifiant (slug, ex. mon-module)
+          <input value={slug} onChange={(e) => setSlug(e.target.value)} required />
+        </label>
+        <label>
+          Description
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          Catégorie (facultatif)
+          <input value={categorie} onChange={(e) => setCategorie(e.target.value)} />
+        </label>
+        <label>
+          Prix mensuel en euros (laisser vide si gratuit)
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            value={prixMensuel}
+            onChange={(e) => setPrixMensuel(e.target.value)}
+          />
+        </label>
+        <label>
+          Numéro de version
+          <input
+            value={numeroVersion}
+            onChange={(e) => setNumeroVersion(e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          Lien vers le dépôt / l&apos;archive à examiner
+          <input value={cheminPackage} onChange={(e) => setCheminPackage(e.target.value)} />
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={accepteCharte}
+            onChange={(e) => setAccepteCharte(e.target.checked)}
+          />
+          J&apos;accepte la charte de publication
+          {charteVersion ? ` (version ${charteVersion})` : ""}
+        </label>
+        {erreur && <p role="alert">{erreur}</p>}
+        <button type="submit">Soumettre</button>
+      </form>
+    </main>
+  );
+}

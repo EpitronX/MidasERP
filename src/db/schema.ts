@@ -197,3 +197,169 @@ export const erreurs = pgTable("erreurs", {
   fonctionEnEchec: text("fonction_en_echec"),
   horodatage: timestamp("horodatage").notNull().defaultNow(),
 });
+
+// --- Store de modules (store.midaserp) ---------------------------------
+//
+// Catalogue, panier/paiement et modération des modules proposés par
+// l'éditeur ou par la communauté. Le code exécutable d'un module et la
+// façon dont il tournerait chez un client (sandboxing, permissions) sont
+// hors scope ici tant que le cadrage sécurité n'est pas validé :
+// modulesVersions.cheminPackage n'est qu'une référence déposée en vue
+// d'une revue manuelle, jamais installée ni exécutée automatiquement.
+
+export const statutModuleEnum = pgEnum("statut_module", [
+  "brouillon",
+  "soumis",
+  "en_revue",
+  "approuve",
+  "rejete",
+  "suspendu",
+]);
+
+export const statutSignalementEnum = pgEnum("statut_signalement", [
+  "ouvert",
+  "en_cours",
+  "resolu",
+  "rejete",
+]);
+
+export const statutCommandeModuleEnum = pgEnum("statut_commande_module", [
+  "en_attente",
+  "payee",
+  "echouee",
+  "remboursee",
+]);
+
+// Auteur communautaire d'un module proposé au store : distinct de
+// "clients", un auteur n'est pas forcément abonné à MIDAS ERP. NULL sur
+// modules.auteurId = module officiel, publié par l'éditeur lui-même.
+export const auteursModules = pgTable("auteurs_modules", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nom: text("nom").notNull(),
+  email: text("email").notNull().unique(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const modules = pgTable("modules", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  auteurId: uuid("auteur_id").references(() => auteursModules.id),
+  nom: text("nom").notNull(),
+  slug: text("slug").notNull().unique(),
+  description: text("description").notNull(),
+  categorie: text("categorie"),
+  prixMensuelCentimes: integer("prix_mensuel_centimes"), // NULL = gratuit
+  statut: statutModuleEnum("statut").notNull().default("brouillon"),
+  versionGuidelineAcceptee: text("version_guideline_acceptee"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  soumisLe: timestamp("soumis_le"),
+  valideLe: timestamp("valide_le"),
+});
+
+export const modulesVersions = pgTable(
+  "modules_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    moduleId: uuid("module_id")
+      .notNull()
+      .references(() => modules.id),
+    numero: text("numero").notNull(), // ex. "1.0.0"
+    notes: text("notes"),
+    // Référence au paquet déposé (dépôt Git, archive) : revue manuelle
+    // uniquement, aucune exécution automatique.
+    cheminPackage: text("chemin_package"),
+    statut: statutModuleEnum("statut").notNull().default("en_revue"),
+    soumisLe: timestamp("soumis_le").notNull().defaultNow(),
+    revuPar: uuid("revu_par"),
+    revuLe: timestamp("revu_le"),
+    commentaireRevue: text("commentaire_revue"),
+  },
+  (table) => [unique().on(table.moduleId, table.numero)],
+);
+
+export const modulesSignalements = pgTable("modules_signalements", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  moduleId: uuid("module_id")
+    .notNull()
+    .references(() => modules.id),
+  emailSignalant: text("email_signalant"),
+  motif: text("motif").notNull(),
+  description: text("description"),
+  statut: statutSignalementEnum("statut").notNull().default("ouvert"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  traitePar: uuid("traite_par"),
+  traiteLe: timestamp("traite_le"),
+});
+
+export const commandesModules = pgTable("commandes_modules", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  clientId: uuid("client_id")
+    .notNull()
+    .references(() => clients.id),
+  statut: statutCommandeModuleEnum("statut").notNull().default("en_attente"),
+  montantTotalCentimes: integer("montant_total_centimes").notNull(),
+  devise: text("devise").notNull().default("eur"),
+  stripeSessionId: text("stripe_session_id"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  payeeLe: timestamp("payee_le"),
+});
+
+export const lignesCommandeModules = pgTable("lignes_commande_modules", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  commandeId: uuid("commande_id")
+    .notNull()
+    .references(() => commandesModules.id),
+  moduleId: uuid("module_id")
+    .notNull()
+    .references(() => modules.id),
+  prixUnitaireCentimes: integer("prix_unitaire_centimes").notNull(),
+});
+
+// Abonnement actif d'un client à un module payant, créé/maintenu à la
+// confirmation du paiement. Prix figé à la souscription (snapshot) : un
+// changement de tarif du module n'affecte pas les abonnements en cours.
+export const abonnementsModules = pgTable(
+  "abonnements_modules",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id),
+    moduleId: uuid("module_id")
+      .notNull()
+      .references(() => modules.id),
+    prixMensuelCentimes: integer("prix_mensuel_centimes").notNull(),
+    actif: boolean("actif").notNull().default(true),
+    dateDebut: timestamp("date_debut").notNull().defaultNow(),
+    dateFin: timestamp("date_fin"),
+  },
+  (table) => [unique().on(table.clientId, table.moduleId)],
+);
+
+// Répartition des revenus avec l'auteur d'un module payant (part par
+// défaut 70 % reversés à l'auteur, à confirmer en D). Une ligne par
+// paiement encaissé, pas par abonnement, pour un suivi même sur un
+// abonnement de longue durée.
+export const revenusAuteursModules = pgTable("revenus_auteurs_modules", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  moduleId: uuid("module_id")
+    .notNull()
+    .references(() => modules.id),
+  commandeId: uuid("commande_id").references(() => commandesModules.id),
+  montantBrutCentimes: integer("montant_brut_centimes").notNull(),
+  partAuteurPourcent: integer("part_auteur_pourcent").notNull().default(70),
+  montantAuteurCentimes: integer("montant_auteur_centimes").notNull(),
+  verse: boolean("verse").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  verseLe: timestamp("verse_le"),
+});
+
+// Charte de publication (guideline) soumise à tout auteur avant
+// soumission d'un module. Une seule ligne vivante (version courante) ;
+// modules.versionGuidelineAcceptee fige la version acceptée au moment de
+// la soumission.
+export const guidelineModules = pgTable("guideline_modules", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  version: text("version").notNull(),
+  contenu: text("contenu").notNull(),
+  misAJourLe: timestamp("mis_a_jour_le").notNull().defaultNow(),
+});

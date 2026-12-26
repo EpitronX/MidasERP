@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Badge de dev Next.js (bouton rond en bas à gauche) : jamais affiché en
+  // production, mais il polluait les captures d'écran partagées ici.
+  devIndicators: false,
   async headers() {
     return [
       {

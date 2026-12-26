@@ -3,10 +3,14 @@ import { and, asc, eq, gte, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { evenements, lieux } from "@/db/schema-metier";
 import { portfolioActif } from "@/lib/vitrine-portfolio";
+import { styleCreatifActif } from "@/lib/vitrine-style";
 import { langueValide } from "@/lib/traduction";
+import { themeActuel } from "@/lib/theme";
 import BadgeMidasErp from "@/components/badge-midaserp";
+import CarteBillet from "@/components/carte-billet";
 import PiedPageLegal from "@/components/pied-page-legal";
 import SelecteurLangue from "@/components/selecteur-langue";
+import BoutonTheme from "@/components/bouton-theme";
 
 export const dynamic = "force-dynamic";
 
@@ -46,22 +50,28 @@ export default async function VitrineEvenementsPage({
     )
     .orderBy(asc(evenements.date));
 
+  const creatif = await styleCreatifActif();
+  const theme = await themeActuel();
+
   return (
-    <main>
+    <main className={creatif ? "vitrine vitrine--creatif" : "vitrine"}>
       <h1>Événements à venir</h1>
       <SelecteurLangue cheminBase="/vitrine/evenements" langueActuelle={langue} />
+      {!creatif && <BoutonTheme theme={theme} />}
       <ul>
-        {liste.map((evenement) => (
-          <li key={evenement.id}>
-            <strong>{evenement.date}</strong> — {evenement.nom}
-            {evenement.lieuNom && (
-              <>
-                {" "}
-                ({evenement.lieuNom}
-                {evenement.lieuVille ? `, ${evenement.lieuVille}` : ""})
-              </>
-            )}
-          </li>
+        {liste.map((evenement, index) => (
+          <CarteBillet
+            key={evenement.id}
+            index={index}
+            date={evenement.date}
+            titre={evenement.nom}
+            meta={
+              evenement.lieuNom
+                ? `${evenement.lieuNom}${evenement.lieuVille ? `, ${evenement.lieuVille}` : ""}`
+                : undefined
+            }
+            creatif={creatif}
+          />
         ))}
       </ul>
       {liste.length === 0 && <p>Aucune date programmée pour l&apos;instant.</p>}

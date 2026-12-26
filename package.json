@@ -21,6 +21,7 @@
   "dependencies": {
     "@extism/extism": "^2.0.0-rc13",
     "drizzle-orm": "^0.45.4",
+    "framer-motion": "^15.0.3",
     "next": "16.5.3",
     "postgres": "^3.4.5",
     "react": "19.0.0",

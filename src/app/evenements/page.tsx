@@ -46,7 +46,11 @@ export default async function EvenementsPage({
                 </Link>
               </td>
               <td>{evenement.date}</td>
-              <td>{evenement.statut}</td>
+              <td>
+                <span className={`badge-statut badge-statut--${evenement.statut}`}>
+                  {evenement.statut}
+                </span>
+              </td>
             </tr>
           ))}
         </tbody>

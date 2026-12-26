@@ -1,17 +1,42 @@
-/* Palette 60/30/10 : fond neutre (60%), marine pour la structure (30%),
-   accent unique pour les actions principales (10%). */
+/* Système de design MIDAS ERP (D1-D7, décisions des 26/12/2026) :
+   - Base commune (interface interne + vitrine du palier gratuit) : sobre,
+     avec bascule clair/sombre pour tous (D6). Police d'affiche distincte
+     du corps de texte sur les titres (D3).
+   - Thème créatif scène/néon (D1/D2/D4), cartes façon billet de
+     spectacle : réservé à la vitrine publique des paliers payants
+     (D7), sous `.vitrine--creatif` — identité fixe, non concernée par
+     la bascule clair/sombre. */
 :root {
   --couleur-fond: #f7f7f8;
+  --couleur-surface: #ffffff;
   --couleur-structure: #1f2937;
   --couleur-structure-claire: #374151;
   --couleur-accent: #2563eb;
   --couleur-accent-texte: #ffffff;
+  --couleur-accent-secondaire: #d97706;
   --couleur-danger: #b91c1c;
   --couleur-texte: #111827;
   --couleur-texte-discret: #6b7280;
   --couleur-bordure: #d1d5db;
-  --rayon: 6px;
+  --rayon: 8px;
   --espace: 1rem;
+  --police-corps:
+    system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --police-affiche: var(--font-affiche), var(--police-corps);
+}
+
+:root[data-theme="sombre"] {
+  --couleur-fond: #15161a;
+  --couleur-surface: #1e2025;
+  --couleur-structure: #1e2025;
+  --couleur-structure-claire: #2b2d33;
+  --couleur-accent: #5b8def;
+  --couleur-accent-texte: #ffffff;
+  --couleur-accent-secondaire: #f0b429;
+  --couleur-danger: #f87171;
+  --couleur-texte: #e5e7eb;
+  --couleur-texte-discret: #9aa0ab;
+  --couleur-bordure: #33353b;
 }
 
 * {
@@ -22,28 +47,37 @@ body {
   margin: 0;
   background: var(--couleur-fond);
   color: var(--couleur-texte);
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
+  font-family: var(--police-corps);
   line-height: 1.5;
 }
 
 main {
   max-width: 960px;
-  margin: 0 auto;
-  padding: var(--espace) calc(var(--espace) * 1.5) calc(var(--espace) * 3);
+  margin: 1.5rem auto 3rem;
+  padding: 1.75rem calc(var(--espace) * 1.75) 2rem;
+  background: var(--couleur-surface);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: calc(var(--rayon) * 1.5);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 10px 24px -14px rgba(0, 0, 0, 0.18);
 }
 
 h1 {
-  font-size: 1.5rem;
+  font-family: var(--police-affiche);
+  font-weight: 400;
+  font-size: 2.25rem;
+  letter-spacing: 0.02em;
   margin-bottom: var(--espace);
+  color: var(--couleur-texte);
 }
 
 a {
   color: var(--couleur-accent);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
 }
 
 table {
@@ -67,6 +101,10 @@ th {
   letter-spacing: 0.02em;
 }
 
+tbody tr:hover {
+  background: var(--couleur-surface);
+}
+
 form {
   display: flex;
   flex-direction: column;
@@ -80,7 +118,7 @@ label {
   flex-direction: column;
   gap: 0.25rem;
   font-size: 0.9rem;
-  color: var(--couleur-structure-claire);
+  color: var(--couleur-texte-discret);
 }
 
 input,
@@ -89,8 +127,17 @@ textarea {
   padding: 0.5rem 0.6rem;
   border: 1px solid var(--couleur-bordure);
   border-radius: var(--rayon);
+  background: var(--couleur-surface);
+  color: var(--couleur-texte);
   font-size: 1rem;
   font-family: inherit;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--couleur-accent);
+  outline-offset: 1px;
 }
 
 label:has(input[type="checkbox"]) {
@@ -123,14 +170,84 @@ button[type="button"] {
   border: 1px solid var(--couleur-danger);
 }
 
+button.bouton-theme {
+  color: var(--couleur-texte-discret);
+  border: 1px solid var(--couleur-bordure);
+}
+
 [role="alert"] {
   color: var(--couleur-danger);
   font-size: 0.9rem;
 }
 
+code {
+  background: var(--couleur-fond);
+  border-radius: 4px;
+  padding: 0.1rem 0.35rem;
+  font-size: 0.9em;
+}
+
+.badge-statut {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  background: var(--couleur-fond);
+  color: var(--couleur-texte-discret);
+  border: 1px solid var(--couleur-bordure);
+}
+
+.badge-statut--prevu {
+  color: var(--couleur-accent);
+  border-color: color-mix(in srgb, var(--couleur-accent) 40%, var(--couleur-bordure));
+  background: color-mix(in srgb, var(--couleur-accent) 10%, var(--couleur-fond));
+}
+
+.badge-statut--annule {
+  color: var(--couleur-danger);
+  border-color: color-mix(in srgb, var(--couleur-danger) 40%, var(--couleur-bordure));
+  background: color-mix(in srgb, var(--couleur-danger) 10%, var(--couleur-fond));
+}
+
+.grille-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.tuile-stat {
+  padding: 1.1rem 1.25rem;
+  background: var(--couleur-fond);
+  border: 1px solid var(--couleur-bordure);
+  border-left: 3px solid var(--couleur-accent);
+  border-radius: var(--rayon);
+}
+
+.tuile-stat--alerte {
+  border-left-color: var(--couleur-danger);
+}
+
+.tuile-stat__valeur {
+  font-family: var(--police-affiche);
+  font-weight: 400;
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--couleur-texte);
+}
+
+.tuile-stat__libelle {
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--couleur-texte-discret);
+}
+
+/* Barre de navigation (interface interne) : sobre, sur les mêmes tokens,
+   quel que soit le palier. */
 nav.barre-navigation {
   background: var(--couleur-structure);
-  color: #e5e7eb;
+  border-bottom: 1px solid var(--couleur-bordure);
+  color: var(--couleur-texte);
   padding: 0.75rem calc(var(--espace) * 1.5);
 }
 
@@ -138,6 +255,7 @@ nav.barre-navigation ul {
   list-style: none;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.9rem;
   margin: 0;
   padding: 0;
@@ -145,25 +263,613 @@ nav.barre-navigation ul {
   margin: 0 auto;
 }
 
+nav.barre-navigation li:first-child a {
+  font-family: var(--police-affiche);
+  font-size: 1.3rem;
+  letter-spacing: 0.03em;
+  color: var(--couleur-accent);
+}
+
 nav.barre-navigation a {
-  color: #e5e7eb;
+  color: var(--couleur-texte-discret);
   text-decoration: none;
   font-size: 0.9rem;
 }
 
 nav.barre-navigation a:hover {
-  color: #ffffff;
-  text-decoration: underline;
+  color: var(--couleur-texte);
 }
 
 nav.barre-navigation .barre-navigation__deconnexion {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
 }
 
-/* Vitrine publique (pages-publiques, widget) */
-.page-publique__photo {
+/* Vitrine publique (pages-publiques, widget) : sobre par défaut (palier
+   gratuit), suit le thème clair/sombre commun comme le reste du site. */
+main.vitrine {
+  max-width: 720px;
+}
+
+main.vitrine ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+main.vitrine .page-publique__photo {
   max-width: 100%;
   border-radius: var(--rayon);
+  border: 1px solid var(--couleur-bordure);
+}
+
+/* Thème créatif scène/néon (D1/D2/D4), réservé aux paliers payants (D7) :
+   identité fixe et volontairement indépendante de la bascule
+   clair/sombre, portée uniquement par la vitrine publique. Les tokens
+   sont redéfinis dès body (via :has) pour que le fond scène couvre toute
+   la page, pas seulement le bloc <main>. */
+body:has(main.vitrine--creatif) {
+  --couleur-fond: #000000;
+  --couleur-surface: #120a0e;
+  --couleur-accent: #ff2e63;
+  --couleur-accent-texte: #ffffff;
+  --couleur-accent-secondaire: #e8903a;
+  --couleur-texte: #f3efe9;
+  --couleur-texte-discret: #a79b8d;
+  --couleur-bordure: #241d17;
+  --rayon: 10px;
+  --coin: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+  --coin-s: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  --police-affiche: var(--font-affiche-creatif), Georgia, serif;
+  position: relative;
+  background-color: var(--couleur-fond);
+  background-image:
+    radial-gradient(ellipse 60rem 40rem at 20% -10%, color-mix(in srgb, var(--couleur-accent-secondaire) 14%, transparent), transparent 70%),
+    radial-gradient(ellipse 70rem 50rem at 100% 10%, color-mix(in srgb, var(--couleur-accent) 12%, transparent), transparent 65%);
+  background-repeat: no-repeat, no-repeat;
+  background-position: 20% -10%, 100% 10%;
+  background-attachment: fixed, fixed;
+  color: var(--couleur-texte);
+  overflow-x: hidden;
+}
+
+/* Grain et halo chaud : ambiance de studio plutôt que fond plat, sans
+   retomber dans le dégradé/glow trop lisse des rendus génériques. */
+body:has(main.vitrine--creatif)::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+body:has(main.vitrine--creatif)::after {
+  content: "";
+  position: fixed;
+  top: -12%;
+  right: -8%;
+  width: 46rem;
+  height: 46rem;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--couleur-accent-secondaire) 30%, transparent),
+    transparent 70%
+  );
+}
+
+@keyframes derive-blob-a {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-30px, 24px); }
+}
+@keyframes derive-blob-b {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(26px, -20px); }
+}
+@keyframes flotter {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-14px); }
+}
+@keyframes osciller {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+@keyframes pulser {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(1.06); }
+}
+@keyframes sweep {
+  from { transform: translateX(-130%) skewX(-18deg); }
+  to { transform: translateX(230%) skewX(-18deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  main.vitrine--creatif .blob-a,
+  main.vitrine--creatif .blob-b,
+  main.vitrine--creatif .j-flotter,
+  main.vitrine--creatif .j-osciller,
+  main.vitrine--creatif .j-pulser,
+  main.vitrine--creatif .bouton-eclat:hover::after {
+    animation: none !important;
+  }
+}
+
+/* Halos colorés en dérive lente, dans le hero : même palette que le
+   fond (accent, secondaire, violet), flous, jamais au-dessus du texte. */
+main.vitrine--creatif .vitrine-hero__blob {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 50%;
+}
+main.vitrine--creatif .vitrine-hero__blob.a {
+  top: -4rem;
+  right: -3rem;
+  width: 20rem;
+  height: 20rem;
+  background: radial-gradient(circle, var(--couleur-accent), transparent 70%);
+  filter: blur(60px);
+  opacity: 0.35;
+  animation: derive-blob-a 24s ease-in-out infinite;
+}
+main.vitrine--creatif .vitrine-hero__blob.b {
+  top: 8rem;
+  left: -6rem;
+  width: 18rem;
+  height: 18rem;
+  background: radial-gradient(circle, var(--couleur-accent-secondaire), transparent 70%);
+  filter: blur(65px);
+  opacity: 0.28;
+  animation: derive-blob-b 28s ease-in-out infinite;
+}
+
+/* Boutons façon billet d'entrée : éclat lumineux qui balaie le bouton
+   au survol, comme un reflet sur du verre ou du métal poli. */
+main.vitrine--creatif .bouton-eclat {
+  position: relative;
+  overflow: hidden;
+}
+main.vitrine--creatif .bouton-eclat::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  transform: translateX(-130%) skewX(-18deg);
+}
+main.vitrine--creatif .bouton-eclat:hover::after {
+  animation: sweep 1.1s ease forwards;
+}
+
+main.vitrine--creatif {
+  position: relative;
+  z-index: 1;
+  max-width: 1100px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+/* Barre de navigation en verre, posée au-dessus du hero (pas dans
+   main : elle couvre toute la largeur de l'écran, pas seulement la
+   colonne de contenu). */
+.vitrine-nav {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1.1rem 1.5rem;
+  margin: 0 auto 1.5rem;
+  max-width: 1100px;
+  background: linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02)), rgba(9, 7, 5, 0.72);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14), 0 12px 32px -16px rgba(0, 0, 0, 0.6);
+}
+
+.vitrine-nav__marque {
+  font-family: var(--police-affiche);
+  font-size: 1.4rem;
+  color: var(--couleur-texte);
+}
+
+.vitrine-nav__point {
+  color: var(--couleur-accent);
+}
+
+.vitrine-nav__liens {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+
+.vitrine-nav__liens a {
+  color: var(--couleur-texte-discret);
+  text-decoration: none;
+}
+
+.vitrine-nav__liens a:hover {
+  color: var(--couleur-texte);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .vitrine-nav {
+    background: var(--couleur-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+main.vitrine--creatif h1 {
+  font-size: 3rem;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--couleur-texte);
+}
+
+/* Bandeau d'accueil : texte à gauche, scène 3D à droite. */
+main.vitrine--creatif .vitrine-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 20rem);
+  align-items: center;
+  gap: 2rem;
+  margin-bottom: 1.5rem;
+}
+
+/* Vagues lumineuses animées en fond de hero (façon référence OVHcloud) :
+   purement décoratives, derrière le titre, jamais au-dessus. */
+main.vitrine--creatif .vague-lumineuse {
+  position: absolute;
+  inset: -1.5rem -1rem;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, black 25%, black 75%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 25%, black 75%, transparent);
+}
+
+main.vitrine--creatif .vague-lumineuse canvas {
+  display: block;
+}
+
+main.vitrine--creatif .vitrine-hero__texte p {
+  color: var(--couleur-texte-discret);
+}
+
+/* Micro-interaction au survol : trait qui se déploie sous le lien,
+   plutôt qu'un simple changement de couleur. */
+main.vitrine--creatif a {
+  position: relative;
+}
+
+main.vitrine--creatif .vitrine-hero__texte p a {
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  transition: background-size 0.2s ease;
+}
+
+main.vitrine--creatif .vitrine-hero__texte p a:hover {
+  background-size: 100% 1px;
+}
+
+/* Boutons d'appel à l'action du hero : primaire plein accent, secondaire
+   en verre dépoli — tous deux en coins coupés, jamais de texte simple. */
+main.vitrine--creatif .vitrine-hero__actions {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 1.25rem;
+}
+
+main.vitrine--creatif .vitrine-hero__actions a {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.95rem 1.6rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-decoration: none;
+  background-image: none;
+  transition: filter 0.2s ease;
+}
+
+main.vitrine--creatif .vitrine-hero__actions a:hover {
+  background-size: auto;
+}
+
+main.vitrine--creatif .vitrine-hero__actions .bouton-principal {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--couleur-accent) 85%, black), color-mix(in srgb, var(--couleur-accent) 55%, black));
+  color: var(--couleur-accent-texte);
+  clip-path: var(--coin);
+}
+main.vitrine--creatif .vitrine-hero__actions .bouton-principal:hover {
+  filter: brightness(1.15);
+}
+
+main.vitrine--creatif .vitrine-hero__actions .bouton-secondaire {
+  background: linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  color: var(--couleur-texte);
+  clip-path: var(--coin);
+}
+
+@media (max-width: 720px) {
+  main.vitrine--creatif .vitrine-hero {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Panneau flottant du prochain événement : carré de verre dépoli qui
+   flotte doucement (j-flotter), avec un halo pulsant derrière
+   (j-pulser) et deux petits éclats de verre décoratifs en orbite —
+   jamais de rendu 3D, uniquement du CSS (glassmorphism + motion douce). */
+main.vitrine--creatif .vitrine-hero__vignette-zone {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 16rem;
+}
+
+main.vitrine--creatif .vitrine-hero__vignette-halo {
+  position: absolute;
+  z-index: 0;
+  width: 15rem;
+  height: 15rem;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--couleur-accent) 55%, transparent), color-mix(in srgb, var(--couleur-accent-secondaire) 32%, transparent) 55%, transparent 75%);
+  filter: blur(30px);
+  animation: pulser 5s ease-in-out infinite;
+}
+
+main.vitrine--creatif .vitrine-hero__vignette {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  width: 11.5rem;
+  height: 11.5rem;
+  text-align: center;
+  padding: 1rem;
+  background: linear-gradient(145deg, color-mix(in srgb, #fff 16%, transparent), color-mix(in srgb, #fff 4%, transparent)), color-mix(in srgb, var(--couleur-surface) 45%, transparent);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 30px 70px -20px color-mix(in srgb, var(--couleur-accent) 40%, transparent);
+  clip-path: var(--coin);
+  animation: flotter 6s ease-in-out infinite;
+}
+
+main.vitrine--creatif .vitrine-hero__vignette-chip {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  clip-path: var(--coin-s);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: osciller 7s ease-in-out infinite;
+}
+main.vitrine--creatif .vitrine-hero__vignette-chip.un {
+  top: 0.5rem;
+  right: 1.5rem;
+  width: 3rem;
+  height: 3rem;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--couleur-accent-secondaire) 35%, transparent), color-mix(in srgb, var(--couleur-accent-secondaire) 10%, transparent));
+}
+main.vitrine--creatif .vitrine-hero__vignette-chip.deux {
+  bottom: 2.5rem;
+  left: 0;
+  width: 2.2rem;
+  height: 2.2rem;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--couleur-accent) 35%, transparent), color-mix(in srgb, var(--couleur-accent) 10%, transparent));
+  animation-delay: 1s;
+}
+
+main.vitrine--creatif .vitrine-hero__vignette-libelle {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--couleur-accent);
+  font-weight: 700;
+}
+
+main.vitrine--creatif .vitrine-hero__vignette-titre {
+  font-family: var(--police-affiche);
+  font-size: 1.3rem;
+  line-height: 1.05;
+  color: var(--couleur-texte);
+}
+
+main.vitrine--creatif .vitrine-hero__vignette-date {
+  font-size: 0.8rem;
+  color: var(--couleur-texte-discret);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  main.vitrine--creatif .vitrine-hero__vignette {
+    background: var(--couleur-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  main.vitrine--creatif .vitrine-hero__vignette-halo {
+    display: none;
+  }
+}
+
+/* Tuiles de statistiques, thème créatif : même composant que l'accueil
+   interne, mais habillé en verre et coins coupés (pas d'arrondi). */
+main.vitrine--creatif .tuile-stat {
+  background: linear-gradient(145deg, color-mix(in srgb, #fff 10%, transparent), color-mix(in srgb, #fff 3%, transparent)), color-mix(in srgb, var(--couleur-surface) 55%, transparent);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  clip-path: var(--coin-s);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  main.vitrine--creatif .tuile-stat,
+  main.vitrine--creatif .carte-billet {
+    background: var(--couleur-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Effet de fond qui suit la souris : un halo radial discret couvrant
+   toute la fenêtre (position fixed), uniquement en arrière-plan
+   (z-index -1), jamais sur le texte ni les cartes — aucun flou ni
+   déformation du contenu réel. */
+main.vitrine--creatif .halo-souris {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--souris-opacite, 0);
+  transition: opacity 0.3s ease;
+  background: radial-gradient(
+    220px circle at var(--souris-x, 50%) var(--souris-y, 50%),
+    color-mix(in srgb, var(--couleur-accent) 20%, transparent),
+    transparent 70%
+  );
+}
+
+/* Liste d'actualités, thème créatif : grille de cartes plutôt qu'une
+   liste empilée (façon "Prochains événements" de la démo validée). */
+main.vitrine--creatif ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.25rem;
+}
+
+/* Carte billet, thème créatif : coins coupés et verre dépoli (flou
+   d'arrière-plan), bandeau d'accent en haut, pas d'arrondi ni de liseré
+   fin — à contre-courant du tout arrondi par défaut. */
+main.vitrine--creatif .carte-billet {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  background: linear-gradient(145deg, color-mix(in srgb, #fff 10%, transparent), color-mix(in srgb, #fff 3%, transparent)), color-mix(in srgb, var(--couleur-surface) 55%, transparent);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  clip-path: var(--coin);
+  padding: 0;
+  overflow: hidden;
+  transition: border-color 0.2s ease, background 0.25s ease;
+}
+
+main.vitrine--creatif .carte-billet:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+  background: linear-gradient(145deg, color-mix(in srgb, #fff 16%, transparent), color-mix(in srgb, #fff 5%, transparent)), color-mix(in srgb, var(--couleur-surface) 60%, transparent);
+}
+
+main.vitrine--creatif .carte-billet::before {
+  content: "";
+  display: block;
+  height: 6px;
+  background: linear-gradient(90deg, var(--couleur-accent), var(--couleur-accent-secondaire));
+}
+
+main.vitrine--creatif .carte-billet__corps {
+  padding: 1.1rem 1.25rem 1.25rem;
+}
+
+main.vitrine--creatif .carte-billet__souche {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  padding: 0.3rem 0.8rem;
+  clip-path: var(--coin-s);
+  background: color-mix(in srgb, var(--couleur-accent) 22%, var(--couleur-surface));
+  color: var(--couleur-accent-texte);
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 0.85rem;
+}
+
+.carte-billet {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: var(--couleur-surface);
+  border: 1px solid var(--couleur-bordure);
+  border-left: 3px solid var(--couleur-accent);
+  border-radius: var(--rayon);
+  padding: 0.85rem 1.1rem;
+}
+
+.carte-billet__souche {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--couleur-accent) 16%, var(--couleur-surface));
+  color: var(--couleur-accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.carte-billet__souche-jour {
+  font-size: 0.95rem;
+}
+
+.carte-billet__souche-mois {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.carte-billet__corps {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.carte-billet__titre {
+  font-family: var(--police-affiche);
+  font-size: 1.1rem;
+  letter-spacing: 0.01em;
+}
+
+.carte-billet__titre a {
+  color: var(--couleur-texte);
+  text-decoration: none;
+}
+
+.carte-billet__titre a:hover {
+  color: var(--couleur-accent);
+}
+
+.carte-billet__meta {
+  font-size: 0.85rem;
+  color: var(--couleur-texte-discret);
 }
 
 .badge-midaserp {

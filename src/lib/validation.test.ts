@@ -7,6 +7,7 @@ import {
   billetSchema,
   soumissionModuleSchema,
   commandeModuleSchema,
+  executionModuleClientSchema,
   validerCorps,
 } from "./validation";
 
@@ -92,5 +93,21 @@ describe("validerCorps", () => {
       moduleIds: [],
     });
     expect(resultat.succes).toBe(false);
+  });
+
+  it("rejette un appel d'exécution sans clientId valide", () => {
+    const resultat = validerCorps(executionModuleClientSchema, {
+      clientId: "pas-un-uuid",
+      fonctionExportee: "transformer",
+    });
+    expect(resultat.succes).toBe(false);
+  });
+
+  it("accepte un appel d'exécution valide sans entrée", () => {
+    const resultat = validerCorps(executionModuleClientSchema, {
+      clientId: "00000000-0000-0000-0000-000000000000",
+      fonctionExportee: "transformer",
+    });
+    expect(resultat.succes).toBe(true);
   });
 });

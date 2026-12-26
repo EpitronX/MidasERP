@@ -223,6 +223,19 @@ export const commandeModuleSchema = z.object({
   moduleIds: z.array(z.string().uuid()).min(1, "Le panier est vide"),
 });
 
+export const activationModuleGratuitSchema = z.object({
+  sousDomaine: z.string().trim().min(1, "Sous-domaine requis").max(100),
+});
+
+// Appel serveur à serveur depuis le conteneur d'un client (même principe
+// que /api/licence/verifier, D13) : identifié par son clientId
+// (CLIENT_ID du conteneur), pas par une session.
+export const executionModuleClientSchema = z.object({
+  clientId: z.string().uuid("clientId requis"),
+  fonctionExportee: z.string().trim().min(1, "Fonction requise").max(200),
+  entree: z.unknown().optional(),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

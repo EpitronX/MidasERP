@@ -277,9 +277,23 @@ d'une revue manuelle, jamais installée ni exécutée automatiquement.
   SHA-256), stocké hors de `public/` sur un volume dédié
   (`wasm_modules_data`). `POST /api/modules/[id]/executer` permet un essai
   encadré (administrateur) avant toute utilisation réelle côté client.
-- **Non fait** : appel du runtime depuis un conteneur client (reste à
-  cadrer : passage par le registre central ou exécution locale avec le
-  binaire répliqué), vrai versement automatisé aux auteurs.
+- **Appel depuis un conteneur client** : le conteneur client appelle le
+  registre central (même principe que `/api/licence/verifier`, D13 :
+  `REGISTRE_URL` + `CLIENT_ID`), jamais d'exécution locale ni de binaire
+  répliqué chez le client — `POST /api/store/modules/[slug]/executer`
+  (registre central) n'exécute que pour un client ayant une ligne active
+  dans `abonnements_modules` (payant via le panier, ou activé gratuitement
+  via `POST /api/store/modules/[slug]/activer` pour un module gratuit).
+  Côté client, `src/lib/modules-client.ts` (`executerModuleDistant`) relaie
+  l'appel sans repli possible en cas d'indisponibilité du registre central
+  (contrairement à la vérification de licence, la sortie d'un module est
+  produite à la demande) : un échec se traduit par un message explicite
+  ("module indisponible"), jamais par une erreur bloquante. Exposé côté
+  client via `POST /api/modules-actifs/[slug]/executer` (tout utilisateur
+  connecté).
+- **Non fait** : vrai versement automatisé aux auteurs (Stripe Connect ou
+  équivalent), et toute interface cliente concrète d'utilisation d'un
+  module (aucun module réel n'est encore approuvé pour l'essayer).
 
 ## Limites connues (à arbitrer, pas des bugs)
 

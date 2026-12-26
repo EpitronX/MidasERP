@@ -57,6 +57,13 @@
       "when": 1798288901358,
       "tag": "0007_ajoute_vitrine_informations",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798289522010,
+      "tag": "0008_ajoute_options_abonnement",
+      "breakpoints": true
     }
   ]
 }

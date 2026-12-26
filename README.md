@@ -173,7 +173,12 @@ s'affiche en pied de vitrine, masquable via `MASQUER_BADGE_MIDASERP`
 
 Au-delà des pages publiques de base (incluses), un volet plus complet de
 site vitrine, activé par client via `VITRINE_PORTFOLIO_ACTIVE=true` (option
-payante, justifiée par l'hébergement et le stockage supplémentaires) :
+payante, justifiée par l'hébergement et le stockage supplémentaires).
+**Tarif décidé : 10 €/mois**, suivi côté registre central dans
+`options_abonnement` (une ligne par client ayant souscrit l'option ; ne
+pilote pas l'activation technique elle-même, qui reste
+`VITRINE_PORTFOLIO_ACTIVE` sur le conteneur du client — pas encore
+d'automatisation entre les deux, à faire manuellement pour l'instant) :
 
 - `/vitrine/evenements` : événements à venir, générés automatiquement
   depuis le module Événements interne (jamais les événements annulés ou

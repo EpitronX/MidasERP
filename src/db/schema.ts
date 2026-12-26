@@ -131,6 +131,30 @@ export const abonnements = pgTable("abonnements", {
     .default(false),
 });
 
+export const optionAbonnementEnum = pgEnum("option_abonnement", [
+  "portfolio_vitrine",
+]);
+
+// Options payantes au-dessus du palier (ex. portfolio vitrine, décidé à
+// 10 €/mois). Une ligne par client ayant souscrit l'option ; l'activation
+// technique reste un réglage du conteneur du client (ex.
+// VITRINE_PORTFOLIO_ACTIVE), cette table ne sert qu'au suivi de
+// facturation côté éditeur.
+export const optionsAbonnement = pgTable(
+  "options_abonnement",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id),
+    option: optionAbonnementEnum("option").notNull(),
+    prixMensuel: numeric("prix_mensuel").notNull(),
+    actif: boolean("actif").notNull().default(true),
+    dateDebut: timestamp("date_debut").notNull().defaultNow(),
+  },
+  (table) => [unique().on(table.clientId, table.option)],
+);
+
 export const versions = pgTable("versions", {
   id: uuid("id").primaryKey().defaultRandom(),
   numero: text("numero").notNull(),

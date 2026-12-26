@@ -39,9 +39,14 @@ export function rendreTexteRiche(contenu: string): string {
     .join("\n");
 }
 
-// Valide qu'une URL de photo est bien une URL http(s) simple, jamais un
+// Valide qu'une URL de photo est soit un fichier uploadé via
+// /api/pages-publiques/upload (chemin relatif /uploads/..., jamais de
+// traversée de chemin), soit une URL http(s) externe simple — jamais un
 // schéma exécutable (javascript:, data:, etc.).
 export function urlPhotoValide(url: string): boolean {
+  if (/^\/uploads\/[a-zA-Z0-9-]+\.(jpg|png|webp|gif)$/.test(url)) {
+    return true;
+  }
   try {
     const analysee = new URL(url);
     return analysee.protocol === "https:" || analysee.protocol === "http:";

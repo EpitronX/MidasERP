@@ -1,0 +1,4 @@
+# Fichiers uploadés (photos des pages publiques) : jamais commités, stockés
+# sur le volume Docker en production (voir docker-compose.yml).
+*
+!.gitignore

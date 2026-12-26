@@ -6,6 +6,7 @@ import type { InferSelectModel } from "drizzle-orm";
 import type { pagesPubliques } from "@/db/schema-metier";
 import { rendreTexteRiche } from "@/lib/texte-riche";
 import BoutonSuppression from "@/components/bouton-suppression";
+import SelecteurPhotos from "@/components/selecteur-photos";
 
 type PagePublique = InferSelectModel<typeof pagesPubliques>;
 
@@ -66,15 +67,7 @@ export default function PagePubliqueForm({ page }: { page: PagePublique }) {
             required
           />
         </label>
-        <label>
-          Photos (une URL par ligne ; 1 incluse, davantage selon votre offre)
-          <textarea
-            value={photoUrls}
-            onChange={(e) => setPhotoUrls(e.target.value)}
-            rows={2}
-            placeholder="https://..."
-          />
-        </label>
+        <SelecteurPhotos value={photoUrls} onChange={setPhotoUrls} />
         <label>
           Publiée (visible des visiteurs)
           <input

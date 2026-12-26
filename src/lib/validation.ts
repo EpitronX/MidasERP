@@ -139,7 +139,9 @@ export const pagePubliqueSchema = z.object({
   titre: z.string().trim().min(1, "Le titre est requis").max(200),
   date: z.string().trim().nullable().optional().or(z.literal("")),
   contenu: z.string().trim().min(1, "Le contenu est requis"),
-  photoUrls: z.array(z.string().trim().url("URL de photo invalide")).optional(),
+  // Validation fine (upload interne ou URL http(s) externe) faite par
+  // urlPhotoValide dans la route, pas ici.
+  photoUrls: z.array(z.string().trim().min(1)).optional(),
   publie: z.boolean().optional(),
 });
 

@@ -28,6 +28,14 @@ describe("urlPhotoValide", () => {
     expect(urlPhotoValide("https://exemple.fr/photo.jpg")).toBe(true);
   });
 
+  it("accepte un fichier uploadé", () => {
+    expect(urlPhotoValide("/uploads/abc-123.jpg")).toBe(true);
+  });
+
+  it("refuse une traversée de chemin sur /uploads", () => {
+    expect(urlPhotoValide("/uploads/../../etc/passwd")).toBe(false);
+  });
+
   it("refuse javascript: et les URLs invalides", () => {
     expect(urlPhotoValide("javascript:alert(1)")).toBe(false);
     expect(urlPhotoValide("pas une url")).toBe(false);

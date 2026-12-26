@@ -14,6 +14,9 @@ const CHEMINS_PUBLICS = [
   "/api/brevo/reserver-envoi",
   // Vitrine publique : visible sans connexion par les visiteurs extérieurs.
   "/vitrine",
+  // Photos uploadées pour les pages publiques : doivent rester visibles
+  // sans connexion, au même titre que la vitrine elle-même.
+  "/uploads",
 ];
 
 export function proxy(request: NextRequest) {

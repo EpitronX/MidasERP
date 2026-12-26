@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { rendreTexteRiche } from "@/lib/texte-riche";
+import SelecteurPhotos from "@/components/selecteur-photos";
 
 export default function NouvellePagePubliquePage() {
   const router = useRouter();
@@ -63,15 +64,7 @@ export default function NouvellePagePubliquePage() {
             required
           />
         </label>
-        <label>
-          Photos (une URL par ligne ; 1 incluse, davantage selon votre offre)
-          <textarea
-            value={photoUrls}
-            onChange={(e) => setPhotoUrls(e.target.value)}
-            rows={2}
-            placeholder="https://..."
-          />
-        </label>
+        <SelecteurPhotos value={photoUrls} onChange={setPhotoUrls} />
         <label>
           Publiée (visible des visiteurs)
           <input

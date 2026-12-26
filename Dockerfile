@@ -22,9 +22,13 @@ WORKDIR /app
 ENV NODE_ENV=production
 RUN addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nextjs
-COPY --from=builder /app/public ./public
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+# Dossier des fichiers uploadés (photos des pages publiques), monté en
+# volume en production : doit exister et appartenir à l'utilisateur non
+# root pour que le volume hérite des bonnes permissions à sa création.
+RUN mkdir -p public/uploads && chown nextjs:nodejs public/uploads
 USER nextjs
 
 EXPOSE 3000

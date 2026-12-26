@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -53,6 +54,9 @@ export default function LoginPage() {
         {erreur && <p role="alert">{erreur}</p>}
         <button type="submit">Se connecter</button>
       </form>
+      <p>
+        <Link href="/faq">Questions fréquentes</Link>
+      </p>
     </main>
   );
 }

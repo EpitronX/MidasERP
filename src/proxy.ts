@@ -6,6 +6,9 @@ import { verifierJetonSession } from "@/lib/auth";
 // cookie périmé soit bien supprimé côté client.
 const CHEMINS_PUBLICS = [
   "/login",
+  // Foire aux questions : accessible sans connexion, pour les associations
+  // prospectes comme pour les clients déjà utilisateurs.
+  "/faq",
   "/api/auth/login",
   "/api/auth/logout",
   "/api/licence/verifier",

@@ -177,14 +177,6 @@ export default async function VitrinePage({
       )}
       {liste.length === 0 && <p>Aucune actualité pour l&apos;instant.</p>}
       <BadgeMidasErp />
-      {creatif && (
-        <p className="credit-photo">
-          Photo :{" "}
-          <a href="https://www.pexels.com" target="_blank" rel="noopener noreferrer">
-            Pexels
-          </a>
-        </p>
-      )}
       <PiedPageLegal />
     </main>
   );

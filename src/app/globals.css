@@ -329,13 +329,10 @@ body:has(main.vitrine--creatif) {
   background-color: var(--couleur-fond);
   background-image:
     radial-gradient(ellipse 60rem 40rem at 20% -10%, color-mix(in srgb, var(--couleur-accent-secondaire) 14%, transparent), transparent 70%),
-    radial-gradient(ellipse 70rem 50rem at 100% 10%, color-mix(in srgb, var(--couleur-accent) 12%, transparent), transparent 65%),
-    linear-gradient(180deg, rgba(5, 4, 3, 0.45), rgba(5, 4, 3, 0.8)),
-    url("/scene-hero.jpg");
-  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat;
-  background-position: 20% -10%, 100% 10%, center, center 30%;
-  background-size: auto, auto, auto, cover;
-  background-attachment: fixed, fixed, fixed, fixed;
+    radial-gradient(ellipse 70rem 50rem at 100% 10%, color-mix(in srgb, var(--couleur-accent) 12%, transparent), transparent 65%);
+  background-repeat: no-repeat, no-repeat;
+  background-position: 20% -10%, 100% 10%;
+  background-attachment: fixed, fixed;
   color: var(--couleur-texte);
   overflow-x: hidden;
 }
@@ -376,15 +373,6 @@ main.vitrine--creatif {
   background: transparent;
   border: none;
   box-shadow: none;
-}
-
-main.vitrine--creatif .credit-photo {
-  font-size: 0.7rem;
-  color: var(--couleur-texte-discret);
-}
-
-main.vitrine--creatif .credit-photo a {
-  color: inherit;
 }
 
 main.vitrine--creatif h1 {
@@ -431,8 +419,7 @@ main.vitrine--creatif a {
   position: relative;
 }
 
-main.vitrine--creatif .vitrine-hero__texte p a,
-main.vitrine--creatif .credit-photo a {
+main.vitrine--creatif .vitrine-hero__texte p a {
   text-decoration: none;
   background-image: linear-gradient(currentColor, currentColor);
   background-position: 0 100%;
@@ -441,8 +428,7 @@ main.vitrine--creatif .credit-photo a {
   transition: background-size 0.2s ease;
 }
 
-main.vitrine--creatif .vitrine-hero__texte p a:hover,
-main.vitrine--creatif .credit-photo a:hover {
+main.vitrine--creatif .vitrine-hero__texte p a:hover {
   background-size: 100% 1px;
 }
 

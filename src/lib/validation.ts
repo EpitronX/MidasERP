@@ -167,6 +167,31 @@ export const utilisateurSchema = z.object({
   artisteId: z.string().uuid().nullable().optional(),
 });
 
+// Créé côté conteneur client (POST /api/sav/tickets, registre central) ou
+// directement côté registre pour un test manuel : clientId toujours requis,
+// le registre ne déduit jamais l'appelant autrement.
+export const ticketSchema = z.object({
+  clientId: z.string().uuid("Client requis"),
+  sujet: z.string().trim().min(1, "Le sujet est requis").max(200),
+  description: z.string().trim().max(5000).optional(),
+  priorite: z.enum(["basse", "normale", "haute", "bloquante"]).optional(),
+});
+
+export const ticketMajSchema = z.object({
+  statut: z.enum(["ouvert", "en_cours", "resolu", "ferme"]).optional(),
+  priorite: z.enum(["basse", "normale", "haute", "bloquante"]).optional(),
+});
+
+export const messageTicketSchema = z.object({
+  // Renseigné par le conteneur client (son propre clientId) pour prouver
+  // qu'il a le droit de lire/écrire sur ce ticket précis ; absent quand le
+  // message vient de l'interface centrale (éditeur), authentifiée par
+  // session.
+  clientId: z.string().uuid().optional(),
+  auteurNom: z.string().trim().max(200).optional(),
+  contenu: z.string().trim().min(1, "Le message est requis").max(5000),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

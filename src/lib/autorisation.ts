@@ -87,6 +87,14 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     administrateur: ["lecture", "ecriture"],
     gestionnaire: ["lecture", "ecriture"],
   },
+  // Tickets SAV : côté registre central, l'équipe MIDAS qui répond aux
+  // clients (vue /sav) ; côté conteneur client, le même droit sert à
+  // autoriser la page Support (/support), où le client ouvre ses propres
+  // tickets.
+  tickets: {
+    administrateur: ["lecture", "ecriture"],
+    gestionnaire: ["lecture", "ecriture"],
+  },
 };
 
 export function estAutorise(role: Role, table: string, droit: Droit): boolean {

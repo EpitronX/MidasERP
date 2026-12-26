@@ -85,6 +85,20 @@
       "when": 1798290753877,
       "tag": "0011_ajoute_role_pilotage",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798295174610,
+      "tag": "0012_ajoute_espace_communaute",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798295292543,
+      "tag": "0013_ajoute_forum_communaute",
+      "breakpoints": true
     }
   ]
 }

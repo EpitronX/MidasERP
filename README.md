@@ -69,12 +69,23 @@ architecture).
 ```bash
 cp .env.example .env
 docker compose up
-npm run db:migrate
 ```
+
+`docker compose up` démarre Postgres, attend qu'il soit prêt (healthcheck),
+applique automatiquement les migrations (service `migrate`, qui tourne une
+fois puis s'arrête), puis démarre l'application seulement une fois les
+migrations terminées avec succès.
 
 Les migrations SQL versionnées sont dans `drizzle/`, générées avec
 `npm run db:generate` à chaque évolution du schéma (`src/db/schema.ts`,
-`src/db/schema-metier.ts`) et appliquées avec `npm run db:migrate`. Une
-migration déjà appliquée n'est jamais modifiée ; toute évolution ultérieure
-du schéma donne lieu à une nouvelle migration (modifications additives,
-sans suppression de données).
+`src/db/schema-metier.ts`). Une migration déjà appliquée n'est jamais
+modifiée ; toute évolution ultérieure du schéma donne lieu à une nouvelle
+migration (modifications additives, sans suppression de données).
+
+Pour lancer l'application directement avec `npm run dev` (hors Docker), il
+faut un Postgres accessible localement et appliquer les migrations à la main
+avec `npm run db:migrate`.
+
+`DB_PASSWORD` et `SESSION_SECRET` sont obligatoires (`docker compose up`
+refuse de démarrer sans eux) : copiez `.env.example` vers `.env` et changez
+les valeurs par défaut avant tout déploiement réel.

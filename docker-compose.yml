@@ -1,22 +1,40 @@
 services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: midaserp
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini (voir .env.example)}
+      POSTGRES_DB: midaserp
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U midaserp -d midaserp"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: .
+      target: migrator
+    environment:
+      DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir .env.example)}@db:5432/midaserp
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
   app:
     build: .
     ports:
       - "3000:3000"
     environment:
-      DATABASE_URL: postgres://midaserp:${DB_PASSWORD:-changeme}@db:5432/midaserp
+      DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir .env.example)}@db:5432/midaserp
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET doit être défini (voir .env.example)}
     depends_on:
-      - db
-    restart: unless-stopped
-
-  db:
-    image: postgres:17-alpine
-    environment:
-      POSTGRES_USER: midaserp
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
-      POSTGRES_DB: midaserp
-    volumes:
-      - db_data:/var/lib/postgresql/data
+      migrate:
+        condition: service_completed_successfully
     restart: unless-stopped
 
 volumes:

@@ -167,6 +167,48 @@ export const utilisateurSchema = z.object({
   artisteId: z.string().uuid().nullable().optional(),
 });
 
+export const inscriptionCommunauteSchema = z.object({
+  email: z.string().trim().email("Email invalide"),
+  motDePasse: z.string().min(12, "12 caractères minimum"),
+  nomAffiche: z.string().trim().min(1, "Le nom affiché est requis").max(100),
+});
+
+export const contributionCommunauteSchema = z.object({
+  type: z.enum(["module", "questionnaire"]),
+  titre: z.string().trim().min(1, "Le titre est requis").max(200),
+  description: z.string().trim().min(1, "La description est requise").max(5000),
+  urlRessource: z
+    .string()
+    .trim()
+    .url("URL invalide")
+    .max(500)
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+  version: z.string().trim().max(50).nullable().optional(),
+});
+
+export const decisionModerationCommunauteSchema = z.object({
+  statut: z.enum(["publie", "rejete", "suspendu"]),
+  motifDecision: z.string().trim().max(2000).nullable().optional(),
+});
+
+export const signalementCommunauteSchema = z.object({
+  motif: z.string().trim().min(1, "Le motif est requis").max(200),
+  description: z.string().trim().max(2000).nullable().optional(),
+  signaleParEmail: z
+    .string()
+    .trim()
+    .email("Email invalide")
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+});
+
+export const decisionSignalementCommunauteSchema = z.object({
+  statut: z.enum(["traite", "rejete"]),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

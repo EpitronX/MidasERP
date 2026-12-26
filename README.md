@@ -6,11 +6,20 @@ suite à la décision d'abandonner Sheets au profit d'un dépôt GitHub.
 
 ## État actuel
 
-Scaffold initial uniquement : structure Next.js, schéma Drizzle du registre
-central (clients, abonnements, versions, tickets), endpoint de vérification de
-licence, Docker/docker-compose, CI. Aucune des tables métier de MIDAS
-(Événements, Lieux, Billets, Artistes, Contacts, Paiements, etc., cf.
-documentation v2 du 24/12/2026) n'est encore migrée : c'est un chantier séparé.
+Registre central (clients, abonnements, versions, tickets) et modèle métier
+complets, avec CRUD (API + interface) pour les 16 tables métier : Événements,
+Lieux, Artistes, Contacts, Billets, Paiements, Mouvements, Échéances,
+Financements, Adhérents, Cotisations, Budget, Matériel, Échanges,
+Consentements (schéma uniquement pour l'instant) et Utilisateurs. Chaque route
+API vérifie l'authentification, l'autorisation par rôle et valide ses entrées
+(zod). Authentification par session, migrations Drizzle versionnées, tests
+unitaires, Docker/docker-compose, CI.
+
+Ce qui n'est **pas** encore fait : la migration des données réelles depuis
+Google Sheets (aucune donnée personnelle réelle n'a été utilisée pendant le
+développement, uniquement des exemples simulés), et les écrans GED, signature
+électronique et Pilotage (cadrés pour Sheets, à re-cadrer pour cette
+architecture).
 
 ## Architecture retenue
 
@@ -43,13 +52,17 @@ documentation v2 du 24/12/2026) n'est encore migrée : c'est un chantier sépar�
 
 ## Reste à faire
 
-- Migrer les tables métier de MIDAS (actuellement sur Google Sheets).
+- Migrer les données métier réelles de MIDAS (actuellement sur Google Sheets).
 - Re-cadrer pour cette architecture : mise à jour automatique des clients
   (D15), GED (D10, à revoir hors Google Drive), signature électronique (D11),
   écran "Pilotage"/rappel hebdomadaire (cadrage fait pour Sheets, à adapter).
 - Déploiement réel : un VPS de test a été commandé (Oracle Cloud Always
   Free), en attente de capacité disponible sur la forme Ampere A1.Flex à
   Paris ; repli possible sur VM.Standard.E2.1.Micro en attendant.
+- CRUD pour Consentements (schéma déjà présent dans `schema-metier.ts`).
+- Vérification de licence tolérante côté client déployé (l'endpoint central
+  existe, D13 ; le comportement de repli en cas d'indisponibilité reste à
+  coder dans chaque instance déployée).
 
 ## Développement local
 

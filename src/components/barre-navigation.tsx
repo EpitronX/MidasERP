@@ -45,7 +45,16 @@ const SECTION_SAV = (estConteneurClient: boolean) => ({
 
 // Modération du store de modules (store.midaserp) : la table modules vit
 // uniquement dans le schéma du registre central, jamais chez un client.
-const SECTION_MODULES = { href: "/modules", libelle: "Store (modération)", table: "modules" };
+const SECTION_MODERATION_MODULES = {
+  href: "/modules",
+  libelle: "Store (modération)",
+  table: "modules",
+};
+
+// Modules du store souscrits par la structure, côté conteneur client
+// uniquement (interroge le registre central via REGISTRE_URL/CLIENT_ID) :
+// ouvert à tout utilisateur connecté, pas de droit table-wide dédié.
+const SECTION_MODULES_ACTIFS = { href: "/modules-actifs", libelle: "Modules" };
 
 // Libre-service pour le rôle artiste : pas de droit table-wide (voir
 // MATRICE), mais un accès dédié en lecture à ses propres données.
@@ -59,12 +68,15 @@ export default function BarreNavigation({ role }: { role: string }) {
   const estConteneurClient = Boolean(process.env.CLIENT_ID);
   const sections =
     role === "artiste"
-      ? SECTIONS_ARTISTE
+      ? [...SECTIONS_ARTISTE, ...(estConteneurClient ? [SECTION_MODULES_ACTIFS] : [])]
       : [
-          ...SECTIONS,
-          SECTION_SAV(estConteneurClient),
-          ...(estConteneurClient ? [] : [SECTION_MODULES]),
-        ].filter((section) => estAutorise(role as Role, section.table, "lecture"));
+          ...[
+            ...SECTIONS,
+            SECTION_SAV(estConteneurClient),
+            ...(estConteneurClient ? [] : [SECTION_MODERATION_MODULES]),
+          ].filter((section) => estAutorise(role as Role, section.table, "lecture")),
+          ...(estConteneurClient ? [SECTION_MODULES_ACTIFS] : []),
+        ];
 
   return (
     <nav className="barre-navigation" aria-label="Navigation principale">

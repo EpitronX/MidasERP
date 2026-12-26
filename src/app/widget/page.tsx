@@ -73,7 +73,7 @@ export default async function WidgetPage({
           <ul>
             {prochainesDates.map((evenement) => (
               <li key={evenement.id}>
-                <strong>{evenement.date}</strong> — {evenement.nom}
+                <strong>{evenement.date}</strong> · {evenement.nom}
               </li>
             ))}
           </ul>

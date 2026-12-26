@@ -34,7 +34,7 @@ export default function CarteBillet({
   if (!creatif) {
     return (
       <li>
-        {date && <strong>{date}</strong>} {date && "— "}
+        {date && <strong>{date}</strong>} {date && "· "}
         {href ? <Link href={href}>{titre}</Link> : titre}
         {meta && <> ({meta})</>}
       </li>

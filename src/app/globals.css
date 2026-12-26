@@ -53,8 +53,12 @@ body {
 
 main {
   max-width: 960px;
-  margin: 0 auto;
-  padding: var(--espace) calc(var(--espace) * 1.5) calc(var(--espace) * 3);
+  margin: 1.5rem auto 3rem;
+  padding: 1.75rem calc(var(--espace) * 1.75) 2rem;
+  background: var(--couleur-surface);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: calc(var(--rayon) * 1.5);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 10px 24px -14px rgba(0, 0, 0, 0.18);
 }
 
 h1 {
@@ -171,10 +175,32 @@ button.bouton-theme {
 }
 
 code {
-  background: var(--couleur-surface);
+  background: var(--couleur-fond);
   border-radius: 4px;
   padding: 0.1rem 0.35rem;
   font-size: 0.9em;
+}
+
+.badge-statut {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  background: var(--couleur-fond);
+  color: var(--couleur-texte-discret);
+  border: 1px solid var(--couleur-bordure);
+}
+
+.badge-statut--prevu {
+  color: var(--couleur-accent);
+  border-color: color-mix(in srgb, var(--couleur-accent) 40%, var(--couleur-bordure));
+  background: color-mix(in srgb, var(--couleur-accent) 10%, var(--couleur-fond));
+}
+
+.badge-statut--annule {
+  color: var(--couleur-danger);
+  border-color: color-mix(in srgb, var(--couleur-danger) 40%, var(--couleur-bordure));
+  background: color-mix(in srgb, var(--couleur-danger) 10%, var(--couleur-fond));
 }
 
 /* Barre de navigation (interface interne) : sobre, sur les mêmes tokens,
@@ -263,96 +289,64 @@ body:has(main.vitrine--creatif) {
 }
 
 main.vitrine--creatif {
-  position: relative;
-}
-
-main.vitrine--creatif::before {
-  content: "";
-  position: absolute;
-  top: -4rem;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 140%;
-  height: 22rem;
-  background: radial-gradient(
-    ellipse at top,
-    color-mix(in srgb, var(--couleur-accent) 22%, transparent),
-    transparent 70%
-  );
-  pointer-events: none;
-  z-index: 0;
-}
-
-main.vitrine--creatif > * {
-  position: relative;
-  z-index: 1;
+  border-color: var(--couleur-bordure);
 }
 
 main.vitrine--creatif h1 {
-  font-size: 2.75rem;
-  background: linear-gradient(
-    120deg,
-    var(--couleur-texte),
-    var(--couleur-accent-secondaire)
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  font-size: 2.25rem;
+  color: var(--couleur-texte);
 }
 
 main.vitrine--creatif a {
   color: var(--couleur-accent);
 }
 
-/* Carte billet : liste d'actualités ou d'événements, thème créatif uniquement. */
+/* Carte billet : liste d'actualités ou d'événements, thème créatif
+   uniquement. Sobre : un simple liseré d'accent et une étiquette de
+   date, pas de ticket au premier degré. */
 .carte-billet {
   display: flex;
-  align-items: stretch;
-  background: var(--couleur-surface);
+  align-items: center;
+  gap: 1rem;
+  background: var(--couleur-fond);
   border: 1px solid var(--couleur-bordure);
+  border-left: 3px solid var(--couleur-accent);
   border-radius: var(--rayon);
-  overflow: hidden;
+  padding: 0.85rem 1.1rem;
 }
 
 .carte-billet__souche {
   flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.1rem;
-  min-width: 4.5rem;
-  padding: 0.75rem 0.5rem;
-  background: var(--couleur-accent);
-  color: var(--couleur-accent-texte);
-  font-family: var(--police-affiche);
-  border-right: 2px dashed color-mix(in srgb, var(--couleur-accent-texte) 40%, transparent);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--couleur-accent) 14%, var(--couleur-fond));
+  color: var(--couleur-accent);
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .carte-billet__souche-jour {
-  font-size: 1.5rem;
-  line-height: 1;
+  font-size: 0.95rem;
 }
 
 .carte-billet__souche-mois {
-  font-size: 0.7rem;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  opacity: 0.9;
+  letter-spacing: 0.04em;
 }
 
 .carte-billet__corps {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 0.2rem;
-  padding: 0.75rem 1rem;
+  gap: 0.15rem;
 }
 
 .carte-billet__titre {
   font-family: var(--police-affiche);
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   letter-spacing: 0.01em;
 }
 
@@ -362,7 +356,7 @@ main.vitrine--creatif a {
 }
 
 .carte-billet__titre a:hover {
-  color: var(--couleur-accent-secondaire);
+  color: var(--couleur-accent);
 }
 
 .carte-billet__meta {

@@ -173,6 +173,66 @@ nav.barre-navigation .barre-navigation__deconnexion {
   margin-top: calc(var(--espace) * 2);
 }
 
+/* FAQ publique (/faq) */
+.faq__intro {
+  color: var(--couleur-structure-claire);
+  max-width: 640px;
+}
+
+.faq__sommaire {
+  margin: calc(var(--espace) * 1.5) 0;
+  padding: var(--espace);
+  background: #ffffff;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+}
+
+.faq__sommaire ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding: 0;
+}
+
+.faq__categorie {
+  margin-top: calc(var(--espace) * 2);
+}
+
+.faq__categorie h2 {
+  font-size: 1.2rem;
+  border-bottom: 1px solid var(--couleur-bordure);
+  padding-bottom: 0.4rem;
+}
+
+.faq__question {
+  background: #ffffff;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  padding: 0.75rem 1rem;
+  margin-top: 0.6rem;
+}
+
+.faq__question summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--couleur-structure);
+}
+
+.faq__question summary::marker {
+  color: var(--couleur-accent);
+}
+
+.faq__question[open] summary {
+  margin-bottom: 0.5rem;
+}
+
+.faq__question p,
+.faq__question ul {
+  margin: 0.4rem 0 0;
+}
+
 /* Statistiques de questionnaires : largeur de .statistique-questionnaire__barre
    fixée en ligne (valeur calculée par réponse), tout le reste ici. */
 .statistique-questionnaire__barres {

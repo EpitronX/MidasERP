@@ -14,6 +14,9 @@ const CHEMINS_PUBLICS = [
   "/api/brevo/reserver-envoi",
   // Appelé par Stripe, authentifié par signature (cf. la route elle-même).
   "/api/stripe/webhook",
+  // Appelé par Universign, authentifié par signature JWS (cf. la route
+  // elle-même).
+  "/api/webhooks/universign",
   // Vitrine publique : visible sans connexion par les visiteurs extérieurs.
   "/vitrine",
   // Photos uploadées pour les pages publiques : doivent rester visibles

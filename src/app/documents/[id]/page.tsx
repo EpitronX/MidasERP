@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { documents } from "@/db/schema-metier";
 import BoutonSuppression from "@/components/bouton-suppression";
+import SignatureForm from "./signature-form";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,12 @@ export default async function DocumentPage({
           Télécharger ({document.nomOriginal})
         </a>
       </p>
+      {["contrat", "convention"].includes(document.typeDocument) && (
+        <SignatureForm
+          documentId={document.id}
+          statutSignature={document.statutSignature}
+        />
+      )}
       <BoutonSuppression
         url={`/api/documents/${document.id}`}
         redirectionApres="/documents"

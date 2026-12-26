@@ -264,6 +264,21 @@ export const documentMajSchema = z.object({
   signatureFichierUrl: z.string().trim().max(1000).nullable().optional(),
 });
 
+// signataire par champ attendu dans le gabarit PDF (cf. ancreChamp, la
+// chaîne exacte du document sous laquelle Universign place le champ).
+export const demandeSignatureSchema = z.object({
+  signataires: z
+    .array(
+      z.object({
+        email: z.string().trim().email("E-mail invalide"),
+        nomComplet: z.string().trim().max(200).optional(),
+        ancreChamp: z.string().trim().min(1, "L'ancre du champ est requise").max(200),
+      }),
+    )
+    .min(1, "Au moins un signataire est requis")
+    .max(50),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

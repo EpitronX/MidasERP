@@ -1,39 +1,33 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef } from "react";
 
-// Effet de fond qui suit la souris (spot lumineux), technique courante et
-// fiable (voir "CSS spotlight effect") : un halo radial en arrière-plan,
-// jamais sur le texte, donc jamais de flou ni de déformation du contenu
-// réel. Remplace la loupe de verre (jugée "horrible"), en gardant une
-// interactivité à la souris. Pas de suivi si prefers-reduced-motion.
-export default function EffetSourisFond({ children }: { children: ReactNode }) {
-  const zoneRef = useRef<HTMLDivElement>(null);
+// Effet de fond qui suit la souris (spot lumineux), sur toute la fenêtre
+// (position fixed), pas seulement une zone de la page. Un halo discret en
+// arrière-plan, jamais sur le texte, donc jamais de flou ni de
+// déformation du contenu réel. Pas de suivi si prefers-reduced-motion.
+export default function EffetSourisFond() {
+  const haloRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const zone = zoneRef.current;
-    if (!zone) return;
+    const halo = haloRef.current;
+    if (!halo) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const surDeplacement = (evenement: PointerEvent) => {
-      const bornes = zone.getBoundingClientRect();
-      zone.style.setProperty("--souris-x", `${evenement.clientX - bornes.left}px`);
-      zone.style.setProperty("--souris-y", `${evenement.clientY - bornes.top}px`);
-      zone.style.setProperty("--souris-opacite", "1");
+      halo.style.setProperty("--souris-x", `${evenement.clientX}px`);
+      halo.style.setProperty("--souris-y", `${evenement.clientY}px`);
+      halo.style.setProperty("--souris-opacite", "1");
     };
-    const surSortie = () => zone.style.setProperty("--souris-opacite", "0");
+    const surSortie = () => halo.style.setProperty("--souris-opacite", "0");
 
-    zone.addEventListener("pointermove", surDeplacement);
-    zone.addEventListener("pointerleave", surSortie);
+    window.addEventListener("pointermove", surDeplacement);
+    document.documentElement.addEventListener("pointerleave", surSortie);
     return () => {
-      zone.removeEventListener("pointermove", surDeplacement);
-      zone.removeEventListener("pointerleave", surSortie);
+      window.removeEventListener("pointermove", surDeplacement);
+      document.documentElement.removeEventListener("pointerleave", surSortie);
     };
   }, []);
 
-  return (
-    <div ref={zoneRef} className="zone-effet-souris">
-      {children}
-    </div>
-  );
+  return <div ref={haloRef} className="halo-souris" aria-hidden="true" />;
 }

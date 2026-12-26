@@ -503,24 +503,19 @@ main.vitrine--creatif .tuile-stat {
   }
 }
 
-/* Effet de fond qui suit la souris : un halo radial discret, uniquement
-   en arrière-plan (z-index -1), jamais sur le texte ni les cartes —
-   aucun flou ni déformation du contenu réel. */
-main.vitrine--creatif .zone-effet-souris {
-  position: relative;
-  --souris-opacite: 0;
-}
-
-main.vitrine--creatif .zone-effet-souris::before {
-  content: "";
-  position: absolute;
+/* Effet de fond qui suit la souris : un halo radial discret couvrant
+   toute la fenêtre (position fixed), uniquement en arrière-plan
+   (z-index -1), jamais sur le texte ni les cartes — aucun flou ni
+   déformation du contenu réel. */
+main.vitrine--creatif .halo-souris {
+  position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
   opacity: var(--souris-opacite, 0);
   transition: opacity 0.3s ease;
   background: radial-gradient(
-    420px circle at var(--souris-x, 50%) var(--souris-y, 50%),
+    220px circle at var(--souris-x, 50%) var(--souris-y, 50%),
     color-mix(in srgb, var(--couleur-accent) 20%, transparent),
     transparent 70%
   );

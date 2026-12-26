@@ -134,8 +134,9 @@ export default async function VitrinePage({
           )}
         </>
       )}
+      {creatif && <EffetSourisFond />}
       {creatif ? (
-        <EffetSourisFond>
+        <>
           <div className="grille-stats">
             <div className="tuile-stat">
               <div className="tuile-stat__valeur">{liste.length}</div>
@@ -160,7 +161,7 @@ export default async function VitrinePage({
               />
             ))}
           </ul>
-        </EffetSourisFond>
+        </>
       ) : (
         <ul>
           {liste.map((page, index) => (

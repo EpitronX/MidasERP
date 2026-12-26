@@ -37,4 +37,9 @@ describe("droits par rôle", () => {
       false,
     );
   });
+
+  it("seul l'administrateur modère le store de modules", () => {
+    expect(estAutorise("administrateur", "modules", "ecriture")).toBe(true);
+    expect(estAutorise("gestionnaire", "modules", "lecture")).toBe(false);
+  });
 });

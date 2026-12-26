@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifierJetonSession } from "./auth";
 
-export type Role = "administrateur" | "gestionnaire" | "mc" | "artiste";
+export type Role =
+  | "administrateur"
+  | "gestionnaire"
+  | "mc"
+  | "artiste"
+  | "pilotage"
+  | "editeur";
 export type Droit = "lecture" | "ecriture" | "suppression";
 
 // Reprend le principe des droits par table de la config DONNEES (Core.gs) :
@@ -86,6 +92,48 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
   vitrineInformations: {
     administrateur: ["lecture", "ecriture"],
     gestionnaire: ["lecture", "ecriture"],
+  },
+  questionnaires: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    mc: ["lecture"],
+    // Lecture seule des statistiques, uniquement ce droit dans tout l'ERP.
+    pilotage: ["lecture"],
+  },
+  // Écriture ouverte à tous les rôles : toute erreur doit pouvoir être
+  // signalée, quel que soit qui était connecté. Lecture (et purge)
+  // réservées à "editeur" (équipe MIDAS) : jamais aux rôles clients, y
+  // compris administrateur (voir README, suivi d'erreurs).
+  erreursApplication: {
+    administrateur: ["ecriture"],
+    gestionnaire: ["ecriture"],
+    mc: ["ecriture"],
+    artiste: ["ecriture"],
+    pilotage: ["ecriture"],
+    editeur: ["lecture", "ecriture", "suppression"],
+  },
+  // GED. MC exclu par défaut (données personnelles ou financières dans la
+  // plupart des types de document). L'accès en lecture scopé de l'artiste
+  // à ses propres documents passe par GET /api/moi/documents, pas par
+  // cette matrice table-wide (même logique que /mes-evenements et
+  // /mes-paiements).
+  documents: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+  },
+  // Double usage : côté registre central, droit d'accès à tous les tickets
+  // clients (vue /sav) ; côté conteneur client, le même droit sert à
+  // autoriser la page Support (/support), où le client ouvre ses propres
+  // tickets.
+  tickets: {
+    administrateur: ["lecture", "ecriture"],
+    gestionnaire: ["lecture", "ecriture"],
+  },
+  // Modération du store de modules (registre central uniquement) :
+  // validation des soumissions et traitement des signalements, réservés
+  // à l'administrateur.
+  modules: {
+    administrateur: ["lecture", "ecriture", "suppression"],
   },
 };
 

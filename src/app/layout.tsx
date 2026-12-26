@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Bebas_Neue } from "next/font/google";
 import { cookies } from "next/headers";
 import BarreNavigation from "@/components/barre-navigation";
+import SuiviErreursClient from "@/components/suivi-erreurs-client";
 import { verifierJetonSession } from "@/lib/auth";
 import { themeActuel } from "@/lib/theme";
 import "./globals.css";
@@ -33,7 +34,11 @@ export default async function RootLayout({
     <html lang="fr" data-theme={theme} className={policeAffiche.variable}>
       <body>
         {session && <BarreNavigation role={session.role} theme={theme} />}
-        {children}
+        {session ? (
+          <SuiviErreursClient>{children}</SuiviErreursClient>
+        ) : (
+          children
+        )}
       </body>
     </html>
   );

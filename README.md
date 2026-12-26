@@ -10,8 +10,9 @@ Registre central (clients, abonnements, versions, tickets) et modèle métier
 complets, avec CRUD (API + interface) pour les 17 tables métier : Événements,
 Lieux, Artistes, Contacts, Billets, Paiements, Mouvements, Échéances,
 Financements, Adhérents, Cotisations, Budget, Matériel, Échanges,
-Consentements, Pages publiques et Utilisateurs (gestion des comptes, rôles
-et mots de passe réservée à l'administrateur). Chaque route
+Consentements, Pages publiques, Utilisateurs (gestion des comptes, rôles
+et mots de passe réservée à l'administrateur) et Questionnaires (éditeur type
+Google Forms). Chaque route
 API vérifie l'authentification, l'autorisation par rôle et valide ses entrées
 (zod). Authentification par session, migrations Drizzle versionnées, tests
 unitaires, Docker/docker-compose, CI.
@@ -202,6 +203,32 @@ visiteur.
   activée, pour préparer le contenu à l'avance ; elle affiche alors un
   message indiquant que l'option n'est pas activée.
 
+## Questionnaires (éditeur type Google Forms)
+
+Décidé par qcm : démarré avant la communauté/le store (cf. Demande de MAJ),
+avec un rôle dédié et un accès au cas par cas.
+
+- `/questionnaires` (administrateur/gestionnaire : gestion complète ; mc :
+  lecture seule) : éditeur (titre, description, statut brouillon/publié/
+  archivé, questions — texte court/long, choix unique/multiple, échelle,
+  date, e-mail — réordonnables, obligatoires ou non).
+- **Rôle `pilotage`** (nouveau) : lecture seule des statistiques de
+  questionnaires, aucun autre accès dans l'ERP (ni aux autres tables, ni à
+  la gestion des questionnaires eux-mêmes).
+- **Accès au cas par cas** : chaque questionnaire a un réglage "accès
+  public" indépendant de son statut. Publié + accès public = joignable sans
+  connexion sur `/repondre/[id]` (comme la vitrine) ; sinon réservé aux
+  comptes internes.
+- **Modèles prédéfinis** (au choix à la création, questions pré-remplies,
+  modifiables ensuite comme n'importe quelle question) : "Gestionnaire de
+  satisfaction" (après événement) et "Inscription / pré-inscription".
+- **Statistiques** (`/questionnaires/[id]/statistiques`) : décompte par
+  choix pour les questions à choix, liste des réponses brutes pour le texte
+  libre — jamais les coordonnées d'un répondant individuel croisées avec
+  ses réponses.
+- Réponse anonyme par défaut (nom/e-mail facultatifs, demandés une seule
+  fois par soumission).
+
 ## Traduction automatique de la vitrine publique
 
 Décidé : traduction automatisée de l'ensemble de la vitrine, recalculée
@@ -235,7 +262,7 @@ de traduction à chaque page vue). Fournisseur : DeepL.
   etc.) : acceptable au volume actuel d'une association, à revoir si le
   volume de données grossit significativement.
 - **Pas de tests d'intégration** (requêtes HTTP réelles contre une base de
-  test) : seuls des tests unitaires existent (48, sur l'authentification,
+  test) : seuls des tests unitaires existent (73, sur l'authentification,
   l'autorisation, la validation et le limiteur de tentatives), faute de
   base Postgres de test disponible dans cet environnement de
   développement.

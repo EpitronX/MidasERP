@@ -5,6 +5,7 @@ import { contacts } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { contactSchema, validerCorps } from "@/lib/validation";
 import { supprimerParId } from "@/lib/api";
+import { enregistrerConsentementEmail } from "@/lib/consentement-email";
 
 export async function PATCH(
   request: NextRequest,
@@ -34,6 +35,8 @@ export async function PATCH(
   if (!mis_a_jour) {
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });
   }
+
+  await enregistrerConsentementEmail(mis_a_jour.id, mis_a_jour.accepteEmails);
 
   return NextResponse.json(mis_a_jour);
 }

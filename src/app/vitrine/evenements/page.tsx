@@ -8,6 +8,7 @@ import { langueValide } from "@/lib/traduction";
 import { themeActuel } from "@/lib/theme";
 import BadgeMidasErp from "@/components/badge-midaserp";
 import CarteBillet from "@/components/carte-billet";
+import PiedPageLegal from "@/components/pied-page-legal";
 import SelecteurLangue from "@/components/selecteur-langue";
 import BoutonTheme from "@/components/bouton-theme";
 
@@ -75,6 +76,7 @@ export default async function VitrineEvenementsPage({
       </ul>
       {liste.length === 0 && <p>Aucune date programmée pour l&apos;instant.</p>}
       <BadgeMidasErp />
+      <PiedPageLegal />
     </main>
   );
 }

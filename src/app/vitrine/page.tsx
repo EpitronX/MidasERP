@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { evenements, pagesPubliques, pagesPubliquesTraductions } from "@/db/schema-metier";
 import BadgeMidasErp from "@/components/badge-midaserp";
 import CarteBillet from "@/components/carte-billet";
+import PiedPageLegal from "@/components/pied-page-legal";
 import { estExpiree } from "@/lib/expiration-pages";
 import { portfolioActif } from "@/lib/vitrine-portfolio";
 import { styleCreatifActif } from "@/lib/vitrine-style";
@@ -135,6 +136,7 @@ export default async function VitrinePage({
       </ul>
       {liste.length === 0 && <p>Aucune actualité pour l&apos;instant.</p>}
       <BadgeMidasErp />
+      <PiedPageLegal />
     </main>
   );
 }

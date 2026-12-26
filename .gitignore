@@ -9,3 +9,8 @@ npm-debug.log*
 .DS_Store
 *.tsbuildinfo
 next-env.d.ts
+
+# Binaires WASM des modules du store, déposés par l'administrateur après
+# revue (src/app/api/modules/[id]/wasm) : jamais dans le dépôt, uniquement
+# sur le disque du conteneur.
+/wasm-modules/

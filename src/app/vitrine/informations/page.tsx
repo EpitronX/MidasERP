@@ -8,6 +8,7 @@ import { rendreTexteRiche } from "@/lib/texte-riche";
 import { langueValide } from "@/lib/traduction";
 import { themeActuel } from "@/lib/theme";
 import BadgeMidasErp from "@/components/badge-midaserp";
+import PiedPageLegal from "@/components/pied-page-legal";
 import SelecteurLangue from "@/components/selecteur-langue";
 import BoutonTheme from "@/components/bouton-theme";
 
@@ -62,6 +63,7 @@ export default async function VitrineInformationsPage({
         {horaires && <li>Horaires : {horaires}</li>}
       </ul>
       <BadgeMidasErp />
+      <PiedPageLegal />
     </main>
   );
 }

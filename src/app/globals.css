@@ -506,3 +506,23 @@ main.vitrine--creatif .carte-billet__souche {
   opacity: 0.8;
   margin-top: calc(var(--espace) * 2);
 }
+
+/* Statistiques de questionnaires : largeur de .statistique-questionnaire__barre
+   fixée en ligne (valeur calculée par réponse), tout le reste ici. */
+.statistique-questionnaire__barres {
+  list-style: none;
+  padding: 0;
+}
+.statistique-questionnaire__barres li {
+  display: flex;
+  align-items: center;
+  gap: var(--espace);
+  margin-bottom: calc(var(--espace) / 2);
+}
+.statistique-questionnaire__barre {
+  display: block;
+  height: 1rem;
+  background: var(--couleur-accent);
+  border-radius: var(--rayon);
+  min-width: 2px;
+}

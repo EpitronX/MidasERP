@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ne } from "drizzle-orm";
 import { db } from "@/db";
 import { utilisateurs } from "@/db/schema-metier";
 
@@ -13,7 +14,9 @@ export default async function UtilisateursPage() {
       role: utilisateurs.role,
       actif: utilisateurs.actif,
     })
-    .from(utilisateurs);
+    .from(utilisateurs)
+    // Comptes "editeur" (équipe MIDAS) hors de cet écran, voir creer-editeur.ts.
+    .where(ne(utilisateurs.role, "editeur"));
 
   return (
     <main>

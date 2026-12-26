@@ -14,9 +14,12 @@
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx src/db/seed.ts",
     "db:creer-admin": "tsx src/db/creer-administrateur.ts",
-    "vitrine:traduire": "tsx src/scripts/traduire-vitrine.ts"
+    "db:promouvoir-moderateur-communaute": "tsx src/db/promouvoir-moderateur-communaute.ts",
+    "vitrine:traduire": "tsx src/scripts/traduire-vitrine.ts",
+    "db:creer-editeur": "tsx src/db/creer-editeur.ts"
   },
   "dependencies": {
+    "@extism/extism": "^2.0.0-rc13",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "drizzle-orm": "^0.45.4",

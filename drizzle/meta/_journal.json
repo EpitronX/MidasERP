@@ -71,6 +71,69 @@
       "when": 1798289967927,
       "tag": "0009_ajoute_traductions_vitrine",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798290336505,
+      "tag": "0010_ajoute_questionnaires",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798290753877,
+      "tag": "0011_ajoute_role_pilotage",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798296432555,
+      "tag": "0012_ajoute_champs_export_fec",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798305686253,
+      "tag": "0013_ajoute_suivi_erreurs",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798306091061,
+      "tag": "0014_ajoute_ged_documents",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798306383515,
+      "tag": "0015_ajoute_sav_tickets",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798306511668,
+      "tag": "0016_rgpd_consentement_par_defaut",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798306918278,
+      "tag": "0017_ajoute_store_modules",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798307140598,
+      "tag": "0018_ajoute_espace_communautaire",
+      "breakpoints": true
     }
   ]
 }

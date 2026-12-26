@@ -3,14 +3,18 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import BoutonSuppression from "@/components/bouton-suppression";
+import type { Role } from "@/lib/autorisation";
 
-const ROLES = ["administrateur", "gestionnaire", "mc", "artiste"] as const;
+const ROLES = ["administrateur", "gestionnaire", "mc", "artiste", "pilotage"] as const;
 
 type Utilisateur = {
   id: string;
   nom: string;
   email: string;
-  role: (typeof ROLES)[number];
+  // Le rôle "editeur" n'apparaît jamais ici en pratique (la requête qui
+  // charge ce formulaire l'exclut, voir utilisateurs/[id]/page.tsx), mais
+  // le type de colonne reste l'union complète de roleEnum.
+  role: Role;
   actif: boolean;
   artisteId: string | null;
 };

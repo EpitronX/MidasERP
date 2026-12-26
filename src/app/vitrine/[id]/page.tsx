@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { pagesPubliques, pagesPubliquesTraductions } from "@/db/schema-metier";
 import { rendreTexteRiche } from "@/lib/texte-riche";
 import BadgeMidasErp from "@/components/badge-midaserp";
+import PiedPageLegal from "@/components/pied-page-legal";
 import { estExpiree } from "@/lib/expiration-pages";
 import { styleCreatifActif } from "@/lib/vitrine-style";
 import { langueValide } from "@/lib/traduction";
@@ -68,6 +69,7 @@ export default async function VitrinePageDetail({
       ))}
       <div dangerouslySetInnerHTML={{ __html: rendreTexteRiche(contenu) }} />
       <BadgeMidasErp />
+      <PiedPageLegal />
     </main>
   );
 }

@@ -51,6 +51,14 @@ export async function PATCH(
       montant: d.montant.toString(),
       justificatif: d.justificatif ?? null,
       rapproche: d.rapproche ?? false,
+      compteNum: d.compteNum ?? null,
+      compteLib: d.compteLib ?? null,
+      ...(d.compteTresorerieNum ? { compteTresorerieNum: d.compteTresorerieNum } : {}),
+      ...(d.compteTresorerieLib ? { compteTresorerieLib: d.compteTresorerieLib } : {}),
+      ...(d.journalCode ? { journalCode: d.journalCode } : {}),
+      ...(d.journalLib ? { journalLib: d.journalLib } : {}),
+      pieceDate: d.pieceDate ?? null,
+      ecritureLib: d.ecritureLib ?? null,
     })
     .where(eq(mouvements.id, id))
     .returning();

@@ -1,0 +1,29 @@
+# Surcouche pour un déploiement client réel sur le VPS, derrière le
+# reverse-proxy partagé (infra/docker-compose.yml). Un conteneur + une base
+# dédiés par client (y compris au palier gratuit) : cette surcouche route
+# ce client particulier vers son sous-domaine.
+#
+# Usage, une fois par client, avec un nom de projet distinct :
+#   CLIENT_SOUSDOMAINE=nomduclient DOMAINE_RACINE=midaserp.com DB_PASSWORD=... \
+#     SESSION_SECRET=... docker compose -p client-nomduclient \
+#     -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Voir aussi scripts/provisionner-client.sh, qui encapsule cette commande.
+services:
+  app:
+    ports: !reset []
+    networks:
+      - default
+      - web
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=midaserp_web
+      - traefik.http.routers.${CLIENT_SOUSDOMAINE:?CLIENT_SOUSDOMAINE doit être défini}.rule=Host(`${CLIENT_SOUSDOMAINE}.${DOMAINE_RACINE:-midaserp.com}`)
+      - traefik.http.routers.${CLIENT_SOUSDOMAINE}.entrypoints=websecure
+      - traefik.http.routers.${CLIENT_SOUSDOMAINE}.tls.certresolver=midaserp
+      - traefik.http.services.${CLIENT_SOUSDOMAINE}.loadbalancer.server.port=3000
+
+networks:
+  web:
+    name: midaserp_web
+    external: true

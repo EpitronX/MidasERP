@@ -129,3 +129,25 @@ ADMIN_EMAIL=vous@exemple.fr ADMIN_MOT_DE_PASSE="un mot de passe long" \
 Rejouer la commande avec le même email met à jour son mot de passe (utile en
 cas d'oubli). `npm run db:seed` peuple la grille tarifaire du registre
 central (`paliers_tarifs`) ; à lancer une fois après les migrations.
+
+## Déploiement : un conteneur et une base par client
+
+Décision confirmée : chaque client (y compris au palier gratuit) a son
+propre conteneur applicatif et sa propre base Postgres, routés par
+sous-domaine (`nomduclient.midaserp.com`) via un reverse-proxy partagé
+(Traefik). Aucune donnée n'est jamais partagée entre clients au niveau de
+la base : l'isolation se fait par l'infrastructure, pas par un filtre
+applicatif, donc aucun risque d'oubli de filtre entre clients.
+
+1. Une fois par VPS : suivre `infra/README.md` pour démarrer Traefik.
+2. Pour chaque nouveau client, après avoir pointé son sous-domaine en DNS :
+   ```bash
+   scripts/provisionner-client.sh nomduclient "mot-de-passe-db" "secret-session"
+   ```
+   démarre son conteneur + sa base, applique les migrations, et expose
+   `https://nomduclient.midaserp.com` (certificat TLS automatique).
+3. Créer son premier administrateur (voir ci-dessus), en pointant
+   `DATABASE_URL` sur la base de ce client précis.
+
+`scripts/arreter-client.sh nomduclient` arrête un client (la base est
+conservée dans son volume Docker, pas supprimée).

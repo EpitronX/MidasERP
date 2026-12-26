@@ -1,0 +1,36 @@
+# Reverse-proxy partagé du VPS : une seule instance pour tous les clients,
+# qui route chaque sous-domaine (nomduclient.midaserp.com) vers le
+# conteneur du bon client (découverte automatique via les labels Docker,
+# cf. docker-compose.yml à la racine). Ne contient aucune donnée client :
+# juste le routage et les certificats TLS.
+services:
+  traefik:
+    image: traefik:v3.3
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.network=midaserp_web
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --certificatesresolvers.midaserp.acme.httpchallenge=true
+      - --certificatesresolvers.midaserp.acme.httpchallenge.entrypoint=web
+      - --certificatesresolvers.midaserp.acme.email=${ACME_EMAIL:?ACME_EMAIL doit être défini (contact pour Let's Encrypt)}
+      - --certificatesresolvers.midaserp.acme.storage=/letsencrypt/acme.json
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - traefik_certs:/letsencrypt
+    networks:
+      - web
+    restart: unless-stopped
+
+networks:
+  web:
+    name: midaserp_web
+
+volumes:
+  traefik_certs:

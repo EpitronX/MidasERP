@@ -262,7 +262,7 @@ de traduction à chaque page vue). Fournisseur : DeepL.
   etc.) : acceptable au volume actuel d'une association, à revoir si le
   volume de données grossit significativement.
 - **Pas de tests d'intégration** (requêtes HTTP réelles contre une base de
-  test) : seuls des tests unitaires existent (68, sur l'authentification,
+  test) : seuls des tests unitaires existent (73, sur l'authentification,
   l'autorisation, la validation et le limiteur de tentatives), faute de
   base Postgres de test disponible dans cet environnement de
   développement.

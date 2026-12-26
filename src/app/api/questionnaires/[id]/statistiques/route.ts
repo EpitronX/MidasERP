@@ -7,6 +7,7 @@ import {
   reponsesValeurs,
 } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
+import { calculerStatistiques } from "@/lib/questionnaire-stats";
 
 // Statistiques agrégées, jamais les coordonnées individuelles des
 // répondants : décompte par choix pour choix_unique/choix_multiple/echelle,
@@ -40,35 +41,7 @@ export async function GET(
           .where(inArray(reponsesValeurs.questionId, idsQuestions))
       : [];
 
-  const statistiques = questions.map((question) => {
-    const valeursQuestion = valeurs
-      .filter((ligne) => ligne.questionId === question.id)
-      .flatMap((ligne) => ligne.valeur.split("\n"));
-
-    if (question.type === "texte_court" || question.type === "texte_long" || question.type === "email" || question.type === "date") {
-      return {
-        questionId: question.id,
-        libelle: question.libelle,
-        type: question.type,
-        reponses: valeursQuestion,
-      };
-    }
-
-    const decompte = new Map<string, number>();
-    for (const valeur of valeursQuestion) {
-      decompte.set(valeur, (decompte.get(valeur) ?? 0) + 1);
-    }
-
-    return {
-      questionId: question.id,
-      libelle: question.libelle,
-      type: question.type,
-      decompte: Array.from(decompte.entries()).map(([valeur, nombre]) => ({
-        valeur,
-        nombre,
-      })),
-    };
-  });
+  const statistiques = calculerStatistiques(questions, valeurs);
 
   return NextResponse.json({
     nombreReponses: reponses.length,

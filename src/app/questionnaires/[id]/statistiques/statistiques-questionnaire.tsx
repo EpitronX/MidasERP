@@ -7,6 +7,7 @@ type StatistiqueChoix = {
   libelle: string;
   type: string;
   decompte: { valeur: string; nombre: number }[];
+  moyenne?: number | null;
 };
 type StatistiqueTexte = {
   questionId: string;
@@ -49,6 +50,10 @@ export default function StatistiquesQuestionnaire({
         <section key={statistique.questionId}>
           <h2>{statistique.libelle}</h2>
           {"decompte" in statistique ? (
+            <>
+            {typeof statistique.moyenne === "number" && (
+              <p>Moyenne : {statistique.moyenne.toFixed(1)}</p>
+            )}
             <ul className="statistique-questionnaire__barres">
               {statistique.decompte.map(({ valeur, nombre }) => (
                 <li key={valeur}>
@@ -64,6 +69,7 @@ export default function StatistiquesQuestionnaire({
               ))}
               {statistique.decompte.length === 0 && <li>Aucune réponse.</li>}
             </ul>
+            </>
           ) : (
             <ul>
               {statistique.reponses.map((reponse, index) => (

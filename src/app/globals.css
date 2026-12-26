@@ -192,3 +192,344 @@ nav.barre-navigation .barre-navigation__deconnexion {
   border-radius: var(--rayon);
   min-width: 2px;
 }
+
+/* Landing page commerciale (/presentation). Conserve la palette 60/30/10
+   du reste de l'application ; main.lp reprend sa propre largeur plutôt
+   que celle de `main` générique, pour des sections pleine largeur. */
+main.lp {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lp-entete {
+  background: var(--couleur-structure);
+  padding: 1rem calc(var(--espace) * 1.5);
+}
+
+.lp-entete__contenu {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace);
+  flex-wrap: wrap;
+}
+
+.lp-logo {
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: 0.02em;
+}
+
+.lp-entete__nav {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.lp-entete__nav a {
+  color: #e5e7eb;
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+
+.lp-entete__nav a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.lp-hero {
+  background: var(--couleur-structure);
+  color: #f3f4f6;
+  padding: calc(var(--espace) * 3) calc(var(--espace) * 1.5) calc(var(--espace) * 4);
+}
+
+.lp-hero__contenu {
+  max-width: 760px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.lp-hero__sur-titre {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.8rem;
+  color: #93c5fd;
+  margin: 0 0 0.75rem;
+}
+
+.lp-hero h1 {
+  font-size: 2.25rem;
+  line-height: 1.2;
+  margin: 0 0 1rem;
+  color: #ffffff;
+}
+
+.lp-hero__accroche {
+  font-size: 1.1rem;
+  color: #d1d5db;
+  margin: 0 0 2rem;
+}
+
+.lp-hero__actions {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.lp-hero__note {
+  font-size: 0.85rem;
+  color: #9ca3af;
+}
+
+.lp-bouton {
+  display: inline-block;
+  padding: 0.65rem 1.4rem;
+  border-radius: var(--rayon);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.lp-bouton--primaire {
+  background: var(--couleur-accent);
+  color: #ffffff;
+}
+
+.lp-bouton--primaire:hover {
+  opacity: 0.9;
+}
+
+.lp-bouton--secondaire {
+  background: transparent;
+  color: #f9fafb;
+  border-color: #6b7280;
+}
+
+.lp-bouton--secondaire:hover {
+  border-color: #f9fafb;
+}
+
+.lp-bouton--grand {
+  padding: 0.85rem 1.8rem;
+  font-size: 1rem;
+}
+
+.lp-section {
+  padding: calc(var(--espace) * 3) calc(var(--espace) * 1.5);
+}
+
+.lp-section--alt {
+  background: #eef0f3;
+}
+
+.lp-section__contenu {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.lp-section h2 {
+  font-size: 1.6rem;
+  text-align: center;
+  margin: 0 0 1rem;
+}
+
+.lp-texte-intro {
+  max-width: 680px;
+  margin: 0 auto calc(var(--espace) * 2);
+  text-align: center;
+  color: var(--couleur-texte-discret);
+}
+
+.lp-cartes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--espace);
+}
+
+.lp-carte {
+  background: #ffffff;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  padding: 1.25rem;
+}
+
+.lp-carte h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.lp-carte p {
+  margin: 0;
+  color: var(--couleur-texte-discret);
+  font-size: 0.95rem;
+}
+
+.lp-modules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+
+.lp-modules__item {
+  background: #ffffff;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  padding: 0.75rem 1rem;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.lp-tarifs__reglages {
+  display: flex;
+  justify-content: center;
+  gap: var(--espace);
+  flex-wrap: wrap;
+  margin-bottom: calc(var(--espace) * 1.5);
+}
+
+.lp-tarifs__segmente {
+  display: inline-flex;
+  background: #ffffff;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  overflow: hidden;
+}
+
+.lp-tarifs__segment {
+  border: none;
+  background: transparent;
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  color: var(--couleur-texte);
+  cursor: pointer;
+  border-radius: 0;
+}
+
+.lp-tarifs__segment:hover {
+  opacity: 1;
+  background: #f3f4f6;
+}
+
+.lp-tarifs__segment--actif {
+  background: var(--couleur-accent);
+  color: #ffffff;
+}
+
+.lp-tarifs__grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: var(--espace);
+  align-items: stretch;
+}
+
+.lp-tarifs__carte {
+  background: #ffffff;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  position: relative;
+}
+
+.lp-tarifs__carte--vedette {
+  border-color: var(--couleur-accent);
+  border-width: 2px;
+}
+
+.lp-tarifs__etiquette {
+  position: absolute;
+  top: -0.65rem;
+  left: 1.25rem;
+  background: var(--couleur-accent);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  margin: 0;
+}
+
+.lp-tarifs__carte h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.lp-tarifs__prix {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.lp-tarifs__accroche {
+  margin: 0;
+  color: var(--couleur-texte-discret);
+  font-size: 0.9rem;
+  min-height: 2.7em;
+}
+
+.lp-tarifs__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+  flex-grow: 1;
+}
+
+.lp-tarifs__liste li::before {
+  content: "✓ ";
+  color: var(--couleur-accent);
+  font-weight: 700;
+}
+
+.lp-tarifs__carte .lp-bouton {
+  text-align: center;
+  margin-top: 0.5rem;
+}
+
+.lp-tarifs__carte .lp-bouton--secondaire {
+  color: var(--couleur-accent);
+  border-color: var(--couleur-accent);
+}
+
+.lp-cta-finale {
+  background: var(--couleur-structure);
+  color: #f9fafb;
+  padding: calc(var(--espace) * 3) calc(var(--espace) * 1.5);
+  text-align: center;
+}
+
+.lp-cta-finale h2 {
+  color: #ffffff;
+  font-size: 1.6rem;
+  margin: 0 0 0.75rem;
+}
+
+.lp-cta-finale p {
+  color: #d1d5db;
+  margin: 0 0 1.5rem;
+}
+
+.lp-pied {
+  padding: 1.5rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--couleur-texte-discret);
+}

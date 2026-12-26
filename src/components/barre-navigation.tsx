@@ -27,6 +27,7 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
     table: "vitrineInformations",
   },
   { href: "/questionnaires", libelle: "Questionnaires", table: "questionnaires" },
+  { href: "/documents", libelle: "Documents", table: "documents" },
   // Lecture réservée au rôle "editeur" (équipe MIDAS) dans MATRICE : ce
   // lien reste donc masqué pour tous les rôles clients.
   { href: "/erreurs", libelle: "Erreurs", table: "erreursApplication" },
@@ -37,6 +38,7 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
 const SECTIONS_ARTISTE = [
   { href: "/mes-evenements", libelle: "Mes dates" },
   { href: "/mes-paiements", libelle: "Mes paiements" },
+  { href: "/mes-documents", libelle: "Mes documents" },
 ];
 
 export default function BarreNavigation({ role }: { role: string }) {

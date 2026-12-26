@@ -99,6 +99,13 @@
       "when": 1798305686253,
       "tag": "0013_ajoute_suivi_erreurs",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798306091061,
+      "tag": "0014_ajoute_ged_documents",
+      "breakpoints": true
     }
   ]
 }

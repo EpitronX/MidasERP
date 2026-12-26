@@ -360,6 +360,63 @@ export const reponsesValeurs = pgTable("reponses_valeurs", {
   valeur: text("valeur").notNull(),
 });
 
+export const typeDocumentEnum = pgEnum("type_document", [
+  "facture",
+  "attestation",
+  "contrat",
+  "convention",
+  "releve_bancaire",
+  "correspondance",
+  "justificatif",
+  "autre",
+]);
+
+// Statut de signature électronique : "non_concerne" pour tout document qui
+// ne passe pas par un flux de signature (ex. facture reçue, justificatif
+// scanné). Les trois autres valeurs sont consommées par le chantier
+// signature électronique, qui met à jour cette même ligne plutôt que de
+// créer sa propre table.
+export const statutSignatureEnum = pgEnum("statut_signature", [
+  "non_concerne",
+  "brouillon",
+  "envoye_signature",
+  "signe",
+]);
+
+export const documents = pgTable("documents", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nom: text("nom").notNull(),
+  // Nom du fichier tel qu'envoyé par le client, pour affichage uniquement :
+  // jamais utilisé pour construire un chemin sur le disque (cf. route
+  // d'upload, nom de fichier toujours généré côté serveur).
+  nomOriginal: text("nom_original").notNull(),
+  typeDocument: typeDocumentEnum("type_document").notNull(),
+  evenementId: uuid("evenement_id").references(() => evenements.id),
+  artisteId: uuid("artiste_id").references(() => artistes.id),
+  dateDocument: date("date_document"),
+  description: text("description"),
+  // Chemin sur le volume de stockage dédié (hors public/, jamais servi
+  // statiquement) : seule la route GET /api/documents/[id]/fichier y
+  // accède, après vérification du rôle et, pour un artiste, du lien avec
+  // sa propre fiche.
+  cheminFichier: text("chemin_fichier").notNull(),
+  typeMime: text("type_mime").notNull(),
+  tailleOctets: integer("taille_octets").notNull(),
+  statutSignature: statutSignatureEnum("statut_signature")
+    .notNull()
+    .default("non_concerne"),
+  signaturePrestataireId: text("signature_prestataire_id"),
+  signatureFichierUrl: text("signature_fichier_url"),
+  creeParId: uuid("cree_par_id").references(() => utilisateurs.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  misAJourLe: timestamp("mis_a_jour_le").notNull().defaultNow(),
+  // Retrait logique : une facture ou un contrat ne se supprime jamais
+  // physiquement, cohérent avec la philosophie de traçabilité du reste de
+  // l'application (Sheets historique).
+  retireLe: timestamp("retire_le"),
+  retireParId: uuid("retire_par_id").references(() => utilisateurs.id),
+});
+
 // Suivi d'erreurs applicatif, local à ce conteneur client (un conteneur par
 // client : inutile de rattacher un clientId, le client concerné est celui
 // de ce déploiement). Capture aussi bien les erreurs serveur (hook global

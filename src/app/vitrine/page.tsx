@@ -85,6 +85,19 @@ export default async function VitrinePage({
   return (
     <main className={creatif ? "vitrine vitrine--creatif" : "vitrine"}>
       {creatif ? (
+        <nav className="vitrine-nav">
+          <span className="vitrine-nav__marque">
+            MIDAS<span className="vitrine-nav__point">.</span>
+          </span>
+          {portfolio && (
+            <span className="vitrine-nav__liens">
+              <Link href="/vitrine/evenements">Événements</Link>
+              <Link href="/vitrine/informations">Informations</Link>
+            </span>
+          )}
+        </nav>
+      ) : null}
+      {creatif ? (
         <div className="vitrine-hero">
           <div className="vitrine-hero__blob a" aria-hidden="true" />
           <div className="vitrine-hero__blob b" aria-hidden="true" />

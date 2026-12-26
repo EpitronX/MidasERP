@@ -293,6 +293,47 @@ Une fois connecté, cet administrateur gère tous les autres comptes
 Un garde-fou empêche de supprimer ou désactiver le dernier administrateur
 actif, pour ne jamais se retrouver bloqué hors de l'application.
 
+## Suivi d'erreurs applicatif
+
+Capture les erreurs serveur (route handlers, composants serveur) et client
+(JavaScript non intercepté, erreurs de rendu React), avec le contexte utile
+au diagnostic : type, message, pile d'appel, route, méthode HTTP,
+utilisateur concerné. Stockage choisi : **local à la base de chaque
+conteneur client** (nouvelle table `erreurs_application`), pas le registre
+central. Deux raisons à ce choix :
+
+- C'est le plus simple techniquement : aucun nouvel appel réseau
+  inter-conteneurs à sécuriser, aucune évolution du registre central.
+  Chaque conteneur connaît déjà sa propre base ; les erreurs y sont écrites
+  directement, y compris si le registre central est injoignable (cohérent
+  avec D13).
+- Le registre central a une règle propre, distincte (D12) : télémétrie
+  **anonyme** (version, fonction en échec, horodatage, sans donnée
+  client). Le présent suivi d'erreurs inclut au contraire l'utilisateur et
+  la route, donc des informations propres à ce client : les faire
+  transiter vers la base partagée du registre central contredirait D12.
+  Rien n'empêche d'alimenter plus tard la télémétrie anonyme existante
+  (table `erreurs` du registre, déjà présente en base mais pas encore
+  utilisée) en parallèle, sous une forme strictement anonymisée ; c'est un
+  chantier séparé, non traité ici.
+
+Consultation réservée à l'équipe MIDAS, jamais aux clients (y compris
+l'administrateur du client) : nouveau rôle `editeur`, qui n'apparaît pas
+dans l'écran "Utilisateurs" ni dans son API (un administrateur client ne
+peut donc pas se l'auto-attribuer). Un compte éditeur se crée hors
+application, par exemple après `db:creer-admin` :
+
+```bash
+EDITEUR_EMAIL=vous@midaserp.com EDITEUR_MOT_DE_PASSE="un mot de passe long" \
+  DATABASE_URL=postgres://midaserp:changeme@localhost:5432/midaserp \
+  npm run db:creer-editeur
+```
+
+Une fois connecté avec ce compte, l'écran "Erreurs" (visible uniquement
+pour ce rôle) liste les 500 dernières entrées. Signalement ouvert à tous
+les rôles authentifiés (toute erreur doit pouvoir être capturée), lecture
+et purge réservées à `editeur`.
+
 ## Déploiement : un conteneur et une base par client
 
 Décision confirmée : chaque client (y compris au palier gratuit) a son

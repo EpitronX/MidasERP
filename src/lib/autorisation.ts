@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifierJetonSession } from "./auth";
 
-export type Role = "administrateur" | "gestionnaire" | "mc" | "artiste";
+export type Role =
+  | "administrateur"
+  | "gestionnaire"
+  | "mc"
+  | "artiste"
+  | "editeur";
 export type Droit = "lecture" | "ecriture" | "suppression";
 
 // Reprend le principe des droits par table de la config DONNEES (Core.gs) :
@@ -86,6 +91,17 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
   vitrineInformations: {
     administrateur: ["lecture", "ecriture"],
     gestionnaire: ["lecture", "ecriture"],
+  },
+  // Écriture ouverte à tous les rôles : toute erreur doit pouvoir être
+  // signalée, quel que soit qui était connecté. Lecture (et purge)
+  // réservées à "editeur" (équipe MIDAS) : jamais aux rôles clients, y
+  // compris administrateur (voir README, suivi d'erreurs).
+  erreursApplication: {
+    administrateur: ["ecriture"],
+    gestionnaire: ["ecriture"],
+    mc: ["ecriture"],
+    artiste: ["ecriture"],
+    editeur: ["lecture", "ecriture", "suppression"],
   },
 };
 

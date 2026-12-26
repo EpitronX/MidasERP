@@ -25,6 +25,9 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
     libelle: "Paramètres vitrine",
     table: "vitrineInformations",
   },
+  // Lecture réservée au rôle "editeur" (équipe MIDAS) dans MATRICE : ce
+  // lien reste donc masqué pour tous les rôles clients.
+  { href: "/erreurs", libelle: "Erreurs", table: "erreursApplication" },
 ];
 
 // Libre-service pour le rôle artiste : pas de droit table-wide (voir

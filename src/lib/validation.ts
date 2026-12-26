@@ -167,6 +167,16 @@ export const utilisateurSchema = z.object({
   artisteId: z.string().uuid().nullable().optional(),
 });
 
+// Signalement d'une erreur côté client (voir /api/erreurs). Le type
+// "serveur" n'est jamais accepté ici : ces entrées sont insérées
+// directement par src/instrumentation.ts, jamais via cette API, pour
+// qu'un appelant ne puisse pas se faire passer pour une erreur serveur.
+export const erreurClientSchema = z.object({
+  message: z.string().trim().min(1).max(2000),
+  pile: z.string().trim().max(10000).nullable().optional(),
+  route: z.string().trim().max(500).nullable().optional(),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

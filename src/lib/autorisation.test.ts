@@ -37,4 +37,24 @@ describe("droits par rôle", () => {
       false,
     );
   });
+
+  it("l'éditeur (équipe MIDAS) peut lire, écrire et supprimer les erreurs", () => {
+    expect(estAutorise("editeur", "erreursApplication", "lecture")).toBe(true);
+    expect(estAutorise("editeur", "erreursApplication", "ecriture")).toBe(true);
+    expect(estAutorise("editeur", "erreursApplication", "suppression")).toBe(
+      true,
+    );
+  });
+
+  it("tous les rôles clients peuvent signaler une erreur, aucun ne peut les consulter", () => {
+    for (const role of [
+      "administrateur",
+      "gestionnaire",
+      "mc",
+      "artiste",
+    ] as const) {
+      expect(estAutorise(role, "erreursApplication", "ecriture")).toBe(true);
+      expect(estAutorise(role, "erreursApplication", "lecture")).toBe(false);
+    }
+  });
 });

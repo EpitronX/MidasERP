@@ -6,11 +6,16 @@ import BoutonSuppression from "@/components/bouton-suppression";
 
 const ROLES = ["administrateur", "gestionnaire", "mc", "artiste"] as const;
 
+// "editeur" (équipe MIDAS, voir src/db/creer-editeur.ts) est un rôle
+// possible en base mais volontairement absent de ROLES : il ne doit pas
+// être assignable depuis cet écran, pour qu'un administrateur client ne
+// puisse pas se l'auto-attribuer. Un compte existant avec ce rôle reste
+// affichable (lecture seule du champ) sans pouvoir être choisi ici.
 type Utilisateur = {
   id: string;
   nom: string;
   email: string;
-  role: (typeof ROLES)[number];
+  role: (typeof ROLES)[number] | "editeur";
   actif: boolean;
   artisteId: string | null;
 };

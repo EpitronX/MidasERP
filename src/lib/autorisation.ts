@@ -6,7 +6,8 @@ export type Role =
   | "gestionnaire"
   | "mc"
   | "artiste"
-  | "pilotage";
+  | "pilotage"
+  | "editeur";
 export type Droit = "lecture" | "ecriture" | "suppression";
 
 // Reprend le principe des droits par table de la config DONNEES (Core.gs) :
@@ -98,6 +99,34 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     mc: ["lecture"],
     // Lecture seule des statistiques, uniquement ce droit dans tout l'ERP.
     pilotage: ["lecture"],
+  },
+  // Registre central (back-office de l'éditeur) : jamais accessible aux
+  // rôles d'un client (administrateur, gestionnaire, mc, artiste, pilotage),
+  // qui n'ont aucune entrée ici.
+  clients: {
+    editeur: ["lecture", "ecriture", "suppression"],
+  },
+  abonnements: {
+    editeur: ["lecture", "ecriture", "suppression"],
+  },
+  paliersTarifs: {
+    editeur: ["lecture", "ecriture"],
+  },
+  optionsAbonnement: {
+    editeur: ["lecture", "ecriture", "suppression"],
+  },
+  deploiements: {
+    editeur: ["lecture"],
+  },
+  // Tables déjà présentes au schéma (registre central), consultées en
+  // lecture seule depuis le tableau de bord éditeur ; leur gestion complète
+  // (tickets SAV, suivi d'erreurs) vit dans des écrans dédiés, pas encore
+  // fusionnés sur cette branche.
+  tickets: {
+    editeur: ["lecture"],
+  },
+  erreurs: {
+    editeur: ["lecture"],
   },
 };
 

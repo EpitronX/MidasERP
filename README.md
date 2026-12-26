@@ -149,9 +149,9 @@ s'affiche en pied de vitrine, masquable via `MASQUER_BADGE_MIDASERP`
   délai, elle disparaît de `/vitrine` jusqu'à un renouvellement explicite
   (bouton "Renouveler" dans la page de gestion). Absent sur les paliers
   payants = jamais d'expiration.
-- **Paiement du renouvellement (Stripe)** : si `STRIPE_SECRET_KEY` et
-  `STRIPE_RENOUVELLEMENT_MONTANT_CENTIMES` sont configurés, "Renouveler"
-  ouvre un paiement Stripe Checkout (montant et devise au choix) ; la page
+- **Paiement du renouvellement (Stripe)** : décidé à 5 € (`STRIPE_RENOUVELLEMENT_MONTANT_CENTIMES=500`,
+  seedé dans `.env.example`). Si `STRIPE_SECRET_KEY` est configuré,
+  "Renouveler" ouvre un paiement Stripe Checkout à ce montant ; la page
   n'est prolongée qu'à la confirmation du paiement, reçue sur
   `/api/stripe/webhook` (authentifié par la signature Stripe, à
   enregistrer côté Stripe sur cette URL avec l'événement

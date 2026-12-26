@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { utilisateurs } from "@/db/schema-metier";
@@ -23,7 +23,8 @@ export default async function UtilisateurPage({
       artisteId: utilisateurs.artisteId,
     })
     .from(utilisateurs)
-    .where(eq(utilisateurs.id, id))
+    // Comptes "editeur" (équipe MIDAS) hors de cet écran, voir creer-editeur.ts.
+    .where(and(eq(utilisateurs.id, id), ne(utilisateurs.role, "editeur")))
     .limit(1);
 
   if (!utilisateur) {

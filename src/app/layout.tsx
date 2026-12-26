@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import BarreNavigation from "@/components/barre-navigation";
+import SuiviErreursClient from "@/components/suivi-erreurs-client";
 import { verifierJetonSession } from "@/lib/auth";
 import "./globals.css";
 
@@ -21,7 +22,11 @@ export default async function RootLayout({
     <html lang="fr">
       <body>
         {session && <BarreNavigation role={session.role} />}
-        {children}
+        {session ? (
+          <SuiviErreursClient>{children}</SuiviErreursClient>
+        ) : (
+          children
+        )}
       </body>
     </html>
   );

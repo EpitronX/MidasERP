@@ -1,8 +1,14 @@
 import { z } from "zod";
+import { CAPACITES_DISPONIBLES } from "./modules-capacites";
+
+// Format AAAA-MM-JJ (ISO court), utilisé par tous les champs date de
+// l'application : un seul motif, pour éviter qu'une correction ou un
+// assouplissement futur n'oublie l'une des occurrences.
+export const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)");
 
 export const evenementSchema = z.object({
   nom: z.string().trim().min(1, "Le nom est requis").max(200),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)"),
+  date: dateSchema,
   lieuId: z.string().uuid().nullable().optional(),
 });
 
@@ -51,27 +57,32 @@ export const paiementSchema = z.object({
   montantCalcule: z.number().nullable().optional(),
   factureRecue: z.boolean().optional(),
   referenceFacture: z.string().trim().max(200).nullable().optional(),
-  dateVersement: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)")
-    .nullable()
-    .optional(),
+  dateVersement: dateSchema.nullable().optional(),
 });
 
 export const mouvementSchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)"),
+  date: dateSchema,
   poste: z.string().trim().min(1, "Le poste est requis").max(200),
   sens: z.string().trim().min(1, "Le sens est requis").max(50),
   montant: z.number(),
   justificatif: z.string().trim().max(500).nullable().optional(),
   rapproche: z.boolean().optional(),
+  // Champs pour l'export FEC (cf. src/lib/export-fec.ts) : facultatifs à
+  // la saisie, mais un mouvement sans compte renseigné est exclu de
+  // l'export tant qu'il n'est pas complété.
+  compteNum: z.string().trim().max(20).nullable().optional(),
+  compteLib: z.string().trim().max(200).nullable().optional(),
+  compteTresorerieNum: z.string().trim().max(20).optional(),
+  compteTresorerieLib: z.string().trim().max(200).optional(),
+  journalCode: z.string().trim().max(10).optional(),
+  journalLib: z.string().trim().max(200).optional(),
+  pieceDate: dateSchema.nullable().optional(),
+  ecritureLib: z.string().trim().max(200).nullable().optional(),
 });
 
 export const echeanceSchema = z.object({
   libelle: z.string().trim().min(1, "Le libellé est requis").max(200),
-  dateEcheance: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)"),
+  dateEcheance: dateSchema,
   montant: z.number().nullable().optional(),
   alerte: z.boolean().optional(),
 });
@@ -86,9 +97,7 @@ export const financementSchema = z.object({
 
 export const adherentSchema = z.object({
   contactId: z.string().uuid().nullable().optional(),
-  dateAdhesion: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)"),
+  dateAdhesion: dateSchema,
   alerte: z.boolean().optional(),
 });
 
@@ -96,11 +105,7 @@ export const cotisationSchema = z.object({
   adherentId: z.string().uuid("Adhérent requis"),
   annee: z.number().int().min(2000).max(2100),
   montant: z.number().nonnegative("Le montant ne peut pas être négatif"),
-  datePaiement: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)")
-    .nullable()
-    .optional(),
+  datePaiement: dateSchema.nullable().optional(),
 });
 
 export const budgetSchema = z.object({
@@ -196,6 +201,209 @@ export const reponseQuestionnaireSchema = z.object({
   repondantNom: z.string().trim().max(200).nullable().optional(),
   repondantEmail: z.string().trim().email().nullable().optional().or(z.literal("")),
   reponses: z.record(z.string().uuid(), z.union([z.string(), z.array(z.string())])),
+});
+
+export const erreurClientSchema = z.object({
+  message: z.string().trim().min(1).max(2000),
+  pile: z.string().trim().max(10000).nullable().optional(),
+  route: z.string().trim().max(500).nullable().optional(),
+});
+
+// GED : métadonnées d'un document, fournies en parallèle du fichier lui-même
+// (cf. route d'upload, qui lit un formData multipart et non un JSON).
+export const documentMetaSchema = z.object({
+  nom: z.string().trim().min(1, "Le nom est requis").max(200),
+  typeDocument: z.enum([
+    "facture",
+    "attestation",
+    "contrat",
+    "convention",
+    "releve_bancaire",
+    "correspondance",
+    "justificatif",
+    "autre",
+  ]),
+  evenementId: z.string().uuid().nullable().optional().or(z.literal("")),
+  artisteId: z.string().uuid().nullable().optional().or(z.literal("")),
+  dateDocument: z.string().trim().nullable().optional().or(z.literal("")),
+  description: z.string().trim().max(1000).nullable().optional(),
+});
+
+export const documentMajSchema = z.object({
+  nom: z.string().trim().min(1).max(200).optional(),
+  typeDocument: z
+    .enum([
+      "facture",
+      "attestation",
+      "contrat",
+      "convention",
+      "releve_bancaire",
+      "correspondance",
+      "justificatif",
+      "autre",
+    ])
+    .optional(),
+  evenementId: z.string().uuid().nullable().optional(),
+  artisteId: z.string().uuid().nullable().optional(),
+  dateDocument: z.string().trim().nullable().optional(),
+  description: z.string().trim().max(1000).nullable().optional(),
+  statutSignature: z
+    .enum(["non_concerne", "brouillon", "envoye_signature", "signe"])
+    .optional(),
+  signaturePrestataireId: z.string().trim().max(200).nullable().optional(),
+  signatureFichierUrl: z.string().trim().max(1000).nullable().optional(),
+});
+
+// signataire par champ attendu dans le gabarit PDF (cf. ancreChamp, la
+// chaîne exacte du document sous laquelle Universign place le champ).
+export const demandeSignatureSchema = z.object({
+  signataires: z
+    .array(
+      z.object({
+        email: z.string().trim().email("E-mail invalide"),
+        nomComplet: z.string().trim().max(200).optional(),
+        ancreChamp: z.string().trim().min(1, "L'ancre du champ est requise").max(200),
+      }),
+    )
+    .min(1, "Au moins un signataire est requis")
+    .max(50),
+});
+
+// Créé côté conteneur client (POST /api/sav/tickets, registre central) ou
+// directement côté registre pour un test manuel : clientId toujours requis,
+// le registre ne déduit jamais l'appelant autrement.
+export const ticketSchema = z.object({
+  clientId: z.string().uuid("Client requis"),
+  sujet: z.string().trim().min(1, "Le sujet est requis").max(200),
+  description: z.string().trim().max(5000).optional(),
+  priorite: z.enum(["basse", "normale", "haute", "bloquante"]).optional(),
+});
+
+export const ticketMajSchema = z.object({
+  statut: z.enum(["ouvert", "en_cours", "resolu", "ferme"]).optional(),
+  priorite: z.enum(["basse", "normale", "haute", "bloquante"]).optional(),
+});
+
+export const messageTicketSchema = z.object({
+  // Renseigné par le conteneur client (son propre clientId) pour prouver
+  // qu'il a le droit de lire/écrire sur ce ticket précis ; absent quand le
+  // message vient de l'interface centrale (éditeur), authentifiée par
+  // session.
+  clientId: z.string().uuid().optional(),
+  auteurNom: z.string().trim().max(200).optional(),
+  contenu: z.string().trim().min(1, "Le message est requis").max(5000),
+});
+
+// --- Store de modules ---------------------------------------------------
+
+const slugRegex = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+export const soumissionModuleSchema = z.object({
+  nomAuteur: z.string().trim().min(1, "Le nom est requis").max(200),
+  emailAuteur: z.string().trim().email("Email invalide"),
+  nom: z.string().trim().min(1, "Le nom du module est requis").max(200),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(slugRegex, "Slug invalide (minuscules, chiffres, tirets)")
+    .max(100),
+  description: z.string().trim().min(1, "La description est requise").max(5000),
+  categorie: z.string().trim().max(100).nullable().optional(),
+  prixMensuelCentimes: z.number().int().nonnegative().nullable().optional(),
+  numeroVersion: z.string().trim().min(1, "Le numéro de version est requis").max(50),
+  notesVersion: z.string().trim().max(2000).nullable().optional(),
+  cheminPackage: z.string().trim().max(500).nullable().optional(),
+  // Capacités demandées : uniquement dans la liste fermée et prédéfinie
+  // (D3, src/lib/modules-capacites.ts), jamais une valeur libre.
+  capacitesDemandees: z.array(z.enum(CAPACITES_DISPONIBLES)).max(20).optional().default([]),
+  // L'auteur doit explicitement accepter la version courante de la
+  // charte de publication pour pouvoir soumettre un module.
+  versionGuidelineAcceptee: z.string().trim().min(1, "Acceptation de la charte requise"),
+});
+
+export const revueModuleSchema = z.object({
+  statut: z.enum(["approuve", "rejete"]),
+  commentaireRevue: z.string().trim().max(2000).nullable().optional(),
+  // Sous-ensemble des capacités demandées que l'administrateur valide
+  // réellement : un module n'obtient jamais plus que ce qui est approuvé
+  // ici, quelle que soit sa demande.
+  capacitesApprouvees: z.array(z.enum(CAPACITES_DISPONIBLES)).max(20).optional().default([]),
+});
+
+export const signalementModuleSchema = z.object({
+  emailSignalant: z.string().trim().email().nullable().optional().or(z.literal("")),
+  motif: z.string().trim().min(1, "Le motif est requis").max(200),
+  description: z.string().trim().max(2000).nullable().optional(),
+});
+
+export const traitementSignalementSchema = z.object({
+  statut: z.enum(["en_cours", "resolu", "rejete"]),
+});
+
+export const commandeModuleSchema = z.object({
+  // Le client s'identifie par son sous-domaine MIDAS ERP (ex. "moncollectif"
+  // pour moncollectif.midaserp.com), déjà connu de lui, plutôt que par un
+  // identifiant interne : voir deploiements.sousDomaine.
+  sousDomaine: z.string().trim().min(1, "Sous-domaine requis").max(100),
+  moduleIds: z.array(z.string().uuid()).min(1, "Le panier est vide"),
+});
+
+export const activationModuleGratuitSchema = z.object({
+  sousDomaine: z.string().trim().min(1, "Sous-domaine requis").max(100),
+});
+
+// Appel serveur à serveur depuis le conteneur d'un client (même principe
+// que /api/licence/verifier, D13) : identifié par son clientId
+// (CLIENT_ID du conteneur), pas par une session.
+export const executionModuleClientSchema = z.object({
+  clientId: z.string().uuid("clientId requis"),
+  fonctionExportee: z.string().trim().min(1, "Fonction requise").max(200),
+  entree: z.unknown().optional(),
+});
+
+// --- Espace communautaire -----------------------------------------------
+
+export const inscriptionCommunauteSchema = z.object({
+  email: z.string().trim().email("Email invalide"),
+  motDePasse: z.string().min(12, "12 caractères minimum"),
+  nomAffiche: z.string().trim().min(1, "Le nom affiché est requis").max(100),
+});
+
+export const contributionCommunauteSchema = z.object({
+  type: z.enum(["module", "questionnaire"]),
+  titre: z.string().trim().min(1, "Le titre est requis").max(200),
+  description: z.string().trim().min(1, "La description est requise").max(5000),
+  urlRessource: z
+    .string()
+    .trim()
+    .url("URL invalide")
+    .max(500)
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+  version: z.string().trim().max(50).nullable().optional(),
+});
+
+export const decisionModerationCommunauteSchema = z.object({
+  statut: z.enum(["publie", "rejete", "suspendu"]),
+  motifDecision: z.string().trim().max(2000).nullable().optional(),
+});
+
+export const signalementCommunauteSchema = z.object({
+  motif: z.string().trim().min(1, "Le motif est requis").max(200),
+  description: z.string().trim().max(2000).nullable().optional(),
+  signaleParEmail: z
+    .string()
+    .trim()
+    .email("Email invalide")
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+});
+
+export const decisionSignalementCommunauteSchema = z.object({
+  statut: z.enum(["traite", "rejete"]),
 });
 
 export function validerCorps<T>(

@@ -14,6 +14,9 @@ const CHEMINS_PUBLICS = [
   "/api/brevo/reserver-envoi",
   // Appelé par Stripe, authentifié par signature (cf. la route elle-même).
   "/api/stripe/webhook",
+  // Appelé par Universign, authentifié par signature JWS (cf. la route
+  // elle-même).
+  "/api/webhooks/universign",
   // Vitrine publique : visible sans connexion par les visiteurs extérieurs.
   "/vitrine",
   // Photos uploadées pour les pages publiques : doivent rester visibles
@@ -21,10 +24,26 @@ const CHEMINS_PUBLICS = [
   "/uploads",
   // Encadré intégrable en iframe sur le site existant d'un client.
   "/widget",
+  // Pages légales (RGPD) : doivent rester lisibles sans connexion, par les
+  // visiteurs de la vitrine publique comme par les utilisateurs internes.
+  "/mentions-legales",
+  "/confidentialite",
   // Formulaire de réponse à un questionnaire public (cf. la route
   // elle-même : refusé si le questionnaire n'est pas publié ou pas
   // marqué accès public).
   "/repondre",
+  // Store de modules : catalogue, fiche produit, soumission, signalement
+  // et paiement, visibles/utilisables sans connexion (store.midaserp).
+  // La modération (/api/modules/...) reste, elle, authentifiée.
+  "/store",
+  "/api/store",
+  // Espace communautaire (blog.midaserp) : authentifié par son propre
+  // cookie "session_communaute" (src/lib/communaute-auth.ts), distinct du
+  // cookie "session" des conteneurs clients. Chaque route y vérifie
+  // elle-même cette session dédiée ; le proxy applicatif ne doit pas
+  // exiger une session de conteneur client pour y accéder.
+  "/communaute",
+  "/api/communaute",
 ];
 
 // Soumission d'une réponse à un questionnaire public : accessible sans

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ne } from "drizzle-orm";
 import { db } from "@/db";
 import { utilisateurs } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
@@ -21,7 +22,11 @@ export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "utilisateurs", "lecture");
   if (refus) return refus;
 
-  const liste = await db.select(COLONNES_PUBLIQUES).from(utilisateurs);
+  // Comptes "editeur" (équipe MIDAS) hors de cet écran, voir creer-editeur.ts.
+  const liste = await db
+    .select(COLONNES_PUBLIQUES)
+    .from(utilisateurs)
+    .where(ne(utilisateurs.role, "editeur"));
   return NextResponse.json(liste);
 }
 

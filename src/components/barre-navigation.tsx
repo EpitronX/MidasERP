@@ -10,6 +10,7 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
   { href: "/billets", libelle: "Billets", table: "billets" },
   { href: "/paiements", libelle: "Paiements", table: "paiements" },
   { href: "/mouvements", libelle: "Mouvements", table: "mouvements" },
+  { href: "/export-fec", libelle: "Export FEC", table: "mouvements" },
   { href: "/echeances", libelle: "Échéances", table: "echeances" },
   { href: "/financements", libelle: "Financements", table: "financements" },
   { href: "/adherents", libelle: "Adhérents", table: "adherents" },
@@ -26,22 +27,56 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
     table: "vitrineInformations",
   },
   { href: "/questionnaires", libelle: "Questionnaires", table: "questionnaires" },
+  { href: "/documents", libelle: "Documents", table: "documents" },
+  // Lecture réservée au rôle "editeur" (équipe MIDAS) dans MATRICE : ce
+  // lien reste donc masqué pour tous les rôles clients.
+  { href: "/erreurs", libelle: "Erreurs", table: "erreursApplication" },
 ];
+
+// Même droit ("tickets"), deux destinations selon le déploiement : /support
+// (conteneur client, CLIENT_ID défini) pour ouvrir/suivre ses propres
+// tickets, /sav (registre central, CLIENT_ID absent) pour la vue tous
+// clients confondus de l'équipe MIDAS.
+const SECTION_SAV = (estConteneurClient: boolean) => ({
+  href: estConteneurClient ? "/support" : "/sav",
+  libelle: estConteneurClient ? "Support" : "Tickets SAV",
+  table: "tickets",
+});
+
+// Modération du store de modules (store.midaserp) : la table modules vit
+// uniquement dans le schéma du registre central, jamais chez un client.
+const SECTION_MODERATION_MODULES = {
+  href: "/modules",
+  libelle: "Store (modération)",
+  table: "modules",
+};
+
+// Modules du store souscrits par la structure, côté conteneur client
+// uniquement (interroge le registre central via REGISTRE_URL/CLIENT_ID) :
+// ouvert à tout utilisateur connecté, pas de droit table-wide dédié.
+const SECTION_MODULES_ACTIFS = { href: "/modules-actifs", libelle: "Modules" };
 
 // Libre-service pour le rôle artiste : pas de droit table-wide (voir
 // MATRICE), mais un accès dédié en lecture à ses propres données.
 const SECTIONS_ARTISTE = [
   { href: "/mes-evenements", libelle: "Mes dates" },
   { href: "/mes-paiements", libelle: "Mes paiements" },
+  { href: "/mes-documents", libelle: "Mes documents" },
 ];
 
 export default function BarreNavigation({ role }: { role: string }) {
+  const estConteneurClient = Boolean(process.env.CLIENT_ID);
   const sections =
     role === "artiste"
-      ? SECTIONS_ARTISTE
-      : SECTIONS.filter((section) =>
-          estAutorise(role as Role, section.table, "lecture"),
-        );
+      ? [...SECTIONS_ARTISTE, ...(estConteneurClient ? [SECTION_MODULES_ACTIFS] : [])]
+      : [
+          ...[
+            ...SECTIONS,
+            SECTION_SAV(estConteneurClient),
+            ...(estConteneurClient ? [] : [SECTION_MODERATION_MODULES]),
+          ].filter((section) => estAutorise(role as Role, section.table, "lecture")),
+          ...(estConteneurClient ? [SECTION_MODULES_ACTIFS] : []),
+        ];
 
   return (
     <nav className="barre-navigation" aria-label="Navigation principale">

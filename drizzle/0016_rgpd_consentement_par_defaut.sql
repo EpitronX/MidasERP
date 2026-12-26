@@ -1,0 +1,1 @@
+ALTER TABLE "contacts" ALTER COLUMN "accepte_emails" SET DEFAULT false;

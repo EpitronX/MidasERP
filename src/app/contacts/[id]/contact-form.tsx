@@ -14,6 +14,26 @@ export default function ContactForm({ contact }: { contact: Contact }) {
   const [email, setEmail] = useState(contact.email ?? "");
   const [accepteEmails, setAccepteEmails] = useState(contact.accepteEmails);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [erreurRgpd, setErreurRgpd] = useState<string | null>(null);
+
+  async function anonymiser() {
+    if (
+      !window.confirm(
+        "Effacer définitivement le nom, l'e-mail et le téléphone de ce contact ? Ses adhésions, billets et paiements restent liés mais anonymisés. Action irréversible.",
+      )
+    ) {
+      return;
+    }
+    setErreurRgpd(null);
+    const response = await fetch(`/api/contacts/${contact.id}/anonymiser`, {
+      method: "POST",
+    });
+    if (!response.ok) {
+      setErreurRgpd("Impossible d'anonymiser ce contact.");
+      return;
+    }
+    router.refresh();
+  }
 
   async function soumettre(event: React.FormEvent) {
     event.preventDefault();
@@ -61,6 +81,17 @@ export default function ContactForm({ contact }: { contact: Contact }) {
         url={`/api/contacts/${contact.id}`}
         redirectionApres="/contacts"
       />
+      <p>
+        <a href={`/api/contacts/${contact.id}/export`} target="_blank" rel="noreferrer">
+          Exporter les données (RGPD, droit à la portabilité)
+        </a>
+      </p>
+      <p>
+        <button type="button" onClick={anonymiser}>
+          Anonymiser (RGPD, droit à l&apos;effacement)
+        </button>
+        {erreurRgpd && <span role="alert"> {erreurRgpd}</span>}
+      </p>
     </form>
   );
 }

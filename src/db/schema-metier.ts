@@ -18,6 +18,12 @@ export const roleEnum = pgEnum("role", [
   "artiste",
   // Lecture seule des statistiques de questionnaires, aucun autre accès.
   "pilotage",
+  // "editeur" : réservé à l'équipe MIDAS (l'éditeur du logiciel), jamais
+  // assignable depuis l'écran Utilisateurs (voir utilisateurSchema) : un
+  // compte de ce rôle se crée uniquement hors application, via
+  // `npm run db:creer-editeur` (creer-editeur.ts), pour qu'un administrateur
+  // client ne puisse pas se l'auto-attribuer.
+  "editeur",
 ]);
 
 export const questionnaireStatutEnum = pgEnum("questionnaire_statut", [
@@ -75,7 +81,9 @@ export const contacts = pgTable("contacts", {
   nom: text("nom").notNull(),
   email: text("email"),
   telephone: text("telephone"),
-  accepteEmails: boolean("accepte_emails").notNull().default(true),
+  // RGPD-2 : décoché par défaut, la CNIL interdit la case pré-cochée pour
+  // recueillir un consentement (prospection par e-mail).
+  accepteEmails: boolean("accepte_emails").notNull().default(false),
   dateConsentement: timestamp("date_consentement"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
@@ -123,6 +131,16 @@ export const paiements = pgTable("paiements", {
   dateVersement: date("date_versement"),
 });
 
+// Champs ajoutés pour l'export FEC (Fichier des Écritures Comptables,
+// arrêté du 29 décembre 2013 modifié) : un mouvement de trésorerie reste
+// une écriture à parti simple côté saisie (un seul montant, un sens), mais
+// le FEC exige une écriture équilibrée (débit = crédit) sur un plan de
+// comptes réel. L'export (src/lib/export-fec.ts) construit donc deux
+// lignes par mouvement : une sur le compte métier (compte_num/compte_lib,
+// renseigné au cas par cas, ex. 606100 Achats) et une en contrepartie sur
+// le compte de trésorerie (compte_tresorerie_num/lib, ex. 512000 Banque).
+// Tout mouvement sans compte_num renseigné est signalé comme lacune par
+// l'aperçu d'export plutôt que d'être exporté avec un compte inventé.
 export const mouvements = pgTable("mouvements", {
   id: uuid("id").primaryKey().defaultRandom(),
   date: date("date").notNull(),
@@ -131,6 +149,18 @@ export const mouvements = pgTable("mouvements", {
   montant: numeric("montant").notNull(),
   justificatif: text("justificatif"),
   rapproche: boolean("rapproche").notNull().default(false),
+  compteNum: text("compte_num"),
+  compteLib: text("compte_lib"),
+  compteTresorerieNum: text("compte_tresorerie_num")
+    .notNull()
+    .default("512000"),
+  compteTresorerieLib: text("compte_tresorerie_lib")
+    .notNull()
+    .default("Banque"),
+  journalCode: text("journal_code").notNull().default("BQ"),
+  journalLib: text("journal_lib").notNull().default("Banque"),
+  pieceDate: date("piece_date"),
+  ecritureLib: text("ecriture_lib"),
 });
 
 export const echeances = pgTable("echeances", {
@@ -330,4 +360,86 @@ export const reponsesValeurs = pgTable("reponses_valeurs", {
     .references(() => questionsQuestionnaire.id, { onDelete: "cascade" }),
   // Choix multiple : plusieurs valeurs jointes par "\n".
   valeur: text("valeur").notNull(),
+});
+
+export const typeDocumentEnum = pgEnum("type_document", [
+  "facture",
+  "attestation",
+  "contrat",
+  "convention",
+  "releve_bancaire",
+  "correspondance",
+  "justificatif",
+  "autre",
+]);
+
+// Statut de signature électronique : "non_concerne" pour tout document qui
+// ne passe pas par un flux de signature (ex. facture reçue, justificatif
+// scanné). Les trois autres valeurs sont consommées par le chantier
+// signature électronique, qui met à jour cette même ligne plutôt que de
+// créer sa propre table.
+export const statutSignatureEnum = pgEnum("statut_signature", [
+  "non_concerne",
+  "brouillon",
+  "envoye_signature",
+  "signe",
+]);
+
+export const documents = pgTable("documents", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nom: text("nom").notNull(),
+  // Nom du fichier tel qu'envoyé par le client, pour affichage uniquement :
+  // jamais utilisé pour construire un chemin sur le disque (cf. route
+  // d'upload, nom de fichier toujours généré côté serveur).
+  nomOriginal: text("nom_original").notNull(),
+  typeDocument: typeDocumentEnum("type_document").notNull(),
+  evenementId: uuid("evenement_id").references(() => evenements.id),
+  artisteId: uuid("artiste_id").references(() => artistes.id),
+  dateDocument: date("date_document"),
+  description: text("description"),
+  // Chemin sur le volume de stockage dédié (hors public/, jamais servi
+  // statiquement) : seule la route GET /api/documents/[id]/fichier y
+  // accède, après vérification du rôle et, pour un artiste, du lien avec
+  // sa propre fiche.
+  cheminFichier: text("chemin_fichier").notNull(),
+  typeMime: text("type_mime").notNull(),
+  tailleOctets: integer("taille_octets").notNull(),
+  statutSignature: statutSignatureEnum("statut_signature")
+    .notNull()
+    .default("non_concerne"),
+  signaturePrestataireId: text("signature_prestataire_id"),
+  signatureFichierUrl: text("signature_fichier_url"),
+  creeParId: uuid("cree_par_id").references(() => utilisateurs.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  misAJourLe: timestamp("mis_a_jour_le").notNull().defaultNow(),
+  // Retrait logique : une facture ou un contrat ne se supprime jamais
+  // physiquement, cohérent avec la philosophie de traçabilité du reste de
+  // l'application (Sheets historique).
+  retireLe: timestamp("retire_le"),
+  retireParId: uuid("retire_par_id").references(() => utilisateurs.id),
+});
+
+// Suivi d'erreurs applicatif, local à ce conteneur client (un conteneur par
+// client : inutile de rattacher un clientId, le client concerné est celui
+// de ce déploiement). Capture aussi bien les erreurs serveur (hook global
+// src/instrumentation.ts) que client (src/components/suivi-erreurs-client.tsx),
+// avec le contexte utile au diagnostic (route, utilisateur, pile d'appel).
+// Lecture réservée au rôle "editeur" (équipe MIDAS) : voir MATRICE dans
+// src/lib/autorisation.ts. L'écriture reste ouverte à tous les rôles
+// authentifiés, pour que toute erreur, y compris côté client, soit bien
+// capturée.
+export const typeErreurEnum = pgEnum("type_erreur", ["serveur", "client"]);
+
+export const erreursApplication = pgTable("erreurs_application", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  type: typeErreurEnum("type").notNull(),
+  message: text("message").notNull(),
+  pile: text("pile"),
+  route: text("route"),
+  methode: text("methode"),
+  // NULL si l'erreur survient hors session (page publique, requête non
+  // authentifiée) : jamais pris depuis le corps de la requête (voir la
+  // route /api/erreurs), toujours déduit de la session serveur.
+  utilisateurId: uuid("utilisateur_id").references(() => utilisateurs.id),
+  horodatage: timestamp("horodatage").notNull().defaultNow(),
 });

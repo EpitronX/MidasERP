@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifierJetonSession } from "./auth";
 
-export type Role = "administrateur" | "gestionnaire" | "mc" | "artiste";
+export type Role =
+  | "administrateur"
+  | "gestionnaire"
+  | "mc"
+  | "artiste"
+  | "pilotage";
 export type Droit = "lecture" | "ecriture" | "suppression";
 
 // Reprend le principe des droits par table de la config DONNEES (Core.gs) :
@@ -86,6 +91,13 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
   vitrineInformations: {
     administrateur: ["lecture", "ecriture"],
     gestionnaire: ["lecture", "ecriture"],
+  },
+  questionnaires: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    mc: ["lecture"],
+    // Lecture seule des statistiques, uniquement ce droit dans tout l'ERP.
+    pilotage: ["lecture"],
   },
 };
 

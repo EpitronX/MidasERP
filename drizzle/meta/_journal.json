@@ -71,6 +71,20 @@
       "when": 1798289967927,
       "tag": "0009_ajoute_traductions_vitrine",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798290336505,
+      "tag": "0010_ajoute_questionnaires",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798290753877,
+      "tag": "0011_ajoute_role_pilotage",
+      "breakpoints": true
     }
   ]
 }

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import BoutonSuppression from "@/components/bouton-suppression";
 
-const ROLES = ["administrateur", "gestionnaire", "mc", "artiste"] as const;
+const ROLES = ["administrateur", "gestionnaire", "mc", "artiste", "pilotage"] as const;
 
 type Utilisateur = {
   id: string;

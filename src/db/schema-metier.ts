@@ -16,6 +16,24 @@ export const roleEnum = pgEnum("role", [
   "gestionnaire",
   "mc",
   "artiste",
+  // Lecture seule des statistiques de questionnaires, aucun autre accès.
+  "pilotage",
+]);
+
+export const questionnaireStatutEnum = pgEnum("questionnaire_statut", [
+  "brouillon",
+  "publie",
+  "archive",
+]);
+
+export const typeQuestionEnum = pgEnum("type_question", [
+  "texte_court",
+  "texte_long",
+  "choix_unique",
+  "choix_multiple",
+  "echelle",
+  "date",
+  "email",
 ]);
 
 export const utilisateurs = pgTable("utilisateurs", {
@@ -258,3 +276,58 @@ export const vitrineInformationsTraductions = pgTable(
   },
   (table) => [unique().on(table.vitrineInformationsId, table.langue)],
 );
+
+// Éditeur de questionnaires (type Google Forms), cf. Demande de MAJ.
+// accesPublic : réponse possible sans connexion (visiteur externe, ex.
+// satisfaction après événement) quand le questionnaire est aussi "publie".
+// modele : identifiant du modèle prédéfini utilisé à la création
+// (ex. "satisfaction_evenement"), sans effet sur le comportement ensuite —
+// juste pour affichage/filtrage.
+export const questionnaires = pgTable("questionnaires", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  titre: text("titre").notNull(),
+  description: text("description"),
+  statut: questionnaireStatutEnum("statut").notNull().default("brouillon"),
+  accesPublic: boolean("acces_public").notNull().default(false),
+  modele: text("modele"),
+  createdBy: uuid("created_by").references(() => utilisateurs.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const questionsQuestionnaire = pgTable("questions_questionnaire", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  questionnaireId: uuid("questionnaire_id")
+    .notNull()
+    .references(() => questionnaires.id, { onDelete: "cascade" }),
+  ordre: integer("ordre").notNull().default(0),
+  type: typeQuestionEnum("type").notNull(),
+  libelle: text("libelle").notNull(),
+  obligatoire: boolean("obligatoire").notNull().default(false),
+  // Une option par ligne, pour choix_unique/choix_multiple/echelle
+  // (échelle : bornes, ex. "1\n5").
+  options: text("options"),
+});
+
+// Une ligne par soumission (le répondant peut être anonyme : pas de FK
+// obligatoire vers un contact ou un compte).
+export const reponsesQuestionnaire = pgTable("reponses_questionnaire", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  questionnaireId: uuid("questionnaire_id")
+    .notNull()
+    .references(() => questionnaires.id, { onDelete: "cascade" }),
+  repondantNom: text("repondant_nom"),
+  repondantEmail: text("repondant_email"),
+  soumisLe: timestamp("soumis_le").notNull().defaultNow(),
+});
+
+export const reponsesValeurs = pgTable("reponses_valeurs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  reponseId: uuid("reponse_id")
+    .notNull()
+    .references(() => reponsesQuestionnaire.id, { onDelete: "cascade" }),
+  questionId: uuid("question_id")
+    .notNull()
+    .references(() => questionsQuestionnaire.id, { onDelete: "cascade" }),
+  // Choix multiple : plusieurs valeurs jointes par "\n".
+  valeur: text("valeur").notNull(),
+});

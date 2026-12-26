@@ -25,6 +25,7 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
     libelle: "Paramètres vitrine",
     table: "vitrineInformations",
   },
+  { href: "/questionnaires", libelle: "Questionnaires", table: "questionnaires" },
 ];
 
 // Libre-service pour le rôle artiste : pas de droit table-wide (voir

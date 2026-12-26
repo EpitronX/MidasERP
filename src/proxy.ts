@@ -21,12 +21,28 @@ const CHEMINS_PUBLICS = [
   "/uploads",
   // Encadré intégrable en iframe sur le site existant d'un client.
   "/widget",
+  // Formulaire de réponse à un questionnaire public (cf. la route
+  // elle-même : refusé si le questionnaire n'est pas publié ou pas
+  // marqué accès public).
+  "/repondre",
 ];
+
+// Soumission d'une réponse à un questionnaire public : accessible sans
+// session (comme /repondre), la route elle-même vérifie accesPublic et
+// statut="publie" avant d'accepter.
+const REPONSE_QUESTIONNAIRE_PUBLIQUE = /^\/api\/questionnaires\/[^/]+\/reponses$/;
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (CHEMINS_PUBLICS.some((chemin) => pathname.startsWith(chemin))) {
+    return NextResponse.next();
+  }
+
+  if (
+    request.method === "POST" &&
+    REPONSE_QUESTIONNAIRE_PUBLIQUE.test(pathname)
+  ) {
     return NextResponse.next();
   }
 

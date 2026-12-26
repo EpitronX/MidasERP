@@ -156,7 +156,7 @@ export const vitrineInformationsSchema = z.object({
 export const utilisateurSchema = z.object({
   nom: z.string().trim().min(1, "Le nom est requis").max(200),
   email: z.string().trim().email("Email invalide"),
-  role: z.enum(["administrateur", "gestionnaire", "mc", "artiste"]),
+  role: z.enum(["administrateur", "gestionnaire", "mc", "artiste", "pilotage"]),
   actif: z.boolean().optional(),
   // Requis à la création, optionnel à l'édition (laisser vide = inchangé).
   motDePasse: z
@@ -165,6 +165,37 @@ export const utilisateurSchema = z.object({
     .optional()
     .or(z.literal("")),
   artisteId: z.string().uuid().nullable().optional(),
+});
+
+export const questionnaireSchema = z.object({
+  titre: z.string().trim().min(1, "Le titre est requis").max(300),
+  description: z.string().trim().max(2000).nullable().optional(),
+  statut: z.enum(["brouillon", "publie", "archive"]).optional(),
+  accesPublic: z.boolean().optional(),
+  modele: z.string().trim().max(100).nullable().optional(),
+});
+
+export const questionQuestionnaireSchema = z.object({
+  type: z.enum([
+    "texte_court",
+    "texte_long",
+    "choix_unique",
+    "choix_multiple",
+    "echelle",
+    "date",
+    "email",
+  ]),
+  libelle: z.string().trim().min(1, "Le libellé est requis").max(500),
+  obligatoire: z.boolean().optional(),
+  ordre: z.number().int().optional(),
+  options: z.string().trim().max(2000).nullable().optional(),
+});
+
+// Réponse à un questionnaire : { [questionId]: valeur | valeur[] }
+export const reponseQuestionnaireSchema = z.object({
+  repondantNom: z.string().trim().max(200).nullable().optional(),
+  repondantEmail: z.string().trim().email().nullable().optional().or(z.literal("")),
+  reponses: z.record(z.string().uuid(), z.union([z.string(), z.array(z.string())])),
 });
 
 export function validerCorps<T>(

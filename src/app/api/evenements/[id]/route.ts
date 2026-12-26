@@ -2,11 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
+import { verifierDroit } from "@/lib/autorisation";
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const refus = verifierDroit(request, "evenements", "lecture");
+  if (refus) return refus;
+
   const { id } = await params;
 
   const [evenement] = await db
@@ -26,6 +30,9 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const refus = verifierDroit(request, "evenements", "ecriture");
+  if (refus) return refus;
+
   const { id } = await params;
   const body = await request.json();
 

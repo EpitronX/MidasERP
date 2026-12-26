@@ -2,8 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { desc } from "drizzle-orm";
 import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
+import { verifierDroit } from "@/lib/autorisation";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const refus = verifierDroit(request, "evenements", "lecture");
+  if (refus) return refus;
+
   const liste = await db
     .select()
     .from(evenements)
@@ -13,6 +17,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const refus = verifierDroit(request, "evenements", "ecriture");
+  if (refus) return refus;
+
   const body = await request.json();
 
   if (!body.nom || !body.date) {

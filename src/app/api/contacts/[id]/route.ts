@@ -2,11 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { contacts } from "@/db/schema-metier";
+import { verifierDroit } from "@/lib/autorisation";
 
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const refus = verifierDroit(request, "contacts", "ecriture");
+  if (refus) return refus;
+
   const { id } = await params;
   const body = await request.json();
 

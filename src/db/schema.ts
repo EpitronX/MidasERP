@@ -96,6 +96,10 @@ export const deploiements = pgTable("deploiements", {
   versionId: uuid("version_id")
     .notNull()
     .references(() => versions.id),
+  // Sous-domaine réservé (ex. "nomduclient" pour nomduclient.midaserp.com),
+  // qui identifie le conteneur dédié de ce client pour le reverse-proxy
+  // (un conteneur + une base par client, y compris au palier gratuit).
+  sousDomaine: text("sous_domaine").notNull().unique(),
   derniereVerification: timestamp("derniere_verification"),
 });
 

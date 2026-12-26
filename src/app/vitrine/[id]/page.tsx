@@ -5,8 +5,11 @@ import { pagesPubliques, pagesPubliquesTraductions } from "@/db/schema-metier";
 import { rendreTexteRiche } from "@/lib/texte-riche";
 import BadgeMidasErp from "@/components/badge-midaserp";
 import { estExpiree } from "@/lib/expiration-pages";
+import { styleCreatifActif } from "@/lib/vitrine-style";
 import { langueValide } from "@/lib/traduction";
+import { themeActuel } from "@/lib/theme";
 import SelecteurLangue from "@/components/selecteur-langue";
+import BoutonTheme from "@/components/bouton-theme";
 
 export const dynamic = "force-dynamic";
 
@@ -48,11 +51,14 @@ export default async function VitrinePageDetail({
   const titre = traduction?.titre ?? page.titre;
   const contenu = traduction?.contenu ?? page.contenu;
   const photos = page.photoUrls?.split("\n").filter(Boolean) ?? [];
+  const creatif = await styleCreatifActif();
+  const theme = await themeActuel();
 
   return (
-    <main className="vitrine">
+    <main className={creatif ? "vitrine vitrine--creatif" : "vitrine"}>
       <h1>{titre}</h1>
       <SelecteurLangue cheminBase={`/vitrine/${page.id}`} langueActuelle={langue} />
+      {!creatif && <BoutonTheme theme={theme} />}
       {page.date && <p>{page.date}</p>}
       {photos.map((url) => (
         // Photos de pages publiques : URL externe fournie par le client,

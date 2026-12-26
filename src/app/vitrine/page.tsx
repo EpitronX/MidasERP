@@ -6,8 +6,11 @@ import BadgeMidasErp from "@/components/badge-midaserp";
 import CarteBillet from "@/components/carte-billet";
 import { estExpiree } from "@/lib/expiration-pages";
 import { portfolioActif } from "@/lib/vitrine-portfolio";
+import { styleCreatifActif } from "@/lib/vitrine-style";
 import { langueValide } from "@/lib/traduction";
+import { themeActuel } from "@/lib/theme";
 import SelecteurLangue from "@/components/selecteur-langue";
+import BoutonTheme from "@/components/bouton-theme";
 
 export const dynamic = "force-dynamic";
 
@@ -52,11 +55,14 @@ export default async function VitrinePage({
   );
 
   const portfolio = await portfolioActif();
+  const creatif = await styleCreatifActif();
+  const theme = await themeActuel();
 
   return (
-    <main className="vitrine">
+    <main className={creatif ? "vitrine vitrine--creatif" : "vitrine"}>
       <h1>Actualités</h1>
       <SelecteurLangue cheminBase="/vitrine" langueActuelle={langue} />
+      {!creatif && <BoutonTheme theme={theme} />}
       {portfolio && (
         <p>
           <Link href="/vitrine/evenements">Événements à venir</Link>
@@ -71,6 +77,7 @@ export default async function VitrinePage({
             href={langue ? `/vitrine/${page.id}?lang=${langue.toLowerCase()}` : `/vitrine/${page.id}`}
             date={page.date}
             titre={titresTraduits.get(page.id) ?? page.titre}
+            creatif={creatif}
           />
         ))}
       </ul>

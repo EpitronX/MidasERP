@@ -1,6 +1,8 @@
 import Link from "next/link";
 import BoutonDeconnexion from "@/components/bouton-deconnexion";
+import BoutonTheme from "@/components/bouton-theme";
 import { estAutorise, type Role } from "@/lib/autorisation";
+import type { Theme } from "@/lib/theme";
 
 const SECTIONS: { href: string; libelle: string; table: string }[] = [
   { href: "/evenements", libelle: "Événements", table: "evenements" },
@@ -34,7 +36,7 @@ const SECTIONS_ARTISTE = [
   { href: "/mes-paiements", libelle: "Mes paiements" },
 ];
 
-export default function BarreNavigation({ role }: { role: string }) {
+export default function BarreNavigation({ role, theme }: { role: string; theme: Theme }) {
   const sections =
     role === "artiste"
       ? SECTIONS_ARTISTE
@@ -54,6 +56,7 @@ export default function BarreNavigation({ role }: { role: string }) {
           </li>
         ))}
         <li className="barre-navigation__deconnexion">
+          <BoutonTheme theme={theme} />
           <BoutonDeconnexion />
         </li>
       </ul>

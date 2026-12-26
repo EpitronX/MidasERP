@@ -3,6 +3,7 @@ import { Bebas_Neue } from "next/font/google";
 import { cookies } from "next/headers";
 import BarreNavigation from "@/components/barre-navigation";
 import { verifierJetonSession } from "@/lib/auth";
+import { themeActuel } from "@/lib/theme";
 import "./globals.css";
 
 // Police d'affiche (D3 : titres distincts, corps de texte en system-ui) :
@@ -26,11 +27,12 @@ export default async function RootLayout({
 }) {
   const magasinCookies = await cookies();
   const session = verifierJetonSession(magasinCookies.get("session")?.value ?? "");
+  const theme = await themeActuel();
 
   return (
-    <html lang="fr" className={policeAffiche.variable}>
+    <html lang="fr" data-theme={theme} className={policeAffiche.variable}>
       <body>
-        {session && <BarreNavigation role={session.role} />}
+        {session && <BarreNavigation role={session.role} theme={theme} />}
         {children}
       </body>
     </html>

@@ -1,29 +1,42 @@
-/* Système de design MIDAS ERP (D1-D5, décisions du 26/12/2026) :
-   - D1/D4 : univers scène/spectacle vivant, créatif et thématique, avec
-     des composants inspirés de la billetterie (tickets, perforations).
-   - D2 : palette sombre "scène/néon" (fond quasi noir, accent néon).
-   - D3 : police d'affiche (titres) distincte du corps de texte, qui
-     reste en system-ui pour la lisibilité des écrans de gestion.
-   - D5 : la vitrine publique porte l'identité à fond ; l'interface
-     interne (connectée) reste sur les mêmes tokens mais sans les
-     éléments décoratifs, pour rester neutre et efficace au quotidien. */
+/* Système de design MIDAS ERP (D1-D7, décisions des 26/12/2026) :
+   - Base commune (interface interne + vitrine du palier gratuit) : sobre,
+     avec bascule clair/sombre pour tous (D6). Police d'affiche distincte
+     du corps de texte sur les titres (D3).
+   - Thème créatif scène/néon (D1/D2/D4), cartes façon billet de
+     spectacle : réservé à la vitrine publique des paliers payants
+     (D7), sous `.vitrine--creatif` — identité fixe, non concernée par
+     la bascule clair/sombre. */
 :root {
-  --couleur-fond: #121018;
-  --couleur-surface: #1c1824;
-  --couleur-structure: #1c1824;
-  --couleur-structure-claire: #332b3e;
-  --couleur-accent: #ff2e63;
+  --couleur-fond: #f7f7f8;
+  --couleur-surface: #ffffff;
+  --couleur-structure: #1f2937;
+  --couleur-structure-claire: #374151;
+  --couleur-accent: #2563eb;
   --couleur-accent-texte: #ffffff;
-  --couleur-accent-secondaire: #ffb703;
-  --couleur-danger: #ff6b6b;
-  --couleur-texte: #f3f1f6;
-  --couleur-texte-discret: #a79fb0;
-  --couleur-bordure: #3a3346;
-  --rayon: 10px;
+  --couleur-accent-secondaire: #d97706;
+  --couleur-danger: #b91c1c;
+  --couleur-texte: #111827;
+  --couleur-texte-discret: #6b7280;
+  --couleur-bordure: #d1d5db;
+  --rayon: 8px;
   --espace: 1rem;
   --police-corps:
     system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --police-affiche: var(--font-affiche), var(--police-corps);
+}
+
+:root[data-theme="sombre"] {
+  --couleur-fond: #15161a;
+  --couleur-surface: #1e2025;
+  --couleur-structure: #1e2025;
+  --couleur-structure-claire: #2b2d33;
+  --couleur-accent: #5b8def;
+  --couleur-accent-texte: #ffffff;
+  --couleur-accent-secondaire: #f0b429;
+  --couleur-danger: #f87171;
+  --couleur-texte: #e5e7eb;
+  --couleur-texte-discret: #9aa0ab;
+  --couleur-bordure: #33353b;
 }
 
 * {
@@ -147,6 +160,11 @@ button[type="button"] {
   border: 1px solid var(--couleur-danger);
 }
 
+button.bouton-theme {
+  color: var(--couleur-texte-discret);
+  border: 1px solid var(--couleur-bordure);
+}
+
 [role="alert"] {
   color: var(--couleur-danger);
   font-size: 0.9rem;
@@ -159,7 +177,8 @@ code {
   font-size: 0.9em;
 }
 
-/* Barre de navigation (interface interne) : sobre, sur les mêmes tokens. */
+/* Barre de navigation (interface interne) : sobre, sur les mêmes tokens,
+   quel que soit le palier. */
 nav.barre-navigation {
   background: var(--couleur-structure);
   border-bottom: 1px solid var(--couleur-bordure);
@@ -198,17 +217,56 @@ nav.barre-navigation a:hover {
 
 nav.barre-navigation .barre-navigation__deconnexion {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
 }
 
-/* Vitrine publique (pages-publiques, widget) — identité créative à fond :
-   fond scène, halo d'accent, police d'affiche en grand, composants façon
-   billet de spectacle (D4/D5). */
+/* Vitrine publique (pages-publiques, widget) : sobre par défaut (palier
+   gratuit), suit le thème clair/sombre commun comme le reste du site. */
 main.vitrine {
-  position: relative;
   max-width: 720px;
 }
 
-main.vitrine::before {
+main.vitrine ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+main.vitrine .page-publique__photo {
+  max-width: 100%;
+  border-radius: var(--rayon);
+  border: 1px solid var(--couleur-bordure);
+}
+
+/* Thème créatif scène/néon (D1/D2/D4), réservé aux paliers payants (D7) :
+   identité fixe et volontairement indépendante de la bascule
+   clair/sombre, portée uniquement par la vitrine publique. Les tokens
+   sont redéfinis dès body (via :has) pour que le fond scène couvre toute
+   la page, pas seulement le bloc <main>. */
+body:has(main.vitrine--creatif) {
+  --couleur-fond: #121018;
+  --couleur-surface: #1c1824;
+  --couleur-accent: #ff2e63;
+  --couleur-accent-texte: #ffffff;
+  --couleur-accent-secondaire: #ffb703;
+  --couleur-texte: #f3f1f6;
+  --couleur-texte-discret: #a79fb0;
+  --couleur-bordure: #3a3346;
+  --rayon: 10px;
+  background: var(--couleur-fond);
+  color: var(--couleur-texte);
+}
+
+main.vitrine--creatif {
+  position: relative;
+}
+
+main.vitrine--creatif::before {
   content: "";
   position: absolute;
   top: -4rem;
@@ -225,12 +283,12 @@ main.vitrine::before {
   z-index: 0;
 }
 
-main.vitrine > * {
+main.vitrine--creatif > * {
   position: relative;
   z-index: 1;
 }
 
-main.vitrine h1 {
+main.vitrine--creatif h1 {
   font-size: 2.75rem;
   background: linear-gradient(
     120deg,
@@ -242,16 +300,11 @@ main.vitrine h1 {
   color: transparent;
 }
 
-main.vitrine ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+main.vitrine--creatif a {
+  color: var(--couleur-accent);
 }
 
-/* Carte billet : liste d'actualités ou d'événements de la vitrine. */
+/* Carte billet : liste d'actualités ou d'événements, thème créatif uniquement. */
 .carte-billet {
   display: flex;
   align-items: stretch;
@@ -315,12 +368,6 @@ main.vitrine ul {
 .carte-billet__meta {
   font-size: 0.85rem;
   color: var(--couleur-texte-discret);
-}
-
-main.vitrine .page-publique__photo {
-  max-width: 100%;
-  border-radius: var(--rayon);
-  border: 1px solid var(--couleur-bordure);
 }
 
 .badge-midaserp {

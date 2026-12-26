@@ -3,10 +3,13 @@ import { and, asc, eq, gte, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { evenements, lieux } from "@/db/schema-metier";
 import { portfolioActif } from "@/lib/vitrine-portfolio";
+import { styleCreatifActif } from "@/lib/vitrine-style";
 import { langueValide } from "@/lib/traduction";
+import { themeActuel } from "@/lib/theme";
 import BadgeMidasErp from "@/components/badge-midaserp";
 import CarteBillet from "@/components/carte-billet";
 import SelecteurLangue from "@/components/selecteur-langue";
+import BoutonTheme from "@/components/bouton-theme";
 
 export const dynamic = "force-dynamic";
 
@@ -46,10 +49,14 @@ export default async function VitrineEvenementsPage({
     )
     .orderBy(asc(evenements.date));
 
+  const creatif = await styleCreatifActif();
+  const theme = await themeActuel();
+
   return (
-    <main className="vitrine">
+    <main className={creatif ? "vitrine vitrine--creatif" : "vitrine"}>
       <h1>Événements à venir</h1>
       <SelecteurLangue cheminBase="/vitrine/evenements" langueActuelle={langue} />
+      {!creatif && <BoutonTheme theme={theme} />}
       <ul>
         {liste.map((evenement) => (
           <CarteBillet
@@ -61,6 +68,7 @@ export default async function VitrineEvenementsPage({
                 ? `${evenement.lieuNom}${evenement.lieuVille ? `, ${evenement.lieuVille}` : ""}`
                 : undefined
             }
+            creatif={creatif}
           />
         ))}
       </ul>

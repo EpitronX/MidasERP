@@ -3,10 +3,13 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { vitrineInformations, vitrineInformationsTraductions } from "@/db/schema-metier";
 import { portfolioActif } from "@/lib/vitrine-portfolio";
+import { styleCreatifActif } from "@/lib/vitrine-style";
 import { rendreTexteRiche } from "@/lib/texte-riche";
 import { langueValide } from "@/lib/traduction";
+import { themeActuel } from "@/lib/theme";
 import BadgeMidasErp from "@/components/badge-midaserp";
 import SelecteurLangue from "@/components/selecteur-langue";
+import BoutonTheme from "@/components/bouton-theme";
 
 export const dynamic = "force-dynamic";
 
@@ -43,11 +46,14 @@ export default async function VitrineInformationsPage({
 
   const texte = traduction?.texte ?? informations?.texte;
   const horaires = traduction?.horaires ?? informations?.horaires;
+  const creatif = await styleCreatifActif();
+  const theme = await themeActuel();
 
   return (
-    <main className="vitrine">
+    <main className={creatif ? "vitrine vitrine--creatif" : "vitrine"}>
       <h1>Informations</h1>
       <SelecteurLangue cheminBase="/vitrine/informations" langueActuelle={langue} />
+      {!creatif && <BoutonTheme theme={theme} />}
       {texte && <div dangerouslySetInnerHTML={{ __html: rendreTexteRiche(texte) }} />}
       <ul>
         {informations?.adresse && <li>Adresse : {informations.adresse}</li>}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
 import type { adherents, contacts } from "@/db/schema-metier";
+import BoutonSuppression from "@/components/bouton-suppression";
 
 type Adherent = InferSelectModel<typeof adherents>;
 type Contact = Pick<InferSelectModel<typeof contacts>, "id" | "nom">;
@@ -81,6 +82,12 @@ export default function AdherentForm({
       </label>
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
+      {adherent && (
+        <BoutonSuppression
+          url={`/api/adherents/${adherent.id}`}
+          redirectionApres="/adherents"
+        />
+      )}
     </form>
   );
 }

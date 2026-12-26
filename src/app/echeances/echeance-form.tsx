@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
 import type { echeances } from "@/db/schema-metier";
+import BoutonSuppression from "@/components/bouton-suppression";
 
 type Echeance = InferSelectModel<typeof echeances>;
 
@@ -82,6 +83,12 @@ export default function EcheanceForm({ echeance }: { echeance?: Echeance }) {
       </label>
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
+      {echeance && (
+        <BoutonSuppression
+          url={`/api/echeances/${echeance.id}`}
+          redirectionApres="/echeances"
+        />
+      )}
     </form>
   );
 }

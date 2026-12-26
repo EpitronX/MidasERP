@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
 import type { cotisations } from "@/db/schema-metier";
+import BoutonSuppression from "@/components/bouton-suppression";
 
 type Cotisation = InferSelectModel<typeof cotisations>;
 type AdherentOption = { id: string; nom: string };
@@ -104,6 +105,12 @@ export default function CotisationForm({
       </label>
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
+      {cotisation && (
+        <BoutonSuppression
+          url={`/api/cotisations/${cotisation.id}`}
+          redirectionApres="/cotisations"
+        />
+      )}
     </form>
   );
 }

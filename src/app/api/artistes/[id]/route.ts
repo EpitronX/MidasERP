@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { artistes } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { artisteSchema, validerCorps } from "@/lib/validation";
+import { supprimerParId } from "@/lib/api";
 
 export async function PATCH(
   request: NextRequest,
@@ -30,4 +31,12 @@ export async function PATCH(
   }
 
   return NextResponse.json(mis_a_jour);
+}
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  return supprimerParId(request, "artistes", artistes, id);
 }

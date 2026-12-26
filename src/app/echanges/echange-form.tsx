@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
 import type { echanges, contacts } from "@/db/schema-metier";
+import BoutonSuppression from "@/components/bouton-suppression";
 
 type Echange = InferSelectModel<typeof echanges>;
 type Contact = Pick<InferSelectModel<typeof contacts>, "id" | "nom">;
@@ -70,6 +71,12 @@ export default function EchangeForm({
       </label>
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
+      {echange && (
+        <BoutonSuppression
+          url={`/api/echanges/${echange.id}`}
+          redirectionApres="/echanges"
+        />
+      )}
     </form>
   );
 }

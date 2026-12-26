@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
 import type { mouvements } from "@/db/schema-metier";
+import BoutonSuppression from "@/components/bouton-suppression";
 
 type Mouvement = InferSelectModel<typeof mouvements>;
 
@@ -100,6 +101,12 @@ export default function MouvementForm({
       </label>
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
+      {mouvement && (
+        <BoutonSuppression
+          url={`/api/mouvements/${mouvement.id}`}
+          redirectionApres="/mouvements"
+        />
+      )}
     </form>
   );
 }

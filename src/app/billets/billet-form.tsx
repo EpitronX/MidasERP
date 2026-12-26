@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
 import type { billets, evenements, contacts } from "@/db/schema-metier";
+import BoutonSuppression from "@/components/bouton-suppression";
 
 type Billet = InferSelectModel<typeof billets>;
 type Evenement = Pick<InferSelectModel<typeof evenements>, "id" | "nom">;
@@ -99,6 +100,12 @@ export default function BilletForm({
       </label>
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
+      {billet && (
+        <BoutonSuppression
+          url={`/api/billets/${billet.id}`}
+          redirectionApres="/billets"
+        />
+      )}
     </form>
   );
 }

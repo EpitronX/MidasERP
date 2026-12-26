@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
 import type { budget } from "@/db/schema-metier";
+import BoutonSuppression from "@/components/bouton-suppression";
 
 type Budget = InferSelectModel<typeof budget>;
 
@@ -85,6 +86,12 @@ export default function BudgetForm({ ligne }: { ligne?: Budget }) {
       </label>
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
+      {ligne && (
+        <BoutonSuppression
+          url={`/api/budget/${ligne.id}`}
+          redirectionApres="/budget"
+        />
+      )}
     </form>
   );
 }

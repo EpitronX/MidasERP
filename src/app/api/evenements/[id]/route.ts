@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { evenementMajSchema, validerCorps } from "@/lib/validation";
+import { supprimerParId } from "@/lib/api";
 
 export async function GET(
   request: NextRequest,
@@ -58,4 +59,12 @@ export async function PATCH(
   }
 
   return NextResponse.json(mis_a_jour);
+}
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  return supprimerParId(request, "evenements", evenements, id);
 }

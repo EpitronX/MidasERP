@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
 import type { evenements } from "@/db/schema-metier";
+import BoutonSuppression from "@/components/bouton-suppression";
 
 type Evenement = InferSelectModel<typeof evenements>;
 
@@ -62,6 +63,10 @@ export default function EvenementForm({
       </label>
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
+      <BoutonSuppression
+        url={`/api/evenements/${evenement.id}`}
+        redirectionApres="/evenements"
+      />
     </form>
   );
 }

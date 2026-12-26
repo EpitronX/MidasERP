@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
 import type { materiel } from "@/db/schema-metier";
+import BoutonSuppression from "@/components/bouton-suppression";
 
 type Materiel = InferSelectModel<typeof materiel>;
 
@@ -69,6 +70,12 @@ export default function MaterielForm({ item }: { item?: Materiel }) {
       </label>
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
+      {item && (
+        <BoutonSuppression
+          url={`/api/materiel/${item.id}`}
+          redirectionApres="/materiel"
+        />
+      )}
     </form>
   );
 }

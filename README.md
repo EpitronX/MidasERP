@@ -172,13 +172,21 @@ s'affiche en pied de vitrine, masquable via `MASQUER_BADGE_MIDASERP`
 ## Portfolio vitrine (option payante)
 
 Au-delà des pages publiques de base (incluses), un volet plus complet de
-site vitrine, activé par client via `VITRINE_PORTFOLIO_ACTIVE=true` (option
-payante, justifiée par l'hébergement et le stockage supplémentaires).
-**Tarif décidé : 10 €/mois**, suivi côté registre central dans
-`options_abonnement` (une ligne par client ayant souscrit l'option ; ne
-pilote pas l'activation technique elle-même, qui reste
-`VITRINE_PORTFOLIO_ACTIVE` sur le conteneur du client — pas encore
-d'automatisation entre les deux, à faire manuellement pour l'instant) :
+site vitrine (option payante, justifiée par l'hébergement et le stockage
+supplémentaires). **Tarif décidé : 10 €/mois**, suivi côté registre
+central dans `options_abonnement` (une ligne par client ayant souscrit
+l'option).
+
+**Activation automatisée** : le conteneur du client interroge
+`/api/licence/verifier?clientId=...` (registre central, `REGISTRE_URL` +
+`CLIENT_ID` à renseigner sur le conteneur) pour savoir si
+`portfolio_vitrine` fait partie de ses options actives, avec un cache de
+5 minutes en mémoire (`src/lib/vitrine-portfolio.ts`). Conforme à D13
+(vérification non bloquante) : si le registre est injoignable ou non
+configuré, repli sur le dernier résultat connu, puis sur
+`VITRINE_PORTFOLIO_ACTIVE` (réglage manuel local, utile aussi en
+développement sans registre central) — jamais d'erreur bloquante pour le
+visiteur.
 
 - `/vitrine/evenements` : événements à venir, générés automatiquement
   depuis le module Événements interne (jamais les événements annulés ou

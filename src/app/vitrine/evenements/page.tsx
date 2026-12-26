@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 // sans connexion. Jamais les événements annulés ou archivés, jamais les
 // champs internes (budget, artistes...).
 export default async function VitrineEvenementsPage() {
-  if (!portfolioActif()) {
+  if (!(await portfolioActif())) {
     notFound();
   }
 

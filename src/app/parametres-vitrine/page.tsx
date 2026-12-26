@@ -7,11 +7,12 @@ export const dynamic = "force-dynamic";
 
 export default async function ParametresVitrinePage() {
   const [informations] = await db.select().from(vitrineInformations).limit(1);
+  const portfolio = await portfolioActif();
 
   return (
     <main>
       <h1>Paramètres de la vitrine</h1>
-      {!portfolioActif() && (
+      {!portfolio && (
         <p role="alert">
           Option "portfolio vitrine" non activée sur votre offre : ces
           informations ne seront pas visibles tant qu'elle n'est pas

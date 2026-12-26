@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 // Option payante (portfolio vitrine) : informations générales, publiques
 // et sans connexion.
 export default async function VitrineInformationsPage() {
-  if (!portfolioActif()) {
+  if (!(await portfolioActif())) {
     notFound();
   }
 

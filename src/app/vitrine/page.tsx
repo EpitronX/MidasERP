@@ -23,11 +23,12 @@ export default async function VitrinePage() {
     .orderBy(desc(pagesPubliques.date));
 
   const liste = resultats.filter((page) => !estExpiree(page.expireLe));
+  const portfolio = await portfolioActif();
 
   return (
     <main>
       <h1>Actualités</h1>
-      {portfolioActif() && (
+      {portfolio && (
         <p>
           <Link href="/vitrine/evenements">Événements à venir</Link>
           {" · "}

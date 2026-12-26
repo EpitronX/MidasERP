@@ -20,7 +20,7 @@ export async function PUT(request: NextRequest) {
   const refus = verifierDroit(request, "vitrineInformations", "ecriture");
   if (refus) return refus;
 
-  if (!portfolioActif()) {
+  if (!(await portfolioActif())) {
     return NextResponse.json(
       { error: "Option \"portfolio vitrine\" non activée sur votre offre." },
       { status: 403 },

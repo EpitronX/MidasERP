@@ -16,6 +16,19 @@ API vérifie l'authentification, l'autorisation par rôle et valide ses entrées
 (zod). Authentification par session, migrations Drizzle versionnées, tests
 unitaires, Docker/docker-compose, CI.
 
+**RGPD (cadrage fait, voir thread "Cadrer la conformité RGPD et les
+consentements")** : consentement e-mail décoché par défaut à la création
+d'un contact (RGPD-2), historique des changements de consentement tracé
+dans `consentements`, export de portabilité (`GET /api/contacts/:id/export`)
+et anonymisation (`POST /api/contacts/:id/anonymiser`, réservée à
+l'administrateur) d'un contact, pages `/mentions-legales` et
+`/confidentialite` sur chaque vitrine publique, `scripts/purger-client.sh`
+pour la suppression définitive après le délai contractuel suivant l'arrêt
+d'un client (RGPD-3, recommandé 30 jours). Reste à faire : le DPA type
+éditeur/client et le registre des traitements (rédigés en document dans ce
+même thread, pas encore formalisés en PDF signé), et le choix du DPA Brevo
+(RGPD-1 : MIDAS SAS reste le seul client Brevo des paliers mutualisés).
+
 Ce qui n'est **pas** encore fait : la migration des données réelles depuis
 Google Sheets (aucune donnée personnelle réelle n'a été utilisée pendant le
 développement, uniquement des exemples simulés), et les écrans GED, signature

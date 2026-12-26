@@ -57,7 +57,9 @@ export const contacts = pgTable("contacts", {
   nom: text("nom").notNull(),
   email: text("email"),
   telephone: text("telephone"),
-  accepteEmails: boolean("accepte_emails").notNull().default(true),
+  // RGPD-2 : décoché par défaut, la CNIL interdit la case pré-cochée pour
+  // recueillir un consentement (prospection par e-mail).
+  accepteEmails: boolean("accepte_emails").notNull().default(false),
   dateConsentement: timestamp("date_consentement"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });

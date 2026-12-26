@@ -71,6 +71,13 @@
       "when": 1798289967927,
       "tag": "0009_ajoute_traductions_vitrine",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798291063248,
+      "tag": "0010_rgpd_defaut_consentement_email",
+      "breakpoints": true
     }
   ]
 }

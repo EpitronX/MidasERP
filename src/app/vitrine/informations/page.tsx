@@ -6,6 +6,7 @@ import { portfolioActif } from "@/lib/vitrine-portfolio";
 import { rendreTexteRiche } from "@/lib/texte-riche";
 import { langueValide } from "@/lib/traduction";
 import BadgeMidasErp from "@/components/badge-midaserp";
+import PiedPageLegal from "@/components/pied-page-legal";
 import SelecteurLangue from "@/components/selecteur-langue";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +57,7 @@ export default async function VitrineInformationsPage({
         {horaires && <li>Horaires : {horaires}</li>}
       </ul>
       <BadgeMidasErp />
+      <PiedPageLegal />
     </main>
   );
 }

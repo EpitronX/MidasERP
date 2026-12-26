@@ -130,10 +130,12 @@ s'affiche en pied de vitrine, masquable via `MASQUER_BADGE_MIDASERP`
   échappée avant transformation, donc aucune injection HTML/JS possible
   depuis une page publique non authentifiée — point de sécurité important
   puisque n'importe quel visiteur peut la lire.
-- **Photos** : une URL par ligne, validées http(s) uniquement (jamais
-  `javascript:` ou autre). Pas d'upload de fichier pour l'instant (pas de
-  stockage objet configuré) : le client doit héberger ses photos ailleurs
-  et coller l'URL.
+- **Photos** : upload réel (jpeg/png/webp/gif, 5 Mo max), stocké sur un
+  volume Docker persistant (`uploads_data`, survit à un rebuild) et servi
+  depuis `/uploads/...` ; URL externe toujours possible en complément (ni
+  l'un ni l'autre n'autorise `javascript:` ou un schéma non http(s)). Nom
+  de fichier toujours généré côté serveur, jamais celui envoyé par le
+  client : pas de traversée de chemin possible.
 - **Plafonds par palier**, injectés au conteneur à l'installation (voir
   `scripts/provisionner-client.sh`) : `PLAFOND_PAGES_PUBLIQUES` (nombre de
   pages, absent = illimité) et `PAGES_PUBLIQUES_MAX_PHOTOS` (photos par
@@ -141,8 +143,17 @@ s'affiche en pied de vitrine, masquable via `MASQUER_BADGE_MIDASERP`
   réservé aux paliers supérieurs). Refus bloquant avec message d'upgrade,
   pas de file d'attente silencieuse (même logique que le plafond
   d'annuaire Essentiel).
-- Gestion (créer/éditer/publier) réservée à administrateur et gestionnaire,
-  page "Pages publiques" dans l'application.
+- **Expiration (palier gratuit)** : `PAGES_PUBLIQUES_EXPIRATION_JOURS`
+  (365 = 1 an) fixe la durée de vie d'une page à sa création ; passé ce
+  délai, elle disparaît de `/vitrine` jusqu'à un renouvellement explicite
+  (bouton "Renouveler" dans la page de gestion). Absent sur les paliers
+  payants = jamais d'expiration. **La prise de paiement du renouvellement
+  n'est pas câblée** (aucun moyen de paiement n'existe dans l'application
+  pour l'instant) : c'est aujourd'hui un renouvellement gratuit en un
+  clic, à relier à un prestataire de paiement (Stripe ou équivalent) le
+  jour où ce sera décidé.
+- Gestion (créer/éditer/publier/renouveler) réservée à administrateur et
+  gestionnaire, page "Pages publiques" dans l'application.
 
 ## Limites connues (à arbitrer, pas des bugs)
 

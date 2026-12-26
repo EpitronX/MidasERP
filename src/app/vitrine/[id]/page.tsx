@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { pagesPubliques } from "@/db/schema-metier";
 import { rendreTexteRiche } from "@/lib/texte-riche";
 import BadgeMidasErp from "@/components/badge-midaserp";
+import { estExpiree } from "@/lib/expiration-pages";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function VitrinePageDetail({
     .where(and(eq(pagesPubliques.id, id), eq(pagesPubliques.publie, true)))
     .limit(1);
 
-  if (!page) {
+  if (!page || estExpiree(page.expireLe)) {
     notFound();
   }
 

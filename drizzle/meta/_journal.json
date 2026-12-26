@@ -43,6 +43,13 @@
       "when": 1798255733854,
       "tag": "0005_ajoute_pages_publiques",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798288025759,
+      "tag": "0006_ajoute_expiration_pages_publiques",
+      "breakpoints": true
     }
   ]
 }

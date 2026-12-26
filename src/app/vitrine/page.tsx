@@ -3,21 +3,25 @@ import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { pagesPubliques } from "@/db/schema-metier";
 import BadgeMidasErp from "@/components/badge-midaserp";
+import { estExpiree } from "@/lib/expiration-pages";
 
 export const dynamic = "force-dynamic";
 
 // Vitrine publique, sans connexion : annonces visibles par les visiteurs
 // extérieurs sur le sous-domaine du client.
 export default async function VitrinePage() {
-  const liste = await db
+  const resultats = await db
     .select({
       id: pagesPubliques.id,
       titre: pagesPubliques.titre,
       date: pagesPubliques.date,
+      expireLe: pagesPubliques.expireLe,
     })
     .from(pagesPubliques)
     .where(eq(pagesPubliques.publie, true))
     .orderBy(desc(pagesPubliques.date));
+
+  const liste = resultats.filter((page) => !estExpiree(page.expireLe));
 
   return (
     <main>

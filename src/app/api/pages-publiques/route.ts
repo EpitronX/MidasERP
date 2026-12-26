@@ -6,6 +6,7 @@ import { verifierDroit } from "@/lib/autorisation";
 import { pagePubliqueSchema, validerCorps } from "@/lib/validation";
 import { evaluerPlafondPages, evaluerPlafondPhotos } from "@/lib/pages-publiques-quota";
 import { urlPhotoValide } from "@/lib/texte-riche";
+import { calculerExpiration } from "@/lib/expiration-pages";
 
 // Plafonds du palier du client, injectés au conteneur à l'installation.
 // Absents = Pro/Custom (pages illimitées) ; 1 photo incluse par défaut
@@ -17,6 +18,12 @@ function plafondPages(): number | null {
 function maxPhotosParPage(): number {
   const valeur = process.env.PAGES_PUBLIQUES_MAX_PHOTOS;
   return valeur ? Number(valeur) : 1;
+}
+// Durée de validité d'une page avant expiration (palier gratuit
+// uniquement) ; absent = jamais d'expiration (paliers payants).
+function joursValiditePages(): number | null {
+  const valeur = process.env.PAGES_PUBLIQUES_EXPIRATION_JOURS;
+  return valeur ? Number(valeur) : null;
 }
 
 export async function GET(request: NextRequest) {
@@ -71,6 +78,7 @@ export async function POST(request: NextRequest) {
       contenu: validation.donnees.contenu,
       photoUrls: photoUrls.length > 0 ? photoUrls.join("\n") : null,
       publie: validation.donnees.publie ?? true,
+      expireLe: calculerExpiration(joursValiditePages()),
     })
     .returning();
 

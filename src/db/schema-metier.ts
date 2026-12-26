@@ -201,5 +201,10 @@ export const pagesPubliques = pgTable("pages_publiques", {
   // (PAGES_PUBLIQUES_MAX_PHOTOS), 1 incluse même au palier gratuit.
   photoUrls: text("photo_urls"),
   publie: boolean("publie").notNull().default(true),
+  // Expiration (palier gratuit uniquement, cf. PAGES_PUBLIQUES_EXPIRATION_JOURS) :
+  // une page expirée reste en base mais n'est plus visible sur la vitrine
+  // tant qu'elle n'a pas été renouvelée. NULL = jamais d'expiration
+  // (Essentiel/Pro/Custom, déjà payants).
+  expireLe: date("expire_le"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });

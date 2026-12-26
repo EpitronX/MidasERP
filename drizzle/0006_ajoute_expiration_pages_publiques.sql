@@ -1,0 +1,1 @@
+ALTER TABLE "pages_publiques" ADD COLUMN "expire_le" date;

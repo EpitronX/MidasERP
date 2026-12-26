@@ -2,6 +2,7 @@ import Link from "next/link";
 import { desc } from "drizzle-orm";
 import { db } from "@/db";
 import { pagesPubliques } from "@/db/schema-metier";
+import { estExpiree } from "@/lib/expiration-pages";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ export default async function PagesPubliquesPage() {
             <th>Titre</th>
             <th>Date</th>
             <th>Publiée</th>
+            <th>Expire le</th>
           </tr>
         </thead>
         <tbody>
@@ -35,6 +37,11 @@ export default async function PagesPubliquesPage() {
               </td>
               <td>{page.date ?? "—"}</td>
               <td>{page.publie ? "Oui" : "Non"}</td>
+              <td>
+                {page.expireLe
+                  ? `${page.expireLe}${estExpiree(page.expireLe) ? " (expirée)" : ""}`
+                  : "jamais"}
+              </td>
             </tr>
           ))}
         </tbody>

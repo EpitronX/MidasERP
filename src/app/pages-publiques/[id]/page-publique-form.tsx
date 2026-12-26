@@ -7,6 +7,7 @@ import type { pagesPubliques } from "@/db/schema-metier";
 import { rendreTexteRiche } from "@/lib/texte-riche";
 import BoutonSuppression from "@/components/bouton-suppression";
 import SelecteurPhotos from "@/components/selecteur-photos";
+import { estExpiree } from "@/lib/expiration-pages";
 
 type PagePublique = InferSelectModel<typeof pagesPubliques>;
 
@@ -18,6 +19,7 @@ export default function PagePubliqueForm({ page }: { page: PagePublique }) {
   const [photoUrls, setPhotoUrls] = useState(page.photoUrls ?? "");
   const [publie, setPublie] = useState(page.publie);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [renouvellement, setRenouvellement] = useState(false);
 
   async function soumettre(event: React.FormEvent) {
     event.preventDefault();
@@ -47,8 +49,36 @@ export default function PagePubliqueForm({ page }: { page: PagePublique }) {
     router.refresh();
   }
 
+  async function renouveler() {
+    setRenouvellement(true);
+    setErreur(null);
+
+    const response = await fetch(`/api/pages-publiques/${page.id}/renouveler`, {
+      method: "POST",
+    });
+
+    setRenouvellement(false);
+
+    if (!response.ok) {
+      setErreur("Impossible de renouveler cette page.");
+      return;
+    }
+
+    router.refresh();
+  }
+
   return (
     <>
+      {page.expireLe && (
+        <p role={estExpiree(page.expireLe) ? "alert" : undefined}>
+          {estExpiree(page.expireLe)
+            ? `Page expirée depuis le ${page.expireLe} : invisible sur la vitrine jusqu'au renouvellement.`
+            : `Expire le ${page.expireLe} (palier gratuit).`}{" "}
+          <button type="button" onClick={renouveler} disabled={renouvellement}>
+            Renouveler
+          </button>
+        </p>
+      )}
       <form onSubmit={soumettre}>
         <label>
           Titre

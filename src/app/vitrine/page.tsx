@@ -2,6 +2,7 @@ import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { pagesPubliques } from "@/db/schema-metier";
+import BadgeMidasErp from "@/components/badge-midaserp";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export default async function VitrinePage() {
         ))}
       </ul>
       {liste.length === 0 && <p>Aucune actualité pour l&apos;instant.</p>}
+      <BadgeMidasErp />
     </main>
   );
 }

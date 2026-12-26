@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { pagesPubliques } from "@/db/schema-metier";
 import { rendreTexteRiche } from "@/lib/texte-riche";
+import BadgeMidasErp from "@/components/badge-midaserp";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ export default async function VitrinePageDetail({
       <div
         dangerouslySetInnerHTML={{ __html: rendreTexteRiche(page.contenu) }}
       />
+      <BadgeMidasErp />
     </main>
   );
 }

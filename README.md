@@ -120,8 +120,9 @@ client peut publier de courtes annonces (titre, date optionnelle, texte
 enrichi minimal, photos) visibles sans connexion sur
 `<sous-domaine>.midaserp.com/vitrine`. Objectif : donner aux visiteurs
 extérieurs une raison de revenir sur le site du client, et faire connaître
-MIDAS ERP par la même occasion (bandeau "fait avec MIDAS ERP" encore à
-ajouter à l'affichage public).
+MIDAS ERP par la même occasion : un bandeau discret "Fait avec MIDAS ERP"
+s'affiche en pied de vitrine, masquable via `MASQUER_BADGE_MIDASERP`
+(réservé aux paliers Pro/Custom — le palier gratuit le garde toujours).
 
 - **Pas un éditeur HTML complet** : le contenu est un texte brut avec une
   syntaxe minimale (`**gras**`, `*italique*`, lignes `- ` pour une liste),

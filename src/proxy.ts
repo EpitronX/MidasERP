@@ -12,6 +12,8 @@ const CHEMINS_PUBLICS = [
   // Appels serveur à serveur, authentifiés par clé partagée plutôt que par
   // session utilisateur (cf. la route elle-même).
   "/api/brevo/reserver-envoi",
+  // Appelé par Stripe, authentifié par signature (cf. la route elle-même).
+  "/api/stripe/webhook",
   // Vitrine publique : visible sans connexion par les visiteurs extérieurs.
   "/vitrine",
   // Photos uploadées pour les pages publiques : doivent rester visibles

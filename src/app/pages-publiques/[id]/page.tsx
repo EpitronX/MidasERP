@@ -8,10 +8,13 @@ export const dynamic = "force-dynamic";
 
 export default async function PagePubliquePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ renouvellement?: string }>;
 }) {
   const { id } = await params;
+  const { renouvellement } = await searchParams;
 
   const [page] = await db
     .select()
@@ -26,6 +29,13 @@ export default async function PagePubliquePage({
   return (
     <main>
       <h1>{page.titre}</h1>
+      {renouvellement === "en_cours" && (
+        <p>
+          Paiement reçu : la page sera prolongée sous quelques instants
+          (confirmation en cours de traitement).
+        </p>
+      )}
+      {renouvellement === "annule" && <p>Renouvellement annulé.</p>}
       <PagePubliqueForm page={page} />
     </main>
   );

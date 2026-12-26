@@ -57,13 +57,21 @@ export default function PagePubliqueForm({ page }: { page: PagePublique }) {
       method: "POST",
     });
 
-    setRenouvellement(false);
-
     if (!response.ok) {
+      setRenouvellement(false);
       setErreur("Impossible de renouveler cette page.");
       return;
     }
 
+    const corps = await response.json();
+    if (corps.url) {
+      // Paiement requis (Stripe configuré) : la page n'est prolongée qu'au
+      // retour du webhook, une fois le paiement confirmé.
+      window.location.href = corps.url;
+      return;
+    }
+
+    setRenouvellement(false);
     router.refresh();
   }
 

@@ -148,11 +148,18 @@ s'affiche en pied de vitrine, masquable via `MASQUER_BADGE_MIDASERP`
   (365 = 1 an) fixe la durée de vie d'une page à sa création ; passé ce
   délai, elle disparaît de `/vitrine` jusqu'à un renouvellement explicite
   (bouton "Renouveler" dans la page de gestion). Absent sur les paliers
-  payants = jamais d'expiration. **La prise de paiement du renouvellement
-  n'est pas câblée** (aucun moyen de paiement n'existe dans l'application
-  pour l'instant) : c'est aujourd'hui un renouvellement gratuit en un
-  clic, à relier à un prestataire de paiement (Stripe ou équivalent) le
-  jour où ce sera décidé.
+  payants = jamais d'expiration.
+- **Paiement du renouvellement (Stripe)** : si `STRIPE_SECRET_KEY` et
+  `STRIPE_RENOUVELLEMENT_MONTANT_CENTIMES` sont configurés, "Renouveler"
+  ouvre un paiement Stripe Checkout (montant et devise au choix) ; la page
+  n'est prolongée qu'à la confirmation du paiement, reçue sur
+  `/api/stripe/webhook` (authentifié par la signature Stripe, à
+  enregistrer côté Stripe sur cette URL avec l'événement
+  `checkout.session.completed`, et `STRIPE_WEBHOOK_SECRET` renseigné en
+  conséquence). **Non testé avec de vraies clés** (aucune clé Stripe
+  fournie pendant le développement) : à vérifier en mode test Stripe avant
+  mise en production. Sans ces variables, le renouvellement reste gratuit
+  en un clic (comportement précédent, toujours utile en développement).
 - Gestion (créer/éditer/publier/renouveler) réservée à administrateur et
   gestionnaire, page "Pages publiques" dans l'application.
 - **Encadré intégrable (`/widget`)** : pour les clients qui ont déjà leur

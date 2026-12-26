@@ -1,9 +1,14 @@
 import { z } from "zod";
 import { CAPACITES_DISPONIBLES } from "./modules-capacites";
 
+// Format AAAA-MM-JJ (ISO court), utilisé par tous les champs date de
+// l'application : un seul motif, pour éviter qu'une correction ou un
+// assouplissement futur n'oublie l'une des occurrences.
+export const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)");
+
 export const evenementSchema = z.object({
   nom: z.string().trim().min(1, "Le nom est requis").max(200),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)"),
+  date: dateSchema,
   lieuId: z.string().uuid().nullable().optional(),
 });
 
@@ -52,15 +57,11 @@ export const paiementSchema = z.object({
   montantCalcule: z.number().nullable().optional(),
   factureRecue: z.boolean().optional(),
   referenceFacture: z.string().trim().max(200).nullable().optional(),
-  dateVersement: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)")
-    .nullable()
-    .optional(),
+  dateVersement: dateSchema.nullable().optional(),
 });
 
 export const mouvementSchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)"),
+  date: dateSchema,
   poste: z.string().trim().min(1, "Le poste est requis").max(200),
   sens: z.string().trim().min(1, "Le sens est requis").max(50),
   montant: z.number(),
@@ -75,19 +76,13 @@ export const mouvementSchema = z.object({
   compteTresorerieLib: z.string().trim().max(200).optional(),
   journalCode: z.string().trim().max(10).optional(),
   journalLib: z.string().trim().max(200).optional(),
-  pieceDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)")
-    .nullable()
-    .optional(),
+  pieceDate: dateSchema.nullable().optional(),
   ecritureLib: z.string().trim().max(200).nullable().optional(),
 });
 
 export const echeanceSchema = z.object({
   libelle: z.string().trim().min(1, "Le libellé est requis").max(200),
-  dateEcheance: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)"),
+  dateEcheance: dateSchema,
   montant: z.number().nullable().optional(),
   alerte: z.boolean().optional(),
 });
@@ -102,9 +97,7 @@ export const financementSchema = z.object({
 
 export const adherentSchema = z.object({
   contactId: z.string().uuid().nullable().optional(),
-  dateAdhesion: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)"),
+  dateAdhesion: dateSchema,
   alerte: z.boolean().optional(),
 });
 
@@ -112,11 +105,7 @@ export const cotisationSchema = z.object({
   adherentId: z.string().uuid("Adhérent requis"),
   annee: z.number().int().min(2000).max(2100),
   montant: z.number().nonnegative("Le montant ne peut pas être négatif"),
-  datePaiement: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)")
-    .nullable()
-    .optional(),
+  datePaiement: dateSchema.nullable().optional(),
 });
 
 export const budgetSchema = z.object({

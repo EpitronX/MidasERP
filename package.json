@@ -20,8 +20,6 @@
   },
   "dependencies": {
     "@extism/extism": "^2.0.0-rc13",
-    "@react-three/drei": "^10.7.9",
-    "@react-three/fiber": "^9.8.2",
     "drizzle-orm": "^0.45.4",
     "framer-motion": "^15.0.3",
     "next": "16.5.3",
@@ -29,14 +27,12 @@
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "stripe": "^23.4.0",
-    "three": "^0.188.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@types/three": "^0.188.0",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.17.0",
     "tsx": "^4.23.16",

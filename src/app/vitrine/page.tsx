@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { and, count, desc, eq, gte, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { evenements, pagesPubliques, pagesPubliquesTraductions } from "@/db/schema-metier";
+import { evenements, lieux, pagesPubliques, pagesPubliquesTraductions } from "@/db/schema-metier";
 import BadgeMidasErp from "@/components/badge-midaserp";
 import CarteBillet from "@/components/carte-billet";
 import PiedPageLegal from "@/components/pied-page-legal";
@@ -12,7 +12,6 @@ import { langueValide } from "@/lib/traduction";
 import { themeActuel } from "@/lib/theme";
 import SelecteurLangue from "@/components/selecteur-langue";
 import BoutonTheme from "@/components/bouton-theme";
-import SceneCreativeClient from "@/components/scene-creative-client";
 import EntreeAnimee from "@/components/entree-animee";
 import LoupeVerre from "@/components/loupe-verre";
 import VagueLumineuse from "@/components/vague-lumineuse";
@@ -64,6 +63,7 @@ export default async function VitrinePage({
   const theme = await themeActuel();
 
   let evenementsAVenir = 0;
+  let prochainEvenement: { nom: string; date: string; lieuNom: string | null } | null = null;
   if (creatif && portfolio) {
     const aujourdhui = new Date().toISOString().slice(0, 10);
     const [{ valeur }] = await db
@@ -71,6 +71,15 @@ export default async function VitrinePage({
       .from(evenements)
       .where(and(gte(evenements.date, aujourdhui), eq(evenements.archive, false)));
     evenementsAVenir = valeur;
+
+    const [premier] = await db
+      .select({ nom: evenements.nom, date: evenements.date, lieuNom: lieux.nom })
+      .from(evenements)
+      .leftJoin(lieux, eq(evenements.lieuId, lieux.id))
+      .where(and(gte(evenements.date, aujourdhui), eq(evenements.archive, false)))
+      .orderBy(evenements.date)
+      .limit(1);
+    prochainEvenement = premier ?? null;
   }
 
   return (
@@ -92,8 +101,22 @@ export default async function VitrinePage({
             </div>
           </EntreeAnimee>
           <EntreeAnimee delai={0.15}>
-            <div className="scene-creative">
-              <SceneCreativeClient />
+            <div className="vitrine-hero__vignette">
+              {prochainEvenement ? (
+                <>
+                  <span className="vitrine-hero__vignette-libelle">Prochainement</span>
+                  <span className="vitrine-hero__vignette-titre">{prochainEvenement.nom}</span>
+                  <span className="vitrine-hero__vignette-date">
+                    {new Date(prochainEvenement.date).toLocaleDateString("fr-FR", {
+                      day: "numeric",
+                      month: "long",
+                    })}
+                    {prochainEvenement.lieuNom ? ` · ${prochainEvenement.lieuNom}` : ""}
+                  </span>
+                </>
+              ) : (
+                <span className="vitrine-hero__vignette-libelle">MIDAS</span>
+              )}
             </div>
           </EntreeAnimee>
         </div>

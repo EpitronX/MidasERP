@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import BarreNavigation from "@/components/barre-navigation";
+import { verifierJetonSession } from "@/lib/auth";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,12 +15,12 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const magasinCookies = await cookies();
-  const connecte = Boolean(magasinCookies.get("session")?.value);
+  const session = verifierJetonSession(magasinCookies.get("session")?.value ?? "");
 
   return (
     <html lang="fr">
       <body>
-        {connecte && <BarreNavigation />}
+        {session && <BarreNavigation role={session.role} />}
         {children}
       </body>
     </html>

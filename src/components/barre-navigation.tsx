@@ -1,32 +1,47 @@
 import Link from "next/link";
 import BoutonDeconnexion from "@/components/bouton-deconnexion";
+import { estAutorise, type Role } from "@/lib/autorisation";
 
-const SECTIONS: { href: string; libelle: string }[] = [
-  { href: "/evenements", libelle: "Événements" },
-  { href: "/lieux", libelle: "Lieux" },
-  { href: "/artistes", libelle: "Artistes" },
-  { href: "/contacts", libelle: "Contacts" },
-  { href: "/billets", libelle: "Billets" },
-  { href: "/paiements", libelle: "Paiements" },
-  { href: "/mouvements", libelle: "Mouvements" },
-  { href: "/echeances", libelle: "Échéances" },
-  { href: "/financements", libelle: "Financements" },
-  { href: "/adherents", libelle: "Adhérents" },
-  { href: "/cotisations", libelle: "Cotisations" },
-  { href: "/budget", libelle: "Budget" },
-  { href: "/materiel", libelle: "Matériel" },
-  { href: "/echanges", libelle: "Échanges" },
-  { href: "/consentements", libelle: "Consentements" },
+const SECTIONS: { href: string; libelle: string; table: string }[] = [
+  { href: "/evenements", libelle: "Événements", table: "evenements" },
+  { href: "/lieux", libelle: "Lieux", table: "lieux" },
+  { href: "/artistes", libelle: "Artistes", table: "artistes" },
+  { href: "/contacts", libelle: "Contacts", table: "contacts" },
+  { href: "/billets", libelle: "Billets", table: "billets" },
+  { href: "/paiements", libelle: "Paiements", table: "paiements" },
+  { href: "/mouvements", libelle: "Mouvements", table: "mouvements" },
+  { href: "/echeances", libelle: "Échéances", table: "echeances" },
+  { href: "/financements", libelle: "Financements", table: "financements" },
+  { href: "/adherents", libelle: "Adhérents", table: "adherents" },
+  { href: "/cotisations", libelle: "Cotisations", table: "cotisations" },
+  { href: "/budget", libelle: "Budget", table: "budget" },
+  { href: "/materiel", libelle: "Matériel", table: "materiel" },
+  { href: "/echanges", libelle: "Échanges", table: "echanges" },
+  { href: "/consentements", libelle: "Consentements", table: "consentements" },
 ];
 
-export default function BarreNavigation() {
+// Libre-service pour le rôle artiste : pas de droit table-wide (voir
+// MATRICE), mais un accès dédié en lecture à ses propres données.
+const SECTIONS_ARTISTE = [
+  { href: "/mes-evenements", libelle: "Mes dates" },
+  { href: "/mes-paiements", libelle: "Mes paiements" },
+];
+
+export default function BarreNavigation({ role }: { role: string }) {
+  const sections =
+    role === "artiste"
+      ? SECTIONS_ARTISTE
+      : SECTIONS.filter((section) =>
+          estAutorise(role as Role, section.table, "lecture"),
+        );
+
   return (
     <nav className="barre-navigation" aria-label="Navigation principale">
       <ul>
         <li>
           <Link href="/">MIDAS ERP</Link>
         </li>
-        {SECTIONS.map((section) => (
+        {sections.map((section) => (
           <li key={section.href}>
             <Link href={section.href}>{section.libelle}</Link>
           </li>

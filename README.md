@@ -78,26 +78,46 @@ architecture).
   ci-dessous, mais rien n'appelle encore l'API Brevo : pas de fonctionnalité
   "envoyer une newsletter" dans l'interface pour l'instant, et aucune clé
   API Brevo réelle n'a été fournie pour la tester).
-- Renseigner, une fois les chiffres décidés : les lignes `comptes_brevo`
-  (un compte "Essentiel" gratuit à 300/jour, un compte "Pro" payant séparé,
-  rien pour Custom qui utilise sa propre clé), et sur `paliers_tarifs` :
-  `compte_brevo_id` et `plafond_envois_email_par_jour` par palier. Tant que
-  `plafond_envois_email_par_jour` est NULL, `/api/brevo/reserver-envoi`
-  refuse l'envoi (`raison: "non_configure"`) plutôt que de l'autoriser sans
-  limite.
+- Essentiel : décidé et seedé (`npm run db:seed`) — compte Brevo gratuit
+  mutualisé (300/jour), 20 envois/jour par client, 150 contacts avec e-mail
+  maximum par client (`plafond_contacts_email`, imposé côté API dans
+  `POST /api/contacts` via `PLAFOND_CONTACTS_EMAIL`, injecté au conteneur du
+  client à l'installation, cf. `scripts/provisionner-client.sh`). Refus
+  bloquant avec message d'invitation à monter de palier, pas de file
+  d'attente silencieuse.
+- Pro et Custom : toujours à renseigner une fois décidés — un compte Brevo
+  payant séparé pour Pro (`comptes_brevo`), rien pour Custom (BYOK, clé
+  propre au client ; `PLAFOND_CONTACTS_EMAIL` absent du conteneur = pas de
+  limite d'annuaire). Tant que `plafond_envois_email_par_jour` est NULL pour
+  un palier, `/api/brevo/reserver-envoi` refuse l'envoi
+  (`raison: "non_configure"`) plutôt que de l'autoriser sans limite.
+
+## Rôle "artiste" : accès en libre-service
+
+Décidé : lecture seule de ses propres dates et de ses propres paiements,
+rien d'autre. Un artiste n'a aucun droit table-wide dans la matrice
+d'autorisation (`src/lib/autorisation.ts`) — contrairement aux autres
+rôles, son accès est scopé par ligne (ses propres données), ce que le
+modèle d'autorisation binaire (rôle × table × droit) ne permet pas
+d'exprimer seul. À la place :
+
+- `utilisateurs.artiste_id` relie, quand le rôle est "artiste", le compte de
+  connexion à sa fiche Artistes (à renseigner manuellement pour l'instant,
+  aucune interface dédiée).
+- `GET /api/moi/evenements` et `GET /api/moi/paiements` renvoient uniquement
+  les lignes liées à cet artiste (jointure sur `evenements_artistes`, filtre
+  sur `paiements.artiste_id`), 403 pour tout autre rôle.
+- Pages `/mes-evenements` et `/mes-paiements` (lecture seule) ; la barre de
+  navigation n'affiche que ces deux liens pour ce rôle, aucun des modules
+  habituels.
 
 ## Limites connues (à arbitrer, pas des bugs)
 
-- **Rôle "artiste"** : prévu dans le schéma (`roleEnum`), mais aucune table
-  de la matrice d'autorisation (`src/lib/autorisation.ts`) ne lui accorde de
-  droit. Un compte avec ce rôle se connecte mais n'a accès à rien pour
-  l'instant. À trancher : un artiste doit-il voir ses propres événements,
-  ses propres paiements ? Rien n'a été deviné faute de consigne.
 - **Pas de pagination ni de recherche** sur les listes (Événements, Contacts,
   etc.) : acceptable au volume actuel d'une association, à revoir si le
   volume de données grossit significativement.
 - **Pas de tests d'intégration** (requêtes HTTP réelles contre une base de
-  test) : seuls des tests unitaires existent (27, sur l'authentification,
+  test) : seuls des tests unitaires existent (36, sur l'authentification,
   l'autorisation, la validation et le limiteur de tentatives), faute de
   base Postgres de test disponible dans cet environnement de
   développement.

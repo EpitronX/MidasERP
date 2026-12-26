@@ -1,8 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { count, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import { contacts } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { contactSchema, validerCorps } from "@/lib/validation";
+import { evaluerPlafondAnnuaire } from "@/lib/annuaire-quota";
+
+// Plafond d'annuaire (contacts avec e-mail) du palier du client, injecté à
+// l'installation du conteneur. Absent = Pro/Custom, pas de limite.
+function plafondAnnuaire(): number | null {
+  const valeur = process.env.PLAFOND_CONTACTS_EMAIL;
+  return valeur ? Number(valeur) : null;
+}
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "contacts", "lecture");
@@ -19,6 +28,21 @@ export async function POST(request: NextRequest) {
   const validation = validerCorps(contactSchema, await request.json());
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
+  }
+
+  if (validation.donnees.email) {
+    const plafond = plafondAnnuaire();
+    const [{ valeur: nombreActuel }] = await db
+      .select({ valeur: count() })
+      .from(contacts)
+      .where(isNotNull(contacts.email));
+    const decision = evaluerPlafondAnnuaire(plafond, nombreActuel);
+    if (!decision.autorise) {
+      return NextResponse.json(
+        { error: decision.message, raison: decision.raison },
+        { status: 409 },
+      );
+    }
   }
 
   const [cree] = await db

@@ -24,6 +24,10 @@ export const utilisateurs = pgTable("utilisateurs", {
   motDePasseHash: text("mot_de_passe_hash").notNull(),
   role: roleEnum("role").notNull(),
   actif: boolean("actif").notNull().default(true),
+  // Renseigné uniquement pour role = "artiste" : relie le compte de
+  // connexion à sa fiche Artistes, pour l'accès en libre-service à ses
+  // propres dates et paiements (rien d'autre).
+  artisteId: uuid("artiste_id").references(() => artistes.id),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

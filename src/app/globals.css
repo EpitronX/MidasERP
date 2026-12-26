@@ -72,6 +72,12 @@ h1 {
 
 a {
   color: var(--couleur-accent);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
 }
 
 table {
@@ -275,31 +281,61 @@ main.vitrine .page-publique__photo {
    sont redéfinis dès body (via :has) pour que le fond scène couvre toute
    la page, pas seulement le bloc <main>. */
 body:has(main.vitrine--creatif) {
-  --couleur-fond: #121018;
-  --couleur-surface: #1c1824;
+  --couleur-fond: #16130f;
+  --couleur-surface: #211b16;
   --couleur-accent: #ff2e63;
   --couleur-accent-texte: #ffffff;
-  --couleur-accent-secondaire: #ffb703;
-  --couleur-texte: #f3f1f6;
-  --couleur-texte-discret: #a79fb0;
-  --couleur-bordure: #3a3346;
+  --couleur-accent-secondaire: #e8903a;
+  --couleur-texte: #f3efe9;
+  --couleur-texte-discret: #ab9f93;
+  --couleur-bordure: #3b332b;
   --rayon: 10px;
+  position: relative;
   background: var(--couleur-fond);
   color: var(--couleur-texte);
+  overflow-x: hidden;
+}
+
+/* Grain et halo chaud : ambiance de studio plutôt que fond plat, sans
+   retomber dans le dégradé/glow trop lisse des rendus génériques. */
+body:has(main.vitrine--creatif)::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+body:has(main.vitrine--creatif)::after {
+  content: "";
+  position: fixed;
+  top: -12%;
+  right: -8%;
+  width: 46rem;
+  height: 46rem;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--couleur-accent-secondaire) 30%, transparent),
+    transparent 70%
+  );
 }
 
 main.vitrine--creatif {
+  position: relative;
+  z-index: 1;
   border-color: var(--couleur-bordure);
 }
 
 main.vitrine--creatif h1 {
-  font-size: 2.25rem;
+  font-size: 2.5rem;
   color: var(--couleur-texte);
 }
 
-main.vitrine--creatif a {
-  color: var(--couleur-accent);
-}
 
 /* Carte billet : liste d'actualités ou d'événements, thème créatif
    uniquement. Sobre : un simple liseré d'accent et une étiquette de
@@ -308,7 +344,7 @@ main.vitrine--creatif a {
   display: flex;
   align-items: center;
   gap: 1rem;
-  background: var(--couleur-fond);
+  background: var(--couleur-surface);
   border: 1px solid var(--couleur-bordure);
   border-left: 3px solid var(--couleur-accent);
   border-radius: var(--rayon);
@@ -322,7 +358,7 @@ main.vitrine--creatif a {
   gap: 0.3rem;
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--couleur-accent) 14%, var(--couleur-fond));
+  background: color-mix(in srgb, var(--couleur-accent) 16%, var(--couleur-surface));
   color: var(--couleur-accent);
   font-size: 0.8rem;
   font-weight: 600;

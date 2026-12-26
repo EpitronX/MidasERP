@@ -59,10 +59,34 @@ architecture).
 - Déploiement réel : un VPS de test a été commandé (Oracle Cloud Always
   Free), en attente de capacité disponible sur la forme Ampere A1.Flex à
   Paris ; repli possible sur VM.Standard.E2.1.Micro en attendant.
-- CRUD pour Consentements (schéma déjà présent dans `schema-metier.ts`).
 - Vérification de licence tolérante côté client déployé (l'endpoint central
-  existe, D13 ; le comportement de repli en cas d'indisponibilité reste à
-  coder dans chaque instance déployée).
+  existe, D13 ; le comportement de repli en cas d'indisponibilité, et
+  l'articulation exacte entre le registre central et chaque instance
+  déployée, restent à clarifier avant de coder ce point).
+- Intégration Brevo et routage par sous-domaine (`associatif.midaserp.com`) :
+  décisions en cours dans un fil séparé ("Architecture : accès outils tiers
+  et sous-domaine"), pas encore codées.
+
+## Limites connues (à arbitrer, pas des bugs)
+
+- **Rôle "artiste"** : prévu dans le schéma (`roleEnum`), mais aucune table
+  de la matrice d'autorisation (`src/lib/autorisation.ts`) ne lui accorde de
+  droit. Un compte avec ce rôle se connecte mais n'a accès à rien pour
+  l'instant. À trancher : un artiste doit-il voir ses propres événements,
+  ses propres paiements ? Rien n'a été deviné faute de consigne.
+- **Pas de pagination ni de recherche** sur les listes (Événements, Contacts,
+  etc.) : acceptable au volume actuel d'une association, à revoir si le
+  volume de données grossit significativement.
+- **Pas de tests d'intégration** (requêtes HTTP réelles contre une base de
+  test) : seuls des tests unitaires existent (27, sur l'authentification,
+  l'autorisation, la validation et le limiteur de tentatives), faute de
+  base Postgres de test disponible dans cet environnement de
+  développement.
+- **Limiteur de tentatives de connexion en mémoire** (`src/lib/limiteur.ts`)
+  : efficace sur un serveur unique, mais se réinitialise à chaque
+  redémarrage et ne protège pas plusieurs instances derrière un répartiteur
+  de charge. À remplacer par un compteur partagé (Postgres/Redis) si
+  l'application tourne un jour sur plusieurs instances.
 
 ## Développement local
 

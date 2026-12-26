@@ -50,6 +50,11 @@ export const prioriteTicketEnum = pgEnum("priorite_ticket", [
   "bloquante",
 ]);
 
+export const auteurMessageTicketEnum = pgEnum("auteur_message_ticket", [
+  "client",
+  "editeur",
+]);
+
 export const clients = pgTable("clients", {
   id: uuid("id").primaryKey().defaultRandom(),
   nom: text("nom").notNull(),
@@ -84,6 +89,10 @@ export const paliersTarifs = pgTable("paliers_tarifs", {
   // refusé par défaut plutôt qu'illimité (voir src/lib/brevo-quota.ts).
   plafondEnvoisEmailParJour: integer("plafond_envois_email_par_jour"),
   plafondContactsEmail: integer("plafond_contacts_email"),
+  // Plafond de tickets SAV inclus par mois, au-delà facturé en régie (voir
+  // ticketsSavEnRegie dans src/lib/sav-quota.ts). NULL = palier Custom,
+  // forfait négocié individuellement (abonnements.plafond_tickets_sav_negocie).
+  plafondTicketsSavParMois: integer("plafond_tickets_sav_par_mois"),
 });
 
 // Usage quotidien d'un compte Brevo mutualisé, tous clients confondus :
@@ -129,6 +138,10 @@ export const abonnements = pgTable("abonnements", {
   miseAJourAutomatique: boolean("mise_a_jour_automatique")
     .notNull()
     .default(false),
+  // Forfait SAV négocié individuellement (palier Custom uniquement) :
+  // prioritaire sur paliersTarifs.plafond_tickets_sav_par_mois quand
+  // renseigné. NULL = pas (encore) négocié.
+  plafondTicketsSavNegocie: integer("plafond_tickets_sav_negocie"),
 });
 
 export const optionAbonnementEnum = pgEnum("option_abonnement", [
@@ -187,6 +200,23 @@ export const tickets = pgTable("tickets", {
   description: text("description"),
   statut: statutTicketEnum("statut").notNull().default("ouvert"),
   priorite: prioriteTicketEnum("priorite").notNull().default("normale"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Conversation d'un ticket SAV : le premier message reprend la
+// description à la création (voir POST /api/sav/tickets), puis chaque
+// échange (client ou éditeur MIDAS) s'ajoute ici. auteur_nom est une
+// simple étiquette d'affichage (ex. nom de l'utilisateur côté conteneur
+// client) : le registre central n'a pas accès à la table utilisateurs
+// propre à chaque conteneur client, donc pas de clé étrangère possible.
+export const messagesTicket = pgTable("messages_ticket", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ticketId: uuid("ticket_id")
+    .notNull()
+    .references(() => tickets.id, { onDelete: "cascade" }),
+  auteur: auteurMessageTicketEnum("auteur").notNull(),
+  auteurNom: text("auteur_nom"),
+  contenu: text("contenu").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

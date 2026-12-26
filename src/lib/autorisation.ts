@@ -121,6 +121,14 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
   },
+  // Double usage : côté registre central, droit d'accès à tous les tickets
+  // clients (vue /sav) ; côté conteneur client, le même droit sert à
+  // autoriser la page Support (/support), où le client ouvre ses propres
+  // tickets.
+  tickets: {
+    administrateur: ["lecture", "ecriture"],
+    gestionnaire: ["lecture", "ecriture"],
+  },
 };
 
 export function estAutorise(role: Role, table: string, droit: Droit): boolean {

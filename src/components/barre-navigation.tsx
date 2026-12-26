@@ -33,6 +33,16 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
   { href: "/erreurs", libelle: "Erreurs", table: "erreursApplication" },
 ];
 
+// Même droit ("tickets"), deux destinations selon le déploiement : /support
+// (conteneur client, CLIENT_ID défini) pour ouvrir/suivre ses propres
+// tickets, /sav (registre central, CLIENT_ID absent) pour la vue tous
+// clients confondus de l'équipe MIDAS.
+const SECTION_SAV = (estConteneurClient: boolean) => ({
+  href: estConteneurClient ? "/support" : "/sav",
+  libelle: estConteneurClient ? "Support" : "Tickets SAV",
+  table: "tickets",
+});
+
 // Libre-service pour le rôle artiste : pas de droit table-wide (voir
 // MATRICE), mais un accès dédié en lecture à ses propres données.
 const SECTIONS_ARTISTE = [
@@ -42,10 +52,11 @@ const SECTIONS_ARTISTE = [
 ];
 
 export default function BarreNavigation({ role }: { role: string }) {
+  const estConteneurClient = Boolean(process.env.CLIENT_ID);
   const sections =
     role === "artiste"
       ? SECTIONS_ARTISTE
-      : SECTIONS.filter((section) =>
+      : [...SECTIONS, SECTION_SAV(estConteneurClient)].filter((section) =>
           estAutorise(role as Role, section.table, "lecture"),
         );
 

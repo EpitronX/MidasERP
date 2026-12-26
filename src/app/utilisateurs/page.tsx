@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { ne } from "drizzle-orm";
 import { db } from "@/db";
 import { utilisateurs } from "@/db/schema-metier";
 
 export const dynamic = "force-dynamic";
 
 export default async function UtilisateursPage() {
+  // Un compte "editeur" (équipe MIDAS) n'est jamais exposé via cet écran
+  // client : voir src/db/creer-editeur.ts.
   const liste = await db
     .select({
       id: utilisateurs.id,
@@ -13,7 +16,8 @@ export default async function UtilisateursPage() {
       role: utilisateurs.role,
       actif: utilisateurs.actif,
     })
-    .from(utilisateurs);
+    .from(utilisateurs)
+    .where(ne(utilisateurs.role, "editeur"));
 
   return (
     <main>

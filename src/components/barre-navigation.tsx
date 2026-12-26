@@ -10,6 +10,7 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
   { href: "/billets", libelle: "Billets", table: "billets" },
   { href: "/paiements", libelle: "Paiements", table: "paiements" },
   { href: "/mouvements", libelle: "Mouvements", table: "mouvements" },
+  { href: "/export-fec", libelle: "Export FEC", table: "mouvements" },
   { href: "/echeances", libelle: "Échéances", table: "echeances" },
   { href: "/financements", libelle: "Financements", table: "financements" },
   { href: "/adherents", libelle: "Adhérents", table: "adherents" },

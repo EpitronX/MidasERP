@@ -85,6 +85,13 @@
       "when": 1798290753877,
       "tag": "0011_ajoute_role_pilotage",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798296432555,
+      "tag": "0012_ajoute_champs_export_fec",
+      "breakpoints": true
     }
   ]
 }

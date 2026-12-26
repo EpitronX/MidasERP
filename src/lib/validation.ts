@@ -65,6 +65,21 @@ export const mouvementSchema = z.object({
   montant: z.number(),
   justificatif: z.string().trim().max(500).nullable().optional(),
   rapproche: z.boolean().optional(),
+  // Champs pour l'export FEC (cf. src/lib/export-fec.ts) : facultatifs à
+  // la saisie, mais un mouvement sans compte renseigné est exclu de
+  // l'export tant qu'il n'est pas complété.
+  compteNum: z.string().trim().max(20).nullable().optional(),
+  compteLib: z.string().trim().max(200).nullable().optional(),
+  compteTresorerieNum: z.string().trim().max(20).optional(),
+  compteTresorerieLib: z.string().trim().max(200).optional(),
+  journalCode: z.string().trim().max(10).optional(),
+  journalLib: z.string().trim().max(200).optional(),
+  pieceDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)")
+    .nullable()
+    .optional(),
+  ecritureLib: z.string().trim().max(200).nullable().optional(),
 });
 
 export const echeanceSchema = z.object({

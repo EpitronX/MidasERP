@@ -130,6 +130,11 @@ export const consentementSchema = z.object({
   accorde: z.boolean(),
 });
 
+export const identifiantsSchema = z.object({
+  email: z.string().trim().email("Email invalide"),
+  motDePasse: z.string().min(1, "Mot de passe requis"),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

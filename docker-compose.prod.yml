@@ -31,6 +31,10 @@ services:
       VITRINE_PORTFOLIO_ACTIVE: ${VITRINE_PORTFOLIO_ACTIVE:-false}
       REGISTRE_URL: ${REGISTRE_URL:-}
       CLIENT_ID: ${CLIENT_ID:-}
+      # API publique : clé publique Ed25519 du registre central, pour
+      # vérifier localement les jetons émis par /api/cles-api/jeton (voir
+      # .env.example et README "API publique").
+      API_PUBLIQUE_CLE_PUBLIQUE: ${API_PUBLIQUE_CLE_PUBLIQUE:-}
     networks:
       - default
       - web

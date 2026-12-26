@@ -56,6 +56,11 @@ const SECTION_MODERATION_MODULES = {
 // ouvert à tout utilisateur connecté, pas de droit table-wide dédié.
 const SECTION_MODULES_ACTIFS = { href: "/modules-actifs", libelle: "Modules" };
 
+// Clés de l'API publique, côté conteneur client uniquement (le registre
+// central n'a pas d'écran propre pour ça) : voir /api/cles-api côté
+// registre, /api/parametres-api/cles côté conteneur.
+const SECTION_PARAMETRES_API = { href: "/parametres-api", libelle: "API publique", table: "clesApi" };
+
 // Libre-service pour le rôle artiste : pas de droit table-wide (voir
 // MATRICE), mais un accès dédié en lecture à ses propres données.
 const SECTIONS_ARTISTE = [
@@ -73,6 +78,7 @@ export default function BarreNavigation({ role }: { role: string }) {
           ...[
             ...SECTIONS,
             SECTION_SAV(estConteneurClient),
+            ...(estConteneurClient ? [SECTION_PARAMETRES_API] : []),
             ...(estConteneurClient ? [] : [SECTION_MODERATION_MODULES]),
           ].filter((section) => estAutorise(role as Role, section.table, "lecture")),
           ...(estConteneurClient ? [SECTION_MODULES_ACTIFS] : []),

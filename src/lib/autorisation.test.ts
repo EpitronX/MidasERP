@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { estAutorise } from "./autorisation";
+import { estAutorise, estAutoriseParScope } from "./autorisation";
 
 describe("droits par rôle", () => {
   it("l'administrateur peut tout faire sur évènements", () => {
@@ -41,5 +41,37 @@ describe("droits par rôle", () => {
   it("seul l'administrateur modère le store de modules", () => {
     expect(estAutorise("administrateur", "modules", "ecriture")).toBe(true);
     expect(estAutorise("gestionnaire", "modules", "lecture")).toBe(false);
+  });
+
+  it("tous les rôles internes peuvent écrire une demande d'amélioration", () => {
+    expect(estAutorise("mc", "demandesAmelioration", "ecriture")).toBe(true);
+    expect(estAutorise("artiste", "demandesAmelioration", "ecriture")).toBe(true);
+  });
+
+  it("seul l'éditeur lit les demandes d'amélioration", () => {
+    expect(estAutorise("editeur", "demandesAmelioration", "lecture")).toBe(true);
+    expect(estAutorise("administrateur", "demandesAmelioration", "lecture")).toBe(
+      false,
+    );
+  });
+});
+
+describe("droits par scope (API publique)", () => {
+  it("un scope présent dans le jeton autorise l'action correspondante", () => {
+    expect(estAutoriseParScope(["evenements:lecture"], "evenements", "lecture")).toBe(
+      true,
+    );
+  });
+
+  it("un scope absent du jeton refuse l'action", () => {
+    expect(estAutoriseParScope(["evenements:lecture"], "evenements", "ecriture")).toBe(
+      false,
+    );
+  });
+
+  it("un scope sur une autre table n'autorise rien ici", () => {
+    expect(estAutoriseParScope(["billets:lecture"], "evenements", "lecture")).toBe(
+      false,
+    );
   });
 });

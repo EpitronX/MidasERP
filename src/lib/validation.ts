@@ -284,6 +284,25 @@ export const ticketMajSchema = z.object({
   priorite: z.enum(["basse", "normale", "haute", "bloquante"]).optional(),
 });
 
+// API publique (clés, jetons) : voir src/lib/api-publique-scopes.ts pour
+// la liste fermée des scopes (vérifiée en plus de ce schéma dans la
+// route, un zod enum figerait la liste à l'écriture du schéma).
+export const cleApiCreationSchema = z.object({
+  clientId: z.string().uuid("Client requis"),
+  nom: z.string().trim().min(1, "Le nom est requis").max(200),
+  scopes: z.array(z.string()).min(1, "Au moins un scope est requis"),
+});
+
+export const cleApiJetonSchema = z.object({
+  clientId: z.string().uuid("Client requis"),
+  secret: z.string().min(1, "Secret requis"),
+});
+
+export const demandeAmeliorationSchema = z.object({
+  titre: z.string().trim().min(1, "Le titre est requis").max(200),
+  description: z.string().trim().max(5000).nullable().optional(),
+});
+
 export const messageTicketSchema = z.object({
   // Renseigné par le conteneur client (son propre clientId) pour prouver
   // qu'il a le droit de lire/écrire sur ce ticket précis ; absent quand le

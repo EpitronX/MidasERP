@@ -220,6 +220,29 @@ export const messagesTicket = pgTable("messages_ticket", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+// API publique : une clé par intégration tierce d'un client, jamais
+// partagée entre clients (clientId obligatoire). Le secret n'est jamais
+// stocké en clair (secretHash, même hachage que les mots de passe
+// utilisateurs, voir src/lib/auth.ts), affiché une seule fois à la
+// création (voir POST /api/cles-api). scopes est une liste fermée
+// (src/lib/api-publique-scopes.ts), table:droit (ex. "evenements:lecture"),
+// vérifiée à la création et à chaque appel (src/lib/autorisation.ts).
+// Une clé révoquée (revoqueeLe renseigné) ne peut plus obtenir de nouveau
+// jeton (POST /api/cles-api/jeton) ; les jetons déjà émis restent valides
+// jusqu'à leur expiration (1h, voir src/lib/jeton-api-publique.ts).
+export const clesApi = pgTable("cles_api", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  clientId: uuid("client_id")
+    .notNull()
+    .references(() => clients.id),
+  nom: text("nom").notNull(),
+  scopes: text("scopes").array().notNull().default([]),
+  secretHash: text("secret_hash").notNull(),
+  derniereUtilisation: timestamp("derniere_utilisation"),
+  revoqueeLe: timestamp("revoquee_le"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const erreurs = pgTable("erreurs", {
   id: uuid("id").primaryKey().defaultRandom(),
   deploiementId: uuid("deploiement_id").references(() => deploiements.id),

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifierJetonSession } from "./auth";
+import { verifierJetonApiPublique } from "./jeton-api-publique";
 
 export type Role =
   | "administrateur"
@@ -135,6 +136,24 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
   modules: {
     administrateur: ["lecture", "ecriture", "suppression"],
   },
+  // Gestion des clés de l'API publique (écran dédié) : réservée à
+  // l'administrateur, au même titre que la table Utilisateurs.
+  clesApi: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+  },
+  // Même logique d'ouverture que erreursApplication : écriture ouverte à
+  // tout rôle authentifié (une demande d'amélioration doit pouvoir venir
+  // de n'importe qui), lecture et traitement réservés à "editeur". Voir
+  // aussi estAutoriseParScope ci-dessous : une clé API publique valide
+  // peut écrire ici quel que soit son scope (src/db/schema-metier.ts).
+  demandesAmelioration: {
+    administrateur: ["ecriture"],
+    gestionnaire: ["ecriture"],
+    mc: ["ecriture"],
+    artiste: ["ecriture"],
+    pilotage: ["ecriture"],
+    editeur: ["lecture", "ecriture", "suppression"],
+  },
 };
 
 export function estAutorise(role: Role, table: string, droit: Droit): boolean {
@@ -159,6 +178,52 @@ export function verifierDroit(
 
   if (!estAutorise(session.role as Role, table, droit)) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 403 });
+  }
+
+  return null;
+}
+
+// --- API publique (jeton Bearer, pas de session) ------------------------
+//
+// Un scope est "table:droit" (ex. "evenements:lecture"), voir la liste
+// fermée dans src/lib/api-publique-scopes.ts. clientId est vérifié contre
+// CLIENT_ID de CE conteneur (jamais contre un autre) : le registre central
+// signe avec une seule clé privée pour tous les clients, donc un jeton
+// valide pour le client A ne doit jamais être accepté par le conteneur du
+// client B, même si la signature est correcte.
+export function estAutoriseParScope(
+  scopes: string[],
+  table: string,
+  droit: Droit,
+): boolean {
+  return scopes.includes(`${table}:${droit}`);
+}
+
+export function obtenirJetonApiPublique(request: NextRequest) {
+  const entete = request.headers.get("authorization");
+  if (!entete?.startsWith("Bearer ")) return null;
+
+  const jeton = verifierJetonApiPublique(entete.slice("Bearer ".length));
+  if (!jeton) return null;
+
+  if (jeton.clientId !== process.env.CLIENT_ID) return null;
+
+  return jeton;
+}
+
+export function verifierDroitApiPublique(
+  request: NextRequest,
+  table: string,
+  droit: Droit,
+): NextResponse | null {
+  const jeton = obtenirJetonApiPublique(request);
+
+  if (!jeton) {
+    return NextResponse.json({ error: "Jeton invalide, expiré ou absent" }, { status: 401 });
+  }
+
+  if (!estAutoriseParScope(jeton.scopes, table, droit)) {
+    return NextResponse.json({ error: "Scope insuffisant" }, { status: 403 });
   }
 
   return null;

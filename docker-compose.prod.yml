@@ -20,6 +20,7 @@ services:
       # de photos par page (absent = 1, inclus même au palier gratuit).
       PLAFOND_PAGES_PUBLIQUES: ${PLAFOND_PAGES_PUBLIQUES:-}
       PAGES_PUBLIQUES_MAX_PHOTOS: ${PAGES_PUBLIQUES_MAX_PHOTOS:-}
+      PAGES_PUBLIQUES_MAX_MO: ${PAGES_PUBLIQUES_MAX_MO:-}
       MASQUER_BADGE_MIDASERP: ${MASQUER_BADGE_MIDASERP:-false}
       # Expiration des pages publiques (palier gratuit) ; absent = jamais.
       PAGES_PUBLIQUES_EXPIRATION_JOURS: ${PAGES_PUBLIQUES_EXPIRATION_JOURS:-}

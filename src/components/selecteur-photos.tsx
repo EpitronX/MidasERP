@@ -62,7 +62,7 @@ export default function SelecteurPhotos({
         />
       </label>
       <label>
-        Téléverser une photo (jpeg, png, webp ou gif, 5 Mo maximum)
+        Téléverser une photo (jpeg, png, webp ou gif)
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp,image/gif"

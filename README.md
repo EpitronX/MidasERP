@@ -130,12 +130,13 @@ s'affiche en pied de vitrine, masquable via `MASQUER_BADGE_MIDASERP`
   échappée avant transformation, donc aucune injection HTML/JS possible
   depuis une page publique non authentifiée — point de sécurité important
   puisque n'importe quel visiteur peut la lire.
-- **Photos** : upload réel (jpeg/png/webp/gif, 5 Mo max), stocké sur un
-  volume Docker persistant (`uploads_data`, survit à un rebuild) et servi
-  depuis `/uploads/...` ; URL externe toujours possible en complément (ni
-  l'un ni l'autre n'autorise `javascript:` ou un schéma non http(s)). Nom
-  de fichier toujours généré côté serveur, jamais celui envoyé par le
-  client : pas de traversée de chemin possible.
+- **Photos** : upload réel (jpeg/png/webp/gif), stocké sur un volume
+  Docker persistant (`uploads_data`, survit à un rebuild) et servi depuis
+  `/uploads/...` ; URL externe toujours possible en complément (ni l'un ni
+  l'autre n'autorise `javascript:` ou un schéma non http(s)). Nom de
+  fichier toujours généré côté serveur, jamais celui envoyé par le client :
+  pas de traversée de chemin possible. Taille maximale par palier via
+  `PAGES_PUBLIQUES_MAX_MO` (décidé : 1 Mo au palier gratuit).
 - **Plafonds par palier**, injectés au conteneur à l'installation (voir
   `scripts/provisionner-client.sh`) : `PLAFOND_PAGES_PUBLIQUES` (nombre de
   pages, absent = illimité) et `PAGES_PUBLIQUES_MAX_PHOTOS` (photos par

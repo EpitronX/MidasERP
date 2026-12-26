@@ -4,7 +4,14 @@ import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { verifierDroit } from "@/lib/autorisation";
 
-const TAILLE_MAX_OCTETS = 5 * 1024 * 1024; // 5 Mo
+// Taille maximale d'upload (Mo), par palier : 1 Mo inclus même au palier
+// gratuit, davantage réservé aux paliers payants via
+// PAGES_PUBLIQUES_MAX_MO injecté au conteneur à l'installation.
+function tailleMaxOctets(): number {
+  const valeur = process.env.PAGES_PUBLIQUES_MAX_MO;
+  const mo = valeur ? Number(valeur) : 1;
+  return mo * 1024 * 1024;
+}
 const EXTENSIONS_PAR_MIME: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -36,9 +43,10 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (fichier.size > TAILLE_MAX_OCTETS) {
+  const maxOctets = tailleMaxOctets();
+  if (fichier.size > maxOctets) {
     return NextResponse.json(
-      { error: "Fichier trop volumineux (5 Mo maximum)" },
+      { error: `Fichier trop volumineux (${maxOctets / (1024 * 1024)} Mo maximum)` },
       { status: 400 },
     );
   }

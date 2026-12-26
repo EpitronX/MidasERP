@@ -9,3 +9,8 @@ npm-debug.log*
 .DS_Store
 *.tsbuildinfo
 next-env.d.ts
+
+# Documents GED stockés en développement local hors Docker (cf.
+# src/lib/documents-stockage.ts) ; en conteneur, ce dossier est le volume
+# Docker documents_data, jamais suivi par git.
+/stockage/

@@ -36,6 +36,9 @@ services:
       # Fichiers uploadés (photos des pages publiques), persistés hors de
       # l'image : survit à un redéploiement/rebuild du conteneur.
       - uploads_data:/app/public/uploads
+      # Documents GED (factures, attestations, contrats...) : hors de
+      # public/, jamais servi statiquement (cf. src/lib/documents-stockage.ts).
+      - documents_data:/app/stockage/documents
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -57,3 +60,4 @@ services:
 volumes:
   db_data:
   uploads_data:
+  documents_data:

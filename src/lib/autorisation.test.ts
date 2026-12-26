@@ -37,4 +37,23 @@ describe("droits par rôle", () => {
       false,
     );
   });
+
+  it("le MC n'a aucun accès à la GED (GED-C, décidé)", () => {
+    expect(estAutorise("mc", "documents", "lecture")).toBe(false);
+    expect(estAutorise("mc", "documents", "ecriture")).toBe(false);
+  });
+
+  it("le gestionnaire peut lire et éditer la GED, pas la retirer", () => {
+    expect(estAutorise("gestionnaire", "documents", "lecture")).toBe(true);
+    expect(estAutorise("gestionnaire", "documents", "ecriture")).toBe(true);
+    expect(estAutorise("gestionnaire", "documents", "suppression")).toBe(
+      false,
+    );
+  });
+
+  it("l'administrateur peut retirer un document (retrait logique)", () => {
+    expect(estAutorise("administrateur", "documents", "suppression")).toBe(
+      true,
+    );
+  });
 });

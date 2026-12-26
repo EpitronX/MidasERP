@@ -31,6 +31,12 @@ services:
       VITRINE_PORTFOLIO_ACTIVE: ${VITRINE_PORTFOLIO_ACTIVE:-false}
       REGISTRE_URL: ${REGISTRE_URL:-}
       CLIENT_ID: ${CLIENT_ID:-}
+      # GED (gestion électronique de documents), réservée aux paliers
+      # Pro/Custom : suit normalement le palier via REGISTRE_URL/CLIENT_ID,
+      # MODULE_GED_ACTIF ne sert que de repli manuel.
+      MODULE_GED_ACTIF: ${MODULE_GED_ACTIF:-false}
+      PLAFOND_DOCUMENTS_MO: ${PLAFOND_DOCUMENTS_MO:-}
+      PLAFOND_DOCUMENTS_NOMBRE: ${PLAFOND_DOCUMENTS_NOMBRE:-}
     networks:
       - default
       - web

@@ -167,6 +167,51 @@ export const utilisateurSchema = z.object({
   artisteId: z.string().uuid().nullable().optional(),
 });
 
+// GED : métadonnées d'un document, fournies en parallèle du fichier lui-même
+// (cf. route d'upload, qui lit un formData multipart et non un JSON).
+export const documentMetaSchema = z.object({
+  nom: z.string().trim().min(1, "Le nom est requis").max(200),
+  typeDocument: z.enum([
+    "facture",
+    "attestation",
+    "contrat",
+    "convention",
+    "releve_bancaire",
+    "correspondance",
+    "justificatif",
+    "autre",
+  ]),
+  evenementId: z.string().uuid().nullable().optional().or(z.literal("")),
+  artisteId: z.string().uuid().nullable().optional().or(z.literal("")),
+  dateDocument: z.string().trim().nullable().optional().or(z.literal("")),
+  description: z.string().trim().max(1000).nullable().optional(),
+});
+
+export const documentMajSchema = z.object({
+  nom: z.string().trim().min(1).max(200).optional(),
+  typeDocument: z
+    .enum([
+      "facture",
+      "attestation",
+      "contrat",
+      "convention",
+      "releve_bancaire",
+      "correspondance",
+      "justificatif",
+      "autre",
+    ])
+    .optional(),
+  evenementId: z.string().uuid().nullable().optional(),
+  artisteId: z.string().uuid().nullable().optional(),
+  dateDocument: z.string().trim().nullable().optional(),
+  description: z.string().trim().max(1000).nullable().optional(),
+  statutSignature: z
+    .enum(["non_concerne", "brouillon", "envoye_signature", "signe"])
+    .optional(),
+  signaturePrestataireId: z.string().trim().max(200).nullable().optional(),
+  signatureFichierUrl: z.string().trim().max(1000).nullable().optional(),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

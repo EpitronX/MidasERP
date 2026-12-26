@@ -18,9 +18,56 @@ unitaires, Docker/docker-compose, CI.
 
 Ce qui n'est **pas** encore fait : la migration des données réelles depuis
 Google Sheets (aucune donnée personnelle réelle n'a été utilisée pendant le
-développement, uniquement des exemples simulés), et les écrans GED, signature
-électronique et Pilotage (cadrés pour Sheets, à re-cadrer pour cette
-architecture).
+développement, uniquement des exemples simulés), la page de gestion et
+l'intégration à l'interface de la GED (API posée, voir ci-dessous), et les
+écrans signature électronique et Pilotage (cadrés pour Sheets, à re-cadrer
+pour cette architecture).
+
+## GED (gestion électronique de documents)
+
+Re-cadrée pour cette architecture (l'ancien cadrage reposait sur Google
+Drive, abandonné). Réservée aux paliers Pro et Custom, argument commercial
+du passage au palier Pro (GED-A, décidé) : le palier Essentiel/Découverte
+garde le fonctionnement actuel (PDF téléchargeables non classés, hors de
+ce module).
+
+- **Table `documents`** : type (facture, attestation, contrat, convention,
+  relevé bancaire, correspondance, justificatif, autre — GED-B, décidé),
+  événement et artiste liés (optionnels), date du document, description
+  (recherche libre), retrait logique (`retireLe`/`retireParId`, jamais de
+  suppression physique d'une pièce comptable ou légale). `paiements` et
+  `mouvements` gagnent une colonne `documentId` optionnelle, pour attacher
+  une vraie pièce jointe là où seule une référence texte existait
+  (`referenceFacture`, `justificatif`).
+- **Statut de signature** : `statutSignature` (brouillon / envoyé en
+  signature / signé / non concerné), `signaturePrestataireId` et
+  `signatureFichierUrl`, consommés par le chantier signature électronique
+  (thread séparé, prestataire Universign) directement sur cette table,
+  sans table parallèle.
+- **Stockage** : volume Docker dédié `documents_data`, monté hors de
+  `public/` (contrairement aux photos de pages publiques, publiques par
+  nature) — jamais servi statiquement. Seul point d'accès au contenu :
+  `GET /api/documents/[id]/fichier`, qui vérifie la session, le rôle, et
+  pour un artiste que le document lui est bien lié (même logique que
+  `/mes-evenements`/`/mes-paiements`).
+- **API** : `GET`/`POST /api/documents` (liste filtrable par type,
+  événement, artiste, recherche texte ; upload + métadonnées en une seule
+  requête multipart), `GET`/`PATCH`/`DELETE /api/documents/[id]`
+  (suppression = retrait logique), `GET /api/moi/documents` (libre-service
+  artiste : ses seuls contrats et attestations). Droits : administrateur et
+  gestionnaire (retrait réservé à l'administrateur), aucun accès pour le MC
+  (GED-C, décidé — données souvent personnelles ou financières).
+- **Plafonds par palier** : `PLAFOND_DOCUMENTS_MO` (10 Mo par défaut) et
+  `PLAFOND_DOCUMENTS_NOMBRE` (absent = illimité, Pro/Custom), injectés au
+  conteneur comme les autres plafonds (`scripts/provisionner-client.sh`).
+- **Activation** : suit le palier du client via le registre central
+  (`REGISTRE_URL`/`CLIENT_ID`, `/api/licence/verifier`), repli tolérant sur
+  `MODULE_GED_ACTIF` (réglage manuel local) si le registre est injoignable
+  (D13), même logique que l'option portfolio vitrine.
+- **Reste à faire** : page de gestion dans l'interface (liste, upload,
+  filtres), génération automatique de documents depuis d'autres modules
+  (ex. attestations PDF, pas encore implémentées dans cette architecture),
+  export/zip groupé.
 
 ## Architecture retenue
 

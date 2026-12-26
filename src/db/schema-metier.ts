@@ -187,3 +187,19 @@ export const consentements = pgTable("consentements", {
   accorde: boolean("accorde").notNull(),
   date: timestamp("date").notNull().defaultNow(),
 });
+
+// Pages publiques (vitrine) : annonces simples visibles sans connexion sur
+// le sous-domaine du client, pour donner aux visiteurs extérieurs une
+// raison de revenir. Contenu en texte enrichi minimal (pas de HTML brut,
+// cf. src/lib/texte-riche.ts), jamais de HTML stocké tel quel.
+export const pagesPubliques = pgTable("pages_publiques", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  titre: text("titre").notNull(),
+  date: date("date"),
+  contenu: text("contenu").notNull(),
+  // Une URL de photo par ligne ; nombre autorisé piloté par le palier
+  // (PAGES_PUBLIQUES_MAX_PHOTOS), 1 incluse même au palier gratuit.
+  photoUrls: text("photo_urls"),
+  publie: boolean("publie").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});

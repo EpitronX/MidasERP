@@ -16,6 +16,10 @@ services:
       # Plafond d'annuaire (contacts e-mail) du palier de ce client ; absent
       # = Pro/Custom, pas de limite. Décidé au palier Essentiel : 150.
       PLAFOND_CONTACTS_EMAIL: ${PLAFOND_CONTACTS_EMAIL:-}
+      # Pages publiques (vitrine) : nombre de pages (absent = illimité) et
+      # de photos par page (absent = 1, inclus même au palier gratuit).
+      PLAFOND_PAGES_PUBLIQUES: ${PLAFOND_PAGES_PUBLIQUES:-}
+      PAGES_PUBLIQUES_MAX_PHOTOS: ${PAGES_PUBLIQUES_MAX_PHOTOS:-}
     networks:
       - default
       - web

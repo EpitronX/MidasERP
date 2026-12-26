@@ -36,6 +36,13 @@
       "when": 1798255090912,
       "tag": "0004_ajoute_artiste_id_utilisateurs",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798255733854,
+      "tag": "0005_ajoute_pages_publiques",
+      "breakpoints": true
     }
   ]
 }

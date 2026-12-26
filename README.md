@@ -7,11 +7,11 @@ suite à la décision d'abandonner Sheets au profit d'un dépôt GitHub.
 ## État actuel
 
 Registre central (clients, abonnements, versions, tickets) et modèle métier
-complets, avec CRUD (API + interface) pour les 16 tables métier : Événements,
+complets, avec CRUD (API + interface) pour les 17 tables métier : Événements,
 Lieux, Artistes, Contacts, Billets, Paiements, Mouvements, Échéances,
 Financements, Adhérents, Cotisations, Budget, Matériel, Échanges,
-Consentements et Utilisateurs (gestion des comptes, rôles et mots de passe
-réservée à l'administrateur). Chaque route
+Consentements, Pages publiques et Utilisateurs (gestion des comptes, rôles
+et mots de passe réservée à l'administrateur). Chaque route
 API vérifie l'authentification, l'autorisation par rôle et valide ses entrées
 (zod). Authentification par session, migrations Drizzle versionnées, tests
 unitaires, Docker/docker-compose, CI.
@@ -113,13 +113,43 @@ d'exprimer seul. À la place :
   navigation n'affiche que ces deux liens pour ce rôle, aucun des modules
   habituels.
 
+## Pages publiques (vitrine)
+
+Module de visibilité externe, pas un module de gestion interne : chaque
+client peut publier de courtes annonces (titre, date optionnelle, texte
+enrichi minimal, photos) visibles sans connexion sur
+`<sous-domaine>.midaserp.com/vitrine`. Objectif : donner aux visiteurs
+extérieurs une raison de revenir sur le site du client, et faire connaître
+MIDAS ERP par la même occasion (bandeau "fait avec MIDAS ERP" encore à
+ajouter à l'affichage public).
+
+- **Pas un éditeur HTML complet** : le contenu est un texte brut avec une
+  syntaxe minimale (`**gras**`, `*italique*`, lignes `- ` pour une liste),
+  rendu par `src/lib/texte-riche.ts`. Volontairement : toute la saisie est
+  échappée avant transformation, donc aucune injection HTML/JS possible
+  depuis une page publique non authentifiée — point de sécurité important
+  puisque n'importe quel visiteur peut la lire.
+- **Photos** : une URL par ligne, validées http(s) uniquement (jamais
+  `javascript:` ou autre). Pas d'upload de fichier pour l'instant (pas de
+  stockage objet configuré) : le client doit héberger ses photos ailleurs
+  et coller l'URL.
+- **Plafonds par palier**, injectés au conteneur à l'installation (voir
+  `scripts/provisionner-client.sh`) : `PLAFOND_PAGES_PUBLIQUES` (nombre de
+  pages, absent = illimité) et `PAGES_PUBLIQUES_MAX_PHOTOS` (photos par
+  page, absent = 1 — décidé : incluse même au palier gratuit, davantage
+  réservé aux paliers supérieurs). Refus bloquant avec message d'upgrade,
+  pas de file d'attente silencieuse (même logique que le plafond
+  d'annuaire Essentiel).
+- Gestion (créer/éditer/publier) réservée à administrateur et gestionnaire,
+  page "Pages publiques" dans l'application.
+
 ## Limites connues (à arbitrer, pas des bugs)
 
 - **Pas de pagination ni de recherche** sur les listes (Événements, Contacts,
   etc.) : acceptable au volume actuel d'une association, à revoir si le
   volume de données grossit significativement.
 - **Pas de tests d'intégration** (requêtes HTTP réelles contre une base de
-  test) : seuls des tests unitaires existent (36, sur l'authentification,
+  test) : seuls des tests unitaires existent (48, sur l'authentification,
   l'autorisation, la validation et le limiteur de tentatives), faute de
   base Postgres de test disponible dans cet environnement de
   développement.

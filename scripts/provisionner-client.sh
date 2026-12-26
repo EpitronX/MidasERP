@@ -4,17 +4,23 @@
 # (infra/docker-compose.yml, à démarrer une seule fois sur le VPS avant le
 # premier client).
 #
-# Usage : scripts/provisionner-client.sh <sous-domaine> <db-password> <session-secret> [domaine-racine] [plafond-contacts-email]
+# Usage : scripts/provisionner-client.sh <sous-domaine> <db-password> <session-secret> [domaine-racine]
 #
-# plafond-contacts-email : limite d'annuaire du palier Essentiel (150).
-# Omis = pas de limite (Pro/Custom).
+# Plafonds du palier (optionnels), à exporter avant l'appel si besoin, par
+# exemple pour un client Essentiel :
+#   PLAFOND_CONTACTS_EMAIL=150 PLAFOND_PAGES_PUBLIQUES=3 \
+#     scripts/provisionner-client.sh association-x ...
+# Omis = pas de limite (Pro/Custom), sauf PAGES_PUBLIQUES_MAX_PHOTOS qui vaut
+# 1 par défaut (incluse même au palier gratuit).
 set -euo pipefail
 
-SOUS_DOMAINE="${1:?Usage: $0 <sous-domaine> <db-password> <session-secret> [domaine-racine] [plafond-contacts-email]}"
-DB_PASSWORD="${2:?Usage: $0 <sous-domaine> <db-password> <session-secret> [domaine-racine] [plafond-contacts-email]}"
-SESSION_SECRET="${3:?Usage: $0 <sous-domaine> <db-password> <session-secret> [domaine-racine] [plafond-contacts-email]}"
+SOUS_DOMAINE="${1:?Usage: $0 <sous-domaine> <db-password> <session-secret> [domaine-racine]}"
+DB_PASSWORD="${2:?Usage: $0 <sous-domaine> <db-password> <session-secret> [domaine-racine]}"
+SESSION_SECRET="${3:?Usage: $0 <sous-domaine> <db-password> <session-secret> [domaine-racine]}"
 DOMAINE_RACINE="${4:-midaserp.com}"
-PLAFOND_CONTACTS_EMAIL="${5:-}"
+PLAFOND_CONTACTS_EMAIL="${PLAFOND_CONTACTS_EMAIL:-}"
+PLAFOND_PAGES_PUBLIQUES="${PLAFOND_PAGES_PUBLIQUES:-}"
+PAGES_PUBLIQUES_MAX_PHOTOS="${PAGES_PUBLIQUES_MAX_PHOTOS:-}"
 
 DEPOT_RACINE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -23,6 +29,8 @@ DOMAINE_RACINE="$DOMAINE_RACINE" \
 DB_PASSWORD="$DB_PASSWORD" \
 SESSION_SECRET="$SESSION_SECRET" \
 PLAFOND_CONTACTS_EMAIL="$PLAFOND_CONTACTS_EMAIL" \
+PLAFOND_PAGES_PUBLIQUES="$PLAFOND_PAGES_PUBLIQUES" \
+PAGES_PUBLIQUES_MAX_PHOTOS="$PAGES_PUBLIQUES_MAX_PHOTOS" \
   docker compose \
     -p "client-$SOUS_DOMAINE" \
     -f "$DEPOT_RACINE/docker-compose.yml" \

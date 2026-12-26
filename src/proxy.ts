@@ -12,6 +12,8 @@ const CHEMINS_PUBLICS = [
   // Appels serveur à serveur, authentifiés par clé partagée plutôt que par
   // session utilisateur (cf. la route elle-même).
   "/api/brevo/reserver-envoi",
+  // Vitrine publique : visible sans connexion par les visiteurs extérieurs.
+  "/vitrine",
 ];
 
 export function proxy(request: NextRequest) {

@@ -135,6 +135,14 @@ export const identifiantsSchema = z.object({
   motDePasse: z.string().min(1, "Mot de passe requis"),
 });
 
+export const pagePubliqueSchema = z.object({
+  titre: z.string().trim().min(1, "Le titre est requis").max(200),
+  date: z.string().trim().nullable().optional().or(z.literal("")),
+  contenu: z.string().trim().min(1, "Le contenu est requis"),
+  photoUrls: z.array(z.string().trim().url("URL de photo invalide")).optional(),
+  publie: z.boolean().optional(),
+});
+
 export const utilisateurSchema = z.object({
   nom: z.string().trim().min(1, "Le nom est requis").max(200),
   email: z.string().trim().email("Email invalide"),

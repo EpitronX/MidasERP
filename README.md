@@ -47,8 +47,19 @@ architecture).
   faisant basculer une association vers la tarification PME.
 - D19 : facturation mensuelle et annuelle (annuel réduit, ~10 mois facturés
   sur 12).
-- D24/D25 : serveur mutualisé pour le gratuit, conteneur dédié par client
-  payant, Postgres auto-hébergé dans ce conteneur.
+- D24/D25 (mis à jour) : conteneur et base Postgres dédiés par client, y
+  compris au palier gratuit (pas de serveur mutualisé au niveau base de
+  données), routés par sous-domaine via un reverse-proxy partagé (voir
+  "Déploiement" ci-dessous). Chaque client est isolé : aucun risque de fuite
+  de données entre clients au niveau applicatif, l'isolation vient de
+  l'infrastructure.
+- Quota Brevo mutualisé : seul le registre central (clients/abonnements/
+  deploiements, cette même base, mais conceptuellement un service à part
+  des conteneurs clients) connaît l'usage de tous les clients. Chaque
+  conteneur client appelle `/api/brevo/reserver-envoi` sur le registre
+  avant d'envoyer, qui arbitre le quota de façon atomique (verrouillage de
+  ligne Postgres) puis laisse le conteneur client appeler l'API Brevo
+  lui-même.
 
 ## Reste à faire
 
@@ -63,9 +74,17 @@ architecture).
   existe, D13 ; le comportement de repli en cas d'indisponibilité, et
   l'articulation exacte entre le registre central et chaque instance
   déployée, restent à clarifier avant de coder ce point).
-- Intégration Brevo et routage par sous-domaine (`associatif.midaserp.com`) :
-  décisions en cours dans un fil séparé ("Architecture : accès outils tiers
-  et sous-domaine"), pas encore codées.
+- Envoi d'e-mails via Brevo lui-même (le quota est arbitré, cf.
+  ci-dessous, mais rien n'appelle encore l'API Brevo : pas de fonctionnalité
+  "envoyer une newsletter" dans l'interface pour l'instant, et aucune clé
+  API Brevo réelle n'a été fournie pour la tester).
+- Renseigner, une fois les chiffres décidés : les lignes `comptes_brevo`
+  (un compte "Essentiel" gratuit à 300/jour, un compte "Pro" payant séparé,
+  rien pour Custom qui utilise sa propre clé), et sur `paliers_tarifs` :
+  `compte_brevo_id` et `plafond_envois_email_par_jour` par palier. Tant que
+  `plafond_envois_email_par_jour` est NULL, `/api/brevo/reserver-envoi`
+  refuse l'envoi (`raison: "non_configure"`) plutôt que de l'autoriser sans
+  limite.
 
 ## Limites connues (à arbitrer, pas des bugs)
 

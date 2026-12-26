@@ -6,7 +6,9 @@ import {
   integer,
   numeric,
   boolean,
+  date,
   pgEnum,
+  unique,
 } from "drizzle-orm/pg-core";
 
 export const typeStructureEnum = pgEnum("type_structure", [
@@ -57,18 +59,62 @@ export const clients = pgTable("clients", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+// Un compte Brevo mutualisé par groupe de paliers (ex. un compte gratuit
+// pour Essentiel, un compte payant séparé pour Pro), pour que la
+// réputation d'envoi d'un palier ne dégrade pas la délivrabilité d'un
+// autre. Le palier Custom n'en référence aucun (BYOK ou clé dédiée,
+// provisionnée hors de ce mécanisme).
+export const comptesBrevo = pgTable("comptes_brevo", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nom: text("nom").notNull(),
+  plafondEnvoisParJour: integer("plafond_envois_par_jour").notNull(),
+});
+
 export const paliersTarifs = pgTable("paliers_tarifs", {
   id: uuid("id").primaryKey().defaultRandom(),
   palier: palierEnum("palier").notNull(),
   typeStructure: typeStructureEnum("type_structure").notNull(),
   prixMensuel: numeric("prix_mensuel"),
   prixAnnuel: numeric("prix_annuel"),
-  // Garde-fous pour le compte Brevo mutualisé (gratuit, 300 e-mails/jour,
-  // partagé entre tous les clients qui n'ont pas leur propre clé API) :
-  // NULL = illimité (paliers avec compte Brevo dédié, ex. Custom).
+  // Quel compte Brevo mutualisé ce palier utilise (NULL = aucun : Custom,
+  // BYOK ou clé dédiée hors de ce mécanisme).
+  compteBrevoId: uuid("compte_brevo_id").references(() => comptesBrevo.id),
+  // Plafond propre à CE client sur le compte mutualisé ci-dessus. NULL tant
+  // que le chiffre n'a pas été décidé : traité comme "non configuré", donc
+  // refusé par défaut plutôt qu'illimité (voir src/lib/brevo-quota.ts).
   plafondEnvoisEmailParJour: integer("plafond_envois_email_par_jour"),
   plafondContactsEmail: integer("plafond_contacts_email"),
 });
+
+// Usage quotidien d'un compte Brevo mutualisé, tous clients confondus :
+// le plafond réel de Brevo (ex. 300/jour sur le compte gratuit) s'applique
+// ici, en plus du plafond par client ci-dessus.
+export const brevoUsageCompte = pgTable(
+  "brevo_usage_compte",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    compteBrevoId: uuid("compte_brevo_id")
+      .notNull()
+      .references(() => comptesBrevo.id),
+    jour: date("jour").notNull(),
+    nombreEnvoye: integer("nombre_envoye").notNull().default(0),
+  },
+  (table) => [unique().on(table.compteBrevoId, table.jour)],
+);
+
+// Usage quotidien d'un client donné, quel que soit le compte Brevo utilisé.
+export const brevoUsageClient = pgTable(
+  "brevo_usage_client",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id),
+    jour: date("jour").notNull(),
+    nombreEnvoye: integer("nombre_envoye").notNull().default(0),
+  },
+  (table) => [unique().on(table.clientId, table.jour)],
+);
 
 export const abonnements = pgTable("abonnements", {
   id: uuid("id").primaryKey().defaultRandom(),

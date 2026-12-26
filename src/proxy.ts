@@ -9,6 +9,9 @@ const CHEMINS_PUBLICS = [
   "/api/auth/login",
   "/api/auth/logout",
   "/api/licence/verifier",
+  // Appels serveur à serveur, authentifiés par clé partagée plutôt que par
+  // session utilisateur (cf. la route elle-même).
+  "/api/brevo/reserver-envoi",
 ];
 
 export function proxy(request: NextRequest) {

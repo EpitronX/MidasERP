@@ -17,6 +17,7 @@
     "vitrine:traduire": "tsx src/scripts/traduire-vitrine.ts"
   },
   "dependencies": {
+    "@extism/extism": "^2.0.0-rc13",
     "drizzle-orm": "^0.45.4",
     "next": "16.5.3",
     "postgres": "^3.4.5",

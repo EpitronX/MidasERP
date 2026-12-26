@@ -267,6 +267,19 @@ export const modulesVersions = pgTable(
     // Référence au paquet déposé (dépôt Git, archive) : revue manuelle
     // uniquement, aucune exécution automatique.
     cheminPackage: text("chemin_package"),
+    // Capacités demandées par l'auteur, prises dans la liste fermée et
+    // prédéfinie src/lib/modules-capacites.ts (D3) : jamais une capacité
+    // libre. L'administrateur n'approuve, à la revue, qu'un sous-ensemble
+    // (capacitesApprouvees) : le module n'obtient jamais plus que demandé
+    // ni plus qu'approuvé.
+    capacitesDemandees: text("capacites_demandees").array().notNull().default([]),
+    capacitesApprouvees: text("capacites_approuvees").array().notNull().default([]),
+    // Binaire WASM compilé, déposé par l'administrateur après revue (pas
+    // par l'auteur : jamais d'installation automatique depuis
+    // cheminPackage). hacheSha256 détecte un remplacement silencieux
+    // après approbation.
+    wasmChemin: text("wasm_chemin"),
+    wasmHacheSha256: text("wasm_hache_sha256"),
     statut: statutModuleEnum("statut").notNull().default("en_revue"),
     soumisLe: timestamp("soumis_le").notNull().defaultNow(),
     revuPar: uuid("revu_par"),

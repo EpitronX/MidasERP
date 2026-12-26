@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CAPACITES_DISPONIBLES } from "@/lib/modules-capacites";
 
 type Module = {
   id: string;
@@ -10,6 +11,7 @@ type Module = {
   prixMensuelCentimes: number | null;
   auteurNom: string | null;
   auteurEmail: string | null;
+  capacitesDemandees: string[];
 };
 
 type Signalement = {
@@ -26,6 +28,9 @@ export default function ModerationModules() {
   const [modules, setModules] = useState<Module[]>([]);
   const [signalements, setSignalements] = useState<Signalement[]>([]);
   const [erreur, setErreur] = useState<string | null>(null);
+  // Capacités cochées par l'administrateur pour chaque module en attente,
+  // avant approbation (un sous-ensemble de ce que l'auteur a demandé).
+  const [capacitesCochees, setCapacitesCochees] = useState<Record<string, string[]>>({});
 
   async function recharger() {
     const [resModules, resSignalements] = await Promise.all([
@@ -40,12 +45,22 @@ export default function ModerationModules() {
     recharger();
   }, []);
 
+  function basculerCapacite(moduleId: string, capacite: string) {
+    setCapacitesCochees((etat) => {
+      const actuelles = etat[moduleId] ?? [];
+      const nouvelles = actuelles.includes(capacite)
+        ? actuelles.filter((c) => c !== capacite)
+        : [...actuelles, capacite];
+      return { ...etat, [moduleId]: nouvelles };
+    });
+  }
+
   async function revuer(id: string, statut: "approuve" | "rejete") {
     setErreur(null);
     const response = await fetch(`/api/modules/${id}/revue`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ statut }),
+      body: JSON.stringify({ statut, capacitesApprouvees: capacitesCochees[id] ?? [] }),
     });
     if (!response.ok) {
       const corps = await response.json().catch(() => null);
@@ -92,6 +107,7 @@ export default function ModerationModules() {
               <th>Auteur</th>
               <th>Statut</th>
               <th>Prix</th>
+              <th>Capacités demandées</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -105,6 +121,26 @@ export default function ModerationModules() {
                   {module_.prixMensuelCentimes
                     ? `${(module_.prixMensuelCentimes / 100).toFixed(2)} €/mois`
                     : "Gratuit"}
+                </td>
+                <td>
+                  {module_.statut === "soumis" ? (
+                    module_.capacitesDemandees.length === 0 ? (
+                      "Aucune"
+                    ) : (
+                      module_.capacitesDemandees.map((capacite) => (
+                        <label key={capacite} style={{ display: "block" }}>
+                          <input
+                            type="checkbox"
+                            checked={(capacitesCochees[module_.id] ?? []).includes(capacite)}
+                            onChange={() => basculerCapacite(module_.id, capacite)}
+                          />
+                          {capacite}
+                        </label>
+                      ))
+                    )
+                  ) : (
+                    "—"
+                  )}
                 </td>
                 <td>
                   {module_.statut === "soumis" && (
@@ -123,6 +159,9 @@ export default function ModerationModules() {
             ))}
           </tbody>
         </table>
+        <p>
+          Capacités disponibles (liste fermée, D3) : {CAPACITES_DISPONIBLES.join(", ")}.
+        </p>
       </section>
 
       <section>

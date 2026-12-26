@@ -262,10 +262,24 @@ d'une revue manuelle, jamais installée ni exécutée automatiquement.
   `revenus_auteurs_modules.part_auteur_pourcent`), constatée en base à
   chaque facture payée mais pas encore versée automatiquement (pas de
   connecteur Stripe Connect en place).
-- **Non fait** : exécution réelle d'un module chez un client (D1/D2
-  décidées : sandbox WebAssembly à capacités dès la v1, cadrage détaillé
-  partagé séparément, modèle de permissions D3 encore à trancher avant
-  de coder le runtime) et vrai versement automatisé aux auteurs.
+- **Exécution de modules (D1/D2/D3, décidées)** : sandbox WebAssembly à
+  capacités, via Extism (`src/lib/modules-sandbox.ts`), sans WASI (donc
+  aucun accès disque ni variable d'environnement), sans hôte réseau
+  autorisé, mémoire et temps d'exécution bornés. La seule surface qu'un
+  module voit est l'ensemble des fonctions hôte correspondant à ses
+  capacités *approuvées* (jamais demandées) à la revue, prises dans une
+  liste fermée et prédéfinie (`src/lib/modules-capacites.ts`, D3) — un
+  auteur ne peut jamais déclarer une capacité hors de cette liste. Le
+  binaire exécuté n'est jamais celui soumis par l'auteur
+  (`modules_versions.chemin_package`, une simple référence pour revue) :
+  l'administrateur dépose lui-même le binaire compilé après approbation
+  (`POST /api/modules/[id]/wasm`, validé par ses "magic bytes" et haché en
+  SHA-256), stocké hors de `public/` sur un volume dédié
+  (`wasm_modules_data`). `POST /api/modules/[id]/executer` permet un essai
+  encadré (administrateur) avant toute utilisation réelle côté client.
+- **Non fait** : appel du runtime depuis un conteneur client (reste à
+  cadrer : passage par le registre central ou exécution locale avec le
+  binaire répliqué), vrai versement automatisé aux auteurs.
 
 ## Limites connues (à arbitrer, pas des bugs)
 

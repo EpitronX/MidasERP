@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CAPACITES_DISPONIBLES } from "@/lib/modules-capacites";
 
 export default function ProposerModulePage() {
   const [charteVersion, setCharteVersion] = useState<string | null>(null);
@@ -13,6 +14,7 @@ export default function ProposerModulePage() {
   const [prixMensuel, setPrixMensuel] = useState("");
   const [numeroVersion, setNumeroVersion] = useState("1.0.0");
   const [cheminPackage, setCheminPackage] = useState("");
+  const [capacitesDemandees, setCapacitesDemandees] = useState<string[]>([]);
   const [accepteCharte, setAccepteCharte] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoye, setEnvoye] = useState(false);
@@ -45,6 +47,7 @@ export default function ProposerModulePage() {
         prixMensuelCentimes: prixMensuel ? Math.round(Number(prixMensuel) * 100) : null,
         numeroVersion,
         cheminPackage: cheminPackage || null,
+        capacitesDemandees,
         versionGuidelineAcceptee: charteVersion,
       }),
     });
@@ -130,6 +133,28 @@ export default function ProposerModulePage() {
           Lien vers le dépôt / l&apos;archive à examiner
           <input value={cheminPackage} onChange={(e) => setCheminPackage(e.target.value)} />
         </label>
+        <fieldset>
+          <legend>
+            Capacités demandées (facultatif, liste fermée ; l&apos;administrateur peut en
+            approuver moins que demandé)
+          </legend>
+          {CAPACITES_DISPONIBLES.map((capacite) => (
+            <label key={capacite} style={{ display: "block" }}>
+              <input
+                type="checkbox"
+                checked={capacitesDemandees.includes(capacite)}
+                onChange={() =>
+                  setCapacitesDemandees((liste) =>
+                    liste.includes(capacite)
+                      ? liste.filter((c) => c !== capacite)
+                      : [...liste, capacite],
+                  )
+                }
+              />
+              {capacite}
+            </label>
+          ))}
+        </fieldset>
         <label>
           <input
             type="checkbox"

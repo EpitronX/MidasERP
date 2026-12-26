@@ -89,6 +89,7 @@ export async function POST(request: NextRequest) {
     numero: donnees.numeroVersion,
     notes: donnees.notesVersion ?? null,
     cheminPackage: donnees.cheminPackage ?? null,
+    capacitesDemandees: donnees.capacitesDemandees,
     statut: "en_revue",
   });
 

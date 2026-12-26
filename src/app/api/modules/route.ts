@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { auteursModules, modules } from "@/db/schema";
+import { auteursModules, modules, modulesVersions } from "@/db/schema";
 import { verifierDroit } from "@/lib/autorisation";
 
 // Vue interne (administrateur du registre central) : tous les modules,
@@ -25,5 +25,21 @@ export async function GET(request: NextRequest) {
     .leftJoin(auteursModules, eq(auteursModules.id, modules.auteurId))
     .orderBy(desc(modules.createdAt));
 
-  return NextResponse.json(liste);
+  // Capacités demandées par la version actuellement en attente de revue,
+  // pour que l'administrateur sache quoi approuver sans appel séparé.
+  const enRevue = await db
+    .select({
+      moduleId: modulesVersions.moduleId,
+      capacitesDemandees: modulesVersions.capacitesDemandees,
+    })
+    .from(modulesVersions)
+    .where(eq(modulesVersions.statut, "en_revue"));
+  const capacitesParModule = new Map(enRevue.map((v) => [v.moduleId, v.capacitesDemandees]));
+
+  return NextResponse.json(
+    liste.map((module_) => ({
+      ...module_,
+      capacitesDemandees: capacitesParModule.get(module_.id) ?? [],
+    })),
+  );
 }

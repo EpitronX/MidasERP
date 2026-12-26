@@ -25,7 +25,7 @@ export async function PATCH(
   const donnees = validation.donnees;
 
   const [derniereVersion] = await db
-    .select({ id: modulesVersions.id })
+    .select({ id: modulesVersions.id, capacitesDemandees: modulesVersions.capacitesDemandees })
     .from(modulesVersions)
     .where(and(eq(modulesVersions.moduleId, id), eq(modulesVersions.statut, "en_revue")))
     .orderBy(desc(modulesVersions.soumisLe))
@@ -38,6 +38,12 @@ export async function PATCH(
     );
   }
 
+  // Un module n'obtient jamais plus qu'il n'a demandé, même si
+  // l'administrateur coche une capacité par erreur.
+  const capacitesApprouvees = donnees.capacitesApprouvees.filter((capacite) =>
+    derniereVersion.capacitesDemandees.includes(capacite),
+  );
+
   const maintenant = new Date();
 
   await db
@@ -45,6 +51,7 @@ export async function PATCH(
     .set({
       statut: donnees.statut,
       commentaireRevue: donnees.commentaireRevue ?? null,
+      capacitesApprouvees: donnees.statut === "approuve" ? capacitesApprouvees : [],
       revuPar: session?.userId,
       revuLe: maintenant,
     })

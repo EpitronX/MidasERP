@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CAPACITES_DISPONIBLES } from "./modules-capacites";
 
 export const evenementSchema = z.object({
   nom: z.string().trim().min(1, "Le nom est requis").max(200),
@@ -187,6 +188,9 @@ export const soumissionModuleSchema = z.object({
   numeroVersion: z.string().trim().min(1, "Le numéro de version est requis").max(50),
   notesVersion: z.string().trim().max(2000).nullable().optional(),
   cheminPackage: z.string().trim().max(500).nullable().optional(),
+  // Capacités demandées : uniquement dans la liste fermée et prédéfinie
+  // (D3, src/lib/modules-capacites.ts), jamais une valeur libre.
+  capacitesDemandees: z.array(z.enum(CAPACITES_DISPONIBLES)).max(20).optional().default([]),
   // L'auteur doit explicitement accepter la version courante de la
   // charte de publication pour pouvoir soumettre un module.
   versionGuidelineAcceptee: z.string().trim().min(1, "Acceptation de la charte requise"),
@@ -195,6 +199,10 @@ export const soumissionModuleSchema = z.object({
 export const revueModuleSchema = z.object({
   statut: z.enum(["approuve", "rejete"]),
   commentaireRevue: z.string().trim().max(2000).nullable().optional(),
+  // Sous-ensemble des capacités demandées que l'administrateur valide
+  // réellement : un module n'obtient jamais plus que ce qui est approuvé
+  // ici, quelle que soit sa demande.
+  capacitesApprouvees: z.array(z.enum(CAPACITES_DISPONIBLES)).max(20).optional().default([]),
 });
 
 export const signalementModuleSchema = z.object({

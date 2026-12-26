@@ -240,6 +240,20 @@ export const decisionSignalementCommunauteSchema = z.object({
   statut: z.enum(["traite", "rejete"]),
 });
 
+export const filCommunauteSchema = z.object({
+  titre: z.string().trim().min(1, "Le titre est requis").max(200),
+  message: z.string().trim().min(1, "Le message est requis").max(5000),
+});
+
+export const messageFilCommunauteSchema = z.object({
+  contenu: z.string().trim().min(1, "Le message est requis").max(5000),
+});
+
+export const masquageMessageCommunauteSchema = z.object({
+  masque: z.boolean(),
+  motif: z.string().trim().max(2000).nullable().optional(),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

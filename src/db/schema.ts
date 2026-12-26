@@ -285,3 +285,66 @@ export const contributionsCommunauteSignalements = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
 );
+
+// --- Forum de l'espace communautaire ---
+// Deux usages pour un fil : "contribution" (discuter d'une fiche précise,
+// un fil au plus par contribution) et "general" (discussion libre). Un
+// modérateur peut masquer un message litigieux, jamais le supprimer :
+// même logique que pour une contribution suspendue.
+export const typeFilCommunauteEnum = pgEnum("type_fil_communaute", [
+  "general",
+  "contribution",
+]);
+
+export const forumFilsCommunaute = pgTable("forum_fils_communaute", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  type: typeFilCommunauteEnum("type").notNull(),
+  // Rempli uniquement pour un fil de type "contribution" ; un seul fil par
+  // contribution (contrainte unique, créé à la demande au premier accès).
+  contributionId: uuid("contribution_id").references(
+    () => contributionsCommunaute.id,
+    { onDelete: "cascade" },
+  ),
+  contributeurId: uuid("contributeur_id")
+    .notNull()
+    .references(() => contributeursCommunaute.id),
+  titre: text("titre").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  // Mis à jour à chaque nouveau message, pour trier les fils actifs en tête.
+  dernierMessageLe: timestamp("dernier_message_le").notNull().defaultNow(),
+}, (table) => ({
+  contributionUnique: unique().on(table.contributionId),
+}));
+
+export const forumMessagesCommunaute = pgTable("forum_messages_communaute", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  filId: uuid("fil_id")
+    .notNull()
+    .references(() => forumFilsCommunaute.id, { onDelete: "cascade" }),
+  contributeurId: uuid("contributeur_id")
+    .notNull()
+    .references(() => contributeursCommunaute.id),
+  contenu: text("contenu").notNull(),
+  // Jamais de suppression : un message masqué reste en base, son contenu
+  // n'est simplement plus affiché au public.
+  masque: boolean("masque").notNull().default(false),
+  masqueMotif: text("masque_motif"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const forumMessagesCommunauteSignalements = pgTable(
+  "forum_messages_communaute_signalements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => forumMessagesCommunaute.id, { onDelete: "cascade" }),
+    signaleParEmail: text("signale_par_email"),
+    motif: text("motif").notNull(),
+    description: text("description"),
+    statut: statutSignalementCommunauteEnum("statut")
+      .notNull()
+      .default("ouvert"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+);

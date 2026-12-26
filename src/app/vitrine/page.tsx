@@ -15,6 +15,7 @@ import BoutonTheme from "@/components/bouton-theme";
 import SceneCreativeClient from "@/components/scene-creative-client";
 import EntreeAnimee from "@/components/entree-animee";
 import LoupeVerre from "@/components/loupe-verre";
+import VagueLumineuse from "@/components/vague-lumineuse";
 
 export const dynamic = "force-dynamic";
 
@@ -76,6 +77,7 @@ export default async function VitrinePage({
     <main className={creatif ? "vitrine vitrine--creatif" : "vitrine"}>
       {creatif ? (
         <div className="vitrine-hero">
+          <VagueLumineuse />
           <EntreeAnimee>
             <div className="vitrine-hero__texte">
               <h1>Actualités</h1>

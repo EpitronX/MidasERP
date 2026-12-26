@@ -397,11 +397,28 @@ main.vitrine--creatif h1 {
 
 /* Bandeau d'accueil : texte à gauche, scène 3D à droite. */
 main.vitrine--creatif .vitrine-hero {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(220px, 20rem);
   align-items: center;
   gap: 2rem;
   margin-bottom: 1.5rem;
+}
+
+/* Vagues lumineuses animées en fond de hero (façon référence OVHcloud) :
+   purement décoratives, derrière le titre, jamais au-dessus. */
+main.vitrine--creatif .vague-lumineuse {
+  position: absolute;
+  inset: -1.5rem -1rem;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, black 25%, black 75%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 25%, black 75%, transparent);
+}
+
+main.vitrine--creatif .vague-lumineuse canvas {
+  display: block;
 }
 
 main.vitrine--creatif .vitrine-hero__texte p {

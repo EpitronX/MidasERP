@@ -60,15 +60,15 @@ export default function CarteBillet({
       transition={{ duration: 0.4, delay: reduitMouvement ? 0 : index * 0.08 }}
       whileHover={reduitMouvement ? undefined : { y: -4, transition: { duration: 0.2 } }}
     >
-      {jour && (
-        <div className="carte-billet__souche">
-          <span className="carte-billet__souche-jour">{jour}</span>
-          <span className="carte-billet__souche-mois">
-            {libelleMois} {annee}
-          </span>
-        </div>
-      )}
       <div className="carte-billet__corps">
+        {jour && (
+          <div className="carte-billet__souche">
+            <span className="carte-billet__souche-jour">{jour}</span>
+            <span className="carte-billet__souche-mois">
+              {libelleMois} {annee}
+            </span>
+          </div>
+        )}
         <span className="carte-billet__titre">
           {href ? <Link href={href}>{titre}</Link> : titre}
         </span>

@@ -86,37 +86,54 @@ export default async function VitrinePage({
     <main className={creatif ? "vitrine vitrine--creatif" : "vitrine"}>
       {creatif ? (
         <div className="vitrine-hero">
+          <div className="vitrine-hero__blob a" aria-hidden="true" />
+          <div className="vitrine-hero__blob b" aria-hidden="true" />
           <VagueLumineuse />
           <EntreeAnimee>
             <div className="vitrine-hero__texte">
               <h1>Actualités</h1>
               <SelecteurLangue cheminBase="/vitrine" langueActuelle={langue} />
               {portfolio && (
-                <p>
-                  <Link href="/vitrine/evenements">Événements à venir</Link>
-                  {" · "}
-                  <Link href="/vitrine/informations">Informations</Link>
-                </p>
+                <>
+                  <p>
+                    <Link href="/vitrine/evenements">Événements à venir</Link>
+                    {" · "}
+                    <Link href="/vitrine/informations">Informations</Link>
+                  </p>
+                  <div className="vitrine-hero__actions">
+                    <Link href="/vitrine/evenements" className="bouton-principal bouton-eclat">
+                      Voir les événements
+                    </Link>
+                    <Link href="/vitrine/informations" className="bouton-secondaire">
+                      En savoir plus
+                    </Link>
+                  </div>
+                </>
               )}
             </div>
           </EntreeAnimee>
           <EntreeAnimee delai={0.15}>
-            <div className="vitrine-hero__vignette">
-              {prochainEvenement ? (
-                <>
-                  <span className="vitrine-hero__vignette-libelle">Prochainement</span>
-                  <span className="vitrine-hero__vignette-titre">{prochainEvenement.nom}</span>
-                  <span className="vitrine-hero__vignette-date">
-                    {new Date(prochainEvenement.date).toLocaleDateString("fr-FR", {
-                      day: "numeric",
-                      month: "long",
-                    })}
-                    {prochainEvenement.lieuNom ? ` · ${prochainEvenement.lieuNom}` : ""}
-                  </span>
-                </>
-              ) : (
-                <span className="vitrine-hero__vignette-libelle">MIDAS</span>
-              )}
+            <div className="vitrine-hero__vignette-zone">
+              <div className="vitrine-hero__vignette-halo" aria-hidden="true" />
+              <div className="vitrine-hero__vignette-chip un" aria-hidden="true" />
+              <div className="vitrine-hero__vignette-chip deux" aria-hidden="true" />
+              <div className="vitrine-hero__vignette">
+                {prochainEvenement ? (
+                  <>
+                    <span className="vitrine-hero__vignette-libelle">Prochainement</span>
+                    <span className="vitrine-hero__vignette-titre">{prochainEvenement.nom}</span>
+                    <span className="vitrine-hero__vignette-date">
+                      {new Date(prochainEvenement.date).toLocaleDateString("fr-FR", {
+                        day: "numeric",
+                        month: "long",
+                      })}
+                      {prochainEvenement.lieuNom ? ` · ${prochainEvenement.lieuNom}` : ""}
+                    </span>
+                  </>
+                ) : (
+                  <span className="vitrine-hero__vignette-libelle">MIDAS</span>
+                )}
+              </div>
             </div>
           </EntreeAnimee>
         </div>

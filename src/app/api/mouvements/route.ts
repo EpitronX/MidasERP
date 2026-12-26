@@ -1,0 +1,42 @@
+import { NextRequest, NextResponse } from "next/server";
+import { desc } from "drizzle-orm";
+import { db } from "@/db";
+import { mouvements } from "@/db/schema-metier";
+import { verifierDroit } from "@/lib/autorisation";
+import { mouvementSchema, validerCorps } from "@/lib/validation";
+
+export async function GET(request: NextRequest) {
+  const refus = verifierDroit(request, "mouvements", "lecture");
+  if (refus) return refus;
+
+  const liste = await db
+    .select()
+    .from(mouvements)
+    .orderBy(desc(mouvements.date));
+  return NextResponse.json(liste);
+}
+
+export async function POST(request: NextRequest) {
+  const refus = verifierDroit(request, "mouvements", "ecriture");
+  if (refus) return refus;
+
+  const validation = validerCorps(mouvementSchema, await request.json());
+  if (!validation.succes) {
+    return NextResponse.json({ error: validation.erreur }, { status: 400 });
+  }
+
+  const d = validation.donnees;
+  const [cree] = await db
+    .insert(mouvements)
+    .values({
+      date: d.date,
+      poste: d.poste,
+      sens: d.sens,
+      montant: d.montant.toString(),
+      justificatif: d.justificatif ?? null,
+      rapproche: d.rapproche ?? false,
+    })
+    .returning();
+
+  return NextResponse.json(cree, { status: 201 });
+}

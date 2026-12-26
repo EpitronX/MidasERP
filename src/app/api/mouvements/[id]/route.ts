@@ -1,0 +1,62 @@
+import { NextRequest, NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { mouvements } from "@/db/schema-metier";
+import { verifierDroit } from "@/lib/autorisation";
+import { mouvementSchema, validerCorps } from "@/lib/validation";
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const refus = verifierDroit(request, "mouvements", "lecture");
+  if (refus) return refus;
+
+  const { id } = await params;
+  const [mouvement] = await db
+    .select()
+    .from(mouvements)
+    .where(eq(mouvements.id, id))
+    .limit(1);
+
+  if (!mouvement) {
+    return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+  }
+
+  return NextResponse.json(mouvement);
+}
+
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const refus = verifierDroit(request, "mouvements", "ecriture");
+  if (refus) return refus;
+
+  const { id } = await params;
+
+  const validation = validerCorps(mouvementSchema, await request.json());
+  if (!validation.succes) {
+    return NextResponse.json({ error: validation.erreur }, { status: 400 });
+  }
+
+  const d = validation.donnees;
+  const [mis_a_jour] = await db
+    .update(mouvements)
+    .set({
+      date: d.date,
+      poste: d.poste,
+      sens: d.sens,
+      montant: d.montant.toString(),
+      justificatif: d.justificatif ?? null,
+      rapproche: d.rapproche ?? false,
+    })
+    .where(eq(mouvements.id, id))
+    .returning();
+
+  if (!mis_a_jour) {
+    return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+  }
+
+  return NextResponse.json(mis_a_jour);
+}

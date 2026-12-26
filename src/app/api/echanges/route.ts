@@ -1,0 +1,36 @@
+import { NextRequest, NextResponse } from "next/server";
+import { desc } from "drizzle-orm";
+import { db } from "@/db";
+import { echanges } from "@/db/schema-metier";
+import { verifierDroit } from "@/lib/autorisation";
+import { echangeSchema, validerCorps } from "@/lib/validation";
+
+export async function GET(request: NextRequest) {
+  const refus = verifierDroit(request, "echanges", "lecture");
+  if (refus) return refus;
+
+  const liste = await db.select().from(echanges).orderBy(desc(echanges.date));
+  return NextResponse.json(liste);
+}
+
+export async function POST(request: NextRequest) {
+  const refus = verifierDroit(request, "echanges", "ecriture");
+  if (refus) return refus;
+
+  const validation = validerCorps(echangeSchema, await request.json());
+  if (!validation.succes) {
+    return NextResponse.json({ error: validation.erreur }, { status: 400 });
+  }
+
+  const d = validation.donnees;
+  const [cree] = await db
+    .insert(echanges)
+    .values({
+      contactId: d.contactId ?? null,
+      canal: d.canal ?? null,
+      resume: d.resume ?? null,
+    })
+    .returning();
+
+  return NextResponse.json(cree, { status: 201 });
+}

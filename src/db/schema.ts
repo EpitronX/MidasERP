@@ -299,6 +299,11 @@ export const commandesModules = pgTable("commandes_modules", {
   montantTotalCentimes: integer("montant_total_centimes").notNull(),
   devise: text("devise").notNull().default("eur"),
   stripeSessionId: text("stripe_session_id"),
+  // D5 : abonnement Stripe récurrent (mode "subscription"), pas un paiement
+  // unique renouvelé manuellement. Un identifiant par commande : un ajout
+  // ultérieur de modules crée un nouvel abonnement Stripe plutôt que de
+  // modifier celui-ci, par simplicité pour cette première version.
+  stripeSubscriptionId: text("stripe_subscription_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   payeeLe: timestamp("payee_le"),
 });
@@ -328,6 +333,10 @@ export const abonnementsModules = pgTable(
       .notNull()
       .references(() => modules.id),
     prixMensuelCentimes: integer("prix_mensuel_centimes").notNull(),
+    // Abonnement Stripe récurrent correspondant (D5) ; actif/dateFin
+    // reflètent son statut, mis à jour par les webhooks
+    // customer.subscription.updated/deleted.
+    stripeSubscriptionId: text("stripe_subscription_id"),
     actif: boolean("actif").notNull().default(true),
     dateDebut: timestamp("date_debut").notNull().defaultNow(),
     dateFin: timestamp("date_fin"),
@@ -336,9 +345,10 @@ export const abonnementsModules = pgTable(
 );
 
 // Répartition des revenus avec l'auteur d'un module payant (part par
-// défaut 70 % reversés à l'auteur, à confirmer en D). Une ligne par
-// paiement encaissé, pas par abonnement, pour un suivi même sur un
-// abonnement de longue durée.
+// défaut 70 % reversés à l'auteur, confirmée en D4). Une ligne par
+// facture Stripe encaissée (création de l'abonnement, puis chaque
+// échéance récurrente via invoice.paid), pas par abonnement, pour un
+// suivi précis même sur un abonnement de longue durée.
 export const revenusAuteursModules = pgTable("revenus_auteurs_modules", {
   id: uuid("id").primaryKey().defaultRandom(),
   moduleId: uuid("module_id")

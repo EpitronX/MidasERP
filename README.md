@@ -251,17 +251,21 @@ d'une revue manuelle, jamais installée ni exécutée automatiquement.
   via `estAutorise(..., "modules", ...)`) la fait apparaître dans le
   catalogue public. Un module approuvé reste suspendable (`suspendu`)
   sans suppression de données, notamment suite à un signalement fondé.
-- Paiement : même principe que le renouvellement des pages publiques
-  (Stripe Checkout, confirmé par `/api/stripe/webhook`), le client étant
-  résolu par son sous-domaine (`deploiements.sous_domaine`) plutôt que par
-  une session (le registre central n'a pas de compte client en libre
-  service). Répartition de revenus avec l'auteur communautaire : part par
-  défaut 70 % (`revenus_auteurs_modules.part_auteur_pourcent`), **à
-  confirmer**, constatée en base mais pas encore versée automatiquement.
-- **Non fait** : exécution réelle d'un module chez un client (cadrage
-  sécurité en cours, voir le fil de discussion dédié), vrai versement aux
-  auteurs, et abonnements Stripe récurrents (le paiement couvre le
-  premier mois, comme le reste du dépôt pour les options payantes).
+- Paiement : Stripe Checkout en mode `subscription` (D5, décidé), le
+  client étant résolu par son sous-domaine (`deploiements.sous_domaine`)
+  plutôt que par une session (le registre central n'a pas de compte
+  client en libre service). `checkout.session.completed` active
+  l'abonnement (`abonnements_modules.stripe_subscription_id`),
+  `invoice.paid` constate le revenu de chaque échéance (la première
+  incluse) et `customer.subscription.deleted` le désactive. Répartition
+  de revenus avec l'auteur communautaire : part 70 % (D4, décidée,
+  `revenus_auteurs_modules.part_auteur_pourcent`), constatée en base à
+  chaque facture payée mais pas encore versée automatiquement (pas de
+  connecteur Stripe Connect en place).
+- **Non fait** : exécution réelle d'un module chez un client (D1/D2
+  décidées : sandbox WebAssembly à capacités dès la v1, cadrage détaillé
+  partagé séparément, modèle de permissions D3 encore à trancher avant
+  de coder le runtime) et vrai versement automatisé aux auteurs.
 
 ## Limites connues (à arbitrer, pas des bugs)
 

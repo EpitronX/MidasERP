@@ -78,6 +78,13 @@
       "when": 1798290355752,
       "tag": "0010_ajoute_store_modules",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798290911370,
+      "tag": "0011_ajoute_abonnements_stripe_modules",
+      "breakpoints": true
     }
   ]
 }

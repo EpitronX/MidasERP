@@ -5,11 +5,13 @@ import { commandesModules, deploiements, lignesCommandeModules, modules } from "
 import { commandeModuleSchema, validerCorps } from "@/lib/validation";
 import { obtenirStripe, stripeConfigure } from "@/lib/stripe";
 
-// Paiement du panier (store.midaserp) : identique au principe déjà en
-// place pour le renouvellement d'une page publique (Stripe Checkout,
-// confirmé par /api/stripe/webhook). Le client est résolu par son
-// sous-domaine, public et déjà connu de lui — pas de session requise ici,
-// la confirmation du paiement est ce qui fait foi.
+// Paiement du panier (store.midaserp) : Stripe Checkout en mode
+// "subscription" (D5 : abonnement récurrent, pas un paiement unique
+// renouvelé manuellement comme pour les pages publiques). Confirmé par
+// /api/stripe/webhook (checkout.session.completed, puis invoice.paid à
+// chaque échéance). Le client est résolu par son sous-domaine, public et
+// déjà connu de lui — pas de session requise ici, la confirmation du
+// paiement est ce qui fait foi.
 export async function POST(request: NextRequest) {
   if (!stripeConfigure()) {
     return NextResponse.json({ error: "Paiement non configuré" }, { status: 503 });
@@ -70,15 +72,17 @@ export async function POST(request: NextRequest) {
 
   const origine = `https://${request.headers.get("host")}`;
   const session = await obtenirStripe().checkout.sessions.create({
-    mode: "payment",
+    mode: "subscription",
     line_items: modulesApprouves.map((ligne) => ({
       price_data: {
         currency: "eur",
         product_data: { name: ligne.nom },
         unit_amount: ligne.prixMensuelCentimes ?? 0,
+        recurring: { interval: "month" },
       },
       quantity: 1,
     })),
+    subscription_data: { metadata: { commandeModuleId: commande.id } },
     metadata: { commandeModuleId: commande.id },
     success_url: `${origine}/store/panier?commande=en_cours`,
     cancel_url: `${origine}/store/panier?commande=annulee`,

@@ -135,6 +135,20 @@ export const identifiantsSchema = z.object({
   motDePasse: z.string().min(1, "Mot de passe requis"),
 });
 
+export const utilisateurSchema = z.object({
+  nom: z.string().trim().min(1, "Le nom est requis").max(200),
+  email: z.string().trim().email("Email invalide"),
+  role: z.enum(["administrateur", "gestionnaire", "mc", "artiste"]),
+  actif: z.boolean().optional(),
+  // Requis à la création, optionnel à l'édition (laisser vide = inchangé).
+  motDePasse: z
+    .string()
+    .min(12, "12 caractères minimum")
+    .optional()
+    .or(z.literal("")),
+  artisteId: z.string().uuid().nullable().optional(),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

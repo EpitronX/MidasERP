@@ -10,8 +10,8 @@ Registre central (clients, abonnements, versions, tickets) et modèle métier
 complets, avec CRUD (API + interface) pour les 16 tables métier : Événements,
 Lieux, Artistes, Contacts, Billets, Paiements, Mouvements, Échéances,
 Financements, Adhérents, Cotisations, Budget, Matériel, Échanges,
-Consentements et Utilisateurs (authentification uniquement, pas d'écran
-CRUD). Chaque route
+Consentements et Utilisateurs (gestion des comptes, rôles et mots de passe
+réservée à l'administrateur). Chaque route
 API vérifie l'authentification, l'autorisation par rôle et valide ses entrées
 (zod). Authentification par session, migrations Drizzle versionnées, tests
 unitaires, Docker/docker-compose, CI.
@@ -104,8 +104,8 @@ modèle d'autorisation binaire (rôle × table × droit) ne permet pas
 d'exprimer seul. À la place :
 
 - `utilisateurs.artiste_id` relie, quand le rôle est "artiste", le compte de
-  connexion à sa fiche Artistes (à renseigner manuellement pour l'instant,
-  aucune interface dédiée).
+  connexion à sa fiche Artistes (renseigné dans la page "Utilisateurs", par
+  un administrateur).
 - `GET /api/moi/evenements` et `GET /api/moi/paiements` renvoient uniquement
   les lignes liées à cet artiste (jointure sur `evenements_artistes`, filtre
   sur `paiements.artiste_id`), 403 pour tout autre rôle.
@@ -170,6 +170,12 @@ ADMIN_EMAIL=vous@exemple.fr ADMIN_MOT_DE_PASSE="un mot de passe long" \
 Rejouer la commande avec le même email met à jour son mot de passe (utile en
 cas d'oubli). `npm run db:seed` peuple la grille tarifaire du registre
 central (`paliers_tarifs`) ; à lancer une fois après les migrations.
+
+Une fois connecté, cet administrateur gère tous les autres comptes
+(gestionnaire, mc, artiste) directement dans l'application, page
+"Utilisateurs" : création, rôle, mot de passe, activation/désactivation.
+Un garde-fou empêche de supprimer ou désactiver le dernier administrateur
+actif, pour ne jamais se retrouver bloqué hors de l'application.
 
 ## Déploiement : un conteneur et une base par client
 

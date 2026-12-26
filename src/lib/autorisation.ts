@@ -74,6 +74,11 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
   },
+  // Gestion des comptes : réservée à l'administrateur, données sensibles
+  // (mot de passe, rôle).
+  utilisateurs: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+  },
 };
 
 export function estAutorise(role: Role, table: string, droit: Droit): boolean {

@@ -134,6 +134,13 @@
       "when": 1798307140598,
       "tag": "0018_ajoute_espace_communautaire",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798324444417,
+      "tag": "0019_ajoute_whatsapp_groupes",
+      "breakpoints": true
     }
   ]
 }

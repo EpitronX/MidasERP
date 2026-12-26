@@ -443,3 +443,29 @@ export const erreursApplication = pgTable("erreurs_application", {
   utilisateurId: uuid("utilisateur_id").references(() => utilisateurs.id),
   horodatage: timestamp("horodatage").notNull().defaultNow(),
 });
+
+// Notifications WhatsApp pour l'équipe (D-WA1 à D-WA5, décidé le
+// 26/12/2026) : l'ERP écrit dans un ou plusieurs groupes WhatsApp dédiés
+// (un par équipe si besoin), jamais de message individuel par défaut.
+// groupeId reste nul tant que le groupe n'a pas été créé côté Meta
+// (compte Business à vérifier, D-WA5 : "à déterminer plus tard") ; un
+// groupe sans groupeId est affiché comme "en attente de création" et
+// n'envoie rien. Pas de suppression physique, cohérent avec le reste de
+// l'application : un groupe désactivé reste visible, actif = false.
+export const whatsappGroupes = pgTable("whatsapp_groupes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nom: text("nom").notNull(),
+  groupeId: text("groupe_id"),
+  actif: boolean("actif").notNull().default(true),
+  // Déclencheurs souscrits par ce groupe (D-WA3, bundle "Essentiel") :
+  // un paiement enregistré sans facture reçue, ou un nouveau ticket
+  // support ouvert par l'équipe. Additif : un futur déclencheur s'ajoute
+  // en colonne plutôt qu'en remplaçant ce schéma.
+  notifiePaiementSansFacture: boolean("notifie_paiement_sans_facture")
+    .notNull()
+    .default(true),
+  notifieTicketSupportOuvert: boolean("notifie_ticket_support_ouvert")
+    .notNull()
+    .default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});

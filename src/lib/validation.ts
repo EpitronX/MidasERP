@@ -42,6 +42,14 @@ export const contactSchema = z.object({
   accepteEmails: z.boolean().optional(),
 });
 
+export const whatsappGroupeSchema = z.object({
+  nom: z.string().trim().min(1, "Le nom est requis").max(200),
+  groupeId: z.string().trim().max(200).nullable().optional(),
+  actif: z.boolean().optional(),
+  notifiePaiementSansFacture: z.boolean().optional(),
+  notifieTicketSupportOuvert: z.boolean().optional(),
+});
+
 export const billetSchema = z.object({
   evenementId: z.string().uuid("Événement requis"),
   contactId: z.string().uuid().nullable().optional(),

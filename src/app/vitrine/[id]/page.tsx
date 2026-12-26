@@ -35,7 +35,12 @@ export default async function VitrinePageDetail({
         // Photos de pages publiques : URL externe fournie par le client,
         // validée (http/https) à l'enregistrement, pas d'image Next/distante
         // à préconfigurer.
-        <img key={url} src={url} alt={page.titre} style={{ maxWidth: "100%" }} />
+        <img
+          key={url}
+          src={url}
+          alt={page.titre}
+          className="page-publique__photo"
+        />
       ))}
       <div
         dangerouslySetInnerHTML={{ __html: rendreTexteRiche(page.contenu) }}

@@ -48,7 +48,7 @@ export default function BarreNavigation({ role }: { role: string }) {
             <Link href={section.href}>{section.libelle}</Link>
           </li>
         ))}
-        <li style={{ marginLeft: "auto" }}>
+        <li className="barre-navigation__deconnexion">
           <BoutonDeconnexion />
         </li>
       </ul>

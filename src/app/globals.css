@@ -155,3 +155,20 @@ nav.barre-navigation a:hover {
   color: #ffffff;
   text-decoration: underline;
 }
+
+nav.barre-navigation .barre-navigation__deconnexion {
+  margin-left: auto;
+}
+
+/* Vitrine publique (pages-publiques, widget) */
+.page-publique__photo {
+  max-width: 100%;
+  border-radius: var(--rayon);
+}
+
+.badge-midaserp {
+  font-size: 0.8rem;
+  color: var(--couleur-texte-discret);
+  opacity: 0.8;
+  margin-top: calc(var(--espace) * 2);
+}

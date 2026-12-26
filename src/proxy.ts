@@ -17,6 +17,8 @@ const CHEMINS_PUBLICS = [
   // Photos uploadées pour les pages publiques : doivent rester visibles
   // sans connexion, au même titre que la vitrine elle-même.
   "/uploads",
+  // Encadré intégrable en iframe sur le site existant d'un client.
+  "/widget",
 ];
 
 export function proxy(request: NextRequest) {

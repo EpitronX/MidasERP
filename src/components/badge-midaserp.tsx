@@ -8,7 +8,7 @@ export default function BadgeMidasErp() {
   }
 
   return (
-    <p style={{ fontSize: "0.8rem", opacity: 0.6, marginTop: "2rem" }}>
+    <p className="badge-midaserp">
       Fait avec{" "}
       <a href="https://midaserp.com" rel="noopener">
         MIDAS ERP

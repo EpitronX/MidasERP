@@ -155,6 +155,12 @@ s'affiche en pied de vitrine, masquable via `MASQUER_BADGE_MIDASERP`
   jour où ce sera décidé.
 - Gestion (créer/éditer/publier/renouveler) réservée à administrateur et
   gestionnaire, page "Pages publiques" dans l'application.
+- **Encadré intégrable (`/widget`)** : pour les clients qui ont déjà leur
+  propre site, une page compacte (prochaines dates + dernières actus) à
+  coller en iframe. `/widget` est explicitement exclu de l'en-tête
+  `X-Frame-Options: DENY` posé ailleurs (voir `next.config.ts`) — c'est la
+  seule page du site conçue pour être embarquée, d'où l'exception. Le code
+  à copier-coller est affiché directement dans la page "Pages publiques".
 
 ## Limites connues (à arbitrer, pas des bugs)
 

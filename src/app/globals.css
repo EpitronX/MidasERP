@@ -173,6 +173,138 @@ nav.barre-navigation .barre-navigation__deconnexion {
   margin-top: calc(var(--espace) * 2);
 }
 
+/* Back-office éditeur (registre central) : deux colonnes, sous-menu fixe à
+   gauche, contenu (qui garde son propre <main> centré) à droite. */
+.back-office {
+  display: flex;
+  align-items: flex-start;
+  max-width: 1180px;
+  margin: 0 auto;
+  gap: calc(var(--espace) * 1.5);
+}
+
+.back-office__nav {
+  flex: 0 0 220px;
+  padding: calc(var(--espace) * 1.5) var(--espace);
+}
+
+.back-office__nav ul {
+  list-style: none;
+  margin: 0 0 calc(var(--espace) * 1.5);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.back-office__nav a {
+  display: block;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--rayon);
+  text-decoration: none;
+  color: var(--couleur-structure-claire);
+}
+
+.back-office__nav a:hover {
+  background: #e5e7eb;
+}
+
+.back-office__contenu {
+  flex: 1;
+  min-width: 0;
+}
+
+.back-office__contenu main {
+  margin: 0;
+  max-width: none;
+}
+
+.tableau-de-bord__cartes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--espace);
+  margin: var(--espace) 0 calc(var(--espace) * 1.5);
+}
+
+.carte-chiffre {
+  background: #ffffff;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  padding: var(--espace);
+}
+
+.carte-chiffre__valeur {
+  display: block;
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--couleur-structure);
+}
+
+.carte-chiffre__libelle {
+  font-size: 0.85rem;
+  color: var(--couleur-texte-discret);
+}
+
+.tableau-de-bord__alertes {
+  list-style: none;
+  margin: 0 0 calc(var(--espace) * 1.5);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.alerte {
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--rayon);
+  border: 1px solid var(--couleur-bordure);
+  background: #fff;
+}
+
+.alerte--attention {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.alerte--danger {
+  border-color: var(--couleur-danger);
+  background: #fef2f2;
+}
+
+.badge-palier {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: #e5e7eb;
+  color: var(--couleur-structure);
+}
+
+.badge-statut {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.badge-statut--actif {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.badge-statut--essai {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.badge-statut--expire,
+.badge-statut--annule {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
 /* Statistiques de questionnaires : largeur de .statistique-questionnaire__barre
    fixée en ligne (valeur calculée par réponse), tout le reste ici. */
 .statistique-questionnaire__barres {

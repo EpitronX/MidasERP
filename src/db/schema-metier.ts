@@ -18,6 +18,10 @@ export const roleEnum = pgEnum("role", [
   "artiste",
   // Lecture seule des statistiques de questionnaires, aucun autre accès.
   "pilotage",
+  // Réservé à l'équipe MIDAS (l'éditeur du logiciel) : back-office du
+  // registre central (clients, abonnements, paliers), jamais de données
+  // métier d'un client. Voir src/lib/autorisation.ts.
+  "editeur",
 ]);
 
 export const questionnaireStatutEnum = pgEnum("questionnaire_statut", [

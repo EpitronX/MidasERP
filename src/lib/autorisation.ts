@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { verifierJetonSession } from "./auth";
 
 export type Role =
@@ -6,7 +8,8 @@ export type Role =
   | "gestionnaire"
   | "mc"
   | "artiste"
-  | "pilotage";
+  | "pilotage"
+  | "editeur";
 export type Droit = "lecture" | "ecriture" | "suppression";
 
 // Reprend le principe des droits par table de la config DONNEES (Core.gs) :
@@ -99,6 +102,34 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     // Lecture seule des statistiques, uniquement ce droit dans tout l'ERP.
     pilotage: ["lecture"],
   },
+  // Registre central (back-office de l'éditeur) : jamais accessible aux
+  // rôles d'un client (administrateur, gestionnaire, mc, artiste, pilotage),
+  // qui n'ont aucune entrée ici.
+  clients: {
+    editeur: ["lecture", "ecriture", "suppression"],
+  },
+  abonnements: {
+    editeur: ["lecture", "ecriture", "suppression"],
+  },
+  paliersTarifs: {
+    editeur: ["lecture", "ecriture"],
+  },
+  optionsAbonnement: {
+    editeur: ["lecture", "ecriture", "suppression"],
+  },
+  deploiements: {
+    editeur: ["lecture"],
+  },
+  // Tables déjà présentes au schéma (registre central), consultées en
+  // lecture seule depuis le tableau de bord éditeur ; leur gestion complète
+  // (tickets SAV, suivi d'erreurs) vit dans des écrans dédiés, pas encore
+  // fusionnés sur cette branche.
+  tickets: {
+    editeur: ["lecture"],
+  },
+  erreurs: {
+    editeur: ["lecture"],
+  },
 };
 
 export function estAutorise(role: Role, table: string, droit: Droit): boolean {
@@ -126,4 +157,23 @@ export function verifierDroit(
   }
 
   return null;
+}
+
+// Garde de page (server component) pour le back-office éditeur : ces
+// écrans manipulent des données du registre central (tous clients
+// confondus), jamais exposées aux rôles d'un client. Contrairement aux
+// écrans métier existants, protégés seulement côté API, on redirige ici
+// explicitement tout rôle qui n'est pas "editeur".
+export async function exigerRoleEditeur() {
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(magasinCookies.get("session")?.value ?? "");
+
+  if (!session) {
+    redirect("/login");
+  }
+  if (session.role !== "editeur") {
+    redirect("/");
+  }
+
+  return session;
 }

@@ -198,6 +198,27 @@ export const reponseQuestionnaireSchema = z.object({
   reponses: z.record(z.string().uuid(), z.union([z.string(), z.array(z.string())])),
 });
 
+// Registre central (back-office éditeur) : clients et abonnements.
+export const clientSchema = z.object({
+  nom: z.string().trim().min(1, "Le nom est requis").max(200),
+  typeStructure: z.enum(["association", "pme", "tiers_lieu"]),
+  email: z.string().trim().email("Email invalide"),
+  chiffreAffairesAnnuel: z.number().nonnegative().nullable().optional(),
+});
+
+export const abonnementSchema = z.object({
+  palier: z.enum(["decouverte", "essentiel", "pro", "custom"]),
+  cycleFacturation: z.enum(["mensuel", "annuel"]).nullable().optional(),
+  statut: z.enum(["essai", "actif", "expire", "annule"]).optional(),
+  dateFin: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)")
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+  miseAJourAutomatique: z.boolean().optional(),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

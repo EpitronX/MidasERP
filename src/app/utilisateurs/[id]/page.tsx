@@ -13,6 +13,9 @@ export default async function UtilisateurPage({
 }) {
   const { id } = await params;
 
+  // Un compte "editeur" (équipe MIDAS) ne passe jamais par cet écran
+  // client, géré uniquement via le script de bootstrap (voir
+  // src/db/creer-editeur.ts).
   const [utilisateur] = await db
     .select({
       id: utilisateurs.id,
@@ -26,14 +29,18 @@ export default async function UtilisateurPage({
     .where(eq(utilisateurs.id, id))
     .limit(1);
 
-  if (!utilisateur) {
+  if (!utilisateur || utilisateur.role === "editeur") {
     notFound();
   }
 
+  const utilisateurClient = utilisateur as Omit<typeof utilisateur, "role"> & {
+    role: Exclude<typeof utilisateur.role, "editeur">;
+  };
+
   return (
     <main>
-      <h1>{utilisateur.nom}</h1>
-      <UtilisateurForm utilisateur={utilisateur} />
+      <h1>{utilisateurClient.nom}</h1>
+      <UtilisateurForm utilisateur={utilisateurClient} />
     </main>
   );
 }

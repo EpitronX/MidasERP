@@ -11,6 +11,7 @@ import { langueValide } from "@/lib/traduction";
 import { themeActuel } from "@/lib/theme";
 import SelecteurLangue from "@/components/selecteur-langue";
 import BoutonTheme from "@/components/bouton-theme";
+import SceneCreativeClient from "@/components/scene-creative-client";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,11 @@ export default async function VitrinePage({
 
   return (
     <main className={creatif ? "vitrine vitrine--creatif" : "vitrine"}>
+      {creatif && (
+        <div className="scene-creative">
+          <SceneCreativeClient />
+        </div>
+      )}
       <h1>Actualités</h1>
       <SelecteurLangue cheminBase="/vitrine" langueActuelle={langue} />
       {!creatif && <BoutonTheme theme={theme} />}

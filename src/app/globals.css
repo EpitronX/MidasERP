@@ -323,6 +323,8 @@ body:has(main.vitrine--creatif) {
   --couleur-texte-discret: #ab9f93;
   --couleur-bordure: #3b332b;
   --rayon: 10px;
+  --coin: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+  --coin-s: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
   position: relative;
   background: var(--couleur-fond);
   color: var(--couleur-texte);
@@ -372,10 +374,42 @@ main.vitrine--creatif h1 {
   color: var(--couleur-texte);
 }
 
+/* Scène 3D (WebGL, Three.js) : réservée au thème créatif. Verre avec
+   réfraction réelle, pas d'approximation CSS. */
+main.vitrine--creatif .scene-creative {
+  width: 100%;
+  height: 16rem;
+  margin-bottom: 1.5rem;
+}
 
-/* Carte billet : liste d'actualités ou d'événements, thème créatif
-   uniquement. Sobre : un simple liseré d'accent et une étiquette de
-   date, pas de ticket au premier degré. */
+/* Carte billet, thème créatif : coins coupés et verre dépoli (flou
+   d'arrière-plan), pas d'arrondi ni de liseré fin — à contre-courant du
+   tout arrondi par défaut. */
+main.vitrine--creatif .carte-billet {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: linear-gradient(145deg, color-mix(in srgb, #fff 8%, var(--couleur-surface)), var(--couleur-surface));
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: none;
+  clip-path: var(--coin);
+  padding: 0.95rem 1.2rem;
+}
+
+main.vitrine--creatif .carte-billet__souche {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  padding: 0.25rem 0.7rem;
+  clip-path: var(--coin-s);
+  background: color-mix(in srgb, var(--couleur-accent) 22%, var(--couleur-surface));
+  color: var(--couleur-accent-texte);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
 .carte-billet {
   display: flex;
   align-items: center;

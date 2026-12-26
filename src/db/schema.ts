@@ -197,3 +197,91 @@ export const erreurs = pgTable("erreurs", {
   fonctionEnEchec: text("fonction_en_echec"),
   horodatage: timestamp("horodatage").notNull().defaultNow(),
 });
+
+// --- Espace communautaire (blog.midaserp) ---
+// Transverse à tous les clients, donc rattaché au registre central et non
+// au schéma métier déployé par client. Un compte "contributeur" est
+// indépendant des comptes applicatifs d'un client (table `utilisateurs` de
+// schema-metier.ts) : la communauté n'est pas un conteneur client, elle n'a
+// donc pas accès à ce système d'authentification par conteneur.
+export const roleCommunauteEnum = pgEnum("role_communaute", [
+  "contributeur",
+  "moderateur",
+]);
+
+export const typeContenuCommunauteEnum = pgEnum("type_contenu_communaute", [
+  "module",
+  "questionnaire",
+]);
+
+// "soumis" : en attente de modération, invisible du public.
+// "publie" : visible et partageable.
+// "rejete" : refusé par un modérateur (motifDecision renseigné).
+// "suspendu" : retiré après publication (signalement ou modération),
+// jamais supprimé.
+export const statutContributionCommunauteEnum = pgEnum(
+  "statut_contribution_communaute",
+  ["soumis", "publie", "rejete", "suspendu"],
+);
+
+export const statutSignalementCommunauteEnum = pgEnum(
+  "statut_signalement_communaute",
+  ["ouvert", "traite", "rejete"],
+);
+
+export const contributeursCommunaute = pgTable("contributeurs_communaute", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  email: text("email").notNull().unique(),
+  motDePasseHash: text("mot_de_passe_hash").notNull(),
+  nomAffiche: text("nom_affiche").notNull(),
+  role: roleCommunauteEnum("role").notNull().default("contributeur"),
+  // Lien optionnel vers un client payant de la plateforme, pour afficher
+  // "développé par un client MIDAS" ; NULL = contributeur externe.
+  clientId: uuid("client_id").references(() => clients.id),
+  actif: boolean("actif").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Fiche de présentation uniquement : ce module ne stocke, n'exécute et
+// n'installe jamais le contenu réel (code d'un module, export d'un
+// questionnaire). `urlRessource` pointe vers le dépôt ou le fichier externe.
+// L'activation chez un client tiers est un sujet distinct (store.midaserp) :
+// un partage publié ici ne devient jamais actif automatiquement ailleurs.
+export const contributionsCommunaute = pgTable("contributions_communaute", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  contributeurId: uuid("contributeur_id")
+    .notNull()
+    .references(() => contributeursCommunaute.id),
+  type: typeContenuCommunauteEnum("type").notNull(),
+  titre: text("titre").notNull(),
+  description: text("description").notNull(),
+  urlRessource: text("url_ressource"),
+  version: text("version"),
+  statut: statutContributionCommunauteEnum("statut")
+    .notNull()
+    .default("soumis"),
+  motifDecision: text("motif_decision"),
+  vues: integer("vues").notNull().default(0),
+  publieLe: timestamp("publie_le"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const contributionsCommunauteSignalements = pgTable(
+  "contributions_communaute_signalements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    contributionId: uuid("contribution_id")
+      .notNull()
+      .references(() => contributionsCommunaute.id, { onDelete: "cascade" }),
+    // Pas de compte requis pour signaler : email facultatif, pour un
+    // éventuel retour, jamais pour authentifier le signalement.
+    signaleParEmail: text("signale_par_email"),
+    motif: text("motif").notNull(),
+    description: text("description"),
+    statut: statutSignalementCommunauteEnum("statut")
+      .notNull()
+      .default("ouvert"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+);

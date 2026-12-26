@@ -256,6 +256,47 @@ de traduction à chaque page vue). Fournisseur : DeepL.
 - **Non testé avec une vraie clé DeepL** (aucune fournie pendant le
   développement) : à vérifier avant la première exécution réelle.
 
+## Espace communautaire (blog.midaserp)
+
+Décidé : un espace où les clients ou des développeurs tiers partagent des
+modules ou des questionnaires qu'ils ont développés, pour que d'autres
+clients de la plateforme en profitent. Transverse à tous les clients, donc
+rattaché au registre central (`src/db/schema.ts`), pas au schéma métier
+déployé par conteneur client (`schema-metier.ts`).
+
+- **Comptes** : indépendants des comptes applicatifs d'un client
+  (`contributeurs_communaute`, distinct de `utilisateurs`). Deux rôles :
+  `contributeur` (propose, modifie sa fiche tant qu'elle n'est pas publiée)
+  et `moderateur` (publie, rejette, suspend, traite les signalements).
+  Session propre (`session_communaute`), même mécanisme de jeton que la
+  session applicative (`src/lib/auth.ts`), via `src/lib/communaute-auth.ts`.
+- **Pas d'inscription de modérateur** : comme pour l'administrateur
+  applicatif, le premier modérateur se désigne via un script, jamais via
+  l'interface : `MODERATEUR_EMAIL=... npm run db:promouvoir-moderateur-communaute`
+  (le compte contributeur doit déjà exister).
+- **Modération obligatoire** : toute contribution entre en statut "soumis"
+  et reste invisible du public (`/communaute`) jusqu'à publication par un
+  modérateur (`/communaute/moderation`). Un signalement public peut faire
+  repasser une contribution publiée en statut "suspendu". Aucune donnée
+  n'est jamais supprimée par la modération, seul le statut change.
+- **Fiche de présentation uniquement, pas d'exécution de code tiers** :
+  `contributions_communaute` ne stocke qu'un titre, une description, un
+  lien externe (`urlRessource`) vers la ressource réelle (dépôt de code,
+  export de questionnaire) et une version. Ce module n'exécute, n'installe
+  ni n'active jamais ce contenu. **L'activation réelle d'un module ou
+  questionnaire partagé chez un client tiers est un sujet de sécurité
+  distinct**, qui sera traité avec le module store (store.midaserp) : un
+  partage publié ici ne doit jamais devenir actif automatiquement ailleurs.
+- Routes : `/communaute` (liste publique), `/communaute/[id]` (fiche +
+  signalement), `/communaute/nouveau` (soumission), `/communaute/connexion`,
+  `/communaute/inscription`, `/communaute/mes-contributions`,
+  `/communaute/moderation`. API sous `/api/communaute/*`.
+- **Non fait** : le sous-domaine `blog.midaserp` lui-même est un détail de
+  routage d'infrastructure (reverse-proxy, comme `sousDomaine` pour un
+  client dans `deploiements`), pas encore câblé ; ce module est pour
+  l'instant accessible par chemin (`/communaute`) sur l'application du
+  registre central.
+
 ## Limites connues (à arbitrer, pas des bugs)
 
 - **Pas de pagination ni de recherche** sur les listes (Événements, Contacts,

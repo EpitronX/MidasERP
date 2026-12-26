@@ -10,7 +10,8 @@ Registre central (clients, abonnements, versions, tickets) et modèle métier
 complets, avec CRUD (API + interface) pour les 16 tables métier : Événements,
 Lieux, Artistes, Contacts, Billets, Paiements, Mouvements, Échéances,
 Financements, Adhérents, Cotisations, Budget, Matériel, Échanges,
-Consentements (schéma uniquement pour l'instant) et Utilisateurs. Chaque route
+Consentements et Utilisateurs (authentification uniquement, pas d'écran
+CRUD). Chaque route
 API vérifie l'authentification, l'autorisation par rôle et valide ses entrées
 (zod). Authentification par session, migrations Drizzle versionnées, tests
 unitaires, Docker/docker-compose, CI.
@@ -27,10 +28,11 @@ architecture).
   l'interface.
 - **Base de données** : Postgres, via Drizzle ORM.
 - **Hébergement** :
-  - Palier gratuit ("Découverte") : un serveur mutualisé (ou Vercel gratuit).
-  - Clients payants (Essentiel, Pro, Custom) : un conteneur Docker dédié par
-    client, avec Postgres auto-hébergé dans ce même conteneur (pas de projet
-    Supabase payant par client, pour éviter un coût qui double par client).
+  - Tous les paliers, y compris gratuit ("Découverte") : un conteneur Docker
+    dédié par client, avec Postgres auto-hébergé dans ce même conteneur (pas
+    de projet Supabase payant par client, pour éviter un coût qui double par
+    client). Seule la machine VPS est mutualisée entre clients (conteneurs
+    légers), jamais la base de données (voir D24/D25 ci-dessous).
   - Déploiement : Hetzner ou OVH (VPS), CI/CD via GitHub Actions.
 - **Registre central** (Clients, Abonnements, Versions, Tickets) : conçu avec
   des colonnes typées simples, pensé pour Postgres dès le départ (D16).

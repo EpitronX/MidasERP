@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { verifierJetonSession } from "./auth";
 
 export type Role =
@@ -155,4 +157,23 @@ export function verifierDroit(
   }
 
   return null;
+}
+
+// Garde de page (server component) pour le back-office éditeur : ces
+// écrans manipulent des données du registre central (tous clients
+// confondus), jamais exposées aux rôles d'un client. Contrairement aux
+// écrans métier existants, protégés seulement côté API, on redirige ici
+// explicitement tout rôle qui n'est pas "editeur".
+export async function exigerRoleEditeur() {
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(magasinCookies.get("session")?.value ?? "");
+
+  if (!session) {
+    redirect("/login");
+  }
+  if (session.role !== "editeur") {
+    redirect("/");
+  }
+
+  return session;
 }

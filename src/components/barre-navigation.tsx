@@ -36,18 +36,23 @@ const SECTIONS_ARTISTE = [
 ];
 
 export default function BarreNavigation({ role }: { role: string }) {
+  // Rôle "editeur" (équipe MIDAS) : aucune donnée métier d'un client, le
+  // back-office du registre central a son propre sous-menu (voir
+  // src/app/editeur/layout.tsx) ; rien à ajouter ici.
   const sections =
     role === "artiste"
       ? SECTIONS_ARTISTE
-      : SECTIONS.filter((section) =>
-          estAutorise(role as Role, section.table, "lecture"),
-        );
+      : role === "editeur"
+        ? []
+        : SECTIONS.filter((section) =>
+            estAutorise(role as Role, section.table, "lecture"),
+          );
 
   return (
     <nav className="barre-navigation" aria-label="Navigation principale">
       <ul>
         <li>
-          <Link href="/">MIDAS ERP</Link>
+          <Link href={role === "editeur" ? "/editeur" : "/"}>MIDAS ERP</Link>
         </li>
         {sections.map((section) => (
           <li key={section.href}>

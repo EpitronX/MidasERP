@@ -1,0 +1,104 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import type { InferSelectModel } from "drizzle-orm";
+import type { billets, evenements, contacts } from "@/db/schema-metier";
+
+type Billet = InferSelectModel<typeof billets>;
+type Evenement = Pick<InferSelectModel<typeof evenements>, "id" | "nom">;
+type Contact = Pick<InferSelectModel<typeof contacts>, "id" | "nom">;
+
+export default function BilletForm({
+  billet,
+  evenementsDisponibles,
+  contactsDisponibles,
+}: {
+  billet?: Billet;
+  evenementsDisponibles: Evenement[];
+  contactsDisponibles: Contact[];
+}) {
+  const router = useRouter();
+  const [evenementId, setEvenementId] = useState(billet?.evenementId ?? "");
+  const [contactId, setContactId] = useState(billet?.contactId ?? "");
+  const [prix, setPrix] = useState(billet?.prix ?? "");
+  const [source, setSource] = useState(billet?.source ?? "");
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  async function soumettre(event: React.FormEvent) {
+    event.preventDefault();
+    setErreur(null);
+
+    const url = billet ? `/api/billets/${billet.id}` : "/api/billets";
+    const methode = billet ? "PATCH" : "POST";
+
+    const response = await fetch(url, {
+      method: methode,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        evenementId,
+        contactId: contactId || null,
+        prix: prix ? Number(prix) : undefined,
+        source: source || null,
+      }),
+    });
+
+    if (!response.ok) {
+      setErreur("Impossible d'enregistrer le billet.");
+      return;
+    }
+
+    router.push("/billets");
+    router.refresh();
+  }
+
+  return (
+    <form onSubmit={soumettre}>
+      <label>
+        Événement
+        <select
+          value={evenementId}
+          onChange={(e) => setEvenementId(e.target.value)}
+          required
+        >
+          <option value="" disabled>
+            Choisir un événement
+          </option>
+          {evenementsDisponibles.map((evenement) => (
+            <option key={evenement.id} value={evenement.id}>
+              {evenement.nom}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Contact
+        <select value={contactId} onChange={(e) => setContactId(e.target.value)}>
+          <option value="">Aucun</option>
+          {contactsDisponibles.map((contact) => (
+            <option key={contact.id} value={contact.id}>
+              {contact.nom}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Prix (€)
+        <input
+          type="number"
+          step="0.01"
+          min="0"
+          value={prix}
+          onChange={(e) => setPrix(e.target.value)}
+          required
+        />
+      </label>
+      <label>
+        Source
+        <input value={source ?? ""} onChange={(e) => setSource(e.target.value)} />
+      </label>
+      {erreur && <p role="alert">{erreur}</p>}
+      <button type="submit">Enregistrer</button>
+    </form>
+  );
+}

@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
+import { evenementMajSchema, validerCorps } from "@/lib/validation";
 
 export async function GET(
   request: NextRequest,
@@ -34,16 +35,20 @@ export async function PATCH(
   if (refus) return refus;
 
   const { id } = await params;
-  const body = await request.json();
+
+  const validation = validerCorps(evenementMajSchema, await request.json());
+  if (!validation.succes) {
+    return NextResponse.json({ error: validation.erreur }, { status: 400 });
+  }
 
   const [mis_a_jour] = await db
     .update(evenements)
     .set({
-      nom: body.nom,
-      date: body.date,
-      lieuId: body.lieuId ?? null,
-      statut: body.statut,
-      archive: body.archive,
+      nom: validation.donnees.nom,
+      date: validation.donnees.date,
+      lieuId: validation.donnees.lieuId ?? null,
+      statut: validation.donnees.statut,
+      archive: validation.donnees.archive,
     })
     .where(eq(evenements.id, id))
     .returning();

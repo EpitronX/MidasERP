@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { lieux } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
+import { lieuSchema, validerCorps } from "@/lib/validation";
 
 export async function PATCH(
   request: NextRequest,
@@ -12,17 +13,15 @@ export async function PATCH(
   if (refus) return refus;
 
   const { id } = await params;
-  const body = await request.json();
+
+  const validation = validerCorps(lieuSchema, await request.json());
+  if (!validation.succes) {
+    return NextResponse.json({ error: validation.erreur }, { status: 400 });
+  }
 
   const [mis_a_jour] = await db
     .update(lieux)
-    .set({
-      nom: body.nom,
-      adresse: body.adresse ?? null,
-      ville: body.ville ?? null,
-      capacite: body.capacite ?? null,
-      contact: body.contact ?? null,
-    })
+    .set(validation.donnees)
     .where(eq(lieux.id, id))
     .returning();
 

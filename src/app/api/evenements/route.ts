@@ -3,6 +3,7 @@ import { desc } from "drizzle-orm";
 import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
+import { evenementSchema, validerCorps } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "evenements", "lecture");
@@ -20,21 +21,17 @@ export async function POST(request: NextRequest) {
   const refus = verifierDroit(request, "evenements", "ecriture");
   if (refus) return refus;
 
-  const body = await request.json();
-
-  if (!body.nom || !body.date) {
-    return NextResponse.json(
-      { error: "Nom et date requis" },
-      { status: 400 },
-    );
+  const validation = validerCorps(evenementSchema, await request.json());
+  if (!validation.succes) {
+    return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
   const [cree] = await db
     .insert(evenements)
     .values({
-      nom: body.nom,
-      date: body.date,
-      lieuId: body.lieuId ?? null,
+      nom: validation.donnees.nom,
+      date: validation.donnees.date,
+      lieuId: validation.donnees.lieuId ?? null,
     })
     .returning();
 

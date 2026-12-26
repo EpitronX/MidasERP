@@ -8,6 +8,7 @@ import {
   boolean,
   date,
   pgEnum,
+  unique,
 } from "drizzle-orm/pg-core";
 
 export const roleEnum = pgEnum("role", [
@@ -221,3 +222,39 @@ export const vitrineInformations = pgTable("vitrine_informations", {
   horaires: text("horaires"),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
+
+// Traductions calculées automatiquement (fournisseur de traduction,
+// cf. src/lib/traduction.ts), recalculées chaque nuit par
+// src/scripts/traduire-vitrine.ts — jamais au moment de la requête d'un
+// visiteur. Langues cibles : VITRINE_LANGUES_CIBLES (ex. "en,de").
+// L'adresse, l'e-mail et le téléphone ne sont jamais traduits (données,
+// pas du texte).
+export const pagesPubliquesTraductions = pgTable(
+  "pages_publiques_traductions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    pagePubliqueId: uuid("page_publique_id")
+      .notNull()
+      .references(() => pagesPubliques.id, { onDelete: "cascade" }),
+    langue: text("langue").notNull(),
+    titre: text("titre").notNull(),
+    contenu: text("contenu").notNull(),
+    traduitLe: timestamp("traduit_le").notNull().defaultNow(),
+  },
+  (table) => [unique().on(table.pagePubliqueId, table.langue)],
+);
+
+export const vitrineInformationsTraductions = pgTable(
+  "vitrine_informations_traductions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    vitrineInformationsId: uuid("vitrine_informations_id")
+      .notNull()
+      .references(() => vitrineInformations.id, { onDelete: "cascade" }),
+    langue: text("langue").notNull(),
+    texte: text("texte").notNull(),
+    horaires: text("horaires"),
+    traduitLe: timestamp("traduit_le").notNull().defaultNow(),
+  },
+  (table) => [unique().on(table.vitrineInformationsId, table.langue)],
+);

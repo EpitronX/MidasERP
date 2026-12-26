@@ -41,6 +41,19 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  cron:
+    build:
+      context: .
+      target: cron
+    environment:
+      DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir .env.example)}@db:5432/midaserp
+      DEEPL_API_KEY: ${DEEPL_API_KEY:-}
+      VITRINE_LANGUES_CIBLES: ${VITRINE_LANGUES_CIBLES:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
 volumes:
   db_data:
   uploads_data:

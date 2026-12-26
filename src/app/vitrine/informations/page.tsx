@@ -1,34 +1,59 @@
+import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { vitrineInformations } from "@/db/schema-metier";
+import { vitrineInformations, vitrineInformationsTraductions } from "@/db/schema-metier";
 import { portfolioActif } from "@/lib/vitrine-portfolio";
 import { rendreTexteRiche } from "@/lib/texte-riche";
+import { langueValide } from "@/lib/traduction";
 import BadgeMidasErp from "@/components/badge-midaserp";
+import SelecteurLangue from "@/components/selecteur-langue";
 
 export const dynamic = "force-dynamic";
 
 // Option payante (portfolio vitrine) : informations générales, publiques
 // et sans connexion.
-export default async function VitrineInformationsPage() {
+export default async function VitrineInformationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ lang?: string }>;
+}) {
   if (!(await portfolioActif())) {
     notFound();
   }
 
+  const langue = langueValide((await searchParams).lang);
+
   const [informations] = await db.select().from(vitrineInformations).limit(1);
+
+  const traduction =
+    langue && informations
+      ? (
+          await db
+            .select({ texte: vitrineInformationsTraductions.texte, horaires: vitrineInformationsTraductions.horaires })
+            .from(vitrineInformationsTraductions)
+            .where(
+              and(
+                eq(vitrineInformationsTraductions.vitrineInformationsId, informations.id),
+                eq(vitrineInformationsTraductions.langue, langue),
+              ),
+            )
+            .limit(1)
+        )[0]
+      : undefined;
+
+  const texte = traduction?.texte ?? informations?.texte;
+  const horaires = traduction?.horaires ?? informations?.horaires;
 
   return (
     <main>
       <h1>Informations</h1>
-      {informations?.texte && (
-        <div
-          dangerouslySetInnerHTML={{ __html: rendreTexteRiche(informations.texte) }}
-        />
-      )}
+      <SelecteurLangue cheminBase="/vitrine/informations" langueActuelle={langue} />
+      {texte && <div dangerouslySetInnerHTML={{ __html: rendreTexteRiche(texte) }} />}
       <ul>
         {informations?.adresse && <li>Adresse : {informations.adresse}</li>}
         {informations?.telephone && <li>Téléphone : {informations.telephone}</li>}
         {informations?.email && <li>E-mail : {informations.email}</li>}
-        {informations?.horaires && <li>Horaires : {informations.horaires}</li>}
+        {horaires && <li>Horaires : {horaires}</li>}
       </ul>
       <BadgeMidasErp />
     </main>

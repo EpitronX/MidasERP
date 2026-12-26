@@ -202,6 +202,33 @@ visiteur.
   activée, pour préparer le contenu à l'avance ; elle affiche alors un
   message indiquant que l'option n'est pas activée.
 
+## Traduction automatique de la vitrine publique
+
+Décidé : traduction automatisée de l'ensemble de la vitrine, recalculée
+chaque nuit (jamais à la demande d'un visiteur, pour ne pas payer un appel
+de traduction à chaque page vue). Fournisseur : DeepL.
+
+- `DEEPL_API_KEY` + `VITRINE_LANGUES_CIBLES` (ex. `en,de`) sur le
+  conteneur du client. Sans clé, le service `cron` ne fait rien (et
+  ressort aussitôt) — aucune erreur bloquante.
+- `src/scripts/traduire-vitrine.ts` (service Docker `cron`, `crond`
+  d'Alpine, exécution à 3h chaque nuit) traduit chaque page publique
+  (titre + contenu) et les informations de la vitrine (texte + horaires)
+  dans chaque langue cible, stocké dans `pages_publiques_traductions` /
+  `vitrine_informations_traductions`. L'adresse, l'e-mail et le téléphone
+  ne sont jamais traduits (ce sont des données, pas du texte).
+- Les pages publiques (`/vitrine`, `/vitrine/[id]`, `/vitrine/informations`,
+  `/widget`) affichent la traduction via `?lang=xx` si elle existe, sinon
+  retombent sur le texte source (français) — jamais de traduction à la
+  volée côté requête. Un sélecteur de langue (FR + langues configurées)
+  apparaît sur chaque page publique, sauf `/widget` (trop à l'étroit ;
+  la langue s'y choisit via `?lang=` dans l'URL de l'iframe).
+- **Non couvert** : les noms d'événements (`/vitrine/evenements`), souvent
+  des noms propres, ne sont pas traduits — seule la mise en page suit la
+  langue choisie.
+- **Non testé avec une vraie clé DeepL** (aucune fournie pendant le
+  développement) : à vérifier avant la première exécution réelle.
+
 ## Limites connues (à arbitrer, pas des bugs)
 
 - **Pas de pagination ni de recherche** sur les listes (Événements, Contacts,

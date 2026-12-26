@@ -3,17 +3,26 @@ import { and, asc, eq, gte, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { evenements, lieux } from "@/db/schema-metier";
 import { portfolioActif } from "@/lib/vitrine-portfolio";
+import { langueValide } from "@/lib/traduction";
 import BadgeMidasErp from "@/components/badge-midaserp";
+import SelecteurLangue from "@/components/selecteur-langue";
 
 export const dynamic = "force-dynamic";
 
 // Option payante (portfolio vitrine) : événements à venir, publics et
 // sans connexion. Jamais les événements annulés ou archivés, jamais les
-// champs internes (budget, artistes...).
-export default async function VitrineEvenementsPage() {
+// champs internes (budget, artistes...). Noms d'événements non traduits
+// (souvent des noms propres) : seule la mise en page suit la langue.
+export default async function VitrineEvenementsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ lang?: string }>;
+}) {
   if (!(await portfolioActif())) {
     notFound();
   }
+
+  const langue = langueValide((await searchParams).lang);
 
   const aujourdhui = new Date().toISOString().slice(0, 10);
 
@@ -39,6 +48,7 @@ export default async function VitrineEvenementsPage() {
   return (
     <main>
       <h1>Événements à venir</h1>
+      <SelecteurLangue cheminBase="/vitrine/evenements" langueActuelle={langue} />
       <ul>
         {liste.map((evenement) => (
           <li key={evenement.id}>

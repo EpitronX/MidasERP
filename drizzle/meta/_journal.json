@@ -113,6 +113,13 @@
       "when": 1798306383515,
       "tag": "0015_ajoute_sav_tickets",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798306511668,
+      "tag": "0016_rgpd_consentement_par_defaut",
+      "breakpoints": true
     }
   ]
 }

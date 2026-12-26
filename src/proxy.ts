@@ -24,6 +24,10 @@ const CHEMINS_PUBLICS = [
   "/uploads",
   // Encadré intégrable en iframe sur le site existant d'un client.
   "/widget",
+  // Pages légales (RGPD) : doivent rester lisibles sans connexion, par les
+  // visiteurs de la vitrine publique comme par les utilisateurs internes.
+  "/mentions-legales",
+  "/confidentialite",
   // Formulaire de réponse à un questionnaire public (cf. la route
   // elle-même : refusé si le questionnaire n'est pas publié ou pas
   // marqué accès public).

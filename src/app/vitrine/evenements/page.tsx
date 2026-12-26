@@ -5,6 +5,7 @@ import { evenements, lieux } from "@/db/schema-metier";
 import { portfolioActif } from "@/lib/vitrine-portfolio";
 import { langueValide } from "@/lib/traduction";
 import BadgeMidasErp from "@/components/badge-midaserp";
+import PiedPageLegal from "@/components/pied-page-legal";
 import SelecteurLangue from "@/components/selecteur-langue";
 
 export const dynamic = "force-dynamic";
@@ -65,6 +66,7 @@ export default async function VitrineEvenementsPage({
       </ul>
       {liste.length === 0 && <p>Aucune date programmée pour l&apos;instant.</p>}
       <BadgeMidasErp />
+      <PiedPageLegal />
     </main>
   );
 }

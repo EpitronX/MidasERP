@@ -229,6 +229,40 @@ de traduction à chaque page vue). Fournisseur : DeepL.
 - **Non testé avec une vraie clé DeepL** (aucune fournie pendant le
   développement) : à vérifier avant la première exécution réelle.
 
+## Tickets SAV
+
+Un client (palier payant) ouvre un ticket depuis l'application, le suit et
+échange des messages ; l'équipe MIDAS y répond depuis une vue centralisée
+tous clients confondus — jamais depuis le conteneur d'un client.
+
+- **Stockage** : au registre central uniquement (`tickets`, nouvelle table
+  `messages_ticket` pour la conversation), jamais dans la base d'un
+  conteneur client — cohérent avec l'isolation par client (D24/D25) : le
+  registre est seul à voir tous les clients à la fois.
+- **Côté conteneur client** : page "Support" (liste de ses tickets, bandeau
+  de quota du mois, création, conversation). Le conteneur relaie vers le
+  registre central via `REGISTRE_URL`/`CLIENT_ID` (`src/lib/sav-registre.ts`),
+  même logique non bloquante que le portfolio vitrine (D13) : registre
+  injoignable ou non configuré = message d'indisponibilité, jamais
+  d'erreur bloquante pour l'utilisateur.
+- **Côté registre central** : page "Tickets SAV" (`/sav`), réservée à
+  l'équipe MIDAS (administrateur/gestionnaire du déploiement central) :
+  liste tous clients confondus, détail d'un ticket avec conversation
+  complète, changement de statut/priorité. Un message sur un ticket
+  résolu/fermé le repasse automatiquement "en cours".
+- **Plafond de maintenance inclus** (`paliers_tarifs.plafond_tickets_sav_par_mois`,
+  décidé : 0 Découverte, 2 Essentiel, 5 Pro) : compté par mois civil et
+  par client, affiché des deux côtés (bandeau "X/Y ce mois-ci"), **jamais
+  bloquant** — un ticket au-delà du forfait reste créé normalement, signalé
+  "hors forfait, en régie" (`src/lib/sav-quota.ts`, testé unitairement).
+  Palier Custom : forfait négocié individuellement
+  (`abonnements.plafond_tickets_sav_negocie`), prioritaire sur le palier
+  quand renseigné ; tant qu'il ne l'est pas, le quota est affiché comme
+  "non configuré" plutôt que comme illimité ou hors forfait.
+- Même nav, deux destinations selon le déploiement (`src/components/barre-navigation.tsx`) :
+  `/support` si `CLIENT_ID` est défini (conteneur client), `/sav` sinon
+  (registre central).
+
 ## Limites connues (à arbitrer, pas des bugs)
 
 - **Pas de pagination ni de recherche** sur les listes (Événements, Contacts,

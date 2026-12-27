@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { eq } from "drizzle-orm";
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { verifierDroit } from "@/lib/autorisation";
+import { TAG_KPIS_PILOTAGE } from "@/lib/cache-tags";
 
 // Code d'erreur Postgres pour une violation de contrainte de clé étrangère.
 const CODE_CONTRAINTE_FK = "23503";
@@ -48,6 +50,11 @@ export async function supprimerParId(
     if (!supprime) {
       return NextResponse.json({ error: "Introuvable" }, { status: 404 });
     }
+
+    // Invalidation large plutôt que par table : coût négligible (le tag
+    // n'est lu que par le tableau de bord, déjà caché 30 s) et évite d'avoir
+    // à faire la liste des tables qui alimentent ses KPI à chaque ajout.
+    revalidateTag(TAG_KPIS_PILOTAGE, { expire: 0 });
 
     return new NextResponse(null, { status: 204 });
   } catch (erreur) {

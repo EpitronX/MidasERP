@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { evenementMajSchema, validerCorps } from "@/lib/validation";
 import { supprimerParId } from "@/lib/api";
+import { TAG_KPIS_PILOTAGE } from "@/lib/cache-tags";
 
 export async function GET(
   request: NextRequest,
@@ -57,6 +59,8 @@ export async function PATCH(
   if (!mis_a_jour) {
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });
   }
+
+  revalidateTag(TAG_KPIS_PILOTAGE, { expire: 0 });
 
   return NextResponse.json(mis_a_jour);
 }

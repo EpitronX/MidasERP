@@ -2,6 +2,7 @@ import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
+import VisiteGuidee from "@/components/visite-guidee";
 
 export const dynamic = "force-dynamic";
 
@@ -21,15 +22,21 @@ export default async function EvenementsPage({
 
   return (
     <main>
-      <h1>Événements</h1>
-      <Link href="/evenements/nouveau">Nouvel événement</Link>
+      <h1 data-tour="titre">Événements</h1>
+      <VisiteGuidee module="evenements" />
+      <Link href="/evenements/nouveau" data-tour="nouveau">
+        Nouvel événement
+      </Link>
       {" · "}
-      <Link href={afficherArchives ? "/evenements" : "/evenements?archives=1"}>
+      <Link
+        href={afficherArchives ? "/evenements" : "/evenements?archives=1"}
+        data-tour="archives"
+      >
         {afficherArchives
           ? "Masquer les événements archivés"
           : "Voir aussi les événements archivés"}
       </Link>
-      <table>
+      <table data-tour="liste">
         <thead>
           <tr>
             <th>Nom</th>

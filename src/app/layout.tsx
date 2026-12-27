@@ -3,7 +3,12 @@ import { cookies } from "next/headers";
 import BarreNavigation from "@/components/barre-navigation";
 import SuiviErreursClient from "@/components/suivi-erreurs-client";
 import InstallateurPwa from "@/components/installateur-pwa";
-import { verifierJetonSession } from "@/lib/auth";
+import BandeauMaintenance from "@/components/bandeau-maintenance";
+import BandeauImpersonation from "@/components/bandeau-impersonation";
+import { verifierJetonSession, verifierJetonImpersonation } from "@/lib/auth";
+import { db } from "@/db";
+import { utilisateurs } from "@/db/schema-metier";
+import { eq } from "drizzle-orm";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -40,11 +45,33 @@ export default async function RootLayout({
 }) {
   const magasinCookies = await cookies();
   const session = verifierJetonSession(magasinCookies.get("session")?.value ?? "");
+  const impersonation = verifierJetonImpersonation(
+    magasinCookies.get("impersonation")?.value ?? "",
+  );
+
+  const utilisateurCible = impersonation
+    ? (
+        await db
+          .select({ nom: utilisateurs.nom })
+          .from(utilisateurs)
+          .where(eq(utilisateurs.id, impersonation.utilisateurCibleId))
+          .limit(1)
+      )[0]
+    : null;
+
+  // Pendant une usurpation, la navigation et les droits affichés sont ceux
+  // de l'utilisateur usurpé (choix D5 du 27/12/2026) : c'est le but, voir
+  // réellement sa session.
+  const roleAffiche = impersonation?.role ?? session?.role;
 
   return (
     <html lang="fr">
       <body>
-        {session && <BarreNavigation role={session.role} />}
+        {session && roleAffiche && <BarreNavigation role={roleAffiche} />}
+        {impersonation && utilisateurCible && (
+          <BandeauImpersonation nomUtilisateurCible={utilisateurCible.nom} />
+        )}
+        {session && <BandeauMaintenance />}
         {session && <InstallateurPwa />}
         {session ? (
           <SuiviErreursClient>{children}</SuiviErreursClient>

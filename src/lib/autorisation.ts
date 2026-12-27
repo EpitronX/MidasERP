@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifierJetonSession } from "./auth";
+import { verifierJetonSession, verifierJetonImpersonation } from "./auth";
 import { verifierJetonApiPublique } from "./jeton-api-publique";
 
 export type Role =
@@ -177,15 +177,41 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     pilotage: ["ecriture"],
     editeur: ["lecture", "ecriture", "suppression"],
   },
+  // Bandeau de maintenance (choix D4 du 27/12/2026) : seul l'administrateur
+  // programme ou annule une annonce. La lecture du bandeau lui-même
+  // (GET /api/maintenance) est ouverte à tout utilisateur connecté, sans
+  // passer par cette matrice (c'est une alerte, pas une donnée métier).
+  maintenancesPlanifiees: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+  },
 };
 
 export function estAutorise(role: Role, table: string, droit: Droit): boolean {
   return MATRICE[table]?.[role]?.includes(droit) ?? false;
 }
 
+// Pendant une usurpation active (choix D5 du 27/12/2026), toute la
+// matrice RBAC s'applique au rôle de l'utilisateur usurpé, pas à celui de
+// l'administrateur : c'est le but (voir ce que voit réellement
+// l'utilisateur dépanné). Le cookie "session" de l'administrateur reste
+// intact en parallèle, voir obtenirImpersonationActive ci-dessous.
 export function obtenirSession(request: NextRequest) {
+  const impersonation = obtenirImpersonationActive(request);
+  if (impersonation) {
+    return {
+      userId: impersonation.utilisateurCibleId,
+      role: impersonation.role,
+      expiresAt: impersonation.expiresAt,
+    };
+  }
+
   const jeton = request.cookies.get("session")?.value;
   return jeton ? verifierJetonSession(jeton) : null;
+}
+
+export function obtenirImpersonationActive(request: NextRequest) {
+  const jeton = request.cookies.get("impersonation")?.value;
+  return jeton ? verifierJetonImpersonation(jeton) : null;
 }
 
 export function verifierDroit(

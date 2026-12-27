@@ -2,7 +2,18 @@
 
 import { useEffect, useState } from "react";
 
-type Preferences = { financier: boolean; billetterie: boolean };
+type ModeNotification = "temps_reel" | "resume_quotidien";
+type Preferences = {
+  financier: boolean;
+  billetterie: boolean;
+  mode: ModeNotification;
+};
+
+const DEFAUT: Preferences = {
+  financier: true,
+  billetterie: true,
+  mode: "temps_reel",
+};
 
 function convertirClePublique(clePublique: string): Uint8Array {
   const base64 = (clePublique + "=".repeat((4 - (clePublique.length % 4)) % 4))
@@ -28,7 +39,7 @@ export default function PreferencesNotifications() {
     fetch("/api/push/preferences")
       .then((r) => r.json())
       .then(setPreferences)
-      .catch(() => setPreferences({ financier: true, billetterie: true }));
+      .catch(() => setPreferences(DEFAUT));
 
     navigator.serviceWorker.ready
       .then((inscription) => inscription.pushManager.getSubscription())
@@ -93,14 +104,24 @@ export default function PreferencesNotifications() {
     }
   }
 
-  async function changerPreference(cle: keyof Preferences, valeur: boolean) {
-    const suivantes = { ...(preferences ?? { financier: true, billetterie: true }), [cle]: valeur };
+  async function sauvegarder(suivantes: Preferences) {
     setPreferences(suivantes);
     await fetch("/api/push/preferences", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(suivantes),
     });
+  }
+
+  function changerPreference(cle: "financier" | "billetterie", valeur: boolean) {
+    sauvegarder({
+      ...(preferences ?? DEFAUT),
+      [cle]: valeur,
+    });
+  }
+
+  function changerMode(mode: ModeNotification) {
+    sauvegarder({ ...(preferences ?? DEFAUT), mode });
   }
 
   if (!disponible) {
@@ -122,6 +143,31 @@ export default function PreferencesNotifications() {
             Désactiver sur cet appareil
           </button>
         </>
+      )}
+
+      {preferences && (
+        <fieldset>
+          <legend>Mode de réception</legend>
+          <label>
+            <input
+              type="radio"
+              name="mode-notification"
+              checked={preferences.mode === "temps_reel"}
+              onChange={() => changerMode("temps_reel")}
+            />{" "}
+            Temps réel (notification dès qu'un évènement survient)
+          </label>
+          <br />
+          <label>
+            <input
+              type="radio"
+              name="mode-notification"
+              checked={preferences.mode === "resume_quotidien"}
+              onChange={() => changerMode("resume_quotidien")}
+            />{" "}
+            Résumé quotidien unique par email
+          </label>
+        </fieldset>
       )}
 
       {preferences && (

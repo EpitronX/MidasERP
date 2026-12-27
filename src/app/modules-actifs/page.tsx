@@ -1,5 +1,6 @@
 import { listerModulesSouscritsDistant } from "@/lib/modules-client";
 import ModuleActif from "./module-actif";
+import VisiteGuidee from "@/components/visite-guidee";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,8 @@ export default async function ModulesActifsPage() {
 
   return (
     <main>
-      <h1>Modules actifs</h1>
+      <h1 data-tour="titre">Modules actifs</h1>
+      <VisiteGuidee module="modules-actifs" />
       <p>
         Retrouvez ici les modules que votre structure a souscrits sur le{" "}
         <em>store de modules</em>, et lancez-les directement.

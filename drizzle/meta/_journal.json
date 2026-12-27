@@ -155,6 +155,20 @@
       "when": 1798341772741,
       "tag": "0021_ajoute_api_publique",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798388536742,
+      "tag": "0022_ajoute_notifications_audit_maintenance",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798388615551,
+      "tag": "0023_ajoute_notifications_maintenance",
+      "breakpoints": true
     }
   ]
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { billets, evenements, contacts } from "@/db/schema-metier";
+import VisiteGuidee from "@/components/visite-guidee";
 
 export const dynamic = "force-dynamic";
 
@@ -22,9 +23,12 @@ export default async function BilletsPage() {
 
   return (
     <main>
-      <h1>Billets</h1>
-      <Link href="/billets/nouveau">Nouveau billet</Link>
-      <table>
+      <h1 data-tour="titre">Billets</h1>
+      <VisiteGuidee module="billets" />
+      <Link href="/billets/nouveau" data-tour="nouveau">
+        Nouveau billet
+      </Link>
+      <table data-tour="liste">
         <thead>
           <tr>
             <th>Événement</th>

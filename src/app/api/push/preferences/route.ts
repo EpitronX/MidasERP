@@ -9,6 +9,11 @@ import { validerCorps } from "@/lib/validation";
 const preferencesSchema = z.object({
   financier: z.boolean(),
   billetterie: z.boolean(),
+  // Canal de remise (choix D1 du 27/12/2026) : "temps_reel" envoie un push
+  // immédiatement, "resume_quotidien" se contente du centre in-app et d'un
+  // résumé par email une fois par jour (voir
+  // src/scripts/envoyer-resume-notifications.ts).
+  mode: z.enum(["temps_reel", "resume_quotidien"]),
 });
 
 export async function GET(request: NextRequest) {
@@ -22,9 +27,9 @@ export async function GET(request: NextRequest) {
     .from(preferencesNotifications)
     .where(eq(preferencesNotifications.utilisateurId, session.userId));
 
-  // Pas de ligne = préférences par défaut (choix D5 : activées).
+  // Pas de ligne = préférences par défaut (choix D5 : activées, temps réel).
   return NextResponse.json(
-    ligne ?? { financier: true, billetterie: true },
+    ligne ?? { financier: true, billetterie: true, mode: "temps_reel" },
   );
 }
 
@@ -39,14 +44,14 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
-  const { financier, billetterie } = validation.donnees;
+  const { financier, billetterie, mode } = validation.donnees;
 
   await db
     .insert(preferencesNotifications)
-    .values({ utilisateurId: session.userId, financier, billetterie })
+    .values({ utilisateurId: session.userId, financier, billetterie, mode })
     .onConflictDoUpdate({
       target: preferencesNotifications.utilisateurId,
-      set: { financier, billetterie },
+      set: { financier, billetterie, mode },
     });
 
   return NextResponse.json({ ok: true });

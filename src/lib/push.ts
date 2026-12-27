@@ -3,6 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import {
   abonnementsPush,
+  notifications,
   preferencesNotifications,
   utilisateurs,
 } from "@/db/schema-metier";
@@ -41,36 +42,72 @@ export type ChargeNotification = {
 // droits sur ces tables, voir src/lib/autorisation.ts).
 const ROLES_DESTINATAIRES = ["administrateur", "gestionnaire"] as const;
 
+// Toujours vrai : les utilisateurs ciblés par catégorie reçoivent la
+// notification dans le centre in-app (cloche), quel que soit leur mode de
+// remise. Le mode ("temps_reel" vs "resume_quotidien", choix D1 du
+// 27/12/2026) ne décide que du canal immédiat : push tout de suite, ou
+// regroupement dans le résumé quotidien par email (voir
+// src/scripts/envoyer-resume-notifications.ts) sans push à l'instant T.
 export async function notifier(
   categorie: CategorieNotification,
   charge: ChargeNotification,
 ): Promise<void> {
-  if (!sAssurerVapidConfigure()) return;
-
-  const destinataires = await db
+  const destinatairesEligibles = await db
     .select({
-      endpoint: abonnementsPush.endpoint,
-      cleP256dh: abonnementsPush.cleP256dh,
-      cleAuth: abonnementsPush.cleAuth,
+      utilisateurId: utilisateurs.id,
       financier: preferencesNotifications.financier,
       billetterie: preferencesNotifications.billetterie,
+      mode: preferencesNotifications.mode,
     })
-    .from(abonnementsPush)
-    .innerJoin(utilisateurs, eq(utilisateurs.id, abonnementsPush.utilisateurId))
+    .from(utilisateurs)
     .leftJoin(
       preferencesNotifications,
       eq(preferencesNotifications.utilisateurId, utilisateurs.id),
     )
     .where(inArray(utilisateurs.role, ROLES_DESTINATAIRES));
 
-  const cible = destinataires.filter((d) => {
+  const cible = destinatairesEligibles.filter((d) => {
     const prefValeur = categorie === "financier" ? d.financier : d.billetterie;
     // Pas de ligne de préférences = activé par défaut (choix D5).
     return prefValeur !== false;
   });
 
+  if (cible.length === 0) return;
+
+  // Centre in-app : toujours créé, indépendamment du mode et de l'état de
+  // la configuration push ci-dessous.
+  await db.insert(notifications).values(
+    cible.map((d) => ({
+      utilisateurId: d.utilisateurId,
+      categorie,
+      titre: charge.titre,
+      corps: charge.corps,
+      url: charge.url ?? null,
+    })),
+  );
+
+  const aEnvoyerEnTempsReel = cible.filter(
+    (d) => (d.mode ?? "temps_reel") === "temps_reel",
+  );
+  if (aEnvoyerEnTempsReel.length === 0) return;
+  if (!sAssurerVapidConfigure()) return;
+
+  const abonnements = await db
+    .select({
+      endpoint: abonnementsPush.endpoint,
+      cleP256dh: abonnementsPush.cleP256dh,
+      cleAuth: abonnementsPush.cleAuth,
+    })
+    .from(abonnementsPush)
+    .where(
+      inArray(
+        abonnementsPush.utilisateurId,
+        aEnvoyerEnTempsReel.map((d) => d.utilisateurId),
+      ),
+    );
+
   await Promise.all(
-    cible.map((d) =>
+    abonnements.map((d) =>
       webpush
         .sendNotification(
           {

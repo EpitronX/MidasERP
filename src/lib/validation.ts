@@ -477,6 +477,10 @@ export const parametresFacturationSchema = z.object({
   tvaIntracommunautaire: z.string().trim().max(50).nullable().optional(),
 });
 
+export const facturePaiementSchema = z.object({
+  montant: z.number().positive("Le montant doit être positif"),
+});
+
 export const factureAvoirSchema = z.object({
   motif: z.string().trim().min(1, "Le motif de l'avoir est requis").max(1000),
   // Par défaut, l'avoir annule la facture en totalité. Des lignes propres

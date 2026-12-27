@@ -53,6 +53,7 @@ services:
       # l'éditeur.
       UNLEASH_URL: ${UNLEASH_URL:-}
       UNLEASH_API_TOKEN: ${UNLEASH_API_TOKEN:-}
+      CONNECTEURS_PROSPECTION_CLE: ${CONNECTEURS_PROSPECTION_CLE:-}
     volumes:
       # Fichiers uploadés (photos des pages publiques), persistés hors de
       # l'image : survit à un redéploiement/rebuild du conteneur.
@@ -81,6 +82,7 @@ services:
       DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir .env.example)}@db:5432/midaserp
       DEEPL_API_KEY: ${DEEPL_API_KEY:-}
       VITRINE_LANGUES_CIBLES: ${VITRINE_LANGUES_CIBLES:-}
+      CONNECTEURS_PROSPECTION_CLE: ${CONNECTEURS_PROSPECTION_CLE:-}
     depends_on:
       migrate:
         condition: service_completed_successfully

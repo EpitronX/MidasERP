@@ -33,6 +33,9 @@ describe("colonneDeclencheur", () => {
     expect(colonneDeclencheur("ticket_support_ouvert")).toBe(
       "notifieTicketSupportOuvert",
     );
+    expect(colonneDeclencheur("relance_prospection_bloquee")).toBe(
+      "notifieRelanceProspectionBloquee",
+    );
   });
 });
 

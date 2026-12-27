@@ -629,6 +629,117 @@ export const whatsappGroupes = pgTable("whatsapp_groupes", {
   notifieTicketSupportOuvert: boolean("notifie_ticket_support_ouvert")
     .notNull()
     .default(true),
+  // D5 (thread "Connecter mail/Insta/WhatsApp pour prospection",
+  // 27/12/2026) : prévient qu'une relance de prospection automatique a été
+  // bloquée (plateforme qui interdit de re-écrire tant que le contact n'a
+  // pas répondu), pour une décision manuelle en zone de pilotage.
+  notifieRelanceProspectionBloquee: boolean(
+    "notifie_relance_prospection_bloquee",
+  )
+    .notNull()
+    .default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// --- Prospection multicanal (mail, Instagram, WhatsApp) -------------------
+// Cadrage : thread "Connecter mail/Insta/WhatsApp pour prospection",
+// 27/12/2026 (D1 à D5). Permet d'envoyer une campagne de prospection
+// (recherche de salle, d'artiste...) depuis les comptes personnels de
+// l'utilisateur plutôt que depuis Brevo (réservé aux e-mails
+// transactionnels) ou le numéro WhatsApp Business de notification
+// d'équipe (whatsappGroupes ci-dessus, qui reste inchangé).
+//
+// Contraintes vérifiées sur developers.google.com et
+// developers.facebook.com le 27/12/2026, décisives pour ce modèle :
+// - E-mail (Gmail/Outlook/IMAP, D1) : la relance automatique est possible
+//   tant que le jeton/compte reste valide, pas de fenêtre de temps imposée
+//   par la plateforme.
+// - Instagram (D2) : l'API officielle interdit d'écrire le premier
+//   message à quelqu'un qui n'a jamais écrit, et impose une fenêtre de
+//   24h (ou 7 jours) après une réponse pour continuer à écrire. Premier
+//   message toujours manuel (hors de cet ERP) ; seul le suivi des
+//   réponses est automatisé ici.
+// - WhatsApp (D3) : premier contact via un modèle de message pré-approuvé
+//   par Meta uniquement, fenêtre de 24h après une réponse pour les
+//   messages hors modèle. Connecteur configuré par compte (pas par le
+//   numéro de notification d'équipe existant).
+// Dans les deux derniers cas, une relance hors fenêtre n'est jamais
+// envoyée automatiquement : messagesProspection.statut passe à
+// "relance_bloquee" et une notification part vers le groupe WhatsApp
+// d'équipe (voir D5, notifierGroupesWhatsapp).
+export const prospectionCanalEnum = pgEnum("prospection_canal", [
+  "email",
+  "instagram",
+  "whatsapp",
+]);
+
+export const prospectionStatutMessageEnum = pgEnum(
+  "prospection_statut_message",
+  [
+    "envoye",
+    "repondu",
+    "relance_programmee",
+    "relance_bloquee",
+    "relance_envoyee_manuellement",
+    "annule",
+  ],
+);
+
+// Une ligne par canal (comme vitrineInformations) : le compte personnel
+// connecté pour ce canal. Le jeton/secret n'est jamais stocké en clair
+// (voir src/lib/connecteurs-prospection.ts, chiffrement symétrique par
+// CONNECTEURS_PROSPECTION_CLE), seulement compteLabel reste lisible en
+// base pour l'affichage de l'écran de connexion.
+export const connecteursProspection = pgTable(
+  "connecteurs_prospection",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    canal: prospectionCanalEnum("canal").notNull(),
+    // Pour l'e-mail uniquement : "gmail" | "outlook" | "imap" (D1). NULL
+    // pour instagram/whatsapp, un seul fournisseur possible par canal.
+    fournisseur: text("fournisseur"),
+    // Affichage seul (ex. adresse e-mail, numéro WhatsApp, identifiant
+    // Instagram) : jamais utilisé pour authentifier un appel API.
+    compteLabel: text("compte_label"),
+    // Secret chiffré (jeton OAuth, identifiants WABA...), opaque ici.
+    secretChiffre: text("secret_chiffre"),
+    connecte: boolean("connecte").notNull().default(false),
+    expireLe: timestamp("expire_le"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [unique().on(table.canal)],
+);
+
+export const campagnesProspection = pgTable("campagnes_prospection", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nom: text("nom").notNull(),
+  canal: prospectionCanalEnum("canal").notNull(),
+  modeleMessage: text("modele_message").notNull(),
+  // Défaut 14 jours (D4), modifiable par campagne.
+  delaiRelanceJours: integer("delai_relance_jours").notNull().default(14),
+  statut: text("statut").notNull().default("active"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const messagesProspection = pgTable("messages_prospection", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  campagneId: uuid("campagne_id")
+    .notNull()
+    .references(() => campagnesProspection.id),
+  // Réutilise la fiche contact existante quand elle existe (salle,
+  // artiste déjà en base), sinon destinataire saisi librement pour cette
+  // campagne (lieux.contact et artistes n'ont pas toujours de contactId).
+  contactId: uuid("contact_id").references(() => contacts.id),
+  destinataireNom: text("destinataire_nom").notNull(),
+  // E-mail, numéro WhatsApp ou identifiant Instagram selon le canal de la
+  // campagne.
+  destinataireIdentifiant: text("destinataire_identifiant").notNull(),
+  statut: prospectionStatutMessageEnum("statut").notNull().default("envoye"),
+  dateEnvoi: timestamp("date_envoi").notNull().defaultNow(),
+  dateRelancePrevue: timestamp("date_relance_prevue"),
+  dateReponse: timestamp("date_reponse"),
+  notePilotage: text("note_pilotage"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

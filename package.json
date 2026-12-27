@@ -19,7 +19,8 @@
     "vitrine:traduire": "tsx src/scripts/traduire-vitrine.ts",
     "db:creer-editeur": "tsx src/db/creer-editeur.ts",
     "db:init-diffusion": "tsx src/scripts/initialiser-plateformes-diffusion.ts",
-    "hygiene:purger": "tsx src/scripts/purger-donnees-temporaires.ts"
+    "hygiene:purger": "tsx src/scripts/purger-donnees-temporaires.ts",
+    "prospection:verifier-relances": "tsx src/scripts/verifier-relances-prospection.ts"
   },
   "dependencies": {
     "@extism/extism": "^2.0.0-rc13",
@@ -35,7 +36,9 @@
     "stripe": "^23.4.0",
     "unleash-client": "^6.12.2",
     "web-push": "^4.0.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@types/nodemailer": "^8.0.2",
+    "nodemailer": "^11.4.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { count, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import { contacts } from "@/db/schema-metier";
-import { verifierDroit } from "@/lib/autorisation";
+import { obtenirSession, verifierDroit } from "@/lib/autorisation";
 import { contactSchema, validerCorps } from "@/lib/validation";
 import { evaluerPlafondAnnuaire } from "@/lib/annuaire-quota";
 import { enregistrerConsentementEmail } from "@/lib/consentement-email";
+import { clauseResponsable } from "@/lib/rls";
 
 // Plafond d'annuaire (contacts avec e-mail) du palier du client, injecté à
 // l'installation du conteneur. Absent = Pro/Custom, pas de limite.
@@ -18,7 +19,10 @@ export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "contacts", "lecture");
   if (refus) return refus;
 
-  const liste = await db.select().from(contacts);
+  const liste = await db
+    .select()
+    .from(contacts)
+    .where(clauseResponsable(obtenirSession(request), contacts.responsableId));
   return NextResponse.json(liste);
 }
 
@@ -60,6 +64,7 @@ export async function POST(request: NextRequest) {
       adresse: validation.donnees.adresse ?? null,
       tvaIntracommunautaire: validation.donnees.tvaIntracommunautaire || null,
       accepteEmails,
+      responsableId: validation.donnees.responsableId ?? null,
     })
     .returning();
 

@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { artistes } from "@/db/schema-metier";
-import { verifierDroit } from "@/lib/autorisation";
+import { obtenirSession, verifierDroit } from "@/lib/autorisation";
 import { artisteSchema, validerCorps } from "@/lib/validation";
 import { supprimerParId } from "@/lib/api";
+import { clauseResponsable } from "@/lib/rls";
 
 export async function PATCH(
   request: NextRequest,
@@ -20,10 +21,12 @@ export async function PATCH(
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
+  const session = obtenirSession(request);
+
   const [mis_a_jour] = await db
     .update(artistes)
     .set(validation.donnees)
-    .where(eq(artistes.id, id))
+    .where(and(eq(artistes.id, id), clauseResponsable(session, artistes.responsableId)))
     .returning();
 
   if (!mis_a_jour) {

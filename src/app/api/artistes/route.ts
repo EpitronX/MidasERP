@@ -1,14 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { artistes } from "@/db/schema-metier";
-import { verifierDroit } from "@/lib/autorisation";
+import { obtenirSession, verifierDroit } from "@/lib/autorisation";
 import { artisteSchema, validerCorps } from "@/lib/validation";
+import { clauseResponsable } from "@/lib/rls";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "artistes", "lecture");
   if (refus) return refus;
 
-  const liste = await db.select().from(artistes);
+  const liste = await db
+    .select()
+    .from(artistes)
+    .where(clauseResponsable(obtenirSession(request), artistes.responsableId));
   return NextResponse.json(liste);
 }
 

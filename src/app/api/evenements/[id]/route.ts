@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
-import { verifierDroit } from "@/lib/autorisation";
+import { obtenirSession, verifierDroit } from "@/lib/autorisation";
 import { evenementMajSchema, validerCorps } from "@/lib/validation";
 import { supprimerParId } from "@/lib/api";
+import { accesAutorise, clauseResponsable } from "@/lib/rls";
 
 export async function GET(
   request: NextRequest,
@@ -25,6 +26,10 @@ export async function GET(
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });
   }
 
+  if (!accesAutorise(obtenirSession(request), evenement.responsableId)) {
+    return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+  }
+
   return NextResponse.json(evenement);
 }
 
@@ -42,6 +47,8 @@ export async function PATCH(
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
+  const session = obtenirSession(request);
+
   const [mis_a_jour] = await db
     .update(evenements)
     .set({
@@ -52,8 +59,9 @@ export async function PATCH(
       archive: validation.donnees.archive,
       communicationLancee: validation.donnees.communicationLancee,
       communicationForcee: validation.donnees.communicationForcee,
+      responsableId: validation.donnees.responsableId,
     })
-    .where(eq(evenements.id, id))
+    .where(and(eq(evenements.id, id), clauseResponsable(session, evenements.responsableId)))
     .returning();
 
   if (!mis_a_jour) {

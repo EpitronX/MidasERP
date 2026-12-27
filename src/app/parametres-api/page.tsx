@@ -12,7 +12,9 @@ export default async function ParametresApiPage() {
       <h1>API publique</h1>
       <p>
         Clés permettant à un outil tiers de lire ou d&apos;écrire dans MIDAS,
-        hors de l&apos;interface. Documentation :{" "}
+        hors de l&apos;interface, avec des scopes restreints par module
+        (ex. evenements:lecture). Documentation complète, y compris le
+        catalogue des webhooks sortants pour une intégration n8n :{" "}
         <a href="/api/public/docs">/api/public/docs</a>.
       </p>
 

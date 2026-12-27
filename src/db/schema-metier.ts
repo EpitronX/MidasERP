@@ -9,6 +9,7 @@ import {
   date,
   pgEnum,
   unique,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 export const roleEnum = pgEnum("role", [
@@ -54,7 +55,7 @@ export const utilisateurs = pgTable("utilisateurs", {
   // Renseigné uniquement pour role = "artiste" : relie le compte de
   // connexion à sa fiche Artistes, pour l'accès en libre-service à ses
   // propres dates et paiements (rien d'autre).
-  artisteId: uuid("artiste_id").references(() => artistes.id),
+  artisteId: uuid("artiste_id").references((): AnyPgColumn => artistes.id),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -75,6 +76,12 @@ export const artistes = pgTable("artistes", {
   telephone: text("telephone"),
   statutSocial: text("statut_social"),
   justificatifStatut: text("justificatif_statut"),
+  // Sécurité granulaire (RLS) : gestionnaire assigné à ce portefeuille. NULL
+  // = pas encore repris, visible par tout gestionnaire ; renseigné = visible
+  // seulement par ce gestionnaire (et les rôles à vue globale, voir
+  // src/lib/rls.ts). N'affecte pas administrateur/pilotage/editeur, qui
+  // gardent une vue d'ensemble.
+  responsableId: uuid("responsable_id").references((): AnyPgColumn => utilisateurs.id),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -95,6 +102,8 @@ export const contacts = pgTable("contacts", {
   // recueillir un consentement (prospection par e-mail).
   accepteEmails: boolean("accepte_emails").notNull().default(false),
   dateConsentement: timestamp("date_consentement"),
+  // Sécurité granulaire (RLS), voir artistes.responsableId ci-dessus.
+  responsableId: uuid("responsable_id").references((): AnyPgColumn => utilisateurs.id),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -105,6 +114,8 @@ export const evenements = pgTable("evenements", {
   lieuId: uuid("lieu_id").references(() => lieux.id),
   statut: text("statut").notNull().default("prevu"),
   archive: boolean("archive").notNull().default(false),
+  // Sécurité granulaire (RLS), voir artistes.responsableId ci-dessus.
+  responsableId: uuid("responsable_id").references((): AnyPgColumn => utilisateurs.id),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   // Communication lancée : case manuelle existante (reprise de l'ancien
   // classeur Sheets). communicationForcee, posée par un gestionnaire (date

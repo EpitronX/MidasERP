@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { desc } from "drizzle-orm";
 import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
-import { verifierDroit } from "@/lib/autorisation";
+import { obtenirSession, verifierDroit } from "@/lib/autorisation";
 import { evenementSchema, validerCorps } from "@/lib/validation";
 import { notifier } from "@/lib/push";
 import { creerLignesDiffusionPourEvenement } from "@/lib/diffusion";
+import { clauseResponsable } from "@/lib/rls";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "evenements", "lecture");
@@ -14,6 +15,7 @@ export async function GET(request: NextRequest) {
   const liste = await db
     .select()
     .from(evenements)
+    .where(clauseResponsable(obtenirSession(request), evenements.responsableId))
     .orderBy(desc(evenements.date));
 
   return NextResponse.json(liste);
@@ -34,6 +36,7 @@ export async function POST(request: NextRequest) {
       nom: validation.donnees.nom,
       date: validation.donnees.date,
       lieuId: validation.donnees.lieuId ?? null,
+      responsableId: validation.donnees.responsableId ?? null,
     })
     .returning();
 

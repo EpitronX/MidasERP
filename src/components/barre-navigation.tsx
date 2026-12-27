@@ -1,5 +1,6 @@
 import Link from "next/link";
 import BoutonDeconnexion from "@/components/bouton-deconnexion";
+import BadgeMentions from "@/components/badge-mentions";
 import { estAutorise, type Role } from "@/lib/autorisation";
 
 const SECTIONS: { href: string; libelle: string; table: string }[] = [
@@ -110,7 +111,9 @@ export default function BarreNavigation({ role }: { role: string }) {
           </li>
         )}
         <li>
-          <Link href="/notifications">Notifications</Link>
+          <Link href="/notifications">
+            Notifications <BadgeMentions />
+          </Link>
         </li>
         <li className="barre-navigation__deconnexion">
           <BoutonDeconnexion />

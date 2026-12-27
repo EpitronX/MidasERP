@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { contacts } from "@/db/schema-metier";
 import ContactForm from "./contact-form";
+import Chatter from "@/components/chatter/chatter";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,7 @@ export default async function ContactPage({
     <main>
       <h1>{contact.nom}</h1>
       <ContactForm contact={contact} />
+      <Chatter entiteType="contact" entiteId={contact.id} />
     </main>
   );
 }

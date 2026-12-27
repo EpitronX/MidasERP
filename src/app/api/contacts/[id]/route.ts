@@ -27,6 +27,7 @@ export async function PATCH(
       nom: validation.donnees.nom,
       email: validation.donnees.email || null,
       telephone: validation.donnees.telephone ?? null,
+      adresse: validation.donnees.adresse ?? null,
       accepteEmails: validation.donnees.accepteEmails,
     })
     .where(eq(contacts.id, id))

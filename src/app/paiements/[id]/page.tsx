@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { paiements, evenements, artistes } from "@/db/schema-metier";
 import PaiementForm from "../paiement-form";
+import Chatter from "@/components/chatter/chatter";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,7 @@ export default async function PaiementDetailPage({
         evenementsDisponibles={evenementsDisponibles}
         artistesDisponibles={artistesDisponibles}
       />
+      <Chatter entiteType="paiement" entiteId={paiement.id} />
     </main>
   );
 }

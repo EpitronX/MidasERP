@@ -39,7 +39,12 @@ export const contactSchema = z.object({
   nom: z.string().trim().min(1, "Le nom est requis").max(200),
   email: z.string().trim().email().nullable().optional().or(z.literal("")),
   telephone: z.string().trim().max(50).nullable().optional(),
+  adresse: z.string().trim().max(500).nullable().optional(),
   accepteEmails: z.boolean().optional(),
+});
+
+export const chatterMessageSchema = z.object({
+  corps: z.string().trim().min(1, "Le message est requis").max(5000),
 });
 
 export const whatsappGroupeSchema = z.object({

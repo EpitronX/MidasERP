@@ -69,29 +69,58 @@ export async function notifier(
     return prefValeur !== false;
   });
 
+  await Promise.all(cible.map((d) => envoyerAuxClesEtNettoyer(d, charge)));
+}
+
+async function envoyerAuxClesEtNettoyer(
+  destinataire: { endpoint: string; cleP256dh: string; cleAuth: string },
+  charge: ChargeNotification,
+): Promise<void> {
+  await webpush
+    .sendNotification(
+      {
+        endpoint: destinataire.endpoint,
+        keys: { p256dh: destinataire.cleP256dh, auth: destinataire.cleAuth },
+      },
+      JSON.stringify({
+        titre: charge.titre,
+        corps: charge.corps,
+        url: charge.url ?? "/",
+      }),
+    )
+    .catch(async (erreur: { statusCode?: number }) => {
+      // Abonnement expiré/révoqué côté navigateur : on le retire, sans
+      // jamais faire échouer l'action métier qui a déclenché l'envoi.
+      if (erreur?.statusCode === 404 || erreur?.statusCode === 410) {
+        await db
+          .delete(abonnementsPush)
+          .where(eq(abonnementsPush.endpoint, destinataire.endpoint));
+      }
+    });
+}
+
+// Mention dans le chatter (choix D-CHAT2) : notification directe à une
+// personne précise, pas une diffusion par catégorie financier/billetterie
+// avec préférence désactivable, donc pas de jointure sur
+// preferencesNotifications ici. Toujours envoyée quand un abonnement push
+// existe pour cette personne : être mentionné attend une réponse, pas un
+// flux d'actualité qu'on choisit de couper.
+export async function notifierMention(
+  utilisateurId: string,
+  charge: ChargeNotification,
+): Promise<void> {
+  if (!sAssurerVapidConfigure()) return;
+
+  const destinataires = await db
+    .select({
+      endpoint: abonnementsPush.endpoint,
+      cleP256dh: abonnementsPush.cleP256dh,
+      cleAuth: abonnementsPush.cleAuth,
+    })
+    .from(abonnementsPush)
+    .where(eq(abonnementsPush.utilisateurId, utilisateurId));
+
   await Promise.all(
-    cible.map((d) =>
-      webpush
-        .sendNotification(
-          {
-            endpoint: d.endpoint,
-            keys: { p256dh: d.cleP256dh, auth: d.cleAuth },
-          },
-          JSON.stringify({
-            titre: charge.titre,
-            corps: charge.corps,
-            url: charge.url ?? "/",
-          }),
-        )
-        .catch(async (erreur: { statusCode?: number }) => {
-          // Abonnement expiré/révoqué côté navigateur : on le retire, sans
-          // jamais faire échouer l'action métier qui a déclenché l'envoi.
-          if (erreur?.statusCode === 404 || erreur?.statusCode === 410) {
-            await db
-              .delete(abonnementsPush)
-              .where(eq(abonnementsPush.endpoint, d.endpoint));
-          }
-        }),
-    ),
+    destinataires.map((d) => envoyerAuxClesEtNettoyer(d, charge)),
   );
 }

@@ -27,6 +27,45 @@ jobs:
       # construction : aucune valeur factice n'est nécessaire ici.
       - run: npm run build
 
+  e2e:
+    runs-on: ubuntu-latest
+    needs: build
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: midaserp
+          POSTGRES_PASSWORD: e2e-ci-password
+          POSTGRES_DB: midaserp_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U midaserp -d midaserp_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://midaserp:e2e-ci-password@localhost:5432/midaserp_e2e
+      SESSION_SECRET: e2e-ci-session-secret-sans-valeur-reelle
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      # Tests de non-régression sur les parcours métiers critiques
+      # (connexion, événement, vente de billet) : voir e2e/.
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
   docker:
     runs-on: ubuntu-latest
     needs: build

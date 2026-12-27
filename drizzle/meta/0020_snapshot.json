@@ -1,5 +1,5 @@
 {
-  "id": "49daf326-c44a-4ac0-9cfb-ac8c88c68222",
+  "id": "42010c98-c0cd-42d4-8d65-561a498f6431",
   "prevId": "1b8e944f-8e52-45b6-8510-21c9710c47d2",
   "version": "7",
   "dialect": "postgresql",
@@ -359,84 +359,6 @@
           ]
         }
       },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.cles_api": {
-      "name": "cles_api",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "client_id": {
-          "name": "client_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nom": {
-          "name": "nom",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "scopes": {
-          "name": "scopes",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'"
-        },
-        "secret_hash": {
-          "name": "secret_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "derniere_utilisation": {
-          "name": "derniere_utilisation",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "revoquee_le": {
-          "name": "revoquee_le",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "cles_api_client_id_clients_id_fk": {
-          "name": "cles_api_client_id_clients_id_fk",
-          "tableFrom": "cles_api",
-          "tableTo": "clients",
-          "columnsFrom": [
-            "client_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -2416,79 +2338,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.demandes_amelioration": {
-      "name": "demandes_amelioration",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "titre": {
-          "name": "titre",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "origine": {
-          "name": "origine",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "statut": {
-          "name": "statut",
-          "type": "statut_demande_amelioration",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'nouvelle'"
-        },
-        "utilisateur_id": {
-          "name": "utilisateur_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "horodatage": {
-          "name": "horodatage",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "demandes_amelioration_utilisateur_id_utilisateurs_id_fk": {
-          "name": "demandes_amelioration_utilisateur_id_utilisateurs_id_fk",
-          "tableFrom": "demandes_amelioration",
-          "tableTo": "utilisateurs",
-          "columnsFrom": [
-            "utilisateur_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.documents": {
       "name": "documents",
       "schema": "",
@@ -4046,6 +3895,66 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
+    },
+    "public.whatsapp_groupes": {
+      "name": "whatsapp_groupes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nom": {
+          "name": "nom",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "groupe_id": {
+          "name": "groupe_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "actif": {
+          "name": "actif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "notifie_paiement_sans_facture": {
+          "name": "notifie_paiement_sans_facture",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "notifie_ticket_support_ouvert": {
+          "name": "notifie_ticket_support_ouvert",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -4207,16 +4116,6 @@
         "artiste",
         "pilotage",
         "editeur"
-      ]
-    },
-    "public.statut_demande_amelioration": {
-      "name": "statut_demande_amelioration",
-      "schema": "public",
-      "values": [
-        "nouvelle",
-        "en_cours",
-        "traitee",
-        "refusee"
       ]
     },
     "public.statut_signature": {

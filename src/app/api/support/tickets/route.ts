@@ -6,6 +6,7 @@ import {
   obtenirMonQuotaSav,
 } from "@/lib/sav-registre";
 import { ticketSchema, validerCorps } from "@/lib/validation";
+import { notifierGroupesWhatsapp } from "@/lib/whatsapp";
 
 // Proxy conteneur client -> registre central (REGISTRE_URL/CLIENT_ID,
 // D13) : authentifie l'utilisateur local, puis relaie au registre sans
@@ -49,6 +50,11 @@ export async function POST(request: NextRequest) {
       { status: 503 },
     );
   }
+
+  notifierGroupesWhatsapp(
+    "ticket_support_ouvert",
+    `Nouveau ticket support ouvert : ${validation.donnees.sujet}`,
+  ).catch((erreur) => console.error("Notification WhatsApp échouée", erreur));
 
   return NextResponse.json(cree, { status: 201 });
 }

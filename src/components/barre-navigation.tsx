@@ -28,6 +28,11 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
   },
   { href: "/questionnaires", libelle: "Questionnaires", table: "questionnaires" },
   { href: "/documents", libelle: "Documents", table: "documents" },
+  {
+    href: "/whatsapp-groupes",
+    libelle: "Groupes WhatsApp",
+    table: "whatsappGroupes",
+  },
   // Lecture réservée au rôle "editeur" (équipe MIDAS) dans MATRICE : ce
   // lien reste donc masqué pour tous les rôles clients.
   { href: "/erreurs", libelle: "Erreurs", table: "erreursApplication" },

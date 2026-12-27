@@ -86,6 +86,11 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
   utilisateurs: {
     administrateur: ["lecture", "ecriture", "suppression"],
   },
+  // Groupes WhatsApp : réservé à l'administrateur, ça écrit vers un
+  // service tiers externe à l'association.
+  whatsappGroupes: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+  },
   pagesPubliques: {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],

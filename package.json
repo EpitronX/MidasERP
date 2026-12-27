@@ -22,7 +22,8 @@
     "hygiene:purger": "tsx src/scripts/purger-donnees-temporaires.ts",
     "prospection:verifier-relances": "tsx src/scripts/verifier-relances-prospection.ts",
     "interface:traduire": "tsx src/scripts/traduire-interface.ts",
-    "knip": "knip"
+    "knip": "knip",
+    "prepare": "husky || exit 0"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1197.0",
@@ -53,7 +54,9 @@
     "@types/web-push": "^3.6.4",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.17.0",
+    "husky": "^9.1.7",
     "knip": "^6.59.0",
+    "lint-staged": "^17.7.1",
     "tsx": "^4.23.16",
     "typescript": "^5.7.0",
     "typescript-eslint": "^8.77.0",

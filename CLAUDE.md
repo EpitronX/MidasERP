@@ -12,12 +12,13 @@ MIDAS ERP est un ERP open-source, auto-hebergeable et souverain (hebergement UE,
 
 **Preservation de l'existant.** Conserver la bascule Vitrine publique / Espace interne, les themes Sombre / Clair, la couleur d'accent `#ff2e63` et les 4 onglets de base (Evenements, Reservations, Tresorerie, Membres). Toute evolution est additive : pas de suppression de donnees, pas de migration appliquee modifiee, pas de refonte visuelle non demandee. L'application vouvoie et dit « evenement », jamais « soiree ».
 
-## Etat reel du depot (verifie le 27/12/2026)
+## Etat reel du depot (verifie le 28/12/2026)
 
-- Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Drizzle ORM + `postgres.js`, PostgreSQL, zod v4, Vitest (44 fichiers, 243 tests), ESLint flat + Biome (progressif via lint-staged), Knip, Husky, Playwright (`e2e/`), Docker Compose (`db`, `migrate`, `minio`, `app`, `cron`, `sauvegarde` ; observabilite dans `docker-compose.observabilite.yml`, outils optionnels dans `docker-compose.outils.yml` profil `outils`).
-- 31 migrations dans `drizzle/`. 12 fichiers depassent 200 lignes : ils sont geles (ne pas les faire grossir, extraire des modules).
-- Deja presents : ADR `docs/adr/`, socle Phase 1 (validation d'env Zod `src/lib/env.ts`, `/api/health`, arret propre `fermerDb`), API publique `/api/public/*` + versionnee `/api/public/v1/*` (pagination curseur, tri, champs, erreurs RFC 7807), documentation Scalar `/api/docs` et OpenAPI `/api/public/docs`, webhooks sortants signes HMAC-SHA256 (abonnements admin, file de livraison, dispatch cron/HTTP), seed de demonstration `db:seed-demo`, GED (MinIO ou volume local), chatter, prospection multicanal, diffusion, notifications, modules WASM (Extism), Sentry/GlitchTip, OpenReplay, Unleash, Playwright.
-- Pas encore presents (differe) : Tailwind CSS, shadcn/ui, Lucide, fast-check, Metabase/Mailpit/Gotenberg/Ollama/Uptime Kuma branches a l'application (services disponibles en profils `outils`), Documenso, Fider, Redis applicatif, NATS, multi-tenant applicatif.
+- **Portage qeaxhe & Socle critique acheves** : Journal d'audit immuable (`audit_log` + trigger Postgres), verrouillage optimiste sur 15 tables metier (colonne `version`, HTTP 409 et formulaires), import/export CSV des contacts, filet RBAC centralise dans le proxy, palette de commande (`Ctrl+K` avec `cmdk`), et liens vers la documentation OpenAPI interactive. Maquette de reference Vitrine creative archivee dans `docs/maquettes/vitrine-creative` avec polices et icones auto-hebergees. Tous les tests et le build production passent avec succes.
+- Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Drizzle ORM + `postgres.js`, PostgreSQL, zod v4, Vitest, ESLint flat + Biome, Knip, Husky, Playwright (`e2e/`), Docker Compose.
+- 31 migrations dans `drizzle/` (dont la migration 0031).
+- Deja presents : ADR `docs/adr/`, validation d'env Zod, `/api/health`, `/api/docs` et `/api/public/docs`, webhooks signes, seed, GED, chatter, prospection, diffusion, notifications, modules WASM, Sentry, OpenReplay, Unleash.
+- Pas encore presents (differe) : Tailwind CSS, shadcn/ui, Lucide, fast-check, services d'outils, Documenso, Fider, Redis, NATS, multi-tenant applicatif.
 
 ## Principes d'ingenierie (resume, detail dans `.cursorrules`)
 

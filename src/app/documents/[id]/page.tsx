@@ -46,7 +46,7 @@ export default async function DocumentPage({
           Télécharger ({document.nomOriginal})
         </a>
       </p>
-      {["contrat", "convention"].includes(document.typeDocument) && (
+      {["contrat", "convention", "devis"].includes(document.typeDocument) && (
         <SignatureForm
           documentId={document.id}
           statutSignature={document.statutSignature}

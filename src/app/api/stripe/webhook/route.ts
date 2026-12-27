@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import Stripe from "stripe";
 import { db } from "@/db";
-import { pagesPubliques } from "@/db/schema-metier";
+import { cotisations, pagesPubliques } from "@/db/schema-metier";
 import {
   abonnementsModules,
   commandesModules,
@@ -147,6 +147,17 @@ export async function POST(request: NextRequest) {
         .update(pagesPubliques)
         .set({ expireLe: calculerExpiration(joursValiditePages()) })
         .where(eq(pagesPubliques.id, pagePubliqueId));
+    }
+
+    // Appel à cotisation payé en ligne (lien généré par
+    // POST /api/cotisations/[id]/paiement) : seule cette confirmation
+    // signée par Stripe fait passer la cotisation à "payée", jamais la
+    // création du lien elle-même.
+    if (session.metadata?.type === "cotisation" && session.metadata?.cotisationId) {
+      await db
+        .update(cotisations)
+        .set({ datePaiement: new Date().toISOString().slice(0, 10) })
+        .where(eq(cotisations.id, session.metadata.cotisationId));
     }
 
     const commandeModuleId = session.metadata?.commandeModuleId;

@@ -16,6 +16,12 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
   { href: "/financements", libelle: "Financements", table: "financements" },
   { href: "/adherents", libelle: "Adhérents", table: "adherents" },
   { href: "/cotisations", libelle: "Cotisations", table: "cotisations" },
+  { href: "/dons", libelle: "Dons", table: "dons" },
+  {
+    href: "/releves-bancaires",
+    libelle: "Relevés bancaires",
+    table: "relevesBancaires",
+  },
   { href: "/budget", libelle: "Budget", table: "budget" },
   { href: "/materiel", libelle: "Matériel", table: "materiel" },
   { href: "/echanges", libelle: "Échanges", table: "echanges" },

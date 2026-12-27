@@ -256,6 +256,47 @@ de traduction à chaque page vue). Fournisseur : DeepL.
 - **Non testé avec une vraie clé DeepL** (aucune fournie pendant le
   développement) : à vérifier avant la première exécution réelle.
 
+## Expérience utilisateur et exploitation (27/12/2026)
+
+Trois chantiers décidés le 27/12/2026 (choix D1 à D5), en plus des
+notifications push déjà existantes (voir plus haut, accès mobile).
+
+**Centre de notifications in-app.** Cloche avec compteur non lu dans la
+barre de navigation (`src/components/centre-notifications.tsx`),
+rafraîchie toutes les 30s (D2 : pas de flux en direct, polling suffisant).
+Chaque utilisateur choisit dans `/notifications`, en plus des catégories
+déjà existantes, un mode de remise global (D1) : "temps réel" (push
+immédiat comme avant) ou "résumé quotidien" (aucun push, un seul email
+récapitulatif chaque matin à 7h, `src/scripts/envoyer-resume-notifications.ts`
+sur le service `cron`, via l'API transactionnelle Brevo — `BREVO_API_KEY`
+et `BREVO_EXPEDITEUR`, sans clé aucun email n'est envoyé). Le centre
+in-app lui-même est toujours alimenté en temps réel, quel que soit le
+mode choisi : seul l'envoi push/email en dépend.
+
+**Aide contextuelle (Driver.js).** Visite guidée interactive à la première
+visite d'un module (mémorisée dans le navigateur, rejouable via "Revoir la
+visite guidée") sur les modules prioritaires d'abord (D3) : Événements,
+Billets, Paiements, Modules actifs. Un module supplémentaire s'ajoute en
+complétant `src/lib/visites-guidees.ts` et en posant des attributs
+`data-tour="..."` sur les éléments ciblés de sa page. Infobulles
+(`src/components/infobulle.tsx`) sur quelques champs métier complexes
+(ex. montant saisi vs calculé des paiements).
+
+**Impersonation (support).** Un administrateur peut se connecter
+temporairement en tant qu'un utilisateur depuis sa fiche
+(`/utilisateurs/[id]`), pour le dépanner en voyant exactement ce qu'il
+voit. Limité à 30 minutes, jamais vers un autre compte administrateur
+(D5) ; un bandeau rouge reste visible pendant toute la durée, avec un
+bouton pour quitter à tout moment. Chaque début et fin est consigné dans
+`audit_log` (voir le fil "Poser les fondations critiques de l'ERP", table
+et fonction `consignerAudit` partagées).
+
+**Bandeau de maintenance.** Un administrateur programme une date depuis
+`/parametres-maintenance` (D4 : stocké en base, pas de redéploiement
+nécessaire) ; un bandeau s'affiche automatiquement à tous les utilisateurs
+connectés dès que la date est à moins de 24h. Pas de suppression
+physique d'une annonce, une annulation reste visible dans l'historique.
+
 ## Limites connues (à arbitrer, pas des bugs)
 
 - **Pas de pagination ni de recherche** sur les listes (Événements, Contacts,

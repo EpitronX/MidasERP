@@ -1,0 +1,101 @@
+# GlitchTip auto-hébergé (licence MIT), compatible avec le SDK Sentry sans
+# changement de code (voir README "Observabilité"). Instance centrale unique
+# pour tous les clients MIDAS ERP (comme le registre central), avec un
+# projet GlitchTip par client déployé : chaque conteneur client reçoit son
+# propre DSN (variables SENTRY_DSN/NEXT_PUBLIC_SENTRY_DSN, voir
+# .env.example et scripts/provisionner-client.sh).
+#
+# Choisi plutôt que Sentry self-hosted officiel : ce dernier demande environ
+# 14 à 16 Go de RAM et 4 coeurs rien que pour son propre socle (Kafka,
+# ClickHouse, Snuba, Symbolicator...), largement au-delà du VPS mutualisé de
+# ce projet. GlitchTip fonctionne avec 256 à 512 Mo de RAM.
+#
+# À démarrer une fois sur le VPS, à côté du reverse-proxy partagé
+# (infra/docker-compose.yml) et du chantier OpenReplay (docker-compose.openreplay.yml,
+# si présent) :
+#   GLITCHTIP_SECRET_KEY=... GLITCHTIP_DB_PASSWORD=... \
+#     GLITCHTIP_DOMAINE=observabilite.midaserp.com \
+#     docker compose -p midaserp-observabilite \
+#     -f docker-compose.observabilite.yml up -d
+#
+# Puis router observabilite.midaserp.com vers ce service par le
+# reverse-proxy partagé (mêmes labels Traefik que docker-compose.prod.yml),
+# et créer un projet (et son DSN) par client depuis l'interface GlitchTip.
+services:
+  glitchtip-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: glitchtip
+      POSTGRES_PASSWORD: ${GLITCHTIP_DB_PASSWORD:?GLITCHTIP_DB_PASSWORD doit être défini}
+      POSTGRES_DB: glitchtip
+    volumes:
+      - glitchtip_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U glitchtip -d glitchtip"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - default
+
+  glitchtip-redis:
+    image: valkey/valkey:8-alpine
+    restart: unless-stopped
+    networks:
+      - default
+
+  glitchtip-migrate:
+    image: glitchtip/glitchtip:v6.2
+    command: ["./manage.py", "migrate"]
+    environment: &glitchtip_env
+      DATABASE_URL: postgres://glitchtip:${GLITCHTIP_DB_PASSWORD:?GLITCHTIP_DB_PASSWORD doit être défini}@glitchtip-db:5432/glitchtip
+      REDIS_URL: redis://glitchtip-redis:6379/0
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY:?GLITCHTIP_SECRET_KEY doit être défini (ex. openssl rand -hex 32)}
+      GLITCHTIP_DOMAIN: https://${GLITCHTIP_DOMAINE:?GLITCHTIP_DOMAINE doit être défini}
+      DEFAULT_FROM_EMAIL: ${GLITCHTIP_EMAIL_EXPEDITEUR:-observabilite@midaserp.com}
+      EMAIL_URL: ${GLITCHTIP_EMAIL_URL:-consolemail://}
+      ENABLE_OPEN_USER_REGISTRATION: "false"
+    depends_on:
+      glitchtip-db:
+        condition: service_healthy
+    restart: "no"
+    networks:
+      - default
+
+  glitchtip-web:
+    image: glitchtip/glitchtip:v6.2
+    environment: *glitchtip_env
+    depends_on:
+      glitchtip-migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks:
+      - default
+      - web
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=midaserp_web
+      - traefik.http.routers.observabilite.rule=Host(`${GLITCHTIP_DOMAINE}`)
+      - traefik.http.routers.observabilite.entrypoints=websecure
+      - traefik.http.routers.observabilite.tls.certresolver=midaserp
+      - traefik.http.services.observabilite.loadbalancer.server.port=8000
+
+  glitchtip-worker:
+    image: glitchtip/glitchtip:v6.2
+    command: ["celery", "-A", "glitchtip", "worker", "-B", "-l", "info"]
+    environment: *glitchtip_env
+    depends_on:
+      glitchtip-migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks:
+      - default
+
+networks:
+  web:
+    name: midaserp_web
+    external: true
+
+volumes:
+  glitchtip_db_data:

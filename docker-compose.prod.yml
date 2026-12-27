@@ -35,6 +35,10 @@ services:
       # vérifier localement les jetons émis par /api/cles-api/jeton (voir
       # .env.example et README "API publique").
       API_PUBLIQUE_CLE_PUBLIQUE: ${API_PUBLIQUE_CLE_PUBLIQUE:-}
+      # Observabilité technique (voir README "Observabilité") : DSN du
+      # projet GlitchTip propre à ce client. Absent = SDK Sentry inactif.
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
     networks:
       - default
       - web

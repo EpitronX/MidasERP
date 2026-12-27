@@ -391,3 +391,53 @@ applicatif, donc aucun risque d'oubli de filtre entre clients.
 
 `scripts/arreter-client.sh nomduclient` arrête un client (la base est
 conservée dans son volume Docker, pas supprimée).
+
+## Observabilité
+
+Suivi des erreurs applicatives et des lenteurs API, en plus du suivi
+d'erreurs maison existant (table `erreurs_application`, page `/erreurs`,
+réservée à l'équipe MIDAS) qui reste la référence consultée au quotidien.
+Ce suivi technique vient en complément, pour corréler automatiquement les
+lenteurs API ou erreurs de code avec les frictions utilisateur remontées
+par le chantier d'analyse UX (OpenReplay).
+
+- **Backend** : [GlitchTip](https://glitchtip.com) auto-hébergé (licence
+  MIT), compatible avec le SDK JavaScript Sentry sans changement de code.
+  Choisi plutôt que Sentry self-hosted officiel, qui demande environ 14 à
+  16 Go de RAM et 4 coeurs rien que pour son propre socle (Kafka,
+  ClickHouse, Snuba...) — largement au-delà du VPS mutualisé de ce
+  projet — alors que GlitchTip tient avec 256 à 512 Mo de RAM.
+- **Instance** : une seule instance centrale pour tous les clients MIDAS
+  ERP (comme le registre central), avec un projet GlitchTip par client
+  déployé. Démarrage (une fois par VPS, à côté de `infra/` et d'un
+  éventuel `docker-compose.openreplay.yml`) :
+  ```bash
+  GLITCHTIP_SECRET_KEY=$(openssl rand -hex 32) GLITCHTIP_DB_PASSWORD=... \
+    GLITCHTIP_DOMAINE=observabilite.midaserp.com \
+    docker compose -p midaserp-observabilite \
+    -f docker-compose.observabilite.yml up -d
+  ```
+  Puis créer un projet (et son DSN) par client depuis l'interface
+  GlitchTip, et renseigner, côté conteneur de ce client,
+  `SENTRY_DSN`/`NEXT_PUBLIC_SENTRY_DSN` (voir `.env.example`).
+- **SDK** : `@sentry/nextjs`, initialisé côté serveur
+  (`src/sentry.server.config.ts`, branché par `src/instrumentation.ts`) et
+  côté client (`src/instrumentation-client.ts`). Capture les erreurs non
+  interceptées (serveur et client, additif à `src/lib/erreurs.ts`) et les
+  traces de performance (latence des appels API). Sans DSN configuré, le
+  SDK reste un no-op : aucune installation de GlitchTip n'est requise pour
+  faire tourner un conteneur client.
+- **RGPD** : par défaut, le SDK ne joint ni IP, ni cookies, ni en-têtes aux
+  évènements envoyés. Pas de rejeu de session ici (Session Replay Sentry
+  désactivé) : le rejeu de session est déjà couvert côté UX par OpenReplay,
+  pour éviter un double enregistrement.
+- **Corrélation avec OpenReplay** : `src/instrumentation-client.ts` écoute
+  un évènement `midas:openreplay-session-pret` (à déclencher par le
+  chantier OpenReplay une fois sa session démarrée) pour taguer les
+  évènements Sentry avec l'identifiant de session OpenReplay — voir le
+  commentaire dans ce fichier et
+  [l'intégration officielle OpenReplay ↔ Sentry](https://docs.openreplay.com/en/integrations/sentry).
+- **Limite connue** : pas d'upload des source maps de production vers
+  GlitchTip pour l'instant (pile d'appel potentiellement minifiée) ; à
+  ajouter via `withSentryConfig` une fois l'authentification GlitchTip en
+  place côté CI, si le besoin de piles lisibles en production se confirme.

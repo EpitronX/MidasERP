@@ -26,7 +26,15 @@ services:
     restart: "no"
 
   app:
-    build: .
+    build:
+      context: .
+      # NEXT_PUBLIC_SENTRY_* : voir commentaire dans le Dockerfile et
+      # README "Observabilité". Vides par défaut (aucun effet, SDK inactif).
+      args:
+        NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+        NEXT_PUBLIC_SENTRY_RELEASE: ${NEXT_PUBLIC_SENTRY_RELEASE:-}
+        NEXT_PUBLIC_SENTRY_ENVIRONMENT: ${NEXT_PUBLIC_SENTRY_ENVIRONMENT:-}
+        NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE: ${NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE:-1.0}
     ports:
       - "3000:3000"
     environment:

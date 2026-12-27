@@ -177,6 +177,14 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     pilotage: ["ecriture"],
     editeur: ["lecture", "ecriture", "suppression"],
   },
+  // Définitions des champs personnalisés (D3) : réservé à l'administrateur,
+  // au même titre que la gestion des utilisateurs. "suppression" n'est
+  // jamais utilisé par l'écran (désactivation via actif=false plutôt que
+  // DELETE), gardé pour cohérence avec le reste de la matrice.
+  champsPersonnalisesDefinitions: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture"],
+  },
 };
 
 export function estAutorise(role: Role, table: string, droit: Droit): boolean {

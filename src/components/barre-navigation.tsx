@@ -28,6 +28,11 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
     table: "vitrineInformations",
   },
   { href: "/questionnaires", libelle: "Questionnaires", table: "questionnaires" },
+  {
+    href: "/parametres/champs-personnalises",
+    libelle: "Champs personnalisés",
+    table: "champsPersonnalisesDefinitions",
+  },
   { href: "/documents", libelle: "Documents", table: "documents" },
   {
     href: "/whatsapp-groupes",

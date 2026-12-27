@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
 import type { adherents, contacts } from "@/db/schema-metier";
 import BoutonSuppression from "@/components/bouton-suppression";
+import ChampsPersonnalisesEdition from "@/components/champs-personnalises-edition";
 
 type Adherent = InferSelectModel<typeof adherents>;
 type Contact = Pick<InferSelectModel<typeof contacts>, "id" | "nom">;
@@ -22,6 +23,9 @@ export default function AdherentForm({
     adherent?.dateAdhesion ?? "",
   );
   const [alerte, setAlerte] = useState(adherent?.alerte ?? false);
+  const [champsPersonnalises, setChampsPersonnalises] = useState(
+    (adherent?.champsPersonnalises as Record<string, unknown>) ?? {},
+  );
   const [erreur, setErreur] = useState<string | null>(null);
 
   async function soumettre(event: React.FormEvent) {
@@ -38,6 +42,7 @@ export default function AdherentForm({
         contactId: contactId || null,
         dateAdhesion,
         alerte,
+        champsPersonnalises,
       }),
     });
 
@@ -80,6 +85,11 @@ export default function AdherentForm({
         />
         Alerte
       </label>
+      <ChampsPersonnalisesEdition
+        entite="adherent"
+        valeurs={champsPersonnalises}
+        onChange={setChampsPersonnalises}
+      />
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
       {adherent && (

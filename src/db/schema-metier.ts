@@ -9,7 +9,10 @@ import {
   date,
   pgEnum,
   unique,
+  jsonb,
+  index,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 export const roleEnum = pgEnum("role", [
   "administrateur",
@@ -78,27 +81,92 @@ export const artistes = pgTable("artistes", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
-export const contacts = pgTable("contacts", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  nom: text("nom").notNull(),
-  email: text("email"),
-  telephone: text("telephone"),
-  // RGPD-2 : décoché par défaut, la CNIL interdit la case pré-cochée pour
-  // recueillir un consentement (prospection par e-mail).
-  accepteEmails: boolean("accepte_emails").notNull().default(false),
-  dateConsentement: timestamp("date_consentement"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+// Champs personnalisés (D3) : valeurs libres par entité, stockées en
+// JSONB plutôt qu'en colonnes, pour qu'un administrateur ajoute une
+// propriété (voir champPersonnaliseEntiteEnum et
+// champsPersonnalisesDefinitions ci-dessous) sans migration SQL. Clé =
+// `cle` de la définition active correspondante ; une définition retirée
+// laisse les valeurs déjà saisies intactes (pas de perte de données).
+export const champPersonnaliseEntiteEnum = pgEnum("champ_personnalise_entite", [
+  "contact",
+  "adherent",
+  "evenement",
+]);
 
-export const evenements = pgTable("evenements", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  nom: text("nom").notNull(),
-  date: date("date").notNull(),
-  lieuId: uuid("lieu_id").references(() => lieux.id),
-  statut: text("statut").notNull().default("prevu"),
-  archive: boolean("archive").notNull().default(false),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const champPersonnaliseTypeEnum = pgEnum("champ_personnalise_type", [
+  "texte",
+  "nombre",
+  "date",
+  "booleen",
+  "liste",
+]);
+
+// Définitions gérées par l'administrateur (page /parametres/champs-personnalises).
+// `options` ne sert qu'au type "liste" (tableau de libellés possibles).
+// Retirer une définition la désactive (actif = false) plutôt que de la
+// supprimer : les valeurs déjà saisies dans le JSONB des entités restent
+// lisibles (historique), conformément à la règle "pas de suppression de
+// données".
+export const champsPersonnalisesDefinitions = pgTable(
+  "champs_personnalises_definitions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    entite: champPersonnaliseEntiteEnum("entite").notNull(),
+    cle: text("cle").notNull(),
+    libelle: text("libelle").notNull(),
+    type: champPersonnaliseTypeEnum("type").notNull(),
+    options: jsonb("options"),
+    obligatoire: boolean("obligatoire").notNull().default(false),
+    ordre: integer("ordre").notNull().default(0),
+    actif: boolean("actif").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [unique().on(table.entite, table.cle)],
+);
+
+const colonneChampsPersonnalises = () =>
+  jsonb("champs_personnalises")
+    .notNull()
+    .default(sql`'{}'::jsonb`);
+
+export const contacts = pgTable(
+  "contacts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    nom: text("nom").notNull(),
+    email: text("email"),
+    telephone: text("telephone"),
+    // RGPD-2 : décoché par défaut, la CNIL interdit la case pré-cochée pour
+    // recueillir un consentement (prospection par e-mail).
+    accepteEmails: boolean("accepte_emails").notNull().default(false),
+    dateConsentement: timestamp("date_consentement"),
+    champsPersonnalises: colonneChampsPersonnalises(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_contacts_champs_perso").using("gin", table.champsPersonnalises),
+  ],
+);
+
+export const evenements = pgTable(
+  "evenements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    nom: text("nom").notNull(),
+    date: date("date").notNull(),
+    lieuId: uuid("lieu_id").references(() => lieux.id),
+    statut: text("statut").notNull().default("prevu"),
+    archive: boolean("archive").notNull().default(false),
+    champsPersonnalises: colonneChampsPersonnalises(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_evenements_champs_perso").using(
+      "gin",
+      table.champsPersonnalises,
+    ),
+  ],
+);
 
 export const evenementsArtistes = pgTable("evenements_artistes", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -189,13 +257,23 @@ export const financements = pgTable("financements", {
   rangAlerte: integer("rang_alerte"),
 });
 
-export const adherents = pgTable("adherents", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  contactId: uuid("contact_id").references(() => contacts.id),
-  dateAdhesion: date("date_adhesion").notNull(),
-  alerte: boolean("alerte").notNull().default(false),
-  rangAlerte: integer("rang_alerte"),
-});
+export const adherents = pgTable(
+  "adherents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    contactId: uuid("contact_id").references(() => contacts.id),
+    dateAdhesion: date("date_adhesion").notNull(),
+    alerte: boolean("alerte").notNull().default(false),
+    rangAlerte: integer("rang_alerte"),
+    champsPersonnalises: colonneChampsPersonnalises(),
+  },
+  (table) => [
+    index("idx_adherents_champs_perso").using(
+      "gin",
+      table.champsPersonnalises,
+    ),
+  ],
+);
 
 export const cotisations = pgTable("cotisations", {
   id: uuid("id").primaryKey().defaultRandom(),

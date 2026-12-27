@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { adherents } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { adherentSchema, validerCorps } from "@/lib/validation";
+import { validerEtPreparerChampsPersonnalises } from "@/lib/champs-personnalises";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "adherents", "lecture");
@@ -16,9 +17,21 @@ export async function POST(request: NextRequest) {
   const refus = verifierDroit(request, "adherents", "ecriture");
   if (refus) return refus;
 
-  const validation = validerCorps(adherentSchema, await request.json());
+  const corps = await request.json();
+  const validation = validerCorps(adherentSchema, corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
+  }
+
+  const champsPersonnalises = await validerEtPreparerChampsPersonnalises(
+    "adherent",
+    corps.champsPersonnalises,
+  );
+  if (!champsPersonnalises.succes) {
+    return NextResponse.json(
+      { error: champsPersonnalises.erreur },
+      { status: 400 },
+    );
   }
 
   const d = validation.donnees;
@@ -28,6 +41,7 @@ export async function POST(request: NextRequest) {
       contactId: d.contactId ?? null,
       dateAdhesion: d.dateAdhesion,
       alerte: d.alerte ?? false,
+      champsPersonnalises: champsPersonnalises.donnees,
     })
     .returning();
 

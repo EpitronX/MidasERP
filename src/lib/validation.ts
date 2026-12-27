@@ -433,6 +433,29 @@ export const decisionSignalementCommunauteSchema = z.object({
   statut: z.enum(["traite", "rejete"]),
 });
 
+export const champPersonnaliseDefinitionSchema = z.object({
+  entite: z.enum(["contact", "adherent", "evenement"]),
+  cle: z
+    .string()
+    .trim()
+    .min(1, "La clé est requise")
+    .max(60)
+    .regex(
+      /^[a-z][a-z0-9_]*$/,
+      "La clé doit commencer par une lettre minuscule et ne contenir que des lettres, chiffres et underscores",
+    ),
+  libelle: z.string().trim().min(1, "Le libellé est requis").max(200),
+  type: z.enum(["texte", "nombre", "date", "booleen", "liste"]),
+  options: z.array(z.string().trim().min(1)).max(100).nullable().optional(),
+  obligatoire: z.boolean().optional(),
+  ordre: z.number().int().optional(),
+});
+
+export const champPersonnaliseDefinitionMajSchema =
+  champPersonnaliseDefinitionSchema.partial().extend({
+    actif: z.boolean().optional(),
+  });
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

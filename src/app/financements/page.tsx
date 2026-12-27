@@ -28,8 +28,8 @@ export default async function FinancementsPage() {
                   {financement.organisme}
                 </Link>
               </td>
-              <td>{financement.montantDemande} €</td>
-              <td>{financement.montantObtenu} €</td>
+              <td data-openreplay-obscured>{financement.montantDemande} €</td>
+              <td data-openreplay-obscured>{financement.montantObtenu} €</td>
               <td>{financement.statut}</td>
             </tr>
           ))}

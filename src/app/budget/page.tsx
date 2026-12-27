@@ -28,7 +28,7 @@ export default async function BudgetPage() {
                 <Link href={`/budget/${ligne.id}`}>{ligne.poste}</Link>
               </td>
               <td>{ligne.sens}</td>
-              <td>{ligne.montantPrevu} €</td>
+              <td data-openreplay-obscured>{ligne.montantPrevu} €</td>
             </tr>
           ))}
         </tbody>

@@ -33,7 +33,7 @@ export default async function EcheancesPage() {
                 </Link>
               </td>
               <td>{echeance.dateEcheance}</td>
-              <td>{echeance.montant} €</td>
+              <td data-openreplay-obscured>{echeance.montant} €</td>
               <td>{echeance.alerte ? "Oui" : "Non"}</td>
             </tr>
           ))}

@@ -42,8 +42,8 @@ export default async function PaiementsPage() {
                 </Link>
               </td>
               <td>{paiement.artisteNom ?? "—"}</td>
-              <td>{paiement.montantSaisi} €</td>
-              <td>{paiement.montantCalcule} €</td>
+              <td data-openreplay-obscured>{paiement.montantSaisi} €</td>
+              <td data-openreplay-obscured>{paiement.montantCalcule} €</td>
               <td>{paiement.factureRecue ? "Oui" : "Non"}</td>
             </tr>
           ))}

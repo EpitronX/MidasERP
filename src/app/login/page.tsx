@@ -1,13 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  demarrerSuiviAnonyme,
+  suivreEvenementMetier,
+} from "@/lib/openreplay";
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
+
+  useEffect(() => {
+    demarrerSuiviAnonyme();
+  }, []);
 
   async function soumettre(event: React.FormEvent) {
     event.preventDefault();
@@ -21,6 +29,7 @@ export default function LoginPage() {
 
     if (!response.ok) {
       setErreur("Identifiants invalides.");
+      suivreEvenementMetier("connexion_echouee");
       return;
     }
 

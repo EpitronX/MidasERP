@@ -39,7 +39,7 @@ export default async function CotisationsPage() {
                 </Link>
               </td>
               <td>{cotisation.annee}</td>
-              <td>{cotisation.montant} €</td>
+              <td data-openreplay-obscured>{cotisation.montant} €</td>
             </tr>
           ))}
         </tbody>

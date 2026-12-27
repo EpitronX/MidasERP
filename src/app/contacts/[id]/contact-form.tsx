@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
 import type { contacts } from "@/db/schema-metier";
 import BoutonSuppression from "@/components/bouton-suppression";
+import { suivreEvenementMetier } from "@/lib/openreplay";
 
 type Contact = InferSelectModel<typeof contacts>;
 
@@ -32,7 +33,12 @@ export default function ContactForm({ contact }: { contact: Contact }) {
       setErreurRgpd("Impossible d'anonymiser ce contact.");
       return;
     }
+    suivreEvenementMetier("contact_anonymise");
     router.refresh();
+  }
+
+  function suivreExport() {
+    suivreEvenementMetier("contact_exporte");
   }
 
   async function soumettre(event: React.FormEvent) {
@@ -82,7 +88,12 @@ export default function ContactForm({ contact }: { contact: Contact }) {
         redirectionApres="/contacts"
       />
       <p>
-        <a href={`/api/contacts/${contact.id}/export`} target="_blank" rel="noreferrer">
+        <a
+          href={`/api/contacts/${contact.id}/export`}
+          target="_blank"
+          rel="noreferrer"
+          onClick={suivreExport}
+        >
           Exporter les données (RGPD, droit à la portabilité)
         </a>
       </p>

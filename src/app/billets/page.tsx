@@ -42,7 +42,7 @@ export default async function BilletsPage() {
                 </Link>
               </td>
               <td>{billet.contactNom ?? "—"}</td>
-              <td>{billet.prix} €</td>
+              <td data-openreplay-obscured>{billet.prix} €</td>
               <td>{billet.source}</td>
             </tr>
           ))}

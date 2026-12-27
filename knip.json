@@ -1,0 +1,9 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "ignore": [
+    "public/sw.js",
+    "infra/openreplay/provisionner-alertes.mjs",
+    "src/lib/devises.ts"
+  ]
+}

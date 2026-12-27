@@ -17,7 +17,7 @@ export {
   LIBELLES_ETAT_DIFFUSION,
   classeBadgeDiffusion,
 } from "./diffusion-calcul";
-export type { EtatDiffusion, LigneDiffusion, AvancementDiffusion } from "./diffusion-calcul";
+export type { EtatDiffusion, AvancementDiffusion } from "./diffusion-calcul";
 
 // À l'insertion d'un nouvel événement : crée une ligne Diffusion par
 // plateforme active, en figeant le caractère obligatoire du moment (voir

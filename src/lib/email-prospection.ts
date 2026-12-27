@@ -29,11 +29,6 @@ function analyserIdentifiants(secretChiffre: string): IdentifiantsSmtp {
   return JSON.parse(dechiffrerSecret(secretChiffre));
 }
 
-export async function emailConfigure(): Promise<boolean> {
-  const connecteur = await obtenirConnecteur("email");
-  return Boolean(connecteur?.secretChiffre);
-}
-
 async function obtenirTransporteur() {
   const connecteur = await obtenirConnecteur("email");
   if (!connecteur?.secretChiffre) return null;

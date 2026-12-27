@@ -77,11 +77,3 @@ export async function obtenirConnecteur(canal: CanalProspection) {
     .limit(1);
   return connecteur ?? null;
 }
-
-export async function obtenirSecretConnecteur(
-  canal: CanalProspection,
-): Promise<string | null> {
-  const connecteur = await obtenirConnecteur(canal);
-  if (!connecteur?.secretChiffre) return null;
-  return dechiffrerSecret(connecteur.secretChiffre);
-}

@@ -21,15 +21,19 @@
     "db:init-diffusion": "tsx src/scripts/initialiser-plateformes-diffusion.ts",
     "hygiene:purger": "tsx src/scripts/purger-donnees-temporaires.ts",
     "prospection:verifier-relances": "tsx src/scripts/verifier-relances-prospection.ts",
-    "interface:traduire": "tsx src/scripts/traduire-interface.ts"
+    "interface:traduire": "tsx src/scripts/traduire-interface.ts",
+    "knip": "knip"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
     "@extism/extism": "^2.0.0-rc13",
-    "@sentry/nextjs": "^11.29.0",
     "@openreplay/tracker": "^20.0.1",
+    "@sentry/nextjs": "^11.29.0",
+    "@types/nodemailer": "^8.0.2",
     "drizzle-orm": "^0.45.4",
     "jsqr": "^1.4.0",
     "next": "16.5.3",
+    "nodemailer": "^11.4.1",
     "postgres": "^3.4.5",
     "qrcode": "^1.5.4",
     "react": "19.0.0",
@@ -37,12 +41,10 @@
     "stripe": "^23.4.0",
     "unleash-client": "^6.12.2",
     "web-push": "^4.0.0",
-    "zod": "^4.6.7",
-    "@types/nodemailer": "^8.0.2",
-    "nodemailer": "^11.4.1",
-    "@aws-sdk/client-s3": "^3.1197.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.66.1",
     "@types/node": "^22.10.0",
     "@types/qrcode": "^1.5.6",
@@ -51,6 +53,7 @@
     "@types/web-push": "^3.6.4",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.17.0",
+    "knip": "^6.59.0",
     "tsx": "^4.23.16",
     "typescript": "^5.7.0",
     "typescript-eslint": "^8.77.0",

@@ -1,9 +1,11 @@
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as registre from "./schema";
+import * as audit from "./schema-audit";
 import * as metier from "./schema-metier";
+import * as webhooks from "./schema-webhooks";
 
-const schema = { ...registre, ...metier };
+const schema = { ...registre, ...metier, ...audit, ...webhooks };
 
 let instance: PostgresJsDatabase<typeof schema> | undefined;
 let client: ReturnType<typeof postgres> | undefined;

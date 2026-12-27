@@ -1,15 +1,15 @@
 import {
-  pgTable,
-  uuid,
-  text,
-  timestamp,
-  integer,
-  numeric,
+  type AnyPgColumn,
   boolean,
   date,
+  integer,
+  numeric,
   pgEnum,
+  pgTable,
+  text,
+  timestamp,
   unique,
-  type AnyPgColumn,
+  uuid,
 } from "drizzle-orm/pg-core";
 
 export const roleEnum = pgEnum("role", [
@@ -67,6 +67,7 @@ export const lieux = pgTable("lieux", {
   capacite: integer("capacite"),
   contact: text("contact"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  version: integer("version").notNull().default(1),
 });
 
 export const artistes = pgTable("artistes", {
@@ -88,6 +89,7 @@ export const artistes = pgTable("artistes", {
   // INTERFACE_LANGUES_CIBLES (ex. "EN", "DE").
   langue: text("langue"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  version: integer("version").notNull().default(1),
 });
 
 export const contacts = pgTable("contacts", {
@@ -115,6 +117,7 @@ export const contacts = pgTable("contacts", {
   // dont cette ligne est issue, pour traçabilité. NULL = saisie normale.
   origineImportId: uuid("origine_import_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  version: integer("version").notNull().default(1),
 });
 
 export const evenements = pgTable("evenements", {
@@ -135,6 +138,7 @@ export const evenements = pgTable("evenements", {
   // l'indicateur de diffusion devient "complete" (voir src/lib/diffusion.ts).
   communicationLancee: boolean("communication_lancee").notNull().default(false),
   communicationForcee: boolean("communication_forcee").notNull().default(false),
+  version: integer("version").notNull().default(1),
 });
 
 // Plateformes de diffusion paramétrables (D1) : un administrateur peut en
@@ -152,10 +156,7 @@ export const diffusionPlateformes = pgTable("diffusion_plateformes", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
-export const diffusionStatutEnum = pgEnum("diffusion_statut", [
-  "a_faire",
-  "fait",
-]);
+export const diffusionStatutEnum = pgEnum("diffusion_statut", ["a_faire", "fait"]);
 
 // Une ligne par (Événement × Plateforme active au moment de la création de
 // l'événement) (D2). "obligatoire" est une copie figée de
@@ -205,6 +206,7 @@ export const billets = pgTable("billets", {
   // se scanne qu'une fois).
   scanneLe: timestamp("scanne_le"),
   scannePar: uuid("scanne_par").references(() => utilisateurs.id),
+  version: integer("version").notNull().default(1),
 });
 
 // Multi-devises (D3) : une devise ISO (EUR par défaut) et une table de
@@ -243,6 +245,7 @@ export const paiements = pgTable("paiements", {
   devise: text("devise").notNull().default("EUR"),
   tauxChangeId: uuid("taux_change_id").references(() => tauxChange.id),
   tauxApplique: numeric("taux_applique"),
+  version: integer("version").notNull().default(1),
 });
 
 // Champs ajoutés pour l'export FEC (Fichier des Écritures Comptables,
@@ -265,12 +268,8 @@ export const mouvements = pgTable("mouvements", {
   rapproche: boolean("rapproche").notNull().default(false),
   compteNum: text("compte_num"),
   compteLib: text("compte_lib"),
-  compteTresorerieNum: text("compte_tresorerie_num")
-    .notNull()
-    .default("512000"),
-  compteTresorerieLib: text("compte_tresorerie_lib")
-    .notNull()
-    .default("Banque"),
+  compteTresorerieNum: text("compte_tresorerie_num").notNull().default("512000"),
+  compteTresorerieLib: text("compte_tresorerie_lib").notNull().default("Banque"),
   journalCode: text("journal_code").notNull().default("BQ"),
   journalLib: text("journal_lib").notNull().default("Banque"),
   pieceDate: date("piece_date"),
@@ -284,6 +283,7 @@ export const mouvements = pgTable("mouvements", {
   tauxApplique: numeric("taux_applique"),
   // Reprise de données (Setup Wizard) : NULL = saisie normale.
   origineImportId: uuid("origine_import_id"),
+  version: integer("version").notNull().default(1),
 });
 
 export const echeances = pgTable("echeances", {
@@ -293,6 +293,7 @@ export const echeances = pgTable("echeances", {
   montant: numeric("montant"),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  version: integer("version").notNull().default(1),
 });
 
 export const financements = pgTable("financements", {
@@ -303,6 +304,7 @@ export const financements = pgTable("financements", {
   statut: text("statut").notNull().default("demande"),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  version: integer("version").notNull().default(1),
 });
 
 export const adherents = pgTable("adherents", {
@@ -311,6 +313,7 @@ export const adherents = pgTable("adherents", {
   dateAdhesion: date("date_adhesion").notNull(),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  version: integer("version").notNull().default(1),
 });
 
 export const cotisations = pgTable("cotisations", {
@@ -321,6 +324,7 @@ export const cotisations = pgTable("cotisations", {
   annee: integer("annee").notNull(),
   montant: numeric("montant").notNull(),
   datePaiement: date("date_paiement"),
+  version: integer("version").notNull().default(1),
 });
 
 // Dons reçus par l'association, hors cotisations (table absente jusqu'ici
@@ -386,6 +390,7 @@ export const budget = pgTable("budget", {
   montantPrevu: numeric("montant_prevu").notNull(),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  version: integer("version").notNull().default(1),
 });
 
 export const materiel = pgTable("materiel", {
@@ -397,6 +402,7 @@ export const materiel = pgTable("materiel", {
   rangAlerte: integer("rang_alerte"),
   // Reprise de données (Setup Wizard) : NULL = saisie normale.
   origineImportId: uuid("origine_import_id"),
+  version: integer("version").notNull().default(1),
 });
 
 export const echanges = pgTable("echanges", {
@@ -405,6 +411,7 @@ export const echanges = pgTable("echanges", {
   date: timestamp("date").notNull().defaultNow(),
   canal: text("canal"),
   resume: text("resume"),
+  version: integer("version").notNull().default(1),
 });
 
 export const consentements = pgTable("consentements", {
@@ -415,6 +422,7 @@ export const consentements = pgTable("consentements", {
   type: text("type").notNull(),
   accorde: boolean("accorde").notNull(),
   date: timestamp("date").notNull().defaultNow(),
+  version: integer("version").notNull().default(1),
 });
 
 // Pages publiques (vitrine) : annonces simples visibles sans connexion sur
@@ -585,9 +593,7 @@ export const documents = pgTable("documents", {
   cheminFichier: text("chemin_fichier").notNull(),
   typeMime: text("type_mime").notNull(),
   tailleOctets: integer("taille_octets").notNull(),
-  statutSignature: statutSignatureEnum("statut_signature")
-    .notNull()
-    .default("non_concerne"),
+  statutSignature: statutSignatureEnum("statut_signature").notNull().default("non_concerne"),
   signaturePrestataireId: text("signature_prestataire_id"),
   signatureFichierUrl: text("signature_fichier_url"),
   creeParId: uuid("cree_par_id").references(() => utilisateurs.id),
@@ -632,10 +638,12 @@ export const erreursApplication = pgTable("erreurs_application", {
 // au rôle "editeur"). origine identifie l'appelant pour le tri : "interne"
 // (utilisateurId renseigné) ou "api:<id clé>" (utilisateurId NULL, la clé
 // API n'est pas liée à un compte utilisateurs de ce conteneur).
-export const statutDemandeAmeliorationEnum = pgEnum(
-  "statut_demande_amelioration",
-  ["nouvelle", "en_cours", "traitee", "refusee"],
-);
+export const statutDemandeAmeliorationEnum = pgEnum("statut_demande_amelioration", [
+  "nouvelle",
+  "en_cours",
+  "traitee",
+  "refusee",
+]);
 
 export const demandesAmelioration = pgTable("demandes_amelioration", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -670,19 +678,13 @@ export const whatsappGroupes = pgTable("whatsapp_groupes", {
   // un paiement enregistré sans facture reçue, ou un nouveau ticket
   // support ouvert par l'équipe. Additif : un futur déclencheur s'ajoute
   // en colonne plutôt qu'en remplaçant ce schéma.
-  notifiePaiementSansFacture: boolean("notifie_paiement_sans_facture")
-    .notNull()
-    .default(true),
-  notifieTicketSupportOuvert: boolean("notifie_ticket_support_ouvert")
-    .notNull()
-    .default(true),
+  notifiePaiementSansFacture: boolean("notifie_paiement_sans_facture").notNull().default(true),
+  notifieTicketSupportOuvert: boolean("notifie_ticket_support_ouvert").notNull().default(true),
   // D5 (thread "Connecter mail/Insta/WhatsApp pour prospection",
   // 27/12/2026) : prévient qu'une relance de prospection automatique a été
   // bloquée (plateforme qui interdit de re-écrire tant que le contact n'a
   // pas répondu), pour une décision manuelle en zone de pilotage.
-  notifieRelanceProspectionBloquee: boolean(
-    "notifie_relance_prospection_bloquee",
-  )
+  notifieRelanceProspectionBloquee: boolean("notifie_relance_prospection_bloquee")
     .notNull()
     .default(true),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -714,23 +716,16 @@ export const whatsappGroupes = pgTable("whatsapp_groupes", {
 // envoyée automatiquement : messagesProspection.statut passe à
 // "relance_bloquee" et une notification part vers le groupe WhatsApp
 // d'équipe (voir D5, notifierGroupesWhatsapp).
-export const prospectionCanalEnum = pgEnum("prospection_canal", [
-  "email",
-  "instagram",
-  "whatsapp",
-]);
+export const prospectionCanalEnum = pgEnum("prospection_canal", ["email", "instagram", "whatsapp"]);
 
-export const prospectionStatutMessageEnum = pgEnum(
-  "prospection_statut_message",
-  [
-    "envoye",
-    "repondu",
-    "relance_programmee",
-    "relance_bloquee",
-    "relance_envoyee_manuellement",
-    "annule",
-  ],
-);
+export const prospectionStatutMessageEnum = pgEnum("prospection_statut_message", [
+  "envoye",
+  "repondu",
+  "relance_programmee",
+  "relance_bloquee",
+  "relance_envoyee_manuellement",
+  "annule",
+]);
 
 // Une ligne par canal (comme vitrineInformations) : le compte personnel
 // connecté pour ce canal. Le jeton/secret n'est jamais stocké en clair

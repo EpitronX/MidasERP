@@ -34,6 +34,7 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
     table: "champsPersonnalisesDefinitions",
   },
   { href: "/documents", libelle: "Documents", table: "documents" },
+  { href: "/factures", libelle: "Factures", table: "factures" },
   {
     href: "/whatsapp-groupes",
     libelle: "Groupes WhatsApp",

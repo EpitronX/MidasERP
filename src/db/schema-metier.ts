@@ -11,6 +11,7 @@ import {
   unique,
   jsonb,
   index,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -503,6 +504,93 @@ export const documents = pgTable("documents", {
   retireLe: timestamp("retire_le"),
   retireParId: uuid("retire_par_id").references(() => utilisateurs.id),
 });
+
+// Factures émises (D4, conformité comptable & Factur-X) : à ne pas
+// confondre avec le type "facture" de la table `documents` ci-dessus, qui
+// couvre les factures REÇUES (justificatifs de dépense). Ici, factures
+// émises par l'association (sponsors, partenaires, adhérents...).
+//
+// "brouillon" : librement modifiable, pas de numéro.
+// "validee" : numéro affecté séquentiellement (série FA-<année>-NNNN),
+// verrouillée (API refuse toute modification/suppression).
+// "avoir" : facture d'annulation d'une facture "validee" (voir
+// factureOrigineId), numéro affecté séparément (série AV-<année>-NNNN),
+// elle aussi verrouillée dès l'émission.
+//
+// Le numéro n'est assigné qu'au passage "validee"/"avoir" (jamais à la
+// création du brouillon) : un brouillon supprimé ne laisse donc jamais de
+// trou dans la séquence (voir facturesCompteurs et src/lib/facturation.ts).
+export const factureStatutEnum = pgEnum("facture_statut", [
+  "brouillon",
+  "validee",
+  "avoir",
+]);
+
+export const factures = pgTable("factures", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  numero: text("numero").unique(),
+  statut: factureStatutEnum("statut").notNull().default("brouillon"),
+  contactId: uuid("contact_id").references(() => contacts.id),
+  evenementId: uuid("evenement_id").references(() => evenements.id),
+  // Une ligne : { libelle: string, quantite: number, prixUnitaireHt: number }.
+  // Montants calculés (montantHt/montantTva/montantTtc) dérivés de ces
+  // lignes et du taux de TVA au moment de la validation, voir
+  // src/lib/facturation.ts : calculerMontantsFacture.
+  lignes: jsonb("lignes").notNull().default(sql`'[]'::jsonb`),
+  tauxTva: numeric("taux_tva").notNull().default("20"),
+  montantHt: numeric("montant_ht"),
+  montantTva: numeric("montant_tva"),
+  montantTtc: numeric("montant_ttc"),
+  // Cumul des paiements rapprochés (montant restant = montantTtc -
+  // montantRegle, calculé à la volée plutôt que stocké). Mis à jour par
+  // le rapprochement manuel depuis l'écran facture, pas par les
+  // `paiements` existants (conçus pour les cachets artistes, pas pour les
+  // factures émises).
+  montantRegle: numeric("montant_regle").notNull().default("0"),
+  dateEmission: date("date_emission"),
+  dateEcheance: date("date_echeance"),
+  // Renseigné uniquement sur une ligne "avoir" : la facture "validee"
+  // qu'elle annule.
+  factureOrigineId: uuid("facture_origine_id").references(
+    (): AnyPgColumn => factures.id,
+  ),
+  motifAvoir: text("motif_avoir"),
+  creeParId: uuid("cree_par_id").references(() => utilisateurs.id),
+  valideeParId: uuid("validee_par_id").references(() => utilisateurs.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  valideeLe: timestamp("validee_le"),
+});
+
+// Identité légale de l'émetteur des factures (nom, adresse, SIRET, TVA
+// intracommunautaire), distincte de vitrineInformations (coordonnées de
+// contact public) : Factur-X exige l'identification complète du vendeur.
+// Une seule ligne vivante (singleton), modifiable depuis
+// /factures/parametres, par analogie avec vitrineInformations.
+export const parametresFacturation = pgTable("parametres_facturation", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nomEmetteur: text("nom_emetteur").notNull().default(""),
+  adresseEmetteur: text("adresse_emetteur"),
+  siret: text("siret"),
+  tvaIntracommunautaire: text("tva_intracommunautaire"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+// Compteurs de numérotation séquentielle sans trou, par série et par
+// année civile (FA pour les factures, AV pour les avoirs). Affectation
+// atomique : voir prochainNumeroFacture (src/lib/facturation.ts), qui
+// verrouille la ligne (SELECT ... FOR UPDATE) avant incrément.
+export const factureSerieEnum = pgEnum("facture_serie", ["facture", "avoir"]);
+
+export const facturesCompteurs = pgTable(
+  "factures_compteurs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    serie: factureSerieEnum("serie").notNull(),
+    annee: integer("annee").notNull(),
+    dernierNumero: integer("dernier_numero").notNull().default(0),
+  },
+  (table) => [unique().on(table.serie, table.annee)],
+);
 
 // Suivi d'erreurs applicatif, local à ce conteneur client (un conteneur par
 // client : inutile de rattacher un clientId, le client concerné est celui

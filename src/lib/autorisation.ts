@@ -185,6 +185,21 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture"],
   },
+  // Factures émises (D4). "suppression" n'autorise que la suppression
+  // d'un brouillon (jamais une facture validée ou un avoir, refusé par la
+  // route elle-même quel que soit le droit ici) : voir
+  // src/app/api/factures/[id]/route.ts.
+  factures: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
+  // Identité légale de l'émetteur (SIRET, TVA...) : réservée à
+  // l'administrateur, comme le reste des paramètres de l'association.
+  parametresFacturation: {
+    administrateur: ["lecture", "ecriture"],
+    gestionnaire: ["lecture"],
+  },
 };
 
 export function estAutorise(role: Role, table: string, droit: Droit): boolean {

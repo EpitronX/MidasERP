@@ -456,6 +456,34 @@ export const champPersonnaliseDefinitionMajSchema =
     actif: z.boolean().optional(),
   });
 
+const ligneFactureSchema = z.object({
+  libelle: z.string().trim().min(1, "Le libellé de la ligne est requis").max(300),
+  quantite: z.number().positive("La quantité doit être positive"),
+  prixUnitaireHt: z.number().nonnegative("Le prix unitaire ne peut pas être négatif"),
+});
+
+export const factureSchema = z.object({
+  contactId: z.string().uuid().nullable().optional(),
+  evenementId: z.string().uuid().nullable().optional(),
+  lignes: z.array(ligneFactureSchema).min(1, "Au moins une ligne est requise"),
+  tauxTva: z.number().min(0).max(100).optional(),
+  dateEcheance: dateSchema.nullable().optional(),
+});
+
+export const parametresFacturationSchema = z.object({
+  nomEmetteur: z.string().trim().min(1, "Le nom de l'émetteur est requis").max(300),
+  adresseEmetteur: z.string().trim().max(500).nullable().optional(),
+  siret: z.string().trim().max(50).nullable().optional(),
+  tvaIntracommunautaire: z.string().trim().max(50).nullable().optional(),
+});
+
+export const factureAvoirSchema = z.object({
+  motif: z.string().trim().min(1, "Le motif de l'avoir est requis").max(1000),
+  // Par défaut, l'avoir annule la facture en totalité. Des lignes propres
+  // permettent un avoir partiel (ex. remise a posteriori).
+  lignes: z.array(ligneFactureSchema).optional(),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

@@ -9,6 +9,7 @@ import {
   date,
   pgEnum,
   unique,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 export const roleEnum = pgEnum("role", [
@@ -66,6 +67,10 @@ export const lieux = pgTable("lieux", {
   capacite: integer("capacite"),
   contact: text("contact"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  // Suppression logique (corbeille, restauration sous 30 jours) :
+  // voir src/lib/corbeille.ts. NULL = ligne active.
+  supprimeLe: timestamp("supprime_le"),
+  supprimeParId: uuid("supprime_par_id").references(() => utilisateurs.id),
 });
 
 export const artistes = pgTable("artistes", {
@@ -76,6 +81,15 @@ export const artistes = pgTable("artistes", {
   statutSocial: text("statut_social"),
   justificatifStatut: text("justificatif_statut"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  // Suppression logique (corbeille, restauration sous 30 jours) :
+  // voir src/lib/corbeille.ts. NULL = ligne active. Référence de retour
+  // explicitement typée (AnyPgColumn) : utilisateurs référence déjà
+  // artistes (artisteId), la référence inverse ici formerait sinon un
+  // cycle de type que TypeScript ne peut pas inférer seul.
+  supprimeLe: timestamp("supprime_le"),
+  supprimeParId: uuid("supprime_par_id").references(
+    (): AnyPgColumn => utilisateurs.id,
+  ),
 });
 
 export const contacts = pgTable("contacts", {
@@ -88,6 +102,10 @@ export const contacts = pgTable("contacts", {
   accepteEmails: boolean("accepte_emails").notNull().default(false),
   dateConsentement: timestamp("date_consentement"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  // Suppression logique (corbeille, restauration sous 30 jours) :
+  // voir src/lib/corbeille.ts. NULL = ligne active.
+  supprimeLe: timestamp("supprime_le"),
+  supprimeParId: uuid("supprime_par_id").references(() => utilisateurs.id),
 });
 
 export const evenements = pgTable("evenements", {
@@ -98,6 +116,10 @@ export const evenements = pgTable("evenements", {
   statut: text("statut").notNull().default("prevu"),
   archive: boolean("archive").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  // Suppression logique (corbeille, restauration sous 30 jours) :
+  // voir src/lib/corbeille.ts. NULL = ligne active.
+  supprimeLe: timestamp("supprime_le"),
+  supprimeParId: uuid("supprime_par_id").references(() => utilisateurs.id),
 });
 
 export const evenementsArtistes = pgTable("evenements_artistes", {
@@ -124,6 +146,10 @@ export const billets = pgTable("billets", {
   // se scanne qu'une fois).
   scanneLe: timestamp("scanne_le"),
   scannePar: uuid("scanne_par").references(() => utilisateurs.id),
+  // Suppression logique (corbeille, restauration sous 30 jours) :
+  // voir src/lib/corbeille.ts. NULL = ligne active.
+  supprimeLe: timestamp("supprime_le"),
+  supprimeParId: uuid("supprime_par_id").references(() => utilisateurs.id),
 });
 
 export const paiements = pgTable("paiements", {
@@ -136,6 +162,10 @@ export const paiements = pgTable("paiements", {
   factureRecue: boolean("facture_recue").notNull().default(false),
   referenceFacture: text("reference_facture"),
   dateVersement: date("date_versement"),
+  // Suppression logique (corbeille, restauration sous 30 jours) :
+  // voir src/lib/corbeille.ts. NULL = ligne active.
+  supprimeLe: timestamp("supprime_le"),
+  supprimeParId: uuid("supprime_par_id").references(() => utilisateurs.id),
 });
 
 // Champs ajoutés pour l'export FEC (Fichier des Écritures Comptables,
@@ -168,6 +198,10 @@ export const mouvements = pgTable("mouvements", {
   journalLib: text("journal_lib").notNull().default("Banque"),
   pieceDate: date("piece_date"),
   ecritureLib: text("ecriture_lib"),
+  // Suppression logique (corbeille, restauration sous 30 jours) :
+  // voir src/lib/corbeille.ts. NULL = ligne active.
+  supprimeLe: timestamp("supprime_le"),
+  supprimeParId: uuid("supprime_par_id").references(() => utilisateurs.id),
 });
 
 export const echeances = pgTable("echeances", {
@@ -177,6 +211,10 @@ export const echeances = pgTable("echeances", {
   montant: numeric("montant"),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  // Suppression logique (corbeille, restauration sous 30 jours) :
+  // voir src/lib/corbeille.ts. NULL = ligne active.
+  supprimeLe: timestamp("supprime_le"),
+  supprimeParId: uuid("supprime_par_id").references(() => utilisateurs.id),
 });
 
 export const financements = pgTable("financements", {
@@ -187,6 +225,10 @@ export const financements = pgTable("financements", {
   statut: text("statut").notNull().default("demande"),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  // Suppression logique (corbeille, restauration sous 30 jours) :
+  // voir src/lib/corbeille.ts. NULL = ligne active.
+  supprimeLe: timestamp("supprime_le"),
+  supprimeParId: uuid("supprime_par_id").references(() => utilisateurs.id),
 });
 
 export const adherents = pgTable("adherents", {
@@ -195,6 +237,10 @@ export const adherents = pgTable("adherents", {
   dateAdhesion: date("date_adhesion").notNull(),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  // Suppression logique (corbeille, restauration sous 30 jours) :
+  // voir src/lib/corbeille.ts. NULL = ligne active.
+  supprimeLe: timestamp("supprime_le"),
+  supprimeParId: uuid("supprime_par_id").references(() => utilisateurs.id),
 });
 
 export const cotisations = pgTable("cotisations", {
@@ -205,6 +251,10 @@ export const cotisations = pgTable("cotisations", {
   annee: integer("annee").notNull(),
   montant: numeric("montant").notNull(),
   datePaiement: date("date_paiement"),
+  // Suppression logique (corbeille, restauration sous 30 jours) :
+  // voir src/lib/corbeille.ts. NULL = ligne active.
+  supprimeLe: timestamp("supprime_le"),
+  supprimeParId: uuid("supprime_par_id").references(() => utilisateurs.id),
 });
 
 export const budget = pgTable("budget", {
@@ -215,6 +265,10 @@ export const budget = pgTable("budget", {
   montantPrevu: numeric("montant_prevu").notNull(),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  // Suppression logique (corbeille, restauration sous 30 jours) :
+  // voir src/lib/corbeille.ts. NULL = ligne active.
+  supprimeLe: timestamp("supprime_le"),
+  supprimeParId: uuid("supprime_par_id").references(() => utilisateurs.id),
 });
 
 export const materiel = pgTable("materiel", {
@@ -224,6 +278,10 @@ export const materiel = pgTable("materiel", {
   localisation: text("localisation"),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  // Suppression logique (corbeille, restauration sous 30 jours) :
+  // voir src/lib/corbeille.ts. NULL = ligne active.
+  supprimeLe: timestamp("supprime_le"),
+  supprimeParId: uuid("supprime_par_id").references(() => utilisateurs.id),
 });
 
 export const echanges = pgTable("echanges", {
@@ -388,6 +446,10 @@ export const typeDocumentEnum = pgEnum("type_document", [
 export const statutSignatureEnum = pgEnum("statut_signature", [
   "non_concerne",
   "brouillon",
+  // Échec immédiat de l'envoi à Universign (service indisponible) : la
+  // demande a été replanifiée en file d'attente (mode dégradé, voir
+  // src/lib/resilience/) et sera renvoyée automatiquement par le worker.
+  "en_attente_envoi",
   "envoye_signature",
   "signe",
 ]);

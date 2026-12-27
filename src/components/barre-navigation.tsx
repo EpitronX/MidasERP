@@ -37,6 +37,7 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
   // Lecture réservée au rôle "editeur" (équipe MIDAS) dans MATRICE : ce
   // lien reste donc masqué pour tous les rôles clients.
   { href: "/erreurs", libelle: "Erreurs", table: "erreursApplication" },
+  { href: "/corbeille", libelle: "Corbeille", table: "corbeille" },
 ];
 
 // Même droit ("tickets"), deux destinations selon le déploiement : /support

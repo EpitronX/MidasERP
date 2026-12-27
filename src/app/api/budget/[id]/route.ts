@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { budget } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { budgetSchema, validerCorps } from "@/lib/validation";
-import { supprimerParId } from "@/lib/api";
+import { retirerParId } from "@/lib/api";
 
 export async function GET(
   request: NextRequest,
@@ -66,5 +66,5 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  return supprimerParId(request, "budget", budget, id);
+  return retirerParId(request, "budget", budget, id);
 }

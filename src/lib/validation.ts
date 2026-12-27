@@ -217,6 +217,14 @@ export const erreurClientSchema = z.object({
   route: z.string().trim().max(500).nullable().optional(),
 });
 
+// Health Score : rapport hebdomadaire d'activité envoyé par un conteneur
+// client au registre central (src/scripts/signaler-activite.ts).
+export const activiteHebdomadaireSchema = z.object({
+  clientId: z.string().uuid(),
+  semaine: dateSchema,
+  nbEnregistrementsCrees: z.number().int().min(0),
+});
+
 // GED : métadonnées d'un document, fournies en parallèle du fichier lui-même
 // (cf. route d'upload, qui lit un formData multipart et non un JSON).
 export const documentMetaSchema = z.object({

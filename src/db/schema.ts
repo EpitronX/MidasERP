@@ -251,6 +251,40 @@ export const erreurs = pgTable("erreurs", {
   horodatage: timestamp("horodatage").notNull().defaultNow(),
 });
 
+// Health Score hebdomadaire par client (choix structurant confirmé :
+// calculé côté registre éditeur, pas par organisation interne au
+// conteneur du client, le modèle actuel n'ayant pas de multi-tenance
+// logique, voir README "Déploiement"). Chaque conteneur client remonte
+// son activité une fois par semaine (src/scripts/signaler-activite.ts,
+// cron du lundi) au même titre que /api/erreurs ou /api/licence/verifier
+// (D13 : non bloquant, absence de remontée tolérée). Le score lui-même
+// est calculé ici, à la réception (pas côté client), pour rester
+// comparable d'un client à l'autre même si la formule évolue.
+export const activiteHebdomadaire = pgTable(
+  "activite_hebdomadaire",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id),
+    deploiementId: uuid("deploiement_id").references(() => deploiements.id),
+    // Lundi de la semaine couverte (date, pas timestamp : une ligne par
+    // semaine calendaire).
+    semaine: date("semaine").notNull(),
+    // Nombre d'enregistrements créés cette semaine, tous types confondus
+    // (voir la liste des tables suivies dans signaler-activite.ts) : proxy
+    // d'usage réel, en l'absence d'un suivi de connexion existant.
+    nbEnregistrementsCrees: integer("nb_enregistrements_crees").notNull(),
+    // 0-100, calculé à la réception à partir de l'historique de ce client
+    // (comparaison à la moyenne des 4 semaines précédentes) : voir
+    // calculerScoreSante dans src/lib/sante.ts. 100 par défaut tant qu'il
+    // n'y a pas assez d'historique pour détecter une baisse.
+    score: integer("score").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [unique().on(table.clientId, table.semaine)],
+);
+
 // --- Store de modules (store.midaserp) ---------------------------------
 //
 // Catalogue, panier/paiement et modération des modules proposés par

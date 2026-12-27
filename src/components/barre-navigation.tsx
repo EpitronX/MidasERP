@@ -1,5 +1,6 @@
 import Link from "next/link";
 import BoutonDeconnexion from "@/components/bouton-deconnexion";
+import WidgetNouveautes from "@/components/widget-nouveautes";
 import { estAutorise, type Role } from "@/lib/autorisation";
 
 const SECTIONS: { href: string; libelle: string; table: string }[] = [
@@ -38,6 +39,7 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
   // lien reste donc masqué pour tous les rôles clients.
   { href: "/erreurs", libelle: "Erreurs", table: "erreursApplication" },
   { href: "/corbeille", libelle: "Corbeille", table: "corbeille" },
+  { href: "/export-global", libelle: "Export global", table: "exportsGlobaux" },
 ];
 
 // Même droit ("tickets"), deux destinations selon le déploiement : /support
@@ -56,6 +58,14 @@ const SECTION_MODERATION_MODULES = {
   href: "/modules",
   libelle: "Store (modération)",
   table: "modules",
+};
+
+// Health Score par client (registre central uniquement) : voir
+// activiteHebdomadaire dans la MATRICE de src/lib/autorisation.ts.
+const SECTION_SANTE = {
+  href: "/sante",
+  libelle: "Santé client",
+  table: "activiteHebdomadaire",
 };
 
 // Modules du store souscrits par la structure, côté conteneur client
@@ -89,7 +99,7 @@ export default function BarreNavigation({ role }: { role: string }) {
             ...SECTIONS,
             SECTION_SAV(estConteneurClient),
             ...(estConteneurClient ? [SECTION_PARAMETRES_API] : []),
-            ...(estConteneurClient ? [] : [SECTION_MODERATION_MODULES]),
+            ...(estConteneurClient ? [] : [SECTION_MODERATION_MODULES, SECTION_SANTE]),
           ].filter((section) => estAutorise(role as Role, section.table, "lecture")),
           ...(estConteneurClient ? [SECTION_MODULES_ACTIFS] : []),
         ];
@@ -112,6 +122,9 @@ export default function BarreNavigation({ role }: { role: string }) {
         )}
         <li>
           <Link href="/notifications">Notifications</Link>
+        </li>
+        <li>
+          <WidgetNouveautes />
         </li>
         <li className="barre-navigation__deconnexion">
           <BoutonDeconnexion />

@@ -13,9 +13,12 @@ import {
   NOM_TACHE_APPEL_DIFFERE,
   traiterAppelDiffere,
 } from "@/lib/resilience/appel-resilient";
+import { NOM_TACHE_EXPORT_GLOBAL } from "@/lib/export-global-tache";
+import { traiterExportGlobal } from "@/lib/export-global";
 
 async function demarrer() {
   await surTache(NOM_TACHE_APPEL_DIFFERE, traiterAppelDiffere);
+  await surTache(NOM_TACHE_EXPORT_GLOBAL, traiterExportGlobal, 1);
   console.log("[worker] prêt, en écoute sur la file d'attente pg-boss.");
 }
 

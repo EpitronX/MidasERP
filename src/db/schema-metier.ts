@@ -59,6 +59,22 @@ export const utilisateurs = pgTable("utilisateurs", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+// État de lecture du widget "Nouveautés" (barre de navigation), une ligne
+// par utilisateur : derniereVersionVue comparée à la version la plus
+// récente de src/lib/nouveautes.ts pour afficher ou non le point
+// d'alerte. Pas de FK vers une table "versions" : le contenu éditorial du
+// widget est bundlé avec le code (voir src/lib/nouveautes.ts), pas issu
+// du registre central.
+export const nouveautesVues = pgTable("nouveautes_vues", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  utilisateurId: uuid("utilisateur_id")
+    .notNull()
+    .unique()
+    .references(() => utilisateurs.id),
+  derniereVersionVue: text("derniere_version_vue").notNull(),
+  vuLe: timestamp("vu_le").notNull().defaultNow(),
+});
+
 export const lieux = pgTable("lieux", {
   id: uuid("id").primaryKey().defaultRandom(),
   nom: text("nom").notNull(),
@@ -453,6 +469,41 @@ export const statutSignatureEnum = pgEnum("statut_signature", [
   "envoye_signature",
   "signe",
 ]);
+
+// Export global asynchrone (réversibilité complète) : une ligne par
+// demande d'export de l'administrateur, traitée en tâche de fond par le
+// worker (file d'attente pg-boss partagée, voir src/lib/file-attente.ts,
+// tâche "metier.export_global"). jeton sert de seul contrôle d'accès au
+// téléchargement (lien "sécurisé" au sens où il n'est pas devinable, pas
+// au sens d'une session : l'archive peut contenir des pièces
+// justificatives à transmettre à un tiers, ex. un expert-comptable).
+export const statutExportEnum = pgEnum("statut_export", [
+  "en_attente",
+  "en_cours",
+  "termine",
+  "echec",
+]);
+
+export const exportsGlobaux = pgTable("exports_globaux", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  demandeParId: uuid("demande_par_id")
+    .notNull()
+    .references(() => utilisateurs.id),
+  statut: statutExportEnum("statut").notNull().default("en_attente"),
+  // Chemin relatif sous le dossier de stockage des exports (jamais servi
+  // statiquement, voir src/lib/export-global-stockage.ts), renseigné une
+  // fois l'archive produite.
+  cheminArchive: text("chemin_archive"),
+  tailleOctets: integer("taille_octets"),
+  jeton: text("jeton").notNull().unique(),
+  // Lien désactivé au-delà de cette date (voir src/lib/export-global.ts),
+  // sans supprimer l'archive elle-même : un administrateur peut toujours
+  // relancer un export si besoin.
+  expireLe: timestamp("expire_le"),
+  erreur: text("erreur"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  termineLe: timestamp("termine_le"),
+});
 
 export const documents = pgTable("documents", {
   id: uuid("id").primaryKey().defaultRandom(),

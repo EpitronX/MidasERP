@@ -41,6 +41,16 @@ services:
       # Binaires WASM des modules du store, déposés par l'administrateur
       # après revue (hors de public/, jamais servis directement).
       - wasm_modules_data:/app/wasm-modules
+      # GED (documents), stockage hors de public/ (src/lib/documents-
+      # stockage.ts) : volume manquant jusqu'ici (lacune préexistante,
+      # signalée dans ce README avant ce chantier) — ajouté ici parce que
+      # l'export global (ci-dessous) en a besoin pour que "worker" puisse
+      # relire les mêmes fichiers que ceux déposés par "app".
+      - documents_data:/app/stockage/documents
+      # Archives d'export global, produites par "worker" (src/lib/export-
+      # global.ts) et servies en téléchargement ici (voir src/lib/export-
+      # global-stockage.ts) : même volume partagé que uploads/wasm.
+      - exports_data:/app/stockage/exports
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -54,6 +64,10 @@ services:
       DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir .env.example)}@db:5432/midaserp
       DEEPL_API_KEY: ${DEEPL_API_KEY:-}
       VITRINE_LANGUES_CIBLES: ${VITRINE_LANGUES_CIBLES:-}
+      # Health Score hebdomadaire (src/scripts/signaler-activite.ts) : même
+      # variables que "app" (D13, non bloquant si absentes).
+      REGISTRE_URL: ${REGISTRE_URL:-}
+      CLIENT_ID: ${CLIENT_ID:-}
       # Bac à sable (démonstration/formation) : réinitialisé chaque nuit par
       # reinitialiser-bac-a-sable.ts. Absent ou différent de "true" sur un
       # client réel = le script ne fait rien (sécurité par défaut, voir
@@ -77,6 +91,12 @@ services:
       # un document (ex. pour rejouer une demande de signature) sans
       # dépendre du conteneur app.
       - uploads_data:/app/public/uploads
+      # GED (documents) : lues ici pour les joindre à l'archive d'export
+      # global (pièces justificatives), voir src/lib/export-global.ts.
+      - documents_data:/app/stockage/documents
+      # Archive d'export global écrite ici, servie par "app" (même volume
+      # que ci-dessus).
+      - exports_data:/app/stockage/exports
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -86,3 +106,5 @@ volumes:
   db_data:
   uploads_data:
   wasm_modules_data:
+  documents_data:
+  exports_data:

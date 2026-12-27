@@ -20,16 +20,23 @@ export async function GET() {
     openapi: "3.1.0",
     info: {
       title: "API publique MIDAS ERP",
-      version: "1.0.0",
+      version: "1.1.0",
       description:
         "API par jeton (Bearer, voir POST /api/cles-api/jeton), scopée par " +
         `table et droit (${SCOPES_API_PUBLIQUE_DISPONIBLES.join(", ")}). ` +
         "Périmètre v1, volontairement restreint : Événements, Lieux et " +
         "Billets en lecture/écriture, Contacts en lecture seule, plus un " +
         "canal de demandes de mise à jour/amélioration ouvert à toute " +
-        "clé valide.",
+        "clé valide. Chemin canonique : /api/public/v1/*. L'ancien chemin " +
+        "non versionné (/api/public/*, sans « v1 ») reste disponible en " +
+        "alias le temps d'une période de dépréciation, afin de ne pas " +
+        "casser les clés API déjà émises ; il sera retiré lors d'une " +
+        "prochaine version majeure, annoncée à l'avance.",
     },
-    servers: [{ url: "/api/public" }],
+    servers: [
+      { url: "/api/public/v1", description: "Chemin canonique (recommandé)" },
+      { url: "/api/public", description: "Alias historique, non versionné (déprécié)" },
+    ],
     security: [{ jetonApiPublique: [] }],
     components: {
       securitySchemes: {

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { verifierJetonSession } from "@/lib/auth";
 
 // Routes accessibles sans session valide. La déconnexion doit rester
@@ -8,6 +8,8 @@ const CHEMINS_PUBLICS = [
   "/login",
   "/api/auth/login",
   "/api/auth/logout",
+  // Sonde de sante (Docker healthcheck, supervision externe), sans session.
+  "/api/health",
   "/api/licence/verifier",
   // Appels serveur à serveur, authentifiés par clé partagée plutôt que par
   // session utilisateur (cf. la route elle-même).
@@ -66,10 +68,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (
-    request.method === "POST" &&
-    REPONSE_QUESTIONNAIRE_PUBLIQUE.test(pathname)
-  ) {
+  if (request.method === "POST" && REPONSE_QUESTIONNAIRE_PUBLIQUE.test(pathname)) {
     return NextResponse.next();
   }
 

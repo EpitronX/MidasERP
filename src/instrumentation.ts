@@ -1,4 +1,5 @@
 import type { Instrumentation } from "next";
+import { fermerDb } from "@/db";
 import { verifierEnvAuDemarrage } from "@/lib/env";
 import { enregistrerErreurServeur } from "@/lib/erreurs";
 
@@ -9,6 +10,19 @@ import { enregistrerErreurServeur } from "@/lib/erreurs";
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     verifierEnvAuDemarrage();
+
+    // Arret propre (Phase 1, P1.8) : laisse au serveur Next standalone le
+    // temps de terminer les requetes en cours avant de fermer le pool
+    // PostgreSQL. Minuteur non ref : ne retarde jamais l'arret du processus.
+    const fermerBaseAvecDelai = () => {
+      const minuteur = setTimeout(() => {
+        void fermerDb().catch(() => {});
+      }, 5000);
+      minuteur.unref();
+    };
+    process.once("SIGTERM", fermerBaseAvecDelai);
+    process.once("SIGINT", fermerBaseAvecDelai);
+
     await import("./sentry.server.config");
   }
 }

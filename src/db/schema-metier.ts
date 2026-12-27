@@ -66,6 +66,7 @@ export const lieux = pgTable("lieux", {
   capacite: integer("capacite"),
   contact: text("contact"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  version: integer("version").notNull().default(1),
 });
 
 export const artistes = pgTable("artistes", {
@@ -76,6 +77,7 @@ export const artistes = pgTable("artistes", {
   statutSocial: text("statut_social"),
   justificatifStatut: text("justificatif_statut"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  version: integer("version").notNull().default(1),
 });
 
 export const contacts = pgTable("contacts", {
@@ -88,6 +90,7 @@ export const contacts = pgTable("contacts", {
   accepteEmails: boolean("accepte_emails").notNull().default(false),
   dateConsentement: timestamp("date_consentement"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  version: integer("version").notNull().default(1),
 });
 
 export const evenements = pgTable("evenements", {
@@ -98,6 +101,7 @@ export const evenements = pgTable("evenements", {
   statut: text("statut").notNull().default("prevu"),
   archive: boolean("archive").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  version: integer("version").notNull().default(1),
 });
 
 export const evenementsArtistes = pgTable("evenements_artistes", {
@@ -124,6 +128,7 @@ export const billets = pgTable("billets", {
   // se scanne qu'une fois).
   scanneLe: timestamp("scanne_le"),
   scannePar: uuid("scanne_par").references(() => utilisateurs.id),
+  version: integer("version").notNull().default(1),
 });
 
 export const paiements = pgTable("paiements", {
@@ -136,6 +141,7 @@ export const paiements = pgTable("paiements", {
   factureRecue: boolean("facture_recue").notNull().default(false),
   referenceFacture: text("reference_facture"),
   dateVersement: date("date_versement"),
+  version: integer("version").notNull().default(1),
 });
 
 // Champs ajoutés pour l'export FEC (Fichier des Écritures Comptables,
@@ -168,6 +174,7 @@ export const mouvements = pgTable("mouvements", {
   journalLib: text("journal_lib").notNull().default("Banque"),
   pieceDate: date("piece_date"),
   ecritureLib: text("ecriture_lib"),
+  version: integer("version").notNull().default(1),
 });
 
 export const echeances = pgTable("echeances", {
@@ -177,6 +184,7 @@ export const echeances = pgTable("echeances", {
   montant: numeric("montant"),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  version: integer("version").notNull().default(1),
 });
 
 export const financements = pgTable("financements", {
@@ -187,6 +195,7 @@ export const financements = pgTable("financements", {
   statut: text("statut").notNull().default("demande"),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  version: integer("version").notNull().default(1),
 });
 
 export const adherents = pgTable("adherents", {
@@ -195,6 +204,7 @@ export const adherents = pgTable("adherents", {
   dateAdhesion: date("date_adhesion").notNull(),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  version: integer("version").notNull().default(1),
 });
 
 export const cotisations = pgTable("cotisations", {
@@ -205,6 +215,7 @@ export const cotisations = pgTable("cotisations", {
   annee: integer("annee").notNull(),
   montant: numeric("montant").notNull(),
   datePaiement: date("date_paiement"),
+  version: integer("version").notNull().default(1),
 });
 
 export const budget = pgTable("budget", {
@@ -215,6 +226,7 @@ export const budget = pgTable("budget", {
   montantPrevu: numeric("montant_prevu").notNull(),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  version: integer("version").notNull().default(1),
 });
 
 export const materiel = pgTable("materiel", {
@@ -224,6 +236,7 @@ export const materiel = pgTable("materiel", {
   localisation: text("localisation"),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  version: integer("version").notNull().default(1),
 });
 
 export const echanges = pgTable("echanges", {
@@ -232,6 +245,7 @@ export const echanges = pgTable("echanges", {
   date: timestamp("date").notNull().defaultNow(),
   canal: text("canal"),
   resume: text("resume"),
+  version: integer("version").notNull().default(1),
 });
 
 export const consentements = pgTable("consentements", {
@@ -242,6 +256,7 @@ export const consentements = pgTable("consentements", {
   type: text("type").notNull(),
   accorde: boolean("accorde").notNull(),
   date: timestamp("date").notNull().defaultNow(),
+  version: integer("version").notNull().default(1),
 });
 
 // Pages publiques (vitrine) : annonces simples visibles sans connexion sur

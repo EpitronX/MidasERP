@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifierJetonSession } from "@/lib/auth";
+import { verifierRbacCentralise } from "@/lib/rbac-middleware";
+import type { Role } from "@/lib/autorisation";
 
 // Routes accessibles sans session valide. La déconnexion doit rester
 // joignable même si le jeton est déjà expiré ou invalide, pour que le
@@ -83,6 +85,14 @@ export function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
+  }
+
+  // Filet RBAC centralisé : contrôle rôle/table/droit sur chaque requête API
+  // adossée à une table connue, en plus (jamais à la place) du contrôle que
+  // chaque route applique déjà elle-même. Voir src/lib/rbac-middleware.ts.
+  if (pathname.startsWith("/api/")) {
+    const refusRbac = verifierRbacCentralise(request, session.role as Role);
+    if (refusRbac) return refusRbac;
   }
 
   return NextResponse.next();

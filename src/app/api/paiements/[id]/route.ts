@@ -3,8 +3,12 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { paiements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
-import { paiementSchema, validerCorps } from "@/lib/validation";
+import { champVersion, paiementSchema, validerCorps } from "@/lib/validation";
 import { supprimerParId } from "@/lib/api";
+import {
+  modifierAvecAudit,
+  reponseConflitVersion,
+} from "@/lib/ecriture-auditee";
 
 export async function GET(
   request: NextRequest,
@@ -36,15 +40,22 @@ export async function PATCH(
 
   const { id } = await params;
 
-  const validation = validerCorps(paiementSchema, await request.json());
+  const validation = validerCorps(
+    paiementSchema.extend(champVersion),
+    await request.json(),
+  );
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
   const d = validation.donnees;
-  const [mis_a_jour] = await db
-    .update(paiements)
-    .set({
+  const resultat = await modifierAvecAudit(
+    request,
+    paiements,
+    "paiements",
+    id,
+    d.version,
+    {
       evenementId: d.evenementId ?? null,
       artisteId: d.artisteId ?? null,
       role: d.role ?? null,
@@ -53,15 +64,17 @@ export async function PATCH(
       factureRecue: d.factureRecue ?? false,
       referenceFacture: d.referenceFacture ?? null,
       dateVersement: d.dateVersement ?? null,
-    })
-    .where(eq(paiements.id, id))
-    .returning();
+    },
+  );
 
-  if (!mis_a_jour) {
+  if (resultat.statut === "introuvable") {
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });
   }
+  if (resultat.statut === "conflit") {
+    return reponseConflitVersion(resultat.actuel);
+  }
 
-  return NextResponse.json(mis_a_jour);
+  return NextResponse.json(resultat.donnee);
 }
 
 export async function DELETE(

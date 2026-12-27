@@ -4,6 +4,7 @@ import { paiements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { paiementSchema, validerCorps } from "@/lib/validation";
 import { notifierGroupesWhatsapp } from "@/lib/whatsapp";
+import { creerAvecAudit } from "@/lib/ecriture-auditee";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "paiements", "lecture");
@@ -23,19 +24,16 @@ export async function POST(request: NextRequest) {
   }
 
   const d = validation.donnees;
-  const [cree] = await db
-    .insert(paiements)
-    .values({
-      evenementId: d.evenementId ?? null,
-      artisteId: d.artisteId ?? null,
-      role: d.role ?? null,
-      montantSaisi: d.montantSaisi?.toString() ?? null,
-      montantCalcule: d.montantCalcule?.toString() ?? null,
-      factureRecue: d.factureRecue ?? false,
-      referenceFacture: d.referenceFacture ?? null,
-      dateVersement: d.dateVersement ?? null,
-    })
-    .returning();
+  const cree = await creerAvecAudit(request, paiements, "paiements", {
+    evenementId: d.evenementId ?? null,
+    artisteId: d.artisteId ?? null,
+    role: d.role ?? null,
+    montantSaisi: d.montantSaisi?.toString() ?? null,
+    montantCalcule: d.montantCalcule?.toString() ?? null,
+    factureRecue: d.factureRecue ?? false,
+    referenceFacture: d.referenceFacture ?? null,
+    dateVersement: d.dateVersement ?? null,
+  });
 
   if (!cree.factureRecue) {
     // D-WA3 "Essentiel" : seul signal réel aujourd'hui pour approcher

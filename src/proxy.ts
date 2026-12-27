@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifierJetonSession } from "@/lib/auth";
+import { verifierLimiteDebit } from "@/lib/rate-limiter";
 
 // Routes accessibles sans session valide. La déconnexion doit rester
 // joignable même si le jeton est déjà expiré ou invalide, pour que le
@@ -48,6 +49,11 @@ const CHEMINS_PUBLICS = [
   // client (clientId vérifié dans la route elle-même), même principe que
   // /api/licence/verifier et /api/brevo/reserver-envoi ci-dessus.
   "/api/cles-api",
+  // Health Score hebdomadaire (POST serveur à serveur, clientId vérifié
+  // dans la route ; le GET du tableau de bord /sante reste, lui, soumis à
+  // verifierDroit à l'intérieur de la route, même principe que
+  // /api/sav/tickets ci-dessus).
+  "/api/sante",
   // API publique (clés API tierces) : authentifiée par jeton Bearer
   // (src/lib/autorisation.ts, verifierDroitApiPublique), jamais par
   // session de navigateur.
@@ -59,8 +65,18 @@ const CHEMINS_PUBLICS = [
 // statut="publie" avant d'accepter.
 const REPONSE_QUESTIONNAIRE_PUBLIQUE = /^\/api\/questionnaires\/[^/]+\/reponses$/;
 
+// Téléchargement d'un export global : accessible sans session, le jeton
+// (query ?jeton=...) vérifié dans la route elle-même est le seul contrôle
+// d'accès (lien destiné à être transmis à un tiers sans compte MIDAS).
+const TELECHARGEMENT_EXPORT_GLOBAL = /^\/api\/export-global\/[^/]+\/telecharger$/;
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (pathname.startsWith("/api/")) {
+    const refus = verifierLimiteDebit(request, pathname);
+    if (refus) return refus;
+  }
 
   if (CHEMINS_PUBLICS.some((chemin) => pathname.startsWith(chemin))) {
     return NextResponse.next();
@@ -69,6 +85,13 @@ export function proxy(request: NextRequest) {
   if (
     request.method === "POST" &&
     REPONSE_QUESTIONNAIRE_PUBLIQUE.test(pathname)
+  ) {
+    return NextResponse.next();
+  }
+
+  if (
+    request.method === "GET" &&
+    TELECHARGEMENT_EXPORT_GLOBAL.test(pathname)
   ) {
     return NextResponse.next();
   }

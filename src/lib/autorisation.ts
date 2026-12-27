@@ -24,6 +24,13 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     gestionnaire: ["lecture"],
     pilotage: ["lecture"],
   },
+  // Pas une vraie table : droit d'accès à la page /corbeille (voir
+  // src/lib/corbeille.ts). Seul "administrateur" détient le droit
+  // "suppression" sur les entités couvertes par le soft delete ; la
+  // corbeille, qui ne fait que l'inverser, lui est donc réservée.
+  corbeille: {
+    administrateur: ["lecture"],
+  },
   evenements: {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
@@ -176,6 +183,20 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     artiste: ["ecriture"],
     pilotage: ["ecriture"],
     editeur: ["lecture", "ecriture", "suppression"],
+  },
+  // Export global asynchrone (réversibilité complète) : contient
+  // l'intégralité des données ET des pièces justificatives (GED), donc
+  // réservé à l'administrateur, au même titre que la table Utilisateurs.
+  exportsGlobaux: {
+    administrateur: ["lecture", "ecriture"],
+  },
+  // Health Score hebdomadaire par client (registre central uniquement,
+  // voir src/db/schema.ts). Écriture non soumise à cette matrice :
+  // POST /api/sante/activite est appelé par chaque conteneur client
+  // (clientId dans le corps, pas de session), même logique que
+  // /api/erreurs ou /api/licence/verifier.
+  activiteHebdomadaire: {
+    editeur: ["lecture"],
   },
 };
 

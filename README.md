@@ -350,6 +350,12 @@ d'autres intégrations futures).
 - **Documentation** : `GET /api/public/docs` sert un document OpenAPI 3.1
   généré depuis les schémas zod existants (`z.toJSONSchema`, natif à Zod
   v4), donc toujours synchronisé avec les schémas de validation réels.
+- **Versionnement** (D1, demande de MAJ v1) : chemin canonique
+  `/api/public/v1/*`. L'ancien chemin non versionné (`/api/public/*`,
+  sans `v1`) reste un alias actif (simple ré-export des handlers de
+  `v1/`, aucune logique dupliquée) pour ne pas casser les clés API déjà
+  émises ; il sera retiré lors d'une prochaine version majeure,
+  annoncée à l'avance via `GET /api/public/docs`.
 - **Demandes de mise à jour ou d'amélioration** : `POST
   /api/public/demandes-amelioration`, ouvert à tout rôle interne et à
   toute clé API valide quel que soit son scope (table `demandesAmelioration`,
@@ -369,6 +375,44 @@ d'autres intégrations futures).
   (nouveau, même statut que ces deux secrets) n'a pas non plus été ajouté
   à `docker-compose.yml`, par cohérence avec ce qui existait déjà plutôt
   que pour combler la lacune dans ce chantier.
+
+## Versionnement et migrations sans coupure
+
+(D1, demande de MAJ v1) Deux règles pour qu'une mise à jour (nouveau
+conteneur `app`/`worker`/`cron` déployé par-dessus l'ancien, voir
+`docker-compose.yml`) n'interrompe jamais une session utilisateur active
+pendant la bascule :
+
+- **API versionnée** : toute route destinée à un appelant externe (API
+  publique par clé) vit sous un préfixe de version explicite
+  (`/api/public/v1/*`). Un changement incompatible (suppression d'un
+  champ, changement de type, etc.) se fait en ajoutant `/api/public/v2/*`
+  à côté, jamais en modifiant `v1` sur place ; `v1` continue de répondre
+  tant qu'une clé l'utilise encore.
+- **Migrations en « expand/contract »**, jamais destructives en un seul
+  déploiement :
+  1. **Expand** : la migration n'ajoute que des colonnes/tables
+     nullables ou à valeur par défaut, jamais de `DROP COLUMN`,
+     `RENAME COLUMN`/`RENAME TABLE`, ni de changement de type sur une
+     colonne existante. Le code applicatif déployé juste avant doit
+     pouvoir continuer de tourner sans erreur sur le nouveau schéma (il
+     ignore simplement la colonne qu'il ne connaît pas encore) : c'est
+     ce qui permet au conteneur `migrate` (qui tourne avant que le
+     nouveau `app` démarre, pendant que l'ancien `app` sert encore les
+     requêtes en cours) de ne jamais casser une session active.
+  2. **Contract** (une mise à jour ultérieure, une fois l'ancien code
+     plus du tout en service) : une migration séparée peut alors retirer
+     une colonne devenue inutile. Jamais dans la même migration que
+     l'ajout.
+  - `drizzle-kit migrate` applique les migrations dans l'ordre de leur
+    numéro de fichier et ne revient jamais en arrière automatiquement :
+    une migration poussée doit donc être testée comme rejouable sans
+    risque (voir aussi `src/scripts/archiver-donnees.ts`, qui suit déjà
+    ce principe en déplaçant plutôt qu'en supprimant).
+  - Aucune suppression de données dans ce chantier ni dans les
+    précédents (corbeille/soft delete, archivage) : cette règle
+    « expand/contract » formalise une pratique déjà suivie par toutes
+    les migrations existantes (`drizzle/0001` à `drizzle/0023`).
 
 ## Déploiement : un conteneur et une base par client
 
@@ -391,3 +435,130 @@ applicatif, donc aucun risque d'oubli de filtre entre clients.
 
 `scripts/arreter-client.sh nomduclient` arrête un client (la base est
 conservée dans son volume Docker, pas supprimée).
+
+## Résilience en production
+
+Trois mécanismes, additifs et sans suppression physique de données :
+
+### Corbeille et soft delete
+
+Les 13 entités métier principales (contacts, événements, lieux, artistes,
+billets, paiements, mouvements, échéances, financements, adhérents,
+cotisations, budget, matériel) ne sont plus jamais supprimées physiquement
+depuis l'interface : `DELETE /api/<entité>/<id>` pose `supprime_le` (voir
+`retirerParId` dans `src/lib/api.ts`) plutôt que de retirer la ligne. Les
+listes (`GET /api/<entité>`) filtrent automatiquement ces lignes.
+
+La page `/corbeille` (réservée au rôle administrateur) liste toutes les
+lignes retirées, tous droits confondus, et permet de les restaurer
+(`POST /api/corbeille/<entité>/<id>/restaurer`). Passé 30 jours, le script
+nocturne `src/scripts/archiver-donnees.ts` (conteneur `cron`, 3h30) les
+déplace vers le schéma Postgres `archives` plutôt que de les supprimer :
+aucune donnée ne disparaît jamais, y compris après l'expiration de la
+corbeille. Le même script peut aussi archiver les paiements/mouvements
+actifs trop anciens pour préserver la vitesse des requêtes courantes, si
+`ARCHIVAGE_ECRITURES_ANCIENNES_ANNEES` est configuré (désactivé par
+défaut).
+
+Documents (factures, contrats...) avaient déjà leur propre retrait logique
+(`retireLe`/`retireParId`) avant ce chantier : inchangé, pas dans la
+corbeille générique.
+
+### Rate limiter
+
+`src/middleware.ts` applique un plafond de requêtes par minute et par IP
+sur `/api/*`, en mémoire du processus (pas de Redis, cohérent avec un
+conteneur par client). Seuils plus stricts sur l'authentification et les
+clés API publiques que sur le reste de l'API. Renvoie 429 avec un en-tête
+`Retry-After` au-delà du plafond.
+
+### File d'attente résiliente et mode dégradé
+
+`src/lib/file-attente.ts` expose une file d'attente partagée (pg-boss, une
+file dans Postgres — pas de conteneur supplémentaire par client), traitée
+par le nouveau conteneur `worker` (voir `docker-compose.yml`, cible
+`worker` du Dockerfile). Plusieurs chantiers s'y branchent, chacun avec
+son propre type de tâche (`<domaine>.<action>`, enregistré dans
+`src/workers/index.ts`).
+
+`src/lib/resilience/appel-resilient.ts` encapsule un appel à un service
+tiers : en cas d'échec immédiat (service indisponible), la tâche est
+replanifiée et rejouée automatiquement par le worker (avec repli
+exponentiel) au lieu de faire échouer la requête de l'utilisateur. Déjà
+appliqué à l'envoi en signature électronique (Universign) : un document
+passe à `en_attente_envoi` plutôt que d'échouer, et l'utilisateur est
+informé que l'envoi aura lieu automatiquement.
+
+## Changelog intégré ("Nouveautés") et Health Score
+
+(D : réversibilité et exploitation, demande de MAJ v1)
+
+- **Widget "Nouveautés"** (barre de navigation, tout rôle) : contenu
+  éditorial bundlé avec le code (`src/lib/nouveautes.ts`, mis à jour par
+  l'éditeur à chaque version), pas appelé depuis le registre central —
+  continue de fonctionner même si celui-ci est injoignable. Un point
+  d'alerte s'affiche tant que l'utilisateur n'a pas ouvert le panneau
+  depuis la dernière version (`nouveautes_vues`, une ligne par
+  utilisateur).
+- **Health Score hebdomadaire par client** (choix structurant confirmé :
+  calculé côté registre central, pas par organisation interne au
+  conteneur — le modèle actuel n'a pas de multi-tenance logique, voir
+  "Déploiement" ci-dessus). Chaque conteneur client calcule son activité
+  de la semaine écoulée (`src/scripts/signaler-activite.ts`, cron du
+  lundi 5h) — nombre d'enregistrements créés sur les tables qui
+  reflètent un usage réel (Événements, Billets, Contacts, Lieux,
+  Artistes, Documents, Questionnaires ; pas de suivi de connexion
+  existant dans le modèle actuel) — et la remonte à
+  `POST /api/sante/activite` (même tolérance D13 que
+  `/api/licence/verifier`). Le registre calcule et stocke le score
+  (`activite_hebdomadaire`, table du registre), comparé à la moyenne des
+  4 semaines précédentes DE CE client (`src/lib/sante.ts`), visible sur
+  `/sante` (rôle "editeur").
+
+## Export global (réversibilité complète)
+
+(D : attendre la file pg-boss partagée plutôt qu'en créer une quatrième,
+confirmé — trois autres chantiers en parallèle en avaient besoin au même
+moment, voir `src/lib/file-attente.ts`)
+
+- `POST /api/export-global` (administrateur) crée une ligne
+  `exports_globaux` et planifie la tâche `metier.export_global`, traitée
+  par le worker (`src/lib/export-global.ts`) sans jamais bloquer la
+  requête.
+- L'archive (`.zip`) contient : `data/<table>.json` et `data/<table>.csv`
+  pour chaque table métier du conteneur (hash de mot de passe masqué),
+  `pieces-justificatives/<id>.<ext>` pour chaque document GED retrouvé sur
+  le volume `documents_data`, et un `manifeste.pdf` (récapitulatif,
+  généré avec `pdfkit`) listant le contenu et les pièces introuvables le
+  cas échéant (jamais bloquant, juste signalé).
+- Téléchargement via `GET /api/export-global/[id]/telecharger?jeton=...`,
+  volontairement sans session (lien transmissible à un tiers, ex. un
+  expert-comptable) : le jeton (aléatoire, 256 bits) est le seul contrôle
+  d'accès, valable 7 jours (`expire_le`), sans jamais supprimer l'archive
+  elle-même.
+- **Lacune préexistante comblée en marge de ce chantier** : le volume
+  Docker `documents_data` (GED) n'existait dans aucun
+  `docker-compose*.yml`, alors que `src/lib/documents-stockage.ts` le
+  mentionnait déjà en commentaire ; sans lui, "worker" n'aurait jamais pu
+  relire les documents déposés par "app" pour les joindre à l'export.
+  Ajouté ici (`docker-compose.yml`), par nécessité directe de ce
+  chantier plutôt que pour combler la lacune en elle-même.
+
+## Bac à sable (démonstration/formation)
+
+Provisionné comme un client de plus (données entièrement fictives,
+réinitialisées chaque nuit à 4h) :
+
+```bash
+scripts/provisionner-bac-a-sable.sh "mot-de-passe-db" "secret-session"
+```
+
+Identifiants de démonstration (fixes, jamais utilisés en production) :
+`admin@exemple-sandbox.fr` / `bac-a-sable-demo-1234`. Le jeu de données
+(`src/db/seed-bac-a-sable.ts`) est entièrement inventé (noms, e-mails en
+`@exemple-sandbox.fr`) : aucune donnée personnelle réelle.
+
+`BAC_A_SABLE=true` est la seule condition qui déclenche la réinitialisation
+nocturne (`src/scripts/reinitialiser-bac-a-sable.ts`) : absente ou
+différente de `"true"` sur un client réel, par défaut, pour qu'aucun
+client ne puisse être vidé par erreur.

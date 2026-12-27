@@ -19,6 +19,9 @@ const CHEMINS_PUBLICS = [
   "/api/webhooks/universign",
   // Vitrine publique : visible sans connexion par les visiteurs extérieurs.
   "/vitrine",
+  // Site commercial de présentation (midaserp.com) : visible sans connexion
+  // par les prospects, avant inscription.
+  "/presentation",
   // Photos uploadées pour les pages publiques : doivent rester visibles
   // sans connexion, au même titre que la vitrine elle-même.
   "/uploads",
@@ -81,7 +84,9 @@ export function proxy(request: NextRequest) {
       return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
     }
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
+    // La racine du domaine doit montrer le site commercial à un visiteur
+    // non connecté plutôt que l'écran de connexion (pas encore client).
+    url.pathname = pathname === "/" ? "/presentation" : "/login";
     return NextResponse.redirect(url);
   }
 

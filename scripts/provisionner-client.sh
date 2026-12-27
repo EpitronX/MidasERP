@@ -33,7 +33,14 @@ REGISTRE_URL="${REGISTRE_URL:-}"
 CLIENT_ID="${CLIENT_ID:-}"
 DEEPL_API_KEY="${DEEPL_API_KEY:-}"
 VITRINE_LANGUES_CIBLES="${VITRINE_LANGUES_CIBLES:-}"
+INTERFACE_LANGUES_CIBLES="${INTERFACE_LANGUES_CIBLES:-}"
 API_PUBLIQUE_CLE_PUBLIQUE="${API_PUBLIQUE_CLE_PUBLIQUE:-}"
+# D5 : MinIO (GED), un mot de passe généré automatiquement si absent, pour
+# que les scripts d'appel existants (3 arguments positionnels) n'aient rien
+# à changer. Conservé par docker (volume minio_data) : une régénération à
+# chaque appel serait sans effet une fois le service déjà démarré, sauf à
+# vouloir le changer explicitement (passer MINIO_ROOT_PASSWORD=... alors).
+MINIO_ROOT_PASSWORD="${MINIO_ROOT_PASSWORD:-$(openssl rand -hex 16)}"
 
 DEPOT_RACINE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -56,7 +63,9 @@ REGISTRE_URL="$REGISTRE_URL" \
 CLIENT_ID="$CLIENT_ID" \
 DEEPL_API_KEY="$DEEPL_API_KEY" \
 VITRINE_LANGUES_CIBLES="$VITRINE_LANGUES_CIBLES" \
+INTERFACE_LANGUES_CIBLES="$INTERFACE_LANGUES_CIBLES" \
 API_PUBLIQUE_CLE_PUBLIQUE="$API_PUBLIQUE_CLE_PUBLIQUE" \
+MINIO_ROOT_PASSWORD="$MINIO_ROOT_PASSWORD" \
   docker compose \
     -p "client-$SOUS_DOMAINE" \
     -f "$DEPOT_RACINE/docker-compose.yml" \

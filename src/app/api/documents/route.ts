@@ -1,6 +1,4 @@
 import { randomUUID } from "crypto";
-import { mkdir, writeFile } from "fs/promises";
-import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { and, count, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
@@ -8,8 +6,8 @@ import { documents } from "@/db/schema-metier";
 import { verifierDroit, obtenirSession } from "@/lib/autorisation";
 import { documentMetaSchema, validerCorps } from "@/lib/validation";
 import {
-  DOSSIER_DOCUMENTS,
   EXTENSIONS_PAR_MIME,
+  ecrireDocument,
   plafondNombreDocuments,
   tailleMaxOctets,
 } from "@/lib/documents-stockage";
@@ -132,11 +130,7 @@ export async function POST(request: NextRequest) {
   }
 
   const nomFichier = `${randomUUID()}.${extension}`;
-  await mkdir(DOSSIER_DOCUMENTS, { recursive: true });
-  await writeFile(
-    path.join(DOSSIER_DOCUMENTS, nomFichier),
-    Buffer.from(await fichier.arrayBuffer()),
-  );
+  await ecrireDocument(nomFichier, Buffer.from(await fichier.arrayBuffer()));
 
   const [cree] = await db
     .insert(documents)

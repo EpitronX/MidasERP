@@ -1,11 +1,9 @@
 import { randomUUID } from "crypto";
-import { mkdir, unlink, writeFile } from "fs/promises";
-import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { documents } from "@/db/schema-metier";
-import { DOSSIER_DOCUMENTS } from "@/lib/documents-stockage";
+import { ecrireDocument, supprimerDocument } from "@/lib/documents-stockage";
 import { telechargerDocumentSigne, obtenirStatutTransaction } from "@/lib/universign";
 import { verifierWebhookUniversign } from "@/lib/universign-webhook";
 
@@ -60,9 +58,7 @@ export async function POST(request: NextRequest) {
   const fichierSigne = await telechargerDocumentSigne(transactionId, transaction.documentId);
 
   const nomFichier = `${randomUUID()}.pdf`;
-  const cheminAbsolu = path.join(DOSSIER_DOCUMENTS, nomFichier);
-  await mkdir(DOSSIER_DOCUMENTS, { recursive: true });
-  await writeFile(cheminAbsolu, fichierSigne);
+  await ecrireDocument(nomFichier, fichierSigne);
 
   // Le fichier signé est déjà sur disque à ce stade : si la mise à jour de
   // la ligne échoue, on supprime le fichier orphelin plutôt que de laisser
@@ -85,7 +81,7 @@ export async function POST(request: NextRequest) {
       })
       .where(eq(documents.id, document.id));
   } catch (erreur) {
-    await unlink(cheminAbsolu).catch(() => {});
+    await supprimerDocument(nomFichier);
     throw erreur;
   }
 

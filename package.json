@@ -16,12 +16,14 @@
     "db:creer-admin": "tsx src/db/creer-administrateur.ts",
     "db:promouvoir-moderateur-communaute": "tsx src/db/promouvoir-moderateur-communaute.ts",
     "vitrine:traduire": "tsx src/scripts/traduire-vitrine.ts",
+    "interface:traduire": "tsx src/scripts/traduire-interface.ts",
     "db:creer-editeur": "tsx src/db/creer-editeur.ts"
   },
   "dependencies": {
     "@extism/extism": "^2.0.0-rc13",
     "drizzle-orm": "^0.45.4",
     "jsqr": "^1.4.0",
+    "minio": "^8.0.7",
     "next": "16.5.3",
     "postgres": "^3.4.5",
     "qrcode": "^1.5.4",

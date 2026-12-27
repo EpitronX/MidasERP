@@ -177,6 +177,19 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     pilotage: ["ecriture"],
     editeur: ["lecture", "ecriture", "suppression"],
   },
+  // Setup Wizard (Onboarding, D1) : paramétrage de l'entité juridique, des
+  // taux de TVA et reprise de soldes d'ouverture. Réservé à l'administrateur
+  // (même niveau que Utilisateurs), par nature engageant pour toute
+  // l'association (SIRET, TVA, écritures comptables initiales).
+  parametresEntite: {
+    administrateur: ["lecture", "ecriture"],
+  },
+  tauxTva: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+  },
+  importsSoldeOuverture: {
+    administrateur: ["lecture", "ecriture"],
+  },
 };
 
 export function estAutorise(role: Role, table: string, droit: Droit): boolean {

@@ -117,6 +117,11 @@ export const billets = pgTable("billets", {
   prix: numeric("prix").notNull(),
   dateAchat: timestamp("date_achat").notNull().defaultNow(),
   source: text("source"),
+  // Contrôle d'entrée par scan QR (accès mobile, voir /billets/scan) :
+  // renseignés au premier scan réussi, jamais écrasés ensuite (un billet ne
+  // se scanne qu'une fois).
+  scanneLe: timestamp("scanne_le"),
+  scannePar: uuid("scanne_par").references(() => utilisateurs.id),
 });
 
 export const paiements = pgTable("paiements", {
@@ -468,4 +473,31 @@ export const whatsappGroupes = pgTable("whatsapp_groupes", {
     .notNull()
     .default(true),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Accès mobile (PWA) : abonnements aux notifications push, un par
+// navigateur/appareil installé (un même utilisateur peut avoir plusieurs
+// appareils). `endpoint` identifie l'appareil côté navigateur ; réinscrire
+// un même endpoint met simplement à jour les clés (voir POST
+// /api/push/abonnement).
+export const abonnementsPush = pgTable("abonnements_push", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  utilisateurId: uuid("utilisateur_id")
+    .notNull()
+    .references(() => utilisateurs.id),
+  endpoint: text("endpoint").notNull().unique(),
+  cleP256dh: text("cle_p256dh").notNull(),
+  cleAuth: text("cle_auth").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Préférences de notifications push, par utilisateur (choix D5 : activées
+// par défaut, modifiables individuellement). Une ligne par utilisateur,
+// créée à la demande (voir GET /api/push/preferences).
+export const preferencesNotifications = pgTable("preferences_notifications", {
+  utilisateurId: uuid("utilisateur_id")
+    .primaryKey()
+    .references(() => utilisateurs.id),
+  financier: boolean("financier").notNull().default(true),
+  billetterie: boolean("billetterie").notNull().default(true),
 });

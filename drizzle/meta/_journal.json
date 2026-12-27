@@ -138,8 +138,15 @@
     {
       "idx": 19,
       "version": "7",
-      "when": 1798324444417,
-      "tag": "0019_ajoute_whatsapp_groupes",
+      "when": 1798326992134,
+      "tag": "0019_acces_mobile_push_scan_billets",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798331369481,
+      "tag": "0020_ajoute_whatsapp_groupes",
       "breakpoints": true
     }
   ]

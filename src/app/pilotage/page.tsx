@@ -11,6 +11,10 @@ import {
   cotisations,
 } from "@/db/schema-metier";
 import { verifierJetonSession } from "@/lib/auth";
+import {
+  RepartitionStatutsGraphique,
+  TresorerieTendanceGraphique,
+} from "./graphiques";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +31,19 @@ function formaterEuros(valeur: number) {
 function versNombre(valeur: string | number | null): number {
   if (valeur === null) return 0;
   return typeof valeur === "number" ? valeur : Number(valeur) || 0;
+}
+
+// Clés ("2026-12") et libellés ("déc. 26") des N derniers mois, du plus
+// ancien au plus récent (mois courant inclus).
+function derniersMois(nombre: number) {
+  const maintenant = new Date();
+  return Array.from({ length: nombre }, (_, indexInverse) => {
+    const index = nombre - 1 - indexInverse;
+    const date = new Date(maintenant.getFullYear(), maintenant.getMonth() - index, 1);
+    const cle = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const libelle = date.toLocaleDateString("fr-FR", { month: "short", year: "2-digit" });
+    return { cle, libelle };
+  });
 }
 
 export default async function PilotagePage() {
@@ -139,6 +156,16 @@ export default async function PilotagePage() {
     const montant = versNombre(b.montantPrevu);
     return acc + (b.sens === "entree" ? montant : -montant);
   }, 0);
+  const sommesParMois = listeMouvements.reduce<Record<string, number>>((acc, m) => {
+    const cle = m.date.slice(0, 7);
+    const montant = versNombre(m.montant);
+    acc[cle] = (acc[cle] ?? 0) + (m.sens === "entree" ? montant : -montant);
+    return acc;
+  }, {});
+  const tendanceTresorerie = derniersMois(6).map(({ cle, libelle }) => ({
+    libelle,
+    montant: sommesParMois[cle] ?? 0,
+  }));
 
   // Membres
   const adherentsCetteAnnee = listeAdherents.filter(
@@ -180,13 +207,17 @@ export default async function PilotagePage() {
           </article>
         </div>
         {Object.keys(repartitionStatuts).length > 0 && (
-          <ul className="tableau-bord__repartition">
-            {Object.entries(repartitionStatuts).map(([statut, total]) => (
-              <li key={statut}>
-                {statut} : {total}
-              </li>
-            ))}
-          </ul>
+          <div className="tableau-bord__graphique">
+            <RepartitionStatutsGraphique repartition={repartitionStatuts} />
+            {/* Équivalent texte du graphique, pour la lecture au lecteur d'écran. */}
+            <ul className="tableau-bord__repartition">
+              {Object.entries(repartitionStatuts).map(([statut, total]) => (
+                <li key={statut}>
+                  {statut} : {total}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </section>
 
@@ -216,6 +247,12 @@ export default async function PilotagePage() {
             <span>Échéances en alerte</span>
           </article>
         </div>
+        {tendanceTresorerie.some((point) => point.montant !== 0) && (
+          <div className="tableau-bord__graphique">
+            <h3>Résultat net mensuel (6 derniers mois)</h3>
+            <TresorerieTendanceGraphique points={tendanceTresorerie} />
+          </div>
+        )}
       </section>
 
       <section className="tableau-bord__section">

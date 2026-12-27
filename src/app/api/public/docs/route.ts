@@ -9,6 +9,14 @@ import {
 } from "@/lib/validation";
 import { SCOPES_API_PUBLIQUE_DISPONIBLES } from "@/lib/api-publique-scopes";
 
+// Catalogue des événements webhook sortants (table webhooks_abonnements /
+// webhooks_livraisons, fil "Poser les fondations critiques de l'ERP").
+// Liste à garder synchronisée avec EVENEMENTS_WEBHOOK_DISPONIBLES
+// (src/lib/validation.ts) : les deux décrivent le même périmètre fermé, ce
+// fichier ne l'importe pas pour rester indépendant du moment où cette
+// fonctionnalité fusionne sur main.
+const EVENEMENTS_WEBHOOK_DOCUMENTES = ["evenements.cree", "billets.cree"] as const;
+
 // Document OpenAPI 3.1 généré depuis les schémas zod déjà utilisés pour
 // valider les requêtes (D4) : reste synchronisé avec le code de
 // validation, plutôt qu'une documentation écrite à la main qui s'en
@@ -39,6 +47,16 @@ export async function GET() {
           description:
             "Jeton obtenu via POST /api/cles-api/jeton (registre central), valide 1h.",
         },
+        signatureWebhook: {
+          type: "apiKey",
+          in: "header",
+          name: "X-Midas-Signature",
+          description:
+            "HMAC-SHA256 du corps JSON brut de la livraison, avec le secret " +
+            "généré à la création de l'abonnement (POST /api/webhooks/abonnements, " +
+            "réservé à l'administrateur). Vérifiez cette signature avant de traiter " +
+            "l'événement : voir l'exemple n8n dans la description de /webhooks ci-dessous.",
+        },
       },
       schemas: {
         Evenement: z.toJSONSchema(evenementSchema),
@@ -46,6 +64,22 @@ export async function GET() {
         Billet: z.toJSONSchema(billetSchema),
         Contact: z.toJSONSchema(contactSchema),
         DemandeAmelioration: z.toJSONSchema(demandeAmeliorationSchema),
+        EvenementWebhook: {
+          type: "object",
+          description:
+            "Enveloppe commune à tout événement webhook livré (le détail de " +
+            "`donnees` varie selon `evenement`, voir le catalogue ci-dessous).",
+          properties: {
+            evenement: {
+              type: "string",
+              enum: EVENEMENTS_WEBHOOK_DOCUMENTES,
+              description: "Type de l'événement, voir /webhooks pour le détail de chacun.",
+            },
+            horodatage: { type: "string", format: "date-time" },
+            donnees: { type: "object" },
+          },
+          required: ["evenement", "horodatage", "donnees"],
+        },
       },
     },
     paths: {
@@ -149,6 +183,58 @@ export async function GET() {
             },
           },
           responses: { "201": { description: "Demande enregistrée" } },
+        },
+      },
+    },
+    // Webhooks sortants (champ natif OpenAPI 3.1, pour les décrire comme
+    // des requêtes que MIDAS envoie, plutôt que comme des routes qu'il
+    // expose). Abonnement : POST/GET /api/webhooks/abonnements, PATCH/DELETE
+    // /api/webhooks/abonnements/{id} (réservés à l'administrateur, en
+    // dehors du périmètre jeton/scope de l'API publique ci-dessus — on y
+    // enregistre une URL cible, les types d'événements souhaités et on
+    // reçoit un secret affiché une seule fois). Idéal pour un workflow n8n :
+    // collez l'URL du nœud "Webhook" (ou "Webhook" trigger) de n8n comme
+    // URL d'abonnement, et le secret dans un nœud de vérification en amont
+    // de votre logique :
+    //
+    //   const attendu = crypto
+    //     .createHmac("sha256", SECRET)
+    //     .update(corpsBrutDeLaRequete)
+    //     .digest("base64url");
+    //   if (attendu !== $request.headers["x-midas-signature"]) {
+    //     throw new Error("Signature invalide");
+    //   }
+    //
+    // Livraison avec réessai automatique en cas d'échec (file d'attente,
+    // voir le fil "Poser les fondations critiques de l'ERP") : un workflow
+    // n8n peut donc répondre une erreur HTTP sans perdre l'événement.
+    webhooks: {
+      "evenements.cree": {
+        post: {
+          summary: "Un nouvel événement a été créé",
+          security: [{ signatureWebhook: [] }],
+          requestBody: {
+            content: {
+              "application/json": { schema: { $ref: "#/components/schemas/EvenementWebhook" } },
+            },
+          },
+          responses: {
+            "200": { description: "Accusé de réception (tout code hors 2xx déclenche un réessai)" },
+          },
+        },
+      },
+      "billets.cree": {
+        post: {
+          summary: "Un nouveau billet a été créé",
+          security: [{ signatureWebhook: [] }],
+          requestBody: {
+            content: {
+              "application/json": { schema: { $ref: "#/components/schemas/EvenementWebhook" } },
+            },
+          },
+          responses: {
+            "200": { description: "Accusé de réception (tout code hors 2xx déclenche un réessai)" },
+          },
         },
       },
     },

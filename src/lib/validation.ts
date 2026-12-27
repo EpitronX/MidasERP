@@ -10,6 +10,9 @@ export const evenementSchema = z.object({
   nom: z.string().trim().min(1, "Le nom est requis").max(200),
   date: dateSchema,
   lieuId: z.string().uuid().nullable().optional(),
+  // Sécurité granulaire (RLS) : gestionnaire responsable de cet événement,
+  // voir src/lib/rls.ts. NULL/absent = pas encore assigné.
+  responsableId: z.string().uuid().nullable().optional(),
 });
 
 export const evenementMajSchema = evenementSchema.extend({
@@ -33,6 +36,8 @@ export const artisteSchema = z.object({
   telephone: z.string().trim().max(50).nullable().optional(),
   statutSocial: z.string().trim().max(200).nullable().optional(),
   justificatifStatut: z.string().trim().max(500).nullable().optional(),
+  // Sécurité granulaire (RLS), voir evenementSchema.responsableId ci-dessus.
+  responsableId: z.string().uuid().nullable().optional(),
 });
 
 export const contactSchema = z.object({
@@ -40,6 +45,8 @@ export const contactSchema = z.object({
   email: z.string().trim().email().nullable().optional().or(z.literal("")),
   telephone: z.string().trim().max(50).nullable().optional(),
   accepteEmails: z.boolean().optional(),
+  // Sécurité granulaire (RLS), voir evenementSchema.responsableId ci-dessus.
+  responsableId: z.string().uuid().nullable().optional(),
 });
 
 export const whatsappGroupeSchema = z.object({

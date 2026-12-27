@@ -1,6 +1,7 @@
 import Link from "next/link";
-import BoutonDeconnexion from "@/components/bouton-deconnexion";
 import BadgeMentions from "@/components/badge-mentions";
+import BoutonDeconnexion from "@/components/bouton-deconnexion";
+import PaletteCommande, { type ItemPaletteCommande } from "@/components/palette-commande";
 import { estAutorise, type Role } from "@/lib/autorisation";
 
 const SECTIONS: { href: string; libelle: string; table: string }[] = [
@@ -84,7 +85,11 @@ const SECTION_MODULES_ACTIFS = { href: "/modules-actifs", libelle: "Modules" };
 // Clés de l'API publique, côté conteneur client uniquement (le registre
 // central n'a pas d'écran propre pour ça) : voir /api/cles-api côté
 // registre, /api/parametres-api/cles côté conteneur.
-const SECTION_PARAMETRES_API = { href: "/parametres-api", libelle: "API publique", table: "clesApi" };
+const SECTION_PARAMETRES_API = {
+  href: "/parametres-api",
+  libelle: "API publique",
+  table: "clesApi",
+};
 
 // Libre-service pour le rôle artiste : pas de droit table-wide (voir
 // MATRICE), mais un accès dédié en lecture à ses propres données.
@@ -112,31 +117,40 @@ export default function BarreNavigation({ role }: { role: string }) {
           ...(estConteneurClient ? [SECTION_MODULES_ACTIFS] : []),
         ];
 
+  const itemsPalette: ItemPaletteCommande[] = [
+    ...sections.map(({ href, libelle }) => ({ href, libelle })),
+    ...(peutScannerBillets ? [{ href: "/billets/scan", libelle: "Scan billets" }] : []),
+    { href: "/notifications", libelle: "Notifications" },
+  ];
+
   return (
-    <nav className="barre-navigation" aria-label="Navigation principale">
-      <ul>
-        <li>
-          <Link href="/">MIDAS ERP</Link>
-        </li>
-        {sections.map((section) => (
-          <li key={section.href}>
-            <Link href={section.href}>{section.libelle}</Link>
-          </li>
-        ))}
-        {peutScannerBillets && (
+    <>
+      <nav className="barre-navigation" aria-label="Navigation principale">
+        <ul>
           <li>
-            <Link href="/billets/scan">Scan billets</Link>
+            <Link href="/">MIDAS ERP</Link>
           </li>
-        )}
-        <li>
-          <Link href="/notifications">
-            Notifications <BadgeMentions />
-          </Link>
-        </li>
-        <li className="barre-navigation__deconnexion">
-          <BoutonDeconnexion />
-        </li>
-      </ul>
-    </nav>
+          {sections.map((section) => (
+            <li key={section.href}>
+              <Link href={section.href}>{section.libelle}</Link>
+            </li>
+          ))}
+          {peutScannerBillets && (
+            <li>
+              <Link href="/billets/scan">Scan billets</Link>
+            </li>
+          )}
+          <li>
+            <Link href="/notifications">
+              Notifications <BadgeMentions />
+            </Link>
+          </li>
+          <li className="barre-navigation__deconnexion">
+            <BoutonDeconnexion />
+          </li>
+        </ul>
+      </nav>
+      <PaletteCommande items={itemsPalette} />
+    </>
   );
 }

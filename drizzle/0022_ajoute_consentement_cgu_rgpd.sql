@@ -1,0 +1,1 @@
+ALTER TABLE "contributeurs_communaute" ADD COLUMN "cgu_rgpd_acceptees_le" timestamp;

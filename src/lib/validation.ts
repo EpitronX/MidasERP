@@ -395,6 +395,10 @@ export const inscriptionCommunauteSchema = z.object({
   email: z.string().trim().email("Email invalide"),
   motDePasse: z.string().min(12, "12 caractères minimum"),
   nomAffiche: z.string().trim().min(1, "Le nom affiché est requis").max(100),
+  // Jamais d'accord implicite : la case doit être explicitement cochée.
+  accepteCguRgpd: z.literal(true, {
+    error: "L'acceptation des CGU/CGV et de la politique de confidentialité est requise",
+  }),
 });
 
 export const contributionCommunauteSchema = z.object({

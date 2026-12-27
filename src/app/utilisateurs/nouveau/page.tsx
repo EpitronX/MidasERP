@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import ModaleMiseANiveau from "@/components/modale-mise-a-niveau";
 
 const ROLES = ["administrateur", "gestionnaire", "mc", "artiste", "pilotage"] as const;
 
@@ -13,6 +14,7 @@ export default function NouvelUtilisateurPage() {
   const [motDePasse, setMotDePasse] = useState("");
   const [artisteId, setArtisteId] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
+  const [messageMiseANiveau, setMessageMiseANiveau] = useState<string | null>(null);
 
   async function soumettre(event: React.FormEvent) {
     event.preventDefault();
@@ -32,6 +34,10 @@ export default function NouvelUtilisateurPage() {
 
     if (!response.ok) {
       const corps = await response.json().catch(() => null);
+      if (response.status === 409 && corps?.raison === "plafond_atteint") {
+        setMessageMiseANiveau(corps.error);
+        return;
+      }
       setErreur(corps?.error ?? "Impossible de créer le compte.");
       return;
     }
@@ -93,6 +99,12 @@ export default function NouvelUtilisateurPage() {
         {erreur && <p role="alert">{erreur}</p>}
         <button type="submit">Créer</button>
       </form>
+      {messageMiseANiveau && (
+        <ModaleMiseANiveau
+          message={messageMiseANiveau}
+          onFermer={() => setMessageMiseANiveau(null)}
+        />
+      )}
     </main>
   );
 }

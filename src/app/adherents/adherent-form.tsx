@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
 import type { adherents, contacts } from "@/db/schema-metier";
 import BoutonSuppression from "@/components/bouton-suppression";
+import ModaleMiseANiveau from "@/components/modale-mise-a-niveau";
 
 type Adherent = InferSelectModel<typeof adherents>;
 type Contact = Pick<InferSelectModel<typeof contacts>, "id" | "nom">;
@@ -23,6 +24,7 @@ export default function AdherentForm({
   );
   const [alerte, setAlerte] = useState(adherent?.alerte ?? false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [messageMiseANiveau, setMessageMiseANiveau] = useState<string | null>(null);
 
   async function soumettre(event: React.FormEvent) {
     event.preventDefault();
@@ -42,7 +44,12 @@ export default function AdherentForm({
     });
 
     if (!response.ok) {
-      setErreur("Impossible d'enregistrer l'adhérent.");
+      const corps = await response.json().catch(() => null);
+      if (response.status === 409 && corps?.raison === "plafond_atteint") {
+        setMessageMiseANiveau(corps.error);
+        return;
+      }
+      setErreur(corps?.error ?? "Impossible d'enregistrer l'adhérent.");
       return;
     }
 
@@ -86,6 +93,12 @@ export default function AdherentForm({
         <BoutonSuppression
           url={`/api/adherents/${adherent.id}`}
           redirectionApres="/adherents"
+        />
+      )}
+      {messageMiseANiveau && (
+        <ModaleMiseANiveau
+          message={messageMiseANiveau}
+          onFermer={() => setMessageMiseANiveau(null)}
         />
       )}
     </form>

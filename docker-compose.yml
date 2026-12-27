@@ -32,6 +32,8 @@ services:
     environment:
       DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir .env.example)}@db:5432/midaserp
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET doit être défini (voir .env.example)}
+      UNIVERSIGN_API_KEY: ${UNIVERSIGN_API_KEY:-}
+      UNIVERSIGN_API_URL: ${UNIVERSIGN_API_URL:-}
     volumes:
       # Fichiers uploadés (photos des pages publiques), persistés hors de
       # l'image : survit à un redéploiement/rebuild du conteneur.
@@ -52,12 +54,62 @@ services:
       DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir .env.example)}@db:5432/midaserp
       DEEPL_API_KEY: ${DEEPL_API_KEY:-}
       VITRINE_LANGUES_CIBLES: ${VITRINE_LANGUES_CIBLES:-}
+      # Bac à sable (démonstration/formation) : réinitialisé chaque nuit par
+      # reinitialiser-bac-a-sable.ts. Absent ou différent de "true" sur un
+      # client réel = le script ne fait rien (sécurité par défaut, voir
+      # scripts/provisionner-bac-a-sable.sh).
+      BAC_A_SABLE: ${BAC_A_SABLE:-false}
     depends_on:
       migrate:
         condition: service_completed_successfully
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      target: worker
+    environment:
+      DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir .env.example)}@db:5432/midaserp
+      UNIVERSIGN_API_KEY: ${UNIVERSIGN_API_KEY:-}
+      UNIVERSIGN_API_URL: ${UNIVERSIGN_API_URL:-}
+    volumes:
+      # Mêmes fichiers uploadés que "app" : le worker doit pouvoir relire
+      # un document (ex. pour rejouer une demande de signature) sans
+      # dépendre du conteneur app.
+      - uploads_data:/app/public/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Pilotage avancé (D5, complément optionnel au tableau de bord intégré
+  # /pilotage) : Metabase, open-source, pour l'exploration ad hoc. Jamais
+  # démarré par défaut (profil dédié) : activer avec
+  # `docker compose --profile pilotage-avance up -d`, après avoir créé le
+  # rôle de lecture seule (scripts/configurer-lecture-pilotage.sh) et
+  # connecté Metabase à ce rôle depuis son interface (voir README). Ne lit
+  # jamais directement les tables via l'utilisateur applicatif, pour ne
+  # jamais pouvoir écrire ni concurrencer les verrous de la saisie.
+  pilotage-metabase:
+    image: metabase/metabase:v0.52.9
+    profiles: ["pilotage-avance"]
+    ports:
+      - "3001:3000"
+    volumes:
+      # Métadonnées propres à Metabase (tableaux de bord, utilisateurs
+      # Metabase, requêtes enregistrées) : base applicative H2 embarquée,
+      # séparée de la base métier midaserp, qui reste en lecture seule
+      # pour ce service.
+      - metabase_data:/metabase-data
+    environment:
+      MB_DB_FILE: /metabase-data/metabase.db
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
   db_data:
   uploads_data:
   wasm_modules_data:
+  metabase_data:

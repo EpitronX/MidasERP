@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
 import type { evenements } from "@/db/schema-metier";
 import BoutonSuppression from "@/components/bouton-suppression";
+import ChampsPersonnalisesEdition from "@/components/champs-personnalises-edition";
 
 type Evenement = InferSelectModel<typeof evenements>;
 
@@ -17,6 +18,9 @@ export default function EvenementForm({
   const [nom, setNom] = useState(evenement.nom);
   const [date, setDate] = useState(evenement.date);
   const [statut, setStatut] = useState(evenement.statut);
+  const [champsPersonnalises, setChampsPersonnalises] = useState(
+    (evenement.champsPersonnalises as Record<string, unknown>) ?? {},
+  );
   const [erreur, setErreur] = useState<string | null>(null);
 
   async function soumettre(event: React.FormEvent) {
@@ -26,7 +30,7 @@ export default function EvenementForm({
     const response = await fetch(`/api/evenements/${evenement.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nom, date, statut }),
+      body: JSON.stringify({ nom, date, statut, champsPersonnalises }),
     });
 
     if (!response.ok) {
@@ -61,6 +65,11 @@ export default function EvenementForm({
           <option value="termine">Terminé</option>
         </select>
       </label>
+      <ChampsPersonnalisesEdition
+        entite="evenement"
+        valeurs={champsPersonnalises}
+        onChange={setChampsPersonnalises}
+      />
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
       <BoutonSuppression

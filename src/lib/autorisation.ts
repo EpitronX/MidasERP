@@ -24,6 +24,13 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     gestionnaire: ["lecture"],
     pilotage: ["lecture"],
   },
+  // Pas une vraie table : droit d'accès à la page /corbeille (voir
+  // src/lib/corbeille.ts). Seul "administrateur" détient le droit
+  // "suppression" sur les entités couvertes par le soft delete ; la
+  // corbeille, qui ne fait que l'inverser, lui est donc réservée.
+  corbeille: {
+    administrateur: ["lecture"],
+  },
   evenements: {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
@@ -176,6 +183,40 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     artiste: ["ecriture"],
     pilotage: ["ecriture"],
     editeur: ["lecture", "ecriture", "suppression"],
+  },
+  // Définitions des champs personnalisés (D3) : réservé à l'administrateur,
+  // au même titre que la gestion des utilisateurs. "suppression" n'est
+  // jamais utilisé par l'écran (désactivation via actif=false plutôt que
+  // DELETE), gardé pour cohérence avec le reste de la matrice.
+  champsPersonnalisesDefinitions: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture"],
+  },
+  // Factures émises (D4). "suppression" n'autorise que la suppression
+  // d'un brouillon (jamais une facture validée ou un avoir, refusé par la
+  // route elle-même quel que soit le droit ici) : voir
+  // src/app/api/factures/[id]/route.ts.
+  factures: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
+  // Identité légale de l'émetteur (SIRET, TVA...) : réservée à
+  // l'administrateur, comme le reste des paramètres de l'association.
+  parametresFacturation: {
+    administrateur: ["lecture", "ecriture"],
+    gestionnaire: ["lecture"],
+  },
+  // Moteur d'approbation par seuil (D2) : seul un administrateur
+  // approuve/rejette ("validation managériale"), le gestionnaire voit ses
+  // propres demandes mais ne peut pas se les auto-approuver.
+  demandesApprobation: {
+    administrateur: ["lecture", "ecriture"],
+    gestionnaire: ["lecture"],
+  },
+  parametresApprobation: {
+    administrateur: ["lecture", "ecriture"],
+    gestionnaire: ["lecture"],
   },
 };
 

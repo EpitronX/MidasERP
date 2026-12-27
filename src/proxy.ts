@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifierJetonSession } from "@/lib/auth";
+import { verifierLimiteDebit } from "@/lib/rate-limiter";
 
 // Routes accessibles sans session valide. La déconnexion doit rester
 // joignable même si le jeton est déjà expiré ou invalide, pour que le
@@ -61,6 +62,11 @@ const REPONSE_QUESTIONNAIRE_PUBLIQUE = /^\/api\/questionnaires\/[^/]+\/reponses$
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (pathname.startsWith("/api/")) {
+    const refus = verifierLimiteDebit(request, pathname);
+    if (refus) return refus;
+  }
 
   if (CHEMINS_PUBLICS.some((chemin) => pathname.startsWith(chemin))) {
     return NextResponse.next();

@@ -34,8 +34,22 @@ CLIENT_ID="${CLIENT_ID:-}"
 DEEPL_API_KEY="${DEEPL_API_KEY:-}"
 VITRINE_LANGUES_CIBLES="${VITRINE_LANGUES_CIBLES:-}"
 API_PUBLIQUE_CLE_PUBLIQUE="${API_PUBLIQUE_CLE_PUBLIQUE:-}"
+# Pilotage avancé (D5) : Metabase, complément optionnel au tableau de bord
+# intégré. Désactivé par défaut (pas de profil Compose démarré). Activer
+# avec PILOTAGE_AVANCE_METABASE_ACTIF=true et un METABASE_DB_PASSWORD.
+PILOTAGE_AVANCE_METABASE_ACTIF="${PILOTAGE_AVANCE_METABASE_ACTIF:-false}"
+METABASE_DB_PASSWORD="${METABASE_DB_PASSWORD:-}"
 
 DEPOT_RACINE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+PROFILS_COMPOSE=()
+if [[ "$PILOTAGE_AVANCE_METABASE_ACTIF" == "true" ]]; then
+  if [[ -z "$METABASE_DB_PASSWORD" ]]; then
+    echo "METABASE_DB_PASSWORD doit être défini quand PILOTAGE_AVANCE_METABASE_ACTIF=true" >&2
+    exit 1
+  fi
+  PROFILS_COMPOSE+=(--profile pilotage-avance)
+fi
 
 CLIENT_SOUSDOMAINE="$SOUS_DOMAINE" \
 DOMAINE_RACINE="$DOMAINE_RACINE" \
@@ -61,8 +75,14 @@ API_PUBLIQUE_CLE_PUBLIQUE="$API_PUBLIQUE_CLE_PUBLIQUE" \
     -p "client-$SOUS_DOMAINE" \
     -f "$DEPOT_RACINE/docker-compose.yml" \
     -f "$DEPOT_RACINE/docker-compose.prod.yml" \
+    "${PROFILS_COMPOSE[@]}" \
     up -d --build
 
 echo "Client '$SOUS_DOMAINE' démarré : https://$SOUS_DOMAINE.$DOMAINE_RACINE"
 echo "N'oubliez pas : pointer un enregistrement DNS $SOUS_DOMAINE.$DOMAINE_RACINE vers ce serveur,"
 echo "et créer son premier administrateur avec npm run db:creer-admin (voir README)."
+
+if [[ "$PILOTAGE_AVANCE_METABASE_ACTIF" == "true" ]]; then
+  "$DEPOT_RACINE/scripts/configurer-lecture-pilotage.sh" "$SOUS_DOMAINE" "$METABASE_DB_PASSWORD"
+  echo "Metabase démarré sur le port 3001 de ce conteneur (à exposer vous-même via votre reverse-proxy si besoin) : configurez-y la connexion à la base 'midaserp' avec l'utilisateur 'midaserp_lecture_pilotage'."
+fi

@@ -4,7 +4,8 @@ import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { evenementMajSchema, validerCorps } from "@/lib/validation";
-import { supprimerParId } from "@/lib/api";
+import { retirerParId } from "@/lib/api";
+import { validerEtPreparerChampsPersonnalises } from "@/lib/champs-personnalises";
 
 export async function GET(
   request: NextRequest,
@@ -36,10 +37,22 @@ export async function PATCH(
   if (refus) return refus;
 
   const { id } = await params;
+  const corps = await request.json();
 
-  const validation = validerCorps(evenementMajSchema, await request.json());
+  const validation = validerCorps(evenementMajSchema, corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
+  }
+
+  const champsPersonnalises = await validerEtPreparerChampsPersonnalises(
+    "evenement",
+    corps.champsPersonnalises,
+  );
+  if (!champsPersonnalises.succes) {
+    return NextResponse.json(
+      { error: champsPersonnalises.erreur },
+      { status: 400 },
+    );
   }
 
   const [mis_a_jour] = await db
@@ -50,6 +63,7 @@ export async function PATCH(
       lieuId: validation.donnees.lieuId ?? null,
       statut: validation.donnees.statut,
       archive: validation.donnees.archive,
+      champsPersonnalises: champsPersonnalises.donnees,
     })
     .where(eq(evenements.id, id))
     .returning();
@@ -66,5 +80,5 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  return supprimerParId(request, "evenements", evenements, id);
+  return retirerParId(request, "evenements", evenements, id);
 }

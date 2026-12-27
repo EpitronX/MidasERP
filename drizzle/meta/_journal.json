@@ -155,6 +155,34 @@
       "when": 1798341772741,
       "tag": "0021_ajoute_api_publique",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798393630270,
+      "tag": "0022_ajoute_soft_delete_entites_principales",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798393876746,
+      "tag": "0023_ajoute_schema_archives",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798394460948,
+      "tag": "0024_ajoute_champs_personnalises_et_factures",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798394891474,
+      "tag": "0025_ajoute_moteur_approbation",
+      "breakpoints": true
     }
   ]
 }

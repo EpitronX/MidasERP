@@ -4,8 +4,9 @@ import { db } from "@/db";
 import { contacts } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { contactSchema, validerCorps } from "@/lib/validation";
-import { supprimerParId } from "@/lib/api";
+import { retirerParId } from "@/lib/api";
 import { enregistrerConsentementEmail } from "@/lib/consentement-email";
+import { validerEtPreparerChampsPersonnalises } from "@/lib/champs-personnalises";
 
 export async function PATCH(
   request: NextRequest,
@@ -15,10 +16,22 @@ export async function PATCH(
   if (refus) return refus;
 
   const { id } = await params;
+  const corps = await request.json();
 
-  const validation = validerCorps(contactSchema, await request.json());
+  const validation = validerCorps(contactSchema, corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
+  }
+
+  const champsPersonnalises = await validerEtPreparerChampsPersonnalises(
+    "contact",
+    corps.champsPersonnalises,
+  );
+  if (!champsPersonnalises.succes) {
+    return NextResponse.json(
+      { error: champsPersonnalises.erreur },
+      { status: 400 },
+    );
   }
 
   const [mis_a_jour] = await db
@@ -28,6 +41,7 @@ export async function PATCH(
       email: validation.donnees.email || null,
       telephone: validation.donnees.telephone ?? null,
       accepteEmails: validation.donnees.accepteEmails,
+      champsPersonnalises: champsPersonnalises.donnees,
     })
     .where(eq(contacts.id, id))
     .returning();
@@ -46,5 +60,5 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  return supprimerParId(request, "contacts", contacts, id);
+  return retirerParId(request, "contacts", contacts, id);
 }

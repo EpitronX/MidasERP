@@ -9,6 +9,7 @@ import { demandeSignatureSchema, validerCorps } from "@/lib/validation";
 import { DOSSIER_DOCUMENTS } from "@/lib/documents-stockage";
 import { gedActive } from "@/lib/ged-activation";
 import { creerDemandeSignature, universignConfigure } from "@/lib/universign";
+import { executerAvecRepli } from "@/lib/resilience/appel-resilient";
 
 const MESSAGE_NON_ACTIVE =
   "La GED (gestion électronique de documents) est réservée aux paliers Pro et Custom.";
@@ -67,17 +68,42 @@ export async function POST(
 
   const fichier = await readFile(path.join(DOSSIER_DOCUMENTS, document.cheminFichier));
 
-  let transaction;
-  try {
-    transaction = await creerDemandeSignature({
+  let transactionId: string | undefined;
+  const resultat = await executerAvecRepli(
+    "universign.demander_signature",
+    {
+      documentId: document.id,
       nomDocument: document.nom,
-      fichier,
+      cheminFichier: document.cheminFichier,
       signataires: validation.donnees.signataires,
-    });
-  } catch (erreur) {
+    },
+    async () => {
+      const transaction = await creerDemandeSignature({
+        nomDocument: document.nom,
+        fichier,
+        signataires: validation.donnees.signataires,
+      });
+      transactionId = transaction.id;
+    },
+  );
+
+  // Mode dégradé : Universign était indisponible au moment de la requête.
+  // La demande a été replanifiée (worker) plutôt que de faire échouer la
+  // requête de l'utilisateur ; le document reste visible comme
+  // "en_attente_envoi" jusqu'au prochain essai réussi.
+  if (resultat.mode === "differe") {
+    const [misAJour] = await db
+      .update(documents)
+      .set({ statutSignature: "en_attente_envoi", misAJourLe: new Date() })
+      .where(eq(documents.id, id))
+      .returning();
     return NextResponse.json(
-      { error: erreur instanceof Error ? erreur.message : "Échec de la demande de signature" },
-      { status: 502 },
+      {
+        ...misAJour,
+        avertissement:
+          "Le prestataire de signature est momentanément indisponible : la demande sera envoyée automatiquement dès son retour, sans action de votre part.",
+      },
+      { status: 202 },
     );
   }
 
@@ -85,7 +111,7 @@ export async function POST(
     .update(documents)
     .set({
       statutSignature: "envoye_signature",
-      signaturePrestataireId: transaction.id,
+      signaturePrestataireId: transactionId,
       misAJourLe: new Date(),
     })
     .where(eq(documents.id, id))

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
 import type { contacts } from "@/db/schema-metier";
 import BoutonSuppression from "@/components/bouton-suppression";
+import ChampsPersonnalisesEdition from "@/components/champs-personnalises-edition";
 
 type Contact = InferSelectModel<typeof contacts>;
 
@@ -13,6 +14,9 @@ export default function ContactForm({ contact }: { contact: Contact }) {
   const [nom, setNom] = useState(contact.nom);
   const [email, setEmail] = useState(contact.email ?? "");
   const [accepteEmails, setAccepteEmails] = useState(contact.accepteEmails);
+  const [champsPersonnalises, setChampsPersonnalises] = useState(
+    (contact.champsPersonnalises as Record<string, unknown>) ?? {},
+  );
   const [erreur, setErreur] = useState<string | null>(null);
   const [erreurRgpd, setErreurRgpd] = useState<string | null>(null);
 
@@ -42,7 +46,7 @@ export default function ContactForm({ contact }: { contact: Contact }) {
     const response = await fetch(`/api/contacts/${contact.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nom, email, accepteEmails }),
+      body: JSON.stringify({ nom, email, accepteEmails, champsPersonnalises }),
     });
 
     if (!response.ok) {
@@ -75,6 +79,11 @@ export default function ContactForm({ contact }: { contact: Contact }) {
         />
         Accepte les e-mails
       </label>
+      <ChampsPersonnalisesEdition
+        entite="contact"
+        valeurs={champsPersonnalises}
+        onChange={setChampsPersonnalises}
+      />
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
       <BoutonSuppression

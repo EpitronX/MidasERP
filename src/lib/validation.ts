@@ -433,6 +433,71 @@ export const decisionSignalementCommunauteSchema = z.object({
   statut: z.enum(["traite", "rejete"]),
 });
 
+export const champPersonnaliseDefinitionSchema = z.object({
+  entite: z.enum(["contact", "adherent", "evenement"]),
+  cle: z
+    .string()
+    .trim()
+    .min(1, "La clé est requise")
+    .max(60)
+    .regex(
+      /^[a-z][a-z0-9_]*$/,
+      "La clé doit commencer par une lettre minuscule et ne contenir que des lettres, chiffres et underscores",
+    ),
+  libelle: z.string().trim().min(1, "Le libellé est requis").max(200),
+  type: z.enum(["texte", "nombre", "date", "booleen", "liste"]),
+  options: z.array(z.string().trim().min(1)).max(100).nullable().optional(),
+  obligatoire: z.boolean().optional(),
+  ordre: z.number().int().optional(),
+});
+
+export const champPersonnaliseDefinitionMajSchema =
+  champPersonnaliseDefinitionSchema.partial().extend({
+    actif: z.boolean().optional(),
+  });
+
+const ligneFactureSchema = z.object({
+  libelle: z.string().trim().min(1, "Le libellé de la ligne est requis").max(300),
+  quantite: z.number().positive("La quantité doit être positive"),
+  prixUnitaireHt: z.number().nonnegative("Le prix unitaire ne peut pas être négatif"),
+});
+
+export const factureSchema = z.object({
+  contactId: z.string().uuid().nullable().optional(),
+  evenementId: z.string().uuid().nullable().optional(),
+  lignes: z.array(ligneFactureSchema).min(1, "Au moins une ligne est requise"),
+  tauxTva: z.number().min(0).max(100).optional(),
+  dateEcheance: dateSchema.nullable().optional(),
+});
+
+export const parametresFacturationSchema = z.object({
+  nomEmetteur: z.string().trim().min(1, "Le nom de l'émetteur est requis").max(300),
+  adresseEmetteur: z.string().trim().max(500).nullable().optional(),
+  siret: z.string().trim().max(50).nullable().optional(),
+  tvaIntracommunautaire: z.string().trim().max(50).nullable().optional(),
+});
+
+export const facturePaiementSchema = z.object({
+  montant: z.number().positive("Le montant doit être positif"),
+});
+
+export const factureAvoirSchema = z.object({
+  motif: z.string().trim().min(1, "Le motif de l'avoir est requis").max(1000),
+  // Par défaut, l'avoir annule la facture en totalité. Des lignes propres
+  // permettent un avoir partiel (ex. remise a posteriori).
+  lignes: z.array(ligneFactureSchema).optional(),
+});
+
+export const parametresApprobationSchema = z.object({
+  // null = moteur désactivé (voir commentaire parametresApprobation,
+  // src/db/schema-metier.ts).
+  montantSeuil: z.number().positive().nullable(),
+});
+
+export const demandeApprobationRejetSchema = z.object({
+  motif: z.string().trim().min(1, "Le motif du refus est requis").max(1000),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

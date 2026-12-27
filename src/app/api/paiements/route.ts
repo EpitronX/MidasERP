@@ -1,15 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { paiements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { paiementSchema, validerCorps } from "@/lib/validation";
 import { notifierGroupesWhatsapp } from "@/lib/whatsapp";
+import { depasseSeuil, obtenirSeuilActif, creerDemandeApprobation } from "@/lib/approbation";
+import { obtenirSession } from "@/lib/autorisation";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "paiements", "lecture");
   if (refus) return refus;
 
-  const liste = await db.select().from(paiements);
+  const liste = await db.select().from(paiements).where(isNull(paiements.supprimeLe));
   return NextResponse.json(liste);
 }
 
@@ -23,6 +26,22 @@ export async function POST(request: NextRequest) {
   }
 
   const d = validation.donnees;
+
+  // Moteur d'approbation par seuil (D2) : au-delà du montant configuré,
+  // le paiement n'est pas créé directement mais mis en attente de
+  // validation managériale (voir src/lib/approbation.ts).
+  const montant = Number(d.montantSaisi ?? d.montantCalcule ?? 0);
+  const seuil = await obtenirSeuilActif();
+  if (depasseSeuil(montant, seuil)) {
+    const demande = await creerDemandeApprobation(
+      "paiement",
+      montant,
+      d,
+      obtenirSession(request)?.userId ?? null,
+    );
+    return NextResponse.json(demande, { status: 202 });
+  }
+
   const [cree] = await db
     .insert(paiements)
     .values({

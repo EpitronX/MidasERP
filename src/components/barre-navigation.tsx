@@ -3,6 +3,7 @@ import BoutonDeconnexion from "@/components/bouton-deconnexion";
 import { estAutorise, type Role } from "@/lib/autorisation";
 
 const SECTIONS: { href: string; libelle: string; table: string }[] = [
+  { href: "/pilotage", libelle: "Tableau de bord", table: "tableauBord" },
   { href: "/evenements", libelle: "Événements", table: "evenements" },
   { href: "/lieux", libelle: "Lieux", table: "lieux" },
   { href: "/artistes", libelle: "Artistes", table: "artistes" },

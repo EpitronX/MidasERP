@@ -173,6 +173,56 @@ nav.barre-navigation .barre-navigation__deconnexion {
   margin-top: calc(var(--espace) * 2);
 }
 
+/* Tableau de bord (pilotage) : cartes de synthèse, inspirées des maquettes
+   internes (identite-graphique/interne-*), même grille que la future page
+   d'accueil. */
+.tableau-bord__section {
+  margin-top: calc(var(--espace) * 2);
+}
+
+.tableau-bord__section h2 {
+  font-size: 1.1rem;
+  margin-bottom: calc(var(--espace) / 2);
+}
+
+.tableau-bord__grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--espace);
+}
+
+.tableau-bord__carte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem 1.1rem;
+  background: #ffffff;
+  border: 1px solid var(--couleur-bordure);
+  border-left: 3px solid var(--couleur-accent);
+  border-radius: var(--rayon);
+}
+
+.tableau-bord__carte strong {
+  font-size: 1.6rem;
+  color: var(--couleur-structure);
+}
+
+.tableau-bord__carte span {
+  font-size: 0.85rem;
+  color: var(--couleur-texte-discret);
+}
+
+.tableau-bord__repartition {
+  list-style: none;
+  padding: 0;
+  margin-top: calc(var(--espace) / 2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+  color: var(--couleur-structure-claire);
+}
+
 /* Statistiques de questionnaires : largeur de .statistique-questionnaire__barre
    fixée en ligne (valeur calculée par réponse), tout le reste ici. */
 .statistique-questionnaire__barres {

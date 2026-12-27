@@ -16,7 +16,9 @@ export const roleEnum = pgEnum("role", [
   "gestionnaire",
   "mc",
   "artiste",
-  // Lecture seule des statistiques de questionnaires, aucun autre accès.
+  // Lecture seule : tableau de bord (KPI événements, trésorerie, membres)
+  // et statistiques de questionnaires. Jamais d'écriture sur les tables
+  // métier (voir MATRICE dans autorisation.ts).
   "pilotage",
   // "editeur" : réservé à l'équipe MIDAS (l'éditeur du logiciel), jamais
   // assignable depuis l'écran Utilisateurs (voir utilisateurSchema) : un

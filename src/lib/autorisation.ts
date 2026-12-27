@@ -14,10 +14,20 @@ export type Droit = "lecture" | "ecriture" | "suppression";
 // chaque table définit qui peut lire, éditer ou supprimer. MC est exclu des
 // tables qui touchent aux données personnelles ou financières des artistes.
 const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
+  // Pas une vraie table : droit d'accès à la page /pilotage (tableau de
+  // bord). N'ouvre que des agrégats calculés depuis les tables listées
+  // ci-dessous, chacune avec son propre droit de lecture déjà accordé au
+  // rôle pilotage.
+  tableauBord: {
+    administrateur: ["lecture"],
+    gestionnaire: ["lecture"],
+    pilotage: ["lecture"],
+  },
   evenements: {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
     mc: ["lecture"],
+    pilotage: ["lecture"],
   },
   lieux: {
     administrateur: ["lecture", "ecriture", "suppression"],
@@ -36,36 +46,44 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
     mc: ["lecture"],
+    pilotage: ["lecture"],
   },
   paiements: {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
   },
   mouvements: {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
   },
   echeances: {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
     mc: ["lecture"],
+    pilotage: ["lecture"],
   },
   financements: {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
   },
   adherents: {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
   },
   cotisations: {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
   },
   budget: {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
     mc: ["lecture"],
+    pilotage: ["lecture"],
   },
   materiel: {
     administrateur: ["lecture", "ecriture", "suppression"],

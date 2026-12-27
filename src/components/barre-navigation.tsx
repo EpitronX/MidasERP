@@ -66,6 +66,9 @@ const SECTIONS_ARTISTE = [
 
 export default function BarreNavigation({ role }: { role: string }) {
   const estConteneurClient = Boolean(process.env.CLIENT_ID);
+  // Scan QR des billets (contrôle d'entrée, accès mobile) : réservé à qui
+  // peut déjà modifier les billets, même périmètre que MATRICE.
+  const peutScannerBillets = estAutorise(role as Role, "billets", "ecriture");
   const sections =
     role === "artiste"
       ? [...SECTIONS_ARTISTE, ...(estConteneurClient ? [SECTION_MODULES_ACTIFS] : [])]
@@ -89,6 +92,14 @@ export default function BarreNavigation({ role }: { role: string }) {
             <Link href={section.href}>{section.libelle}</Link>
           </li>
         ))}
+        {peutScannerBillets && (
+          <li>
+            <Link href="/billets/scan">Scan billets</Link>
+          </li>
+        )}
+        <li>
+          <Link href="/notifications">Notifications</Link>
+        </li>
         <li className="barre-navigation__deconnexion">
           <BoutonDeconnexion />
         </li>

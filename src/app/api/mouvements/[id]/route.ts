@@ -3,8 +3,12 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { mouvements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
-import { mouvementSchema, validerCorps } from "@/lib/validation";
+import { champVersion, mouvementSchema, validerCorps } from "@/lib/validation";
 import { supprimerParId } from "@/lib/api";
+import {
+  modifierAvecAudit,
+  reponseConflitVersion,
+} from "@/lib/ecriture-auditee";
 
 export async function GET(
   request: NextRequest,
@@ -36,15 +40,22 @@ export async function PATCH(
 
   const { id } = await params;
 
-  const validation = validerCorps(mouvementSchema, await request.json());
+  const validation = validerCorps(
+    mouvementSchema.extend(champVersion),
+    await request.json(),
+  );
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
   const d = validation.donnees;
-  const [mis_a_jour] = await db
-    .update(mouvements)
-    .set({
+  const resultat = await modifierAvecAudit(
+    request,
+    mouvements,
+    "mouvements",
+    id,
+    d.version,
+    {
       date: d.date,
       poste: d.poste,
       sens: d.sens,
@@ -59,15 +70,17 @@ export async function PATCH(
       ...(d.journalLib ? { journalLib: d.journalLib } : {}),
       pieceDate: d.pieceDate ?? null,
       ecritureLib: d.ecritureLib ?? null,
-    })
-    .where(eq(mouvements.id, id))
-    .returning();
+    },
+  );
 
-  if (!mis_a_jour) {
+  if (resultat.statut === "introuvable") {
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });
   }
+  if (resultat.statut === "conflit") {
+    return reponseConflitVersion(resultat.actuel);
+  }
 
-  return NextResponse.json(mis_a_jour);
+  return NextResponse.json(resultat.donnee);
 }
 
 export async function DELETE(

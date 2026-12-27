@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
 import { contacts } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
-import { contactSchema, validerCorps } from "@/lib/validation";
+import { champVersion, contactSchema, validerCorps } from "@/lib/validation";
 import { supprimerParId } from "@/lib/api";
 import { enregistrerConsentementEmail } from "@/lib/consentement-email";
+import {
+  modifierAvecAudit,
+  reponseConflitVersion,
+} from "@/lib/ecriture-auditee";
 
 export async function PATCH(
   request: NextRequest,
@@ -16,29 +18,41 @@ export async function PATCH(
 
   const { id } = await params;
 
-  const validation = validerCorps(contactSchema, await request.json());
+  const validation = validerCorps(
+    contactSchema.extend(champVersion),
+    await request.json(),
+  );
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
-  const [mis_a_jour] = await db
-    .update(contacts)
-    .set({
+  const resultat = await modifierAvecAudit<typeof contacts.$inferSelect>(
+    request,
+    contacts,
+    "contacts",
+    id,
+    validation.donnees.version,
+    {
       nom: validation.donnees.nom,
       email: validation.donnees.email || null,
       telephone: validation.donnees.telephone ?? null,
       accepteEmails: validation.donnees.accepteEmails,
-    })
-    .where(eq(contacts.id, id))
-    .returning();
+    },
+  );
 
-  if (!mis_a_jour) {
+  if (resultat.statut === "introuvable") {
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });
   }
+  if (resultat.statut === "conflit") {
+    return reponseConflitVersion(resultat.actuel);
+  }
 
-  await enregistrerConsentementEmail(mis_a_jour.id, mis_a_jour.accepteEmails);
+  await enregistrerConsentementEmail(
+    resultat.donnee.id,
+    resultat.donnee.accepteEmails,
+  );
 
-  return NextResponse.json(mis_a_jour);
+  return NextResponse.json(resultat.donnee);
 }
 
 export async function DELETE(

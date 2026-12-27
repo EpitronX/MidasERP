@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { financements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { financementSchema, validerCorps } from "@/lib/validation";
+import { creerAvecAudit } from "@/lib/ecriture-auditee";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "financements", "lecture");
@@ -22,16 +23,13 @@ export async function POST(request: NextRequest) {
   }
 
   const d = validation.donnees;
-  const [cree] = await db
-    .insert(financements)
-    .values({
-      organisme: d.organisme,
-      montantDemande: d.montantDemande?.toString() ?? null,
-      montantObtenu: d.montantObtenu?.toString() ?? null,
-      statut: d.statut ?? "demande",
-      alerte: d.alerte ?? false,
-    })
-    .returning();
+  const cree = await creerAvecAudit(request, financements, "financements", {
+    organisme: d.organisme,
+    montantDemande: d.montantDemande?.toString() ?? null,
+    montantObtenu: d.montantObtenu?.toString() ?? null,
+    statut: d.statut ?? "demande",
+    alerte: d.alerte ?? false,
+  });
 
   return NextResponse.json(cree, { status: 201 });
 }

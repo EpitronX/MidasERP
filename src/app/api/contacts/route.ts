@@ -6,6 +6,7 @@ import { verifierDroit } from "@/lib/autorisation";
 import { contactSchema, validerCorps } from "@/lib/validation";
 import { evaluerPlafondAnnuaire } from "@/lib/annuaire-quota";
 import { enregistrerConsentementEmail } from "@/lib/consentement-email";
+import { creerAvecAudit } from "@/lib/ecriture-auditee";
 
 // Plafond d'annuaire (contacts avec e-mail) du palier du client, injecté à
 // l'installation du conteneur. Absent = Pro/Custom, pas de limite.
@@ -50,15 +51,12 @@ export async function POST(request: NextRequest) {
   // explicitement est traité comme non consentant.
   const accepteEmails = validation.donnees.accepteEmails ?? false;
 
-  const [cree] = await db
-    .insert(contacts)
-    .values({
-      nom: validation.donnees.nom,
-      email: validation.donnees.email || null,
-      telephone: validation.donnees.telephone ?? null,
-      accepteEmails,
-    })
-    .returning();
+  const cree = await creerAvecAudit(request, contacts, "contacts", {
+    nom: validation.donnees.nom,
+    email: validation.donnees.email || null,
+    telephone: validation.donnees.telephone ?? null,
+    accepteEmails,
+  });
 
   await enregistrerConsentementEmail(cree.id, accepteEmails);
 

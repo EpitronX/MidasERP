@@ -3,8 +3,12 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { consentements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
-import { consentementSchema, validerCorps } from "@/lib/validation";
+import { champVersion, consentementSchema, validerCorps } from "@/lib/validation";
 import { supprimerParId } from "@/lib/api";
+import {
+  modifierAvecAudit,
+  reponseConflitVersion,
+} from "@/lib/ecriture-auditee";
 
 export async function GET(
   request: NextRequest,
@@ -36,22 +40,32 @@ export async function PATCH(
 
   const { id } = await params;
 
-  const validation = validerCorps(consentementSchema, await request.json());
+  const validation = validerCorps(
+    consentementSchema.extend(champVersion),
+    await request.json(),
+  );
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
-  const [mis_a_jour] = await db
-    .update(consentements)
-    .set(validation.donnees)
-    .where(eq(consentements.id, id))
-    .returning();
+  const { version, ...valeurs } = validation.donnees;
+  const resultat = await modifierAvecAudit(
+    request,
+    consentements,
+    "consentements",
+    id,
+    version,
+    valeurs,
+  );
 
-  if (!mis_a_jour) {
+  if (resultat.statut === "introuvable") {
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });
   }
+  if (resultat.statut === "conflit") {
+    return reponseConflitVersion(resultat.actuel);
+  }
 
-  return NextResponse.json(mis_a_jour);
+  return NextResponse.json(resultat.donnee);
 }
 
 export async function DELETE(

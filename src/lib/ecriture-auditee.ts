@@ -46,7 +46,7 @@ export type ResultatModification<T> =
  * Journalise l'audit (avant/après) dans la même transaction que l'écriture.
  */
 export async function modifierAvecAudit<
-  T extends { id: string; version: number },
+  Row extends { id: string; version: number },
 >(
   request: NextRequest,
   table: TableVersionnee,
@@ -54,7 +54,7 @@ export async function modifierAvecAudit<
   id: string,
   versionAttendue: number,
   valeurs: Record<string, unknown>,
-): Promise<ResultatModification<T>> {
+): Promise<ResultatModification<Row>> {
   return db.transaction(async (tx) => {
     const [avant] = await tx
       .select()
@@ -64,8 +64,9 @@ export async function modifierAvecAudit<
 
     if (!avant) return { statut: "introuvable" };
 
-    if ((avant as { version: number }).version !== versionAttendue) {
-      return { statut: "conflit", actuel: avant as T };
+    const ligneAvant = avant as Row;
+    if ((ligneAvant as { version: number }).version !== versionAttendue) {
+      return { statut: "conflit", actuel: ligneAvant };
     }
 
     const [apres] = await tx
@@ -82,7 +83,7 @@ export async function modifierAvecAudit<
         .from(table)
         .where(eq(table.id, id))
         .limit(1);
-      return { statut: "conflit", actuel: actuel as T };
+      return { statut: "conflit", actuel: actuel as Row };
     }
 
     await consignerAudit(tx, request, {
@@ -93,7 +94,7 @@ export async function modifierAvecAudit<
       apres,
     });
 
-    return { statut: "ok", donnee: apres as T };
+    return { statut: "ok", donnee: apres as Row };
   });
 }
 

@@ -5,6 +5,7 @@ import { echeances } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { echeanceSchema, validerCorps } from "@/lib/validation";
 import { notifier } from "@/lib/push";
+import { creerAvecAudit } from "@/lib/ecriture-auditee";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "echeances", "lecture");
@@ -27,15 +28,12 @@ export async function POST(request: NextRequest) {
   }
 
   const d = validation.donnees;
-  const [cree] = await db
-    .insert(echeances)
-    .values({
-      libelle: d.libelle,
-      dateEcheance: d.dateEcheance,
-      montant: d.montant?.toString() ?? null,
-      alerte: d.alerte ?? false,
-    })
-    .returning();
+  const cree = await creerAvecAudit(request, echeances, "echeances", {
+    libelle: d.libelle,
+    dateEcheance: d.dateEcheance,
+    montant: d.montant?.toString() ?? null,
+    alerte: d.alerte ?? false,
+  });
 
   if (cree.alerte) {
     await notifier("financier", {

@@ -9,7 +9,6 @@ import {
   date,
   pgEnum,
   unique,
-  jsonb,
 } from "drizzle-orm/pg-core";
 
 export const roleEnum = pgEnum("role", [

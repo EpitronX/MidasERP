@@ -2,6 +2,8 @@ import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { paiements, evenements, artistes } from "@/db/schema-metier";
+import VisiteGuidee from "@/components/visite-guidee";
+import Infobulle from "@/components/infobulle";
 
 export const dynamic = "force-dynamic";
 
@@ -21,16 +23,25 @@ export default async function PaiementsPage() {
 
   return (
     <main>
-      <h1>Paiements</h1>
-      <Link href="/paiements/nouveau">Nouveau paiement</Link>
+      <h1 data-tour="titre">Paiements</h1>
+      <VisiteGuidee module="paiements" />
+      <Link href="/paiements/nouveau" data-tour="nouveau">
+        Nouveau paiement
+      </Link>
       <table>
         <thead>
           <tr>
             <th>Événement</th>
             <th>Artiste</th>
-            <th>Montant saisi</th>
-            <th>Montant calculé</th>
-            <th>Facture reçue</th>
+            <th>
+              Montant saisi
+              <Infobulle texte="Montant tel que saisi manuellement par l'équipe, avant tout recalcul." />
+            </th>
+            <th>
+              Montant calculé
+              <Infobulle texte="Montant recalculé automatiquement par l'application (ex. pourcentage de recette) : peut différer du montant saisi, à vérifier en cas d'écart." />
+            </th>
+            <th data-tour="colonne-facture">Facture reçue</th>
           </tr>
         </thead>
         <tbody>

@@ -25,8 +25,12 @@ COPY src ./src
 # crond (busybox, déjà présent sur Alpine) plutôt qu'une boucle sleep :
 # exécution à heure fixe, chaque nuit. Sans DEEPL_API_KEY ni
 # VITRINE_LANGUES_CIBLES, le script ne fait rien et ressort aussitôt.
-RUN echo "0 3 * * * cd /app && npx tsx src/scripts/traduire-vitrine.ts >> /proc/1/fd/1 2>> /proc/1/fd/2" \
-  > /etc/crontabs/root
+# Résumé quotidien de notifications (choix D1 du 27/12/2026) à 7h, après
+# la traduction de nuit : sans BREVO_API_KEY, ne fait rien non plus.
+RUN { \
+  echo "0 3 * * * cd /app && npx tsx src/scripts/traduire-vitrine.ts >> /proc/1/fd/1 2>> /proc/1/fd/2"; \
+  echo "0 7 * * * cd /app && npx tsx src/scripts/envoyer-resume-notifications.ts >> /proc/1/fd/1 2>> /proc/1/fd/2"; \
+  } > /etc/crontabs/root
 CMD ["crond", "-f", "-l", "2"]
 
 FROM node:22-alpine AS runner

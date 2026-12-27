@@ -32,18 +32,13 @@ type Session = {
   expiresAt: number;
 };
 
-export function creerJetonSession(userId: string, role: string): string {
-  const payload: Session = {
-    userId,
-    role,
-    expiresAt: Date.now() + SESSION_DUREE_MS,
-  };
+function signer<T extends { expiresAt: number }>(payload: T): string {
   const data = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const signature = createHmac("sha256", secret()).update(data).digest("base64url");
   return `${data}.${signature}`;
 }
 
-export function verifierJetonSession(jeton: string): Session | null {
+function verifier<T extends { expiresAt: number }>(jeton: string): T | null {
   const [data, signature] = jeton.split(".");
   if (!data || !signature) return null;
 
@@ -59,11 +54,47 @@ export function verifierJetonSession(jeton: string): Session | null {
     return null;
   }
 
-  const payload = JSON.parse(
-    Buffer.from(data, "base64url").toString(),
-  ) as Session;
-
+  const payload = JSON.parse(Buffer.from(data, "base64url").toString()) as T;
   if (payload.expiresAt < Date.now()) return null;
 
   return payload;
+}
+
+export function creerJetonSession(userId: string, role: string): string {
+  return signer<Session>({
+    userId,
+    role,
+    expiresAt: Date.now() + SESSION_DUREE_MS,
+  });
+}
+
+export function verifierJetonSession(jeton: string): Session | null {
+  return verifier<Session>(jeton);
+}
+
+// Usurpation temporaire de session (choix D5 du 27/12/2026) : jeton séparé
+// du cookie "session" de l'administrateur, qui reste valide en parallèle
+// (mettre fin à l'usurpation n'exige donc pas de se reconnecter). Limité à
+// 30 minutes, non renouvelable par l'usage.
+const IMPERSONATION_DUREE_MS = 1000 * 60 * 30;
+
+export type Impersonation = {
+  impersonationId: string;
+  administrateurId: string;
+  utilisateurCibleId: string;
+  role: string;
+  expiresAt: number;
+};
+
+export function creerJetonImpersonation(
+  params: Omit<Impersonation, "expiresAt">,
+): string {
+  return signer<Impersonation>({
+    ...params,
+    expiresAt: Date.now() + IMPERSONATION_DUREE_MS,
+  });
+}
+
+export function verifierJetonImpersonation(jeton: string): Impersonation | null {
+  return verifier<Impersonation>(jeton);
 }

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { utilisateurs } from "@/db/schema-metier";
 import UtilisateurForm from "./utilisateur-form";
+import BoutonImpersonation from "./bouton-impersonation";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,9 @@ export default async function UtilisateurPage({
     <main>
       <h1>{utilisateur.nom}</h1>
       <UtilisateurForm utilisateur={utilisateur} />
+      {utilisateur.role !== "administrateur" && (
+        <BoutonImpersonation utilisateurId={utilisateur.id} nom={utilisateur.nom} />
+      )}
     </main>
   );
 }

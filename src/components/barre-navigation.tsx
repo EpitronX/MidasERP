@@ -1,5 +1,6 @@
 import Link from "next/link";
 import BoutonDeconnexion from "@/components/bouton-deconnexion";
+import CentreNotifications from "@/components/centre-notifications";
 import { estAutorise, type Role } from "@/lib/autorisation";
 
 const SECTIONS: { href: string; libelle: string; table: string }[] = [
@@ -26,6 +27,11 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
     href: "/parametres-vitrine",
     libelle: "Paramètres vitrine",
     table: "vitrineInformations",
+  },
+  {
+    href: "/parametres-maintenance",
+    libelle: "Maintenance",
+    table: "maintenancesPlanifiees",
   },
   { href: "/questionnaires", libelle: "Questionnaires", table: "questionnaires" },
   { href: "/documents", libelle: "Documents", table: "documents" },
@@ -110,7 +116,7 @@ export default function BarreNavigation({ role }: { role: string }) {
           </li>
         )}
         <li>
-          <Link href="/notifications">Notifications</Link>
+          <CentreNotifications />
         </li>
         <li className="barre-navigation__deconnexion">
           <BoutonDeconnexion />

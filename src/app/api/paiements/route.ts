@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { paiements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { paiementSchema, validerCorps } from "@/lib/validation";
+import { notifierGroupesWhatsapp } from "@/lib/whatsapp";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "paiements", "lecture");
@@ -35,6 +36,18 @@ export async function POST(request: NextRequest) {
       dateVersement: d.dateVersement ?? null,
     })
     .returning();
+
+  if (!cree.factureRecue) {
+    // D-WA3 "Essentiel" : seul signal réel aujourd'hui pour approcher
+    // "paiement en attente", faute d'un statut de validation dédié (ce
+    // chantier a été remis à plus tard, cf. décision D5 du 24/12/2026).
+    notifierGroupesWhatsapp(
+      "paiement_sans_facture",
+      `Nouveau paiement enregistré sans facture reçue${
+        cree.role ? ` (${cree.role})` : ""
+      }.`,
+    ).catch((erreur) => console.error("Notification WhatsApp échouée", erreur));
+  }
 
   return NextResponse.json(cree, { status: 201 });
 }

@@ -7,6 +7,7 @@ export default function NouvelEvenementPage() {
   const router = useRouter();
   const [nom, setNom] = useState("");
   const [date, setDate] = useState("");
+  const [capacite, setCapacite] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
 
   async function soumettre(event: React.FormEvent) {
@@ -16,7 +17,11 @@ export default function NouvelEvenementPage() {
     const response = await fetch("/api/evenements", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nom, date }),
+      body: JSON.stringify({
+        nom,
+        date,
+        capacite: capacite ? Number(capacite) : null,
+      }),
     });
 
     if (!response.ok) {
@@ -43,6 +48,16 @@ export default function NouvelEvenementPage() {
             value={date}
             onChange={(e) => setDate(e.target.value)}
             required
+          />
+        </label>
+        <label>
+          Capacité (jauge, optionnel)
+          <input
+            type="number"
+            min="1"
+            step="1"
+            value={capacite}
+            onChange={(e) => setCapacite(e.target.value)}
           />
         </label>
         {erreur && <p role="alert">{erreur}</p>}

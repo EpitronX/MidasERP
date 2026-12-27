@@ -49,6 +49,9 @@ export async function PATCH(
       dateEcheance: d.dateEcheance,
       montant: d.montant?.toString() ?? null,
       alerte: d.alerte ?? false,
+      sens: d.sens ?? "sortie",
+      recurrence: d.recurrence ?? null,
+      actif: d.actif ?? true,
     })
     .where(eq(echeances.id, id))
     .returning();

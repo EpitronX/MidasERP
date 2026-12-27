@@ -86,6 +86,14 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     mc: ["lecture"],
     pilotage: ["lecture"],
   },
+  // Profil d'organisation + taux de réserve URSSAF/TVA (optimisation
+  // prévisionnelle). Même périmètre que budget/échéances : données
+  // financières, pas MC.
+  parametresFinanciers: {
+    administrateur: ["lecture", "ecriture"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
   materiel: {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],

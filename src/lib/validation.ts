@@ -10,6 +10,10 @@ export const evenementSchema = z.object({
   nom: z.string().trim().min(1, "Le nom est requis").max(200),
   date: dateSchema,
   lieuId: z.string().uuid().nullable().optional(),
+  // Jauge de remplissage (optimisation billetterie) : NULL = pas de
+  // limite, aucune liste d'attente ni alerte de remplissage pour cet
+  // événement (comportement actuel inchangé).
+  capacite: z.number().int().positive().nullable().optional(),
 });
 
 export const evenementMajSchema = evenementSchema.extend({
@@ -88,11 +92,22 @@ export const mouvementSchema = z.object({
   ecritureLib: z.string().trim().max(200).nullable().optional(),
 });
 
+export const RECURRENCES_ECHEANCE = ["mensuelle", "trimestrielle", "annuelle"] as const;
+
 export const echeanceSchema = z.object({
   libelle: z.string().trim().min(1, "Le libellé est requis").max(200),
   dateEcheance: dateSchema,
   montant: z.number().nullable().optional(),
   alerte: z.boolean().optional(),
+  sens: z.enum(["entree", "sortie"]).optional(),
+  recurrence: z.enum(RECURRENCES_ECHEANCE).nullable().optional(),
+  actif: z.boolean().optional(),
+});
+
+export const parametresFinanciersSchema = z.object({
+  profilOrganisation: z.enum(["auto_entrepreneur", "association", "pme"]),
+  tauxReserveUrssaf: z.number().min(0).max(1).nullable().optional(),
+  tauxReserveTva: z.number().min(0).max(1).nullable().optional(),
 });
 
 export const financementSchema = z.object({

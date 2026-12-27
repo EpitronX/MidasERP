@@ -50,6 +50,7 @@ export async function PATCH(
       lieuId: validation.donnees.lieuId ?? null,
       statut: validation.donnees.statut,
       archive: validation.donnees.archive,
+      capacite: validation.donnees.capacite ?? null,
     })
     .where(eq(evenements.id, id))
     .returning();

@@ -25,6 +25,26 @@ export default function BilletForm({
   const [prix, setPrix] = useState(billet?.prix ?? "");
   const [source, setSource] = useState(billet?.source ?? "");
   const [erreur, setErreur] = useState<string | null>(null);
+  const [annulationEnCours, setAnnulationEnCours] = useState(false);
+
+  async function annuler() {
+    if (!billet) return;
+    if (!window.confirm("Confirmez-vous l'annulation de ce billet ?")) return;
+
+    setErreur(null);
+    setAnnulationEnCours(true);
+    const response = await fetch(`/api/billets/${billet.id}/annuler`, {
+      method: "POST",
+    });
+    setAnnulationEnCours(false);
+
+    if (!response.ok) {
+      setErreur("Impossible d'annuler ce billet.");
+      return;
+    }
+
+    router.refresh();
+  }
 
   async function soumettre(event: React.FormEvent) {
     event.preventDefault();
@@ -98,8 +118,23 @@ export default function BilletForm({
         Source
         <input value={source ?? ""} onChange={(e) => setSource(e.target.value)} />
       </label>
+      {billet && (
+        <p>
+          Statut :{" "}
+          {billet.statut === "liste_attente"
+            ? `Liste d'attente (rang ${billet.rangListeAttente ?? "?"})`
+            : billet.statut === "annule"
+              ? "Annulé"
+              : "Confirmé"}
+        </p>
+      )}
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
+      {billet && billet.statut !== "annule" && (
+        <button type="button" onClick={annuler} disabled={annulationEnCours}>
+          Annuler ce billet
+        </button>
+      )}
       {billet && (
         <BoutonSuppression
           url={`/api/billets/${billet.id}`}

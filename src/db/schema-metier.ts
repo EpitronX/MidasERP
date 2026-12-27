@@ -98,6 +98,11 @@ export const evenements = pgTable("evenements", {
   statut: text("statut").notNull().default("prevu"),
   archive: boolean("archive").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  // Jauge de remplissage (optimisation billetterie) : NULL = capacité non
+  // renseignée, aucune limite appliquée (comportement actuel inchangé, pas
+  // de file d'attente ni d'alerte de remplissage tant qu'elle n'est pas
+  // saisie).
+  capacite: integer("capacite"),
 });
 
 export const evenementsArtistes = pgTable("evenements_artistes", {
@@ -109,6 +114,17 @@ export const evenementsArtistes = pgTable("evenements_artistes", {
     .notNull()
     .references(() => artistes.id),
 });
+
+// Statut de réservation d'un billet (liste d'attente anti-surréservation,
+// voir src/lib/billetterie-liste-attente.ts) : un billet "liste_attente"
+// n'occupe aucune place de la jauge de l'événement tant qu'il n'est pas
+// promu "confirme" ; "annule" est posé par l'annulation (jamais de
+// suppression, pour garder la trace et libérer la place au bon moment).
+export const statutBilletEnum = pgEnum("statut_billet", [
+  "confirme",
+  "liste_attente",
+  "annule",
+]);
 
 export const billets = pgTable("billets", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -124,6 +140,13 @@ export const billets = pgTable("billets", {
   // se scanne qu'une fois).
   scanneLe: timestamp("scanne_le"),
   scannePar: uuid("scanne_par").references(() => utilisateurs.id),
+  // Anti-surréservation (voir src/app/api/public/billets/route.ts) : tant
+  // que l'événement n'a pas de capacité renseignée, tout nouveau billet
+  // reste "confirme" (comportement actuel inchangé).
+  statut: statutBilletEnum("statut").notNull().default("confirme"),
+  // Rang dans la file d'attente de l'événement (ordre de promotion lors
+  // d'une annulation). NULL hors liste d'attente.
+  rangListeAttente: integer("rang_liste_attente"),
 });
 
 export const paiements = pgTable("paiements", {
@@ -177,6 +200,42 @@ export const echeances = pgTable("echeances", {
   montant: numeric("montant"),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  // Sens de l'échéance pour le prévisionnel de trésorerie (même convention
+  // que mouvements.sens et budget.sens) : "entree" ou "sortie". Par défaut
+  // "sortie" car la table a surtout servi à suivre des factures/charges à
+  // régler (comportement historique conservé pour les lignes existantes).
+  sens: text("sens").notNull().default("sortie"),
+  // Charge récurrente (ex. loyer mensuel) : si renseigné, le prévisionnel
+  // (src/lib/previsionnel-tresorerie.ts) projette aussi les occurrences
+  // futures dans la fenêtre demandée, sans dupliquer de lignes en base.
+  // NULL = échéance ponctuelle (comportement actuel inchangé).
+  recurrence: text("recurrence"),
+  // Permet d'arrêter une charge récurrente sans supprimer son historique.
+  actif: boolean("actif").notNull().default(true),
+});
+
+// Profil d'organisation simplifié pour la jauge de réserve URSSAF/TVA
+// (optimisation prévisionnelle). Modèle volontairement minimal : une seule
+// ligne de paramètres pour l'association, en attendant le rattachement au
+// chantier "Gérer les profils d'organisation" (multi-profils par client),
+// voir src/lib/previsionnel-tresorerie.ts.
+export const profilOrganisationEnum = pgEnum("profil_organisation", [
+  "auto_entrepreneur",
+  "association",
+  "pme",
+]);
+
+export const parametresFinanciers = pgTable("parametres_financiers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  profilOrganisation: profilOrganisationEnum("profil_organisation")
+    .notNull()
+    .default("association"),
+  // Taux appliqués au solde de trésorerie projeté pour estimer la réserve
+  // à conserver. NULL = non configuré : la jauge s'affiche alors à 0 sans
+  // bloquer le reste du prévisionnel (jamais de calcul inventé).
+  tauxReserveUrssaf: numeric("taux_reserve_urssaf"),
+  tauxReserveTva: numeric("taux_reserve_tva"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
 export const financements = pgTable("financements", {

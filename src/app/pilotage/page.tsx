@@ -11,6 +11,7 @@ import {
   cotisations,
 } from "@/db/schema-metier";
 import { verifierJetonSession } from "@/lib/auth";
+import { obtenirPrevisionnelTresorerie } from "@/lib/previsionnel-tresorerie";
 import {
   RepartitionStatutsGraphique,
   TresorerieTendanceGraphique,
@@ -64,6 +65,8 @@ export default async function PilotagePage() {
 
   const aujourdhui = new Date().toISOString().slice(0, 10);
   const anneeCourante = new Date().getFullYear();
+
+  const previsionnel = await obtenirPrevisionnelTresorerie();
 
   const [
     listeEvenements,
@@ -253,6 +256,48 @@ export default async function PilotagePage() {
             <TresorerieTendanceGraphique points={tendanceTresorerie} />
           </div>
         )}
+      </section>
+
+      <section className="tableau-bord__section">
+        <h2>Prévisionnel de trésorerie</h2>
+        <p>
+          Projeté à partir des échéances actives (voir{" "}
+          <a href="/echeances">Échéances</a>, charges récurrentes incluses).
+          Jauge de réserve réglable dans{" "}
+          <a href="/parametres-financiers">Paramètres financiers</a>.
+        </p>
+        <div className="tableau-bord__grille">
+          <article className="tableau-bord__carte">
+            <strong>{formaterEuros(previsionnel.soldeActuel)}</strong>
+            <span>Solde actuel</span>
+          </article>
+          {previsionnel.points.map((point) => (
+            <article className="tableau-bord__carte" key={point.horizonJours}>
+              <strong>{formaterEuros(point.soldeProjete)}</strong>
+              <span>
+                Solde projeté à {point.horizonJours} jours (au{" "}
+                {new Date(point.dateLimite).toLocaleDateString("fr-FR")}) :{" "}
+                {formaterEuros(point.entrees)} entrées,{" "}
+                {formaterEuros(point.sorties)} sorties
+              </span>
+            </article>
+          ))}
+          <article className="tableau-bord__carte">
+            <strong>{formaterEuros(previsionnel.jaugeReserve.reserveTotale)}</strong>
+            <span>
+              Réserve URSSAF/TVA à provisionner (profil{" "}
+              {previsionnel.jaugeReserve.profilOrganisation.replace("_", "-")})
+            </span>
+          </article>
+        </div>
+        {previsionnel.jaugeReserve.tauxReserveUrssaf === null &&
+          previsionnel.jaugeReserve.tauxReserveTva === null && (
+            <p role="alert">
+              Taux de réserve non configurés : la jauge reste à 0 € tant
+              qu&apos;ils ne sont pas saisis dans{" "}
+              <a href="/parametres-financiers">Paramètres financiers</a>.
+            </p>
+          )}
       </section>
 
       <section className="tableau-bord__section">

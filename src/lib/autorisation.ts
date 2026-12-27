@@ -164,6 +164,22 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
   clesApi: {
     administrateur: ["lecture", "ecriture", "suppression"],
   },
+  // Écran Paramètres unifié (/parametres) : identité légale, fiscalité,
+  // documents/numérotation et connecteurs de paiement de la structure.
+  // Réservé à l'administrateur, au même titre que Utilisateurs et
+  // Clés API. "pilotage" garde un accès en lecture, comme pour les autres
+  // tables de configuration qu'il consulte sans jamais modifier.
+  organisationProfil: {
+    administrateur: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
+  parametresDocuments: {
+    administrateur: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
+  parametresPaiements: {
+    administrateur: ["lecture", "ecriture"],
+  },
   // Même logique d'ouverture que erreursApplication : écriture ouverte à
   // tout rôle authentifié (une demande d'amélioration doit pouvoir venir
   // de n'importe qui), lecture et traitement réservés à "editeur". Voir

@@ -1,15 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
-import { z } from "zod";
 import { db } from "@/db";
 import { preferencesNotifications } from "@/db/schema-metier";
 import { obtenirSession } from "@/lib/autorisation";
-import { validerCorps } from "@/lib/validation";
-
-const preferencesSchema = z.object({
-  financier: z.boolean(),
-  billetterie: z.boolean(),
-});
+import { preferencesNotificationsSchema, validerCorps } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
   const session = obtenirSession(request);
@@ -22,9 +16,9 @@ export async function GET(request: NextRequest) {
     .from(preferencesNotifications)
     .where(eq(preferencesNotifications.utilisateurId, session.userId));
 
-  // Pas de ligne = préférences par défaut (choix D5 : activées).
+  // Pas de ligne = préférences par défaut (choix D5 : activées, temps réel).
   return NextResponse.json(
-    ligne ?? { financier: true, billetterie: true },
+    ligne ?? { financier: true, billetterie: true, modeLivraison: "temps_reel" },
   );
 }
 
@@ -34,19 +28,24 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
   }
 
-  const validation = validerCorps(preferencesSchema, await request.json());
+  const validation = validerCorps(preferencesNotificationsSchema, await request.json());
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
-  const { financier, billetterie } = validation.donnees;
+  const { financier, billetterie, modeLivraison } = validation.donnees;
 
   await db
     .insert(preferencesNotifications)
-    .values({ utilisateurId: session.userId, financier, billetterie })
+    .values({
+      utilisateurId: session.userId,
+      financier,
+      billetterie,
+      modeLivraison: modeLivraison ?? "temps_reel",
+    })
     .onConflictDoUpdate({
       target: preferencesNotifications.utilisateurId,
-      set: { financier, billetterie },
+      set: { financier, billetterie, modeLivraison: modeLivraison ?? "temps_reel" },
     });
 
   return NextResponse.json({ ok: true });

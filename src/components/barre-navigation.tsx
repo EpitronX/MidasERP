@@ -112,6 +112,11 @@ export default function BarreNavigation({ role }: { role: string }) {
         <li>
           <Link href="/notifications">Notifications</Link>
         </li>
+        {role === "administrateur" && (
+          <li>
+            <Link href="/parametres">Paramètres</Link>
+          </li>
+        )}
         <li className="barre-navigation__deconnexion">
           <BoutonDeconnexion />
         </li>

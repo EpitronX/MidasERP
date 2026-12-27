@@ -160,6 +160,53 @@ nav.barre-navigation .barre-navigation__deconnexion {
   margin-left: auto;
 }
 
+/* Écran Paramètres unifié (/parametres) */
+.parametres__onglets ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  border-bottom: 1px solid #d1d5db;
+}
+
+.parametres__onglets a {
+  display: inline-block;
+  padding: 0.5rem 0.25rem;
+  text-decoration: none;
+  color: inherit;
+  border-bottom: 2px solid transparent;
+}
+
+.parametres__onglets a[aria-current="page"] {
+  border-bottom-color: var(--couleur-structure);
+  font-weight: 600;
+}
+
+.parametres__resultats-recherche {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+}
+
+.parametres__resultats-recherche li button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+}
+
+.parametres__resultats-recherche li:last-child button {
+  border-bottom: none;
+}
+
 /* Vitrine publique (pages-publiques, widget) */
 .page-publique__photo {
   max-width: 100%;

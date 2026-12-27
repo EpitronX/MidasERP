@@ -433,6 +433,76 @@ export const decisionSignalementCommunauteSchema = z.object({
   statut: z.enum(["traite", "rejete"]),
 });
 
+// --- Paramètres (écran unifié /parametres) -------------------------------
+
+export const organisationProfilSchema = z.object({
+  profil: z.enum(["auto_entrepreneur", "association", "pme"]),
+  raisonSociale: z.string().trim().max(300).nullable().optional(),
+  siret: z
+    .string()
+    .trim()
+    .regex(/^\d{14}$/, "SIRET invalide (14 chiffres)")
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+  siren: z
+    .string()
+    .trim()
+    .regex(/^\d{9}$/, "SIREN invalide (9 chiffres)")
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+  rna: z.string().trim().max(20).nullable().optional(),
+  adresse: z.string().trim().max(500).nullable().optional(),
+  tvaIntracommunautaire: z.string().trim().max(20).nullable().optional(),
+  franchiseTva: z.boolean().optional(),
+  tauxUrssaf: z
+    .union([z.number(), z.string()])
+    .nullable()
+    .optional(),
+  eligibiliteCerfa: z.boolean().optional(),
+  exerciceDebut: z.string().trim().max(10).nullable().optional(),
+  exerciceFin: z.string().trim().max(10).nullable().optional(),
+  tvaMultiTaux: z.boolean().optional(),
+  tvaExigibiliteEncaissement: z.boolean().optional(),
+});
+
+export const parametresDocumentsSchema = z.object({
+  logoUrl: z.string().trim().max(2000).nullable().optional().or(z.literal("")),
+  couleurAccent: z
+    .string()
+    .trim()
+    .regex(/^#[0-9a-fA-F]{6}$/, "Couleur invalide (format #RRGGBB)")
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+  iban: z.string().trim().max(34).nullable().optional().or(z.literal("")),
+  mentionsLegales: z.string().trim().max(5000).nullable().optional(),
+  prefixeFacture: z.string().trim().min(1).max(20).optional(),
+  compteurFactureAnnee: z.number().int().nullable().optional(),
+  compteurFactureValeur: z.number().int().min(0).optional(),
+  compteurFactureVerrouille: z.boolean().optional(),
+  prefixeCerfa: z.string().trim().min(1).max(20).optional(),
+  compteurCerfaAnnee: z.number().int().nullable().optional(),
+  compteurCerfaValeur: z.number().int().min(0).optional(),
+  compteurCerfaVerrouille: z.boolean().optional(),
+});
+
+export const parametresPaiementsSchema = z.object({
+  stripeClePublique: z.string().trim().max(500).nullable().optional().or(z.literal("")),
+  stripeCleSecrete: z.string().trim().max(500).nullable().optional().or(z.literal("")),
+  stripeWebhookSecret: z.string().trim().max(500).nullable().optional().or(z.literal("")),
+  helloassoClientId: z.string().trim().max(500).nullable().optional().or(z.literal("")),
+  helloassoClientSecret: z.string().trim().max(500).nullable().optional().or(z.literal("")),
+  helloassoOrganisationSlug: z.string().trim().max(200).nullable().optional().or(z.literal("")),
+});
+
+export const preferencesNotificationsSchema = z.object({
+  financier: z.boolean(),
+  billetterie: z.boolean(),
+  modeLivraison: z.enum(["temps_reel", "digest_quotidien"]).optional(),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

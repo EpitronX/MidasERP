@@ -515,6 +515,11 @@ export const abonnementsPush = pgTable("abonnements_push", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const modeLivraisonNotificationEnum = pgEnum("mode_livraison_notification", [
+  "temps_reel",
+  "digest_quotidien",
+]);
+
 // Préférences de notifications push, par utilisateur (choix D5 : activées
 // par défaut, modifiables individuellement). Une ligne par utilisateur,
 // créée à la demande (voir GET /api/push/preferences).
@@ -524,4 +529,90 @@ export const preferencesNotifications = pgTable("preferences_notifications", {
     .references(() => utilisateurs.id),
   financier: boolean("financier").notNull().default(true),
   billetterie: boolean("billetterie").notNull().default(true),
+  // Mode de livraison des notifications activées ci-dessus : temps réel
+  // (push immédiat, comportement historique) ou regroupées une fois par
+  // jour. Écran Paramètres > Vitrine & Données.
+  modeLivraison: modeLivraisonNotificationEnum("mode_livraison")
+    .notNull()
+    .default("temps_reel"),
+});
+
+// --- Paramètres (écran unifié /parametres) -------------------------------
+//
+// Profil juridique de la structure (choisi à l'onboarding, voir fil "Gérer
+// les profils d'organisation" pour l'adaptation complète du vocabulaire et
+// des modules par profil). Ce module ne couvre que l'écran de
+// configuration : la bascule de vocabulaire et les modules spécifiques
+// association/PME restent dans l'autre chantier.
+export const profilJuridiqueEnum = pgEnum("profil_juridique", [
+  "auto_entrepreneur",
+  "association",
+  "pme",
+]);
+
+// Table à une seule ligne (comme vitrineInformations) : identité légale et
+// configuration fiscale de la structure. Alimentée par la recherche SIRET
+// (recherche-entreprises.api.gouv.fr) dans l'onglet Structure & Identité.
+export const organisationProfil = pgTable("organisation_profil", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  profil: profilJuridiqueEnum("profil").notNull(),
+  raisonSociale: text("raison_sociale"),
+  siret: text("siret"),
+  siren: text("siren"),
+  rna: text("rna"),
+  adresse: text("adresse"),
+  tvaIntracommunautaire: text("tva_intracommunautaire"),
+  // Auto-entrepreneur : franchise en base de TVA (Art. 293 B du CGI).
+  franchiseTva: boolean("franchise_tva").notNull().default(true),
+  tauxUrssaf: numeric("taux_urssaf"),
+  // Association : éligibilité à l'émission de reçus fiscaux (Cerfa).
+  eligibiliteCerfa: boolean("eligibilite_cerfa").notNull().default(false),
+  // PME : exercice comptable et régime de TVA.
+  exerciceDebut: text("exercice_debut"),
+  exerciceFin: text("exercice_fin"),
+  tvaMultiTaux: boolean("tva_multi_taux").notNull().default(false),
+  tvaExigibiliteEncaissement: boolean("tva_exigibilite_encaissement")
+    .notNull()
+    .default(false),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+// Table à une seule ligne : personnalisation des documents émis (factures,
+// Cerfa) et compteurs séquentiels verrouillables. Verrouiller un compteur
+// interdit sa remise à zéro ou son recul depuis l'écran (voir validation
+// côté API) une fois des documents déjà émis dans l'année.
+export const parametresDocuments = pgTable("parametres_documents", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  logoUrl: text("logo_url"),
+  couleurAccent: text("couleur_accent"),
+  iban: text("iban"),
+  mentionsLegales: text("mentions_legales"),
+  prefixeFacture: text("prefixe_facture").notNull().default("FAC"),
+  compteurFactureAnnee: integer("compteur_facture_annee"),
+  compteurFactureValeur: integer("compteur_facture_valeur").notNull().default(0),
+  compteurFactureVerrouille: boolean("compteur_facture_verrouille")
+    .notNull()
+    .default(false),
+  prefixeCerfa: text("prefixe_cerfa").notNull().default("CERFA"),
+  compteurCerfaAnnee: integer("compteur_cerfa_annee"),
+  compteurCerfaValeur: integer("compteur_cerfa_valeur").notNull().default(0),
+  compteurCerfaVerrouille: boolean("compteur_cerfa_verrouille")
+    .notNull()
+    .default(false),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+// Table à une seule ligne : connecteurs de paiement. Les secrets
+// (clé API, secret webhook) ne sont jamais renvoyés tels quels par
+// GET /api/parametres-paiements (voir la route : seuls des indicateurs
+// "configuré" et les 4 derniers caractères sont exposés à l'écran).
+export const parametresPaiements = pgTable("parametres_paiements", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  stripeClePublique: text("stripe_cle_publique"),
+  stripeCleSecrete: text("stripe_cle_secrete"),
+  stripeWebhookSecret: text("stripe_webhook_secret"),
+  helloassoClientId: text("helloasso_client_id"),
+  helloassoClientSecret: text("helloasso_client_secret"),
+  helloassoOrganisationSlug: text("helloasso_organisation_slug"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

@@ -7,13 +7,24 @@ export function traductionConfiguree(): boolean {
   return Boolean(process.env.DEEPL_API_KEY);
 }
 
-export function languesCibles(): string[] {
-  const valeur = process.env.VITRINE_LANGUES_CIBLES;
+function listeDepuisEnv(nomVariable: string): string[] {
+  const valeur = process.env[nomVariable];
   if (!valeur) return [];
   return valeur
     .split(",")
     .map((langue) => langue.trim().toUpperCase())
     .filter(Boolean);
+}
+
+export function languesCibles(): string[] {
+  return listeDepuisEnv("VITRINE_LANGUES_CIBLES");
+}
+
+// D4 : langues de traduction de l'interface de gestion et des PDF générés,
+// configurables séparément de la vitrine publique (public visé différent :
+// équipe interne/artistes plutôt que visiteurs).
+export function languesCiblesInterface(): string[] {
+  return listeDepuisEnv("INTERFACE_LANGUES_CIBLES");
 }
 
 // Ne retient que les langues réellement configurées (VITRINE_LANGUES_CIBLES) :

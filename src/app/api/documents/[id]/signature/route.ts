@@ -1,12 +1,10 @@
-import path from "path";
-import { readFile } from "fs/promises";
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { documents } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { demandeSignatureSchema, validerCorps } from "@/lib/validation";
-import { DOSSIER_DOCUMENTS } from "@/lib/documents-stockage";
+import { lireDocument } from "@/lib/documents-stockage";
 import { gedActive } from "@/lib/ged-activation";
 import { creerDemandeSignature, universignConfigure } from "@/lib/universign";
 
@@ -65,7 +63,7 @@ export async function POST(
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
-  const fichier = await readFile(path.join(DOSSIER_DOCUMENTS, document.cheminFichier));
+  const fichier = await lireDocument(document.cheminFichier);
 
   let transaction;
   try {

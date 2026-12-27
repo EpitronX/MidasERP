@@ -1,11 +1,9 @@
-import path from "path";
-import { readFile } from "fs/promises";
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { documents, utilisateurs } from "@/db/schema-metier";
 import { estAutorise, obtenirSession, type Role } from "@/lib/autorisation";
-import { DOSSIER_DOCUMENTS } from "@/lib/documents-stockage";
+import { lireDocument } from "@/lib/documents-stockage";
 import { gedActive } from "@/lib/ged-activation";
 
 // Seul point d'accès au contenu réel d'un document : jamais servi
@@ -47,9 +45,7 @@ export async function GET(
     return NextResponse.json({ error: "Non autorisé" }, { status: 403 });
   }
 
-  const contenu = await readFile(
-    path.join(DOSSIER_DOCUMENTS, document.cheminFichier),
-  );
+  const contenu = await lireDocument(document.cheminFichier);
 
   return new NextResponse(new Uint8Array(contenu), {
     headers: {

@@ -545,6 +545,65 @@ export const messageProspectionSchema = z.object({
   destinataireIdentifiant: z.string().trim().min(1, "L'identifiant du destinataire est requis").max(320),
 });
 
+// Setup Wizard (Onboarding, D1).
+export const parametresEntiteSchema = z.object({
+  nom: z.string().trim().min(1, "Le nom est requis").max(200),
+  formeJuridique: z.string().trim().max(100).nullable().optional(),
+  siret: z.string().trim().max(20).nullable().optional(),
+  adresseLigne1: z.string().trim().max(200).nullable().optional(),
+  adresseLigne2: z.string().trim().max(200).nullable().optional(),
+  codePostal: z.string().trim().max(20).nullable().optional(),
+  ville: z.string().trim().max(200).nullable().optional(),
+  pays: z.string().trim().max(100).optional(),
+  tvaIntracommunautaire: z.string().trim().max(30).nullable().optional(),
+  telephone: z.string().trim().max(50).nullable().optional(),
+  email: z.string().trim().email().nullable().optional().or(z.literal("")),
+  siteWeb: z.string().trim().url().max(300).nullable().optional().or(z.literal("")),
+  deviseReference: z.string().trim().length(3).optional(),
+});
+
+export const tauxTvaSchema = z.object({
+  libelle: z.string().trim().min(1, "Le libellé est requis").max(100),
+  taux: z.number().min(0).max(100),
+  parDefaut: z.boolean().optional(),
+  actif: z.boolean().optional(),
+});
+
+export const tauxChangeSchema = z.object({
+  deviseCode: z.string().trim().length(3, "Code devise ISO (3 lettres)"),
+  taux: z.number().positive("Le taux doit être positif"),
+  dateEffet: dateSchema,
+});
+
+// Reprise de données (Setup Wizard) : une ligne par enregistrement à
+// importer, au format déjà utilisé par les écrans de création existants.
+// `dryRun: true` ne fait qu'un aperçu (validation seule, aucune écriture).
+export const importSoldeContactSchema = z.object({
+  nom: z.string().trim().min(1, "Le nom est requis").max(200),
+  email: z.string().trim().email().nullable().optional().or(z.literal("")),
+  telephone: z.string().trim().max(50).nullable().optional(),
+  estAdherent: z.boolean().optional(),
+  dateAdhesion: dateSchema.nullable().optional(),
+});
+
+export const importSoldeMaterielSchema = z.object({
+  nom: z.string().trim().min(1, "Le nom est requis").max(200),
+  etat: z.string().trim().max(200).nullable().optional(),
+  localisation: z.string().trim().max(200).nullable().optional(),
+});
+
+export const importSoldeTresorerieSchema = z.object({
+  date: dateSchema,
+  montant: z.number(), // Positif (avoir) ou négatif (découvert) au jour J.
+  libelle: z.string().trim().max(200).optional(),
+});
+
+export const importSoldeOuvertureRequestSchema = z.object({
+  type: z.enum(["contacts", "materiel", "tresorerie"]),
+  dryRun: z.boolean(),
+  lignes: z.array(z.record(z.string(), z.unknown())).max(5000),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

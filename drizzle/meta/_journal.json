@@ -204,6 +204,13 @@
       "when": 1798397498517,
       "tag": "0028_ajoute_prospection_multicanal",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798388986331,
+      "tag": "0029_mise_en_marche_onboarding_devises_i18n",
+      "breakpoints": true
     }
   ]
 }

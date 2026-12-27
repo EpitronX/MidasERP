@@ -50,6 +50,7 @@ COPY src ./src
 # src/scripts/purger-donnees-temporaires.ts).
 RUN { \
   echo "0 3 * * * cd /app && npx tsx src/scripts/traduire-vitrine.ts >> /proc/1/fd/1 2>> /proc/1/fd/2"; \
+  echo "15 3 * * * cd /app && npx tsx src/scripts/traduire-interface.ts >> /proc/1/fd/1 2>> /proc/1/fd/2"; \
   echo "0 4 * * 0 cd /app && npx tsx src/scripts/purger-donnees-temporaires.ts >> /proc/1/fd/1 2>> /proc/1/fd/2"; \
   echo "0 * * * * cd /app && npx tsx src/scripts/verifier-relances-prospection.ts >> /proc/1/fd/1 2>> /proc/1/fd/2"; \
   } > /etc/crontabs/root

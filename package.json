@@ -20,7 +20,8 @@
     "db:creer-editeur": "tsx src/db/creer-editeur.ts",
     "db:init-diffusion": "tsx src/scripts/initialiser-plateformes-diffusion.ts",
     "hygiene:purger": "tsx src/scripts/purger-donnees-temporaires.ts",
-    "prospection:verifier-relances": "tsx src/scripts/verifier-relances-prospection.ts"
+    "prospection:verifier-relances": "tsx src/scripts/verifier-relances-prospection.ts",
+    "interface:traduire": "tsx src/scripts/traduire-interface.ts"
   },
   "dependencies": {
     "@extism/extism": "^2.0.0-rc13",
@@ -38,7 +39,8 @@
     "web-push": "^4.0.0",
     "zod": "^4.6.7",
     "@types/nodemailer": "^8.0.2",
-    "nodemailer": "^11.4.1"
+    "nodemailer": "^11.4.1",
+    "@aws-sdk/client-s3": "^3.1197.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

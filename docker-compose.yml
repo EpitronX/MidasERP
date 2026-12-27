@@ -25,6 +25,27 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # D5 : GED sur MinIO (stockage objet compatible S3, open-source), un
+  # conteneur par client comme le reste de l'infra, en remplacement du
+  # volume Docker local pour les pièces justificatives. Un déploiement
+  # existant sans MINIO_ENDPOINT fourni à `app` continue de fonctionner sur
+  # l'ancien volume `documents_data` (cf. src/lib/documents-stockage.ts) :
+  # ce service est additif, pas une rupture pour les clients déjà en place.
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-midaserp}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD doit être défini si MINIO_ENDPOINT est utilisé}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
   app:
     build:
       context: .
@@ -54,9 +75,17 @@ services:
       UNLEASH_URL: ${UNLEASH_URL:-}
       UNLEASH_API_TOKEN: ${UNLEASH_API_TOKEN:-}
       CONNECTEURS_PROSPECTION_CLE: ${CONNECTEURS_PROSPECTION_CLE:-}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-minio}
+      MINIO_PORT: ${MINIO_PORT:-9000}
+      MINIO_USE_SSL: ${MINIO_USE_SSL:-false}
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-midaserp}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-}
+      MINIO_BUCKET_DOCUMENTS: ${MINIO_BUCKET_DOCUMENTS:-documents}
     volumes:
       # Fichiers uploadés (photos des pages publiques), persistés hors de
-      # l'image : survit à un redéploiement/rebuild du conteneur.
+      # l'image : survit à un redéploiement/rebuild du conteneur. Reste sur
+      # disque local (public, pas de confidentialité à assurer), distinct
+      # de la GED qui passe par MinIO (ou l'ancien volume documents_data).
       - uploads_data:/app/public/uploads
       # Binaires WASM des modules du store, déposés par l'administrateur
       # après revue (hors de public/, jamais servis directement).
@@ -72,6 +101,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      minio:
+        condition: service_healthy
     restart: unless-stopped
 
   cron:
@@ -83,6 +114,7 @@ services:
       DEEPL_API_KEY: ${DEEPL_API_KEY:-}
       VITRINE_LANGUES_CIBLES: ${VITRINE_LANGUES_CIBLES:-}
       CONNECTEURS_PROSPECTION_CLE: ${CONNECTEURS_PROSPECTION_CLE:-}
+      INTERFACE_LANGUES_CIBLES: ${INTERFACE_LANGUES_CIBLES:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -120,3 +152,4 @@ volumes:
   wasm_modules_data:
   documents_data:
   chatter_data:
+  minio_data:

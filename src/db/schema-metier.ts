@@ -82,6 +82,11 @@ export const artistes = pgTable("artistes", {
   // src/lib/rls.ts). N'affecte pas administrateur/pilotage/editeur, qui
   // gardent une vue d'ensemble.
   responsableId: uuid("responsable_id").references((): AnyPgColumn => utilisateurs.id),
+  // Langue préférée pour les PDF qui lui sont adressés (contrats,
+  // attestations) et les e-mails. NULL = français (comportement actuel,
+  // inchangé). Valeurs possibles : celles de VITRINE_LANGUES_CIBLES/
+  // INTERFACE_LANGUES_CIBLES (ex. "EN", "DE").
+  langue: text("langue"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -104,6 +109,11 @@ export const contacts = pgTable("contacts", {
   dateConsentement: timestamp("date_consentement"),
   // Sécurité granulaire (RLS), voir artistes.responsableId ci-dessus.
   responsableId: uuid("responsable_id").references((): AnyPgColumn => utilisateurs.id),
+  // Langue préférée (factures, attestations, e-mails) ; NULL = français.
+  langue: text("langue"),
+  // Reprise de données (Setup Wizard) : identifie le lot d'import initial
+  // dont cette ligne est issue, pour traçabilité. NULL = saisie normale.
+  origineImportId: uuid("origine_import_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -197,6 +207,29 @@ export const billets = pgTable("billets", {
   scannePar: uuid("scanne_par").references(() => utilisateurs.id),
 });
 
+// Multi-devises (D3) : une devise ISO (EUR par défaut) et une table de
+// taux de change historisée. Un taux n'est jamais modifié après coup :
+// toute correction crée une nouvelle ligne (dateEffet plus récente) pour
+// ne jamais faire bouger rétroactivement un montant déjà enregistré.
+export const devises = pgTable("devises", {
+  code: text("code").primaryKey(), // ISO 4217, ex. "EUR", "USD", "CHF".
+  libelle: text("libelle").notNull(),
+  symbole: text("symbole").notNull(),
+  active: boolean("active").notNull().default(true),
+});
+
+export const tauxChange = pgTable("taux_change", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  deviseCode: text("devise_code")
+    .notNull()
+    .references(() => devises.code),
+  // Taux pour convertir 1 unité de deviseCode vers la devise de
+  // référence de l'entité (EUR par défaut, cf. parametresEntite).
+  taux: numeric("taux").notNull(),
+  dateEffet: date("date_effet").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const paiements = pgTable("paiements", {
   id: uuid("id").primaryKey().defaultRandom(),
   evenementId: uuid("evenement_id").references(() => evenements.id),
@@ -207,6 +240,9 @@ export const paiements = pgTable("paiements", {
   factureRecue: boolean("facture_recue").notNull().default(false),
   referenceFacture: text("reference_facture"),
   dateVersement: date("date_versement"),
+  devise: text("devise").notNull().default("EUR"),
+  tauxChangeId: uuid("taux_change_id").references(() => tauxChange.id),
+  tauxApplique: numeric("taux_applique"),
 });
 
 // Champs ajoutés pour l'export FEC (Fichier des Écritures Comptables,
@@ -239,6 +275,15 @@ export const mouvements = pgTable("mouvements", {
   journalLib: text("journal_lib").notNull().default("Banque"),
   pieceDate: date("piece_date"),
   ecritureLib: text("ecriture_lib"),
+  // Multi-devises (D3) : devise de saisie et taux appliqué à la date de
+  // la transaction, figé une fois pour toutes (ne doit jamais être
+  // recalculé rétroactivement si taux_change change ensuite). NULL/"EUR"
+  // = comportement actuel inchangé (montant déjà en EUR).
+  devise: text("devise").notNull().default("EUR"),
+  tauxChangeId: uuid("taux_change_id").references(() => tauxChange.id),
+  tauxApplique: numeric("taux_applique"),
+  // Reprise de données (Setup Wizard) : NULL = saisie normale.
+  origineImportId: uuid("origine_import_id"),
 });
 
 export const echeances = pgTable("echeances", {
@@ -350,6 +395,8 @@ export const materiel = pgTable("materiel", {
   localisation: text("localisation"),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  // Reprise de données (Setup Wizard) : NULL = saisie normale.
+  origineImportId: uuid("origine_import_id"),
 });
 
 export const echanges = pgTable("echanges", {
@@ -824,3 +871,80 @@ export const chatterMentions = pgTable("chatter_mentions", {
   luLe: timestamp("lu_le"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+// Setup Wizard (Onboarding, D1 : assistant web guidé complet) : une seule
+// ligne (singleton), l'entité juridique de l'association. Sert aussi de
+// "entité facturante" affichée sur les PDF générés (factures, attestations,
+// contrats) — D2 : pas de vraie séparation multi-société, juste ce texte.
+// onboardingTermineLe reste NULL tant que l'assistant n'a pas été mené à
+// son terme (étape entité + TVA au minimum ; l'import de soldes est
+// optionnel et peut être relancé plus tard, cf. importsSoldeOuverture).
+export const parametresEntite = pgTable("parametres_entite", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nom: text("nom").notNull(),
+  formeJuridique: text("forme_juridique"),
+  siret: text("siret"),
+  adresseLigne1: text("adresse_ligne_1"),
+  adresseLigne2: text("adresse_ligne_2"),
+  codePostal: text("code_postal"),
+  ville: text("ville"),
+  pays: text("pays").notNull().default("France"),
+  tvaIntracommunautaire: text("tva_intracommunautaire"),
+  telephone: text("telephone"),
+  email: text("email"),
+  siteWeb: text("site_web"),
+  // Devise de référence de l'entité : tout montant est consolidé dans
+  // cette devise (cf. tauxChange pour la conversion des transactions en
+  // devise étrangère).
+  deviseReference: text("devise_reference").notNull().default("EUR"),
+  onboardingTermineLe: timestamp("onboarding_termine_le"),
+  misAJourLe: timestamp("mis_a_jour_le").notNull().defaultNow(),
+});
+
+export const tauxTva = pgTable("taux_tva", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  libelle: text("libelle").notNull(),
+  taux: numeric("taux").notNull(),
+  parDefaut: boolean("par_defaut").notNull().default(false),
+  actif: boolean("actif").notNull().default(true),
+});
+
+export const typeImportSoldeEnum = pgEnum("type_import_solde", [
+  "contacts",
+  "materiel",
+  "tresorerie",
+]);
+
+// Reprise de données (Setup Wizard) : une ligne par import exécuté
+// (jamais par aperçu seul, cf. dryRun côté API), pour tracer qui a importé
+// quoi et quand. Les lignes importées elles-mêmes restent dans
+// adherents/materiel/mouvements (colonne origineImportId), jamais
+// dupliquées ici : aucune suppression, import additif et ré-exécutable.
+export const importsSoldeOuverture = pgTable("imports_solde_ouverture", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  type: typeImportSoldeEnum("type").notNull(),
+  nombreLignes: integer("nombre_lignes").notNull(),
+  nombreErreurs: integer("nombre_erreurs").notNull().default(0),
+  effectueParId: uuid("effectue_par_id").references(() => utilisateurs.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// i18n de l'interface de gestion et des PDF générés (D4 : interface + PDF,
+// traduction automatique DeepL), même mécanisme que pagesPubliquesTraductions
+// ci-dessus mais pour des clés de texte fixes (libellés d'écran, intitulés
+// de PDF) plutôt que du contenu éditorial. `cle` est un identifiant stable
+// défini dans le code (ex. "nav.evenements"), jamais affiché tel quel :
+// la valeur française sert de source, les autres langues sont calculées
+// par src/scripts/traduire-interface.ts (nocturne, comme la vitrine).
+// Un sous-ensemble de clés est câblé dans cette première PR ; étendre la
+// couverture à tout l'écran de gestion est un chantier suivant.
+export const traductionsInterface = pgTable(
+  "traductions_interface",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    cle: text("cle").notNull(),
+    langue: text("langue").notNull(),
+    valeur: text("valeur").notNull(),
+    traduitLe: timestamp("traduit_le").notNull().defaultNow(),
+  },
+  (table) => [unique().on(table.cle, table.langue)],
+);

@@ -212,6 +212,20 @@ nav.barre-navigation .barre-navigation__deconnexion {
   color: var(--couleur-texte-discret);
 }
 
+.tableau-bord__graphique {
+  margin-top: var(--espace);
+  padding: 1rem;
+  background: #ffffff;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+}
+
+.tableau-bord__graphique h3 {
+  font-size: 0.95rem;
+  color: var(--couleur-structure-claire);
+  margin: 0 0 0.5rem;
+}
+
 .tableau-bord__repartition {
   list-style: none;
   padding: 0;

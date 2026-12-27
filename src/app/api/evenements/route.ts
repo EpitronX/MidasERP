@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
 import { obtenirSession, verifierDroit } from "@/lib/autorisation";
 import { creerLignesDiffusionPourEvenement } from "@/lib/diffusion";
+import { creerAvecAudit } from "@/lib/ecriture-auditee";
 import { notifier } from "@/lib/push";
 import { clauseResponsable } from "@/lib/rls";
 import { evenementSchema, validerCorps } from "@/lib/validation";
@@ -31,15 +32,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
-  const [cree] = await db
-    .insert(evenements)
-    .values({
-      nom: validation.donnees.nom,
-      date: validation.donnees.date,
-      lieuId: validation.donnees.lieuId ?? null,
-      responsableId: validation.donnees.responsableId ?? null,
-    })
-    .returning();
+  const cree = await creerAvecAudit(request, evenements, "evenements", {
+    nom: validation.donnees.nom,
+    date: validation.donnees.date,
+    lieuId: validation.donnees.lieuId ?? null,
+    responsableId: validation.donnees.responsableId ?? null,
+  });
 
   await creerLignesDiffusionPourEvenement(cree.id);
 

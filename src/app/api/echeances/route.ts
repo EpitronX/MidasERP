@@ -1,19 +1,17 @@
-import { NextRequest, NextResponse } from "next/server";
 import { desc } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { echeances } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
-import { echeanceSchema, validerCorps } from "@/lib/validation";
+import { creerAvecAudit } from "@/lib/ecriture-auditee";
 import { notifier } from "@/lib/push";
+import { echeanceSchema, validerCorps } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "echeances", "lecture");
   if (refus) return refus;
 
-  const liste = await db
-    .select()
-    .from(echeances)
-    .orderBy(desc(echeances.dateEcheance));
+  const liste = await db.select().from(echeances).orderBy(desc(echeances.dateEcheance));
   return NextResponse.json(liste);
 }
 
@@ -27,15 +25,12 @@ export async function POST(request: NextRequest) {
   }
 
   const d = validation.donnees;
-  const [cree] = await db
-    .insert(echeances)
-    .values({
-      libelle: d.libelle,
-      dateEcheance: d.dateEcheance,
-      montant: d.montant?.toString() ?? null,
-      alerte: d.alerte ?? false,
-    })
-    .returning();
+  const cree = await creerAvecAudit(request, echeances, "echeances", {
+    libelle: d.libelle,
+    dateEcheance: d.dateEcheance,
+    montant: d.montant?.toString() ?? null,
+    alerte: d.alerte ?? false,
+  });
 
   if (cree.alerte) {
     await notifier("financier", {

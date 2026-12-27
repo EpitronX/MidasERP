@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { paiements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
+import { creerAvecAudit } from "@/lib/ecriture-auditee";
 import { paiementSchema, validerCorps } from "@/lib/validation";
 import { notifierGroupesWhatsapp } from "@/lib/whatsapp";
 
@@ -23,19 +24,16 @@ export async function POST(request: NextRequest) {
   }
 
   const d = validation.donnees;
-  const [cree] = await db
-    .insert(paiements)
-    .values({
-      evenementId: d.evenementId ?? null,
-      artisteId: d.artisteId ?? null,
-      role: d.role ?? null,
-      montantSaisi: d.montantSaisi?.toString() ?? null,
-      montantCalcule: d.montantCalcule?.toString() ?? null,
-      factureRecue: d.factureRecue ?? false,
-      referenceFacture: d.referenceFacture ?? null,
-      dateVersement: d.dateVersement ?? null,
-    })
-    .returning();
+  const cree = await creerAvecAudit(request, paiements, "paiements", {
+    evenementId: d.evenementId ?? null,
+    artisteId: d.artisteId ?? null,
+    role: d.role ?? null,
+    montantSaisi: d.montantSaisi?.toString() ?? null,
+    montantCalcule: d.montantCalcule?.toString() ?? null,
+    factureRecue: d.factureRecue ?? false,
+    referenceFacture: d.referenceFacture ?? null,
+    dateVersement: d.dateVersement ?? null,
+  });
 
   if (!cree.factureRecue) {
     // D-WA3 "Essentiel" : seul signal réel aujourd'hui pour approcher
@@ -43,9 +41,7 @@ export async function POST(request: NextRequest) {
     // chantier a été remis à plus tard, cf. décision D5 du 24/12/2026).
     notifierGroupesWhatsapp(
       "paiement_sans_facture",
-      `Nouveau paiement enregistré sans facture reçue${
-        cree.role ? ` (${cree.role})` : ""
-      }.`,
+      `Nouveau paiement enregistré sans facture reçue${cree.role ? ` (${cree.role})` : ""}.`,
     ).catch((erreur) => console.error("Notification WhatsApp échouée", erreur));
   }
 

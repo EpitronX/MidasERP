@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { materiel } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
+import { creerAvecAudit } from "@/lib/ecriture-auditee";
 import { materielSchema, validerCorps } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
@@ -21,10 +22,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
-  const [cree] = await db
-    .insert(materiel)
-    .values(validation.donnees)
-    .returning();
+  const cree = await creerAvecAudit(request, materiel, "materiel", validation.donnees);
 
   return NextResponse.json(cree, { status: 201 });
 }

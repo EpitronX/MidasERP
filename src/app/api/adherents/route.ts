@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { adherents } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
+import { creerAvecAudit } from "@/lib/ecriture-auditee";
 import { adherentSchema, validerCorps } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
@@ -22,14 +23,11 @@ export async function POST(request: NextRequest) {
   }
 
   const d = validation.donnees;
-  const [cree] = await db
-    .insert(adherents)
-    .values({
-      contactId: d.contactId ?? null,
-      dateAdhesion: d.dateAdhesion,
-      alerte: d.alerte ?? false,
-    })
-    .returning();
+  const cree = await creerAvecAudit(request, adherents, "adherents", {
+    contactId: d.contactId ?? null,
+    dateAdhesion: d.dateAdhesion,
+    alerte: d.alerte ?? false,
+  });
 
   return NextResponse.json(cree, { status: 201 });
 }

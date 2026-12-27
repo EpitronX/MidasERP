@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { billets } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
+import { creerAvecAudit } from "@/lib/ecriture-auditee";
 import { notifier } from "@/lib/push";
 import { billetSchema, validerCorps } from "@/lib/validation";
 import { declencherWebhook } from "@/lib/webhooks";
@@ -25,15 +26,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
-  const [cree] = await db
-    .insert(billets)
-    .values({
-      evenementId: validation.donnees.evenementId,
-      contactId: validation.donnees.contactId ?? null,
-      prix: validation.donnees.prix.toString(),
-      source: validation.donnees.source ?? null,
-    })
-    .returning();
+  const cree = await creerAvecAudit(request, billets, "billets", {
+    evenementId: validation.donnees.evenementId,
+    contactId: validation.donnees.contactId ?? null,
+    prix: validation.donnees.prix.toString(),
+    source: validation.donnees.source ?? null,
+  });
 
   await notifier("billetterie", {
     titre: "Nouveau billet vendu",

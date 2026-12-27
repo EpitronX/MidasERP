@@ -1,18 +1,16 @@
-import { NextRequest, NextResponse } from "next/server";
 import { desc } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { consentements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
+import { creerAvecAudit } from "@/lib/ecriture-auditee";
 import { consentementSchema, validerCorps } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "consentements", "lecture");
   if (refus) return refus;
 
-  const liste = await db
-    .select()
-    .from(consentements)
-    .orderBy(desc(consentements.date));
+  const liste = await db.select().from(consentements).orderBy(desc(consentements.date));
   return NextResponse.json(liste);
 }
 
@@ -25,10 +23,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
-  const [cree] = await db
-    .insert(consentements)
-    .values(validation.donnees)
-    .returning();
+  const cree = await creerAvecAudit(request, consentements, "consentements", validation.donnees);
 
   return NextResponse.json(cree, { status: 201 });
 }

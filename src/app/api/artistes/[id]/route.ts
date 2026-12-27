@@ -1,39 +1,43 @@
-import { NextRequest, NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
-import { db } from "@/db";
+import { type NextRequest, NextResponse } from "next/server";
 import { artistes } from "@/db/schema-metier";
-import { obtenirSession, verifierDroit } from "@/lib/autorisation";
-import { artisteSchema, validerCorps } from "@/lib/validation";
 import { supprimerParId } from "@/lib/api";
+import { obtenirSession, verifierDroit } from "@/lib/autorisation";
+import { modifierAvecAudit, reponseConflitVersion } from "@/lib/ecriture-auditee";
 import { clauseResponsable } from "@/lib/rls";
+import { artisteSchema, champVersion, validerCorps } from "@/lib/validation";
 
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const refus = verifierDroit(request, "artistes", "ecriture");
   if (refus) return refus;
 
   const { id } = await params;
 
-  const validation = validerCorps(artisteSchema, await request.json());
+  const validation = validerCorps(artisteSchema.extend(champVersion), await request.json());
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
   const session = obtenirSession(request);
+  const { version, ...valeurs } = validation.donnees;
 
-  const [mis_a_jour] = await db
-    .update(artistes)
-    .set(validation.donnees)
-    .where(and(eq(artistes.id, id), clauseResponsable(session, artistes.responsableId)))
-    .returning();
+  const resultat = await modifierAvecAudit(
+    request,
+    artistes,
+    "artistes",
+    id,
+    version,
+    valeurs,
+    clauseResponsable(session, artistes.responsableId),
+  );
 
-  if (!mis_a_jour) {
+  if (resultat.statut === "introuvable") {
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });
   }
+  if (resultat.statut === "conflit") {
+    return reponseConflitVersion(resultat.actuel);
+  }
 
-  return NextResponse.json(mis_a_jour);
+  return NextResponse.json(resultat.donnee);
 }
 
 export async function DELETE(

@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { lieux } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
+import { creerAvecAudit } from "@/lib/ecriture-auditee";
 import { lieuSchema, validerCorps } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
-  const [cree] = await db.insert(lieux).values(validation.donnees).returning();
+  const cree = await creerAvecAudit(request, lieux, "lieux", validation.donnees);
 
   return NextResponse.json(cree, { status: 201 });
 }

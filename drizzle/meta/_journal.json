@@ -134,6 +134,13 @@
       "when": 1798307140598,
       "tag": "0018_ajoute_espace_communautaire",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798326992134,
+      "tag": "0019_acces_mobile_push_scan_billets",
+      "breakpoints": true
     }
   ]
 }

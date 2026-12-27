@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { echeances } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { echeanceSchema, validerCorps } from "@/lib/validation";
+import { notifier } from "@/lib/push";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "echeances", "lecture");
@@ -35,6 +36,14 @@ export async function POST(request: NextRequest) {
       alerte: d.alerte ?? false,
     })
     .returning();
+
+  if (cree.alerte) {
+    await notifier("financier", {
+      titre: "Nouvelle échéance",
+      corps: cree.libelle,
+      url: `/echeances/${cree.id}`,
+    });
+  }
 
   return NextResponse.json(cree, { status: 201 });
 }

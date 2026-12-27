@@ -1,0 +1,17 @@
+{
+  "name": "MIDAS ERP",
+  "short_name": "MIDAS ERP",
+  "description": "Plateforme de gestion pour associations de spectacle vivant",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1F2937",
+  "theme_color": "#1F2937",
+  "lang": "fr",
+  "icons": [
+    { "src": "/icons/icon-dark-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-dark-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { billets } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { billetSchema, validerCorps } from "@/lib/validation";
+import { notifier } from "@/lib/push";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "billets", "lecture");
@@ -35,6 +36,12 @@ export async function POST(request: NextRequest) {
       source: validation.donnees.source ?? null,
     })
     .returning();
+
+  await notifier("billetterie", {
+    titre: "Nouveau billet vendu",
+    corps: `Billet à ${cree.prix} € enregistré.`,
+    url: `/billets/${cree.id}`,
+  });
 
   return NextResponse.json(cree, { status: 201 });
 }

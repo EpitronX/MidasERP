@@ -148,6 +148,13 @@
       "when": 1798331369481,
       "tag": "0020_ajoute_whatsapp_groupes",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798341772741,
+      "tag": "0021_ajoute_api_publique",
+      "breakpoints": true
     }
   ]
 }

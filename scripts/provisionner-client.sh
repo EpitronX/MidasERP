@@ -12,6 +12,10 @@
 #     scripts/provisionner-client.sh association-x ...
 # Omis = pas de limite (Pro/Custom), sauf PAGES_PUBLIQUES_MAX_PHOTOS qui vaut
 # 1 par défaut (incluse même au palier gratuit).
+#
+# Observabilité (voir README "Observabilité") : SENTRY_DSN et
+# NEXT_PUBLIC_SENTRY_DSN, DSN du projet GlitchTip créé pour ce client.
+# Omis = SDK Sentry inactif pour ce client.
 set -euo pipefail
 
 SOUS_DOMAINE="${1:?Usage: $0 <sous-domaine> <db-password> <session-secret> [domaine-racine]}"
@@ -34,6 +38,8 @@ CLIENT_ID="${CLIENT_ID:-}"
 DEEPL_API_KEY="${DEEPL_API_KEY:-}"
 VITRINE_LANGUES_CIBLES="${VITRINE_LANGUES_CIBLES:-}"
 API_PUBLIQUE_CLE_PUBLIQUE="${API_PUBLIQUE_CLE_PUBLIQUE:-}"
+SENTRY_DSN="${SENTRY_DSN:-}"
+NEXT_PUBLIC_SENTRY_DSN="${NEXT_PUBLIC_SENTRY_DSN:-}"
 
 DEPOT_RACINE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -57,6 +63,8 @@ CLIENT_ID="$CLIENT_ID" \
 DEEPL_API_KEY="$DEEPL_API_KEY" \
 VITRINE_LANGUES_CIBLES="$VITRINE_LANGUES_CIBLES" \
 API_PUBLIQUE_CLE_PUBLIQUE="$API_PUBLIQUE_CLE_PUBLIQUE" \
+SENTRY_DSN="$SENTRY_DSN" \
+NEXT_PUBLIC_SENTRY_DSN="$NEXT_PUBLIC_SENTRY_DSN" \
   docker compose \
     -p "client-$SOUS_DOMAINE" \
     -f "$DEPOT_RACINE/docker-compose.yml" \

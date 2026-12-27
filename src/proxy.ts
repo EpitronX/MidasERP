@@ -44,6 +44,14 @@ const CHEMINS_PUBLICS = [
   // exiger une session de conteneur client pour y accéder.
   "/communaute",
   "/api/communaute",
+  // Registre central, appels serveur à serveur depuis le conteneur d'un
+  // client (clientId vérifié dans la route elle-même), même principe que
+  // /api/licence/verifier et /api/brevo/reserver-envoi ci-dessus.
+  "/api/cles-api",
+  // API publique (clés API tierces) : authentifiée par jeton Bearer
+  // (src/lib/autorisation.ts, verifierDroitApiPublique), jamais par
+  // session de navigateur.
+  "/api/public",
 ];
 
 // Soumission d'une réponse à un questionnaire public : accessible sans

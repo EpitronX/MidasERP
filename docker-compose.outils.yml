@@ -1,0 +1,78 @@
+# Outils optionnels auto-heberges (Phase 1, P1.12).
+#
+# Tous les services sont places derriere le profil Compose "outils" : un
+# simple `docker compose up` (sans ce fichier ou sans le profil) ne les
+# demarre pas et ne change rien au fonctionnement de l'ERP.
+#
+# Usage :
+#   docker compose -f docker-compose.yml -f docker-compose.outils.yml \
+#     --profile outils up -d redis mailpit gotenberg
+#
+# Aucun service n'est encore branche a l'application : ces briques restent
+# desintegrees par defaut (KISS / YAGNI), conformement a l'ADR 0003.
+
+services:
+  redis:
+    image: redis:7-alpine
+    profiles: ["outils"]
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - outils_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: ["outils"]
+    # SMTP 1025 pour les tests d'envoi, interface web 8025 pour lire les
+    # messages captures. Ecoute uniquement sur la boucle locale.
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    restart: unless-stopped
+
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    profiles: ["outils"]
+    ports:
+      - "127.0.0.1:3001:3000"
+    restart: unless-stopped
+
+  metabase:
+    image: metabase/metabase:v0.52.9
+    profiles: ["outils"]
+    # Base H2 interne au conteneur (volume dedie) : suffisant pour un usage
+    # d'analyse local. Pour la production, pointer MB_DB_* vers PostgreSQL.
+    ports:
+      - "127.0.0.1:3002:3000"
+    volumes:
+      - outils_metabase_data:/metabase-data
+    restart: unless-stopped
+
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    profiles: ["outils"]
+    ports:
+      - "127.0.0.1:3003:3001"
+    volumes:
+      - outils_uptime_kuma_data:/app/data
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["outils"]
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - outils_ollama_data:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  outils_redis_data:
+  outils_metabase_data:
+  outils_uptime_kuma_data:
+  outils_ollama_data:

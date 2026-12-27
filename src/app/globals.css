@@ -7,6 +7,7 @@
   --couleur-accent: #2563eb;
   --couleur-accent-texte: #ffffff;
   --couleur-danger: #b91c1c;
+  --couleur-succes: #15803d;
   --couleur-texte: #111827;
   --couleur-texte-discret: #6b7280;
   --couleur-bordure: #d1d5db;
@@ -255,4 +256,28 @@ nav.barre-navigation .barre-navigation__deconnexion {
   background: var(--couleur-accent);
   border-radius: var(--rayon);
   min-width: 2px;
+}
+
+/* Badge Diffusion (écran Événements, fiche technique section 4) : gris
+   "À commencer", bleu "En cours", vert "Complète", rouge "En retard". */
+.badge-diffusion {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--couleur-accent-texte);
+}
+.badge-diffusion--gris {
+  background: var(--couleur-texte-discret);
+}
+.badge-diffusion--bleu {
+  background: var(--couleur-accent);
+}
+.badge-diffusion--vert {
+  background: var(--couleur-succes);
+}
+.badge-diffusion--rouge {
+  background: var(--couleur-danger);
 }

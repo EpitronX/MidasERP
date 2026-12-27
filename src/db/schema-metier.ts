@@ -98,7 +98,59 @@ export const evenements = pgTable("evenements", {
   statut: text("statut").notNull().default("prevu"),
   archive: boolean("archive").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  // Communication lancée : case manuelle existante (reprise de l'ancien
+  // classeur Sheets). communicationForcee, posée par un gestionnaire (date
+  // annulée, rodage privé...), fige la valeur ci-dessus : l'indicateur de
+  // diffusion n'y touche alors plus et affiche "N/A" à la place d'un état.
+  // Sans forçage, communicationLancee passe automatiquement à true quand
+  // l'indicateur de diffusion devient "complete" (voir src/lib/diffusion.ts).
+  communicationLancee: boolean("communication_lancee").notNull().default(false),
+  communicationForcee: boolean("communication_forcee").notNull().default(false),
 });
+
+// Plateformes de diffusion paramétrables (D1) : un administrateur peut en
+// ajouter, en retirer ou changer son caractère obligatoire sans toucher au
+// code. "obligatoire" ici ne fixe que la valeur par défaut donnée à une
+// nouvelle ligne de diffusion (diffusionPlateformeObligatoire ci-dessous) :
+// changer ce réglage plus tard ne modifie jamais les lignes déjà créées,
+// pour ne pas réécrire l'historique des événements passés.
+export const diffusionPlateformes = pgTable("diffusion_plateformes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nom: text("nom").notNull().unique(),
+  obligatoire: boolean("obligatoire").notNull().default(true),
+  ordre: integer("ordre").notNull().default(0),
+  actif: boolean("actif").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const diffusionStatutEnum = pgEnum("diffusion_statut", [
+  "a_faire",
+  "fait",
+]);
+
+// Une ligne par (Événement × Plateforme active au moment de la création de
+// l'événement) (D2). "obligatoire" est une copie figée de
+// diffusionPlateformes.obligatoire à cette date-là : compter les plateformes
+// obligatoires d'un événement passé ne doit pas bouger si on change ce
+// réglage plus tard.
+export const diffusion = pgTable(
+  "diffusion",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    evenementId: uuid("evenement_id")
+      .notNull()
+      .references(() => evenements.id),
+    plateformeId: uuid("plateforme_id")
+      .notNull()
+      .references(() => diffusionPlateformes.id),
+    obligatoire: boolean("obligatoire").notNull().default(true),
+    statut: diffusionStatutEnum("statut").notNull().default("a_faire"),
+    url: text("url"),
+    dateFaite: date("date_faite"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [unique().on(table.evenementId, table.plateformeId)],
+);
 
 export const evenementsArtistes = pgTable("evenements_artistes", {
   id: uuid("id").primaryKey().defaultRandom(),

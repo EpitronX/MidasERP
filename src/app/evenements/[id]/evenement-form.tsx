@@ -17,6 +17,12 @@ export default function EvenementForm({
   const [nom, setNom] = useState(evenement.nom);
   const [date, setDate] = useState(evenement.date);
   const [statut, setStatut] = useState(evenement.statut);
+  const [communicationLancee, setCommunicationLancee] = useState(
+    evenement.communicationLancee,
+  );
+  const [communicationForcee, setCommunicationForcee] = useState(
+    evenement.communicationForcee,
+  );
   const [erreur, setErreur] = useState<string | null>(null);
 
   async function soumettre(event: React.FormEvent) {
@@ -26,7 +32,13 @@ export default function EvenementForm({
     const response = await fetch(`/api/evenements/${evenement.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nom, date, statut }),
+      body: JSON.stringify({
+        nom,
+        date,
+        statut,
+        communicationLancee,
+        communicationForcee,
+      }),
     });
 
     if (!response.ok) {
@@ -60,6 +72,23 @@ export default function EvenementForm({
           <option value="annule">Annulé</option>
           <option value="termine">Terminé</option>
         </select>
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={communicationLancee}
+          onChange={(e) => setCommunicationLancee(e.target.checked)}
+        />
+        Communication lancée
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={communicationForcee}
+          onChange={(e) => setCommunicationForcee(e.target.checked)}
+        />
+        Forcer cette valeur (date annulée, rodage privé...) : l&apos;indicateur
+        de diffusion affichera &laquo;&nbsp;N/A&nbsp;&raquo; à la place d&apos;un état
       </label>
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>

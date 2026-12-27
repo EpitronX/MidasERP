@@ -30,6 +30,13 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     mc: ["lecture"],
     pilotage: ["lecture"],
   },
+  // Liste des plateformes de diffusion (réglages), distincte des lignes de
+  // diffusion elles-mêmes qui suivent le droit "evenements" (une ligne de
+  // diffusion n'a de sens que rattachée à un événement).
+  diffusionPlateformes: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture"],
+  },
   lieux: {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],

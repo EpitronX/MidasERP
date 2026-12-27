@@ -9,6 +9,7 @@ import {
   date,
   pgEnum,
   unique,
+  jsonb,
 } from "drizzle-orm/pg-core";
 
 export const roleEnum = pgEnum("role", [
@@ -533,10 +534,77 @@ export const abonnementsPush = pgTable("abonnements_push", {
 // Préférences de notifications push, par utilisateur (choix D5 : activées
 // par défaut, modifiables individuellement). Une ligne par utilisateur,
 // créée à la demande (voir GET /api/push/preferences).
+// Canal de remise choisi par l'utilisateur (QCM D1 du 27/12/2026, choix
+// global plutôt que par catégorie) : soit chaque alerte arrive en temps
+// réel (push + centre in-app), soit elle est seulement ajoutée au centre
+// in-app et regroupée dans un résumé quotidien unique par email (voir
+// src/scripts/envoyer-resume-notifications.ts).
+export const modeNotificationEnum = pgEnum("mode_notification", [
+  "temps_reel",
+  "resume_quotidien",
+]);
+
 export const preferencesNotifications = pgTable("preferences_notifications", {
   utilisateurId: uuid("utilisateur_id")
     .primaryKey()
     .references(() => utilisateurs.id),
   financier: boolean("financier").notNull().default(true),
   billetterie: boolean("billetterie").notNull().default(true),
+  mode: modeNotificationEnum("mode").notNull().default("temps_reel"),
+});
+
+// Centre de notifications in-app (cloche + compteur non lu). Alimenté par
+// la même fonction que les notifications push (src/lib/notifications.ts),
+// toujours créée ici quel que soit le mode choisi : le mode ne change que
+// le canal de remise immédiat (push ou résumé par email), jamais la
+// présence dans le centre in-app.
+export const notifications = pgTable("notifications", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  utilisateurId: uuid("utilisateur_id")
+    .notNull()
+    .references(() => utilisateurs.id),
+  categorie: text("categorie").notNull(),
+  titre: text("titre").notNull(),
+  corps: text("corps").notNull(),
+  url: text("url"),
+  lu: boolean("lu").notNull().default(false),
+  // Non nul une fois inclus dans un résumé quotidien envoyé par email :
+  // évite qu'une même alerte parte deux fois dans deux résumés successifs.
+  resumeEnvoyeLe: timestamp("resume_envoye_le"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Usurpation temporaire de session par un administrateur, pour dépanner un
+// utilisateur sans connaître son mot de passe (QCM D5 du 27/12/2026) :
+// cible tout rôle sauf administrateur, 30 minutes maximum. Chaque début et
+// fin est en plus consigné dans audit_log (action "modification", table
+// "utilisateurs"), voir src/lib/impersonation.ts.
+export const impersonations = pgTable("impersonations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  administrateurId: uuid("administrateur_id")
+    .notNull()
+    .references(() => utilisateurs.id),
+  utilisateurCibleId: uuid("utilisateur_cible_id")
+    .notNull()
+    .references(() => utilisateurs.id),
+  debutLe: timestamp("debut_le").notNull().defaultNow(),
+  expireLe: timestamp("expire_le").notNull(),
+  finLe: timestamp("fin_le"),
+});
+
+// Bandeau d'alerte avant une maintenance serveur (QCM D4 du 27/12/2026) :
+// un administrateur programme la date depuis /parametres-maintenance,
+// sans redéploiement du conteneur. Le bandeau s'affiche dès que
+// debutPrevuLe est à moins de 24h, à tout utilisateur connecté. Pas de
+// suppression physique (cohérent avec le reste de l'app) : une annonce
+// annulée reste visible dans l'historique, annuleeLe renseigné.
+export const maintenancesPlanifiees = pgTable("maintenances_planifiees", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  debutPrevuLe: timestamp("debut_prevu_le").notNull(),
+  message: text("message").notNull(),
+  creeParId: uuid("cree_par_id")
+    .notNull()
+    .references(() => utilisateurs.id),
+  annuleeLe: timestamp("annulee_le"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });

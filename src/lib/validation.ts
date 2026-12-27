@@ -433,6 +433,34 @@ export const decisionSignalementCommunauteSchema = z.object({
   statut: z.enum(["traite", "rejete"]),
 });
 
+// --- Prospection multicanal (D1 à D5, thread "Connecter mail/Insta/
+// WhatsApp pour prospection", 27/12/2026) -----------------------------
+
+export const connecteurProspectionSchema = z.object({
+  canal: z.enum(["email", "instagram", "whatsapp"]),
+  fournisseur: z.enum(["gmail", "outlook", "imap"]).nullable().optional(),
+  compteLabel: z.string().trim().min(1, "Le compte est requis").max(200),
+  // Secret en clair, reçu une seule fois à la connexion : pour l'e-mail
+  // (fournisseur imap/gmail/outlook via SMTP), un JSON
+  // {hote,port,securise,utilisateur,motDePasse} ; pour whatsapp, un JSON
+  // {phoneNumberId,token} ; pour instagram, un jeton d'accès simple.
+  secret: z.string().trim().min(1, "Le secret est requis"),
+});
+
+export const campagneProspectionSchema = z.object({
+  nom: z.string().trim().min(1, "Le nom est requis").max(200),
+  canal: z.enum(["email", "instagram", "whatsapp"]),
+  modeleMessage: z.string().trim().min(1, "Le modèle de message est requis").max(5000),
+  delaiRelanceJours: z.number().int().min(1).max(90).optional(),
+});
+
+export const messageProspectionSchema = z.object({
+  campagneId: z.string().uuid(),
+  contactId: z.string().uuid().nullable().optional(),
+  destinataireNom: z.string().trim().min(1, "Le nom du destinataire est requis").max(200),
+  destinataireIdentifiant: z.string().trim().min(1, "L'identifiant du destinataire est requis").max(320),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

@@ -164,6 +164,25 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
   clesApi: {
     administrateur: ["lecture", "ecriture", "suppression"],
   },
+  // Connecteurs de prospection (comptes mail/Instagram/WhatsApp
+  // personnels) : réservé à l'administrateur, même logique que
+  // whatsappGroupes (secrets vers un service tiers).
+  connecteursProspection: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+  },
+  // Campagnes et messages de prospection : gestionnaire (qui démarche
+  // salles et artistes au quotidien) peut créer et piloter, pilotage en
+  // lecture seule comme pour echanges/contacts.
+  campagnesProspection: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
+  messagesProspection: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
   // Même logique d'ouverture que erreursApplication : écriture ouverte à
   // tout rôle authentifié (une demande d'amélioration doit pouvoir venir
   // de n'importe qui), lecture et traitement réservés à "editeur". Voir

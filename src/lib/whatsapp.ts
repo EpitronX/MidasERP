@@ -36,11 +36,17 @@ import { whatsappGroupes } from "@/db/schema-metier";
 // jamais en remplaçant une valeur existante.
 export type DeclencheurWhatsapp =
   | "paiement_sans_facture"
-  | "ticket_support_ouvert";
+  | "ticket_support_ouvert"
+  // D5 (thread "Connecter mail/Insta/WhatsApp pour prospection",
+  // 27/12/2026) : relance de prospection bloquée par la plateforme
+  // (Instagram/WhatsApp, hors fenêtre de réponse), à décider manuellement
+  // en zone de pilotage.
+  | "relance_prospection_bloquee";
 
 const COLONNE_PAR_DECLENCHEUR: Record<DeclencheurWhatsapp, string> = {
   paiement_sans_facture: "notifiePaiementSansFacture",
   ticket_support_ouvert: "notifieTicketSupportOuvert",
+  relance_prospection_bloquee: "notifieRelanceProspectionBloquee",
 };
 
 export function colonneDeclencheur(declencheur: DeclencheurWhatsapp): string {
@@ -94,10 +100,13 @@ export async function notifierGroupesWhatsapp(
     return;
   }
 
-  const colonne =
-    declencheur === "paiement_sans_facture"
-      ? whatsappGroupes.notifiePaiementSansFacture
-      : whatsappGroupes.notifieTicketSupportOuvert;
+  const COLONNE_SQL_PAR_DECLENCHEUR = {
+    paiement_sans_facture: whatsappGroupes.notifiePaiementSansFacture,
+    ticket_support_ouvert: whatsappGroupes.notifieTicketSupportOuvert,
+    relance_prospection_bloquee:
+      whatsappGroupes.notifieRelanceProspectionBloquee,
+  } as const;
+  const colonne = COLONNE_SQL_PAR_DECLENCHEUR[declencheur];
 
   const groupes = await db
     .select()

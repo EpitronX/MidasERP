@@ -1,6 +1,13 @@
 import path from "path";
 import { mkdir, readFile, unlink, writeFile } from "fs/promises";
-import { Client as ClientMinio } from "minio";
+import {
+  CreateBucketCommand,
+  GetObjectCommand,
+  DeleteObjectCommand,
+  HeadBucketCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 
 // GED : stockage hors de public/, jamais servi statiquement. Seule la route
 // GET /api/documents/[id]/fichier y accède, après vérification du rôle.
@@ -17,22 +24,32 @@ export const DOSSIER_DOCUMENTS = path.join(
 // continue de fonctionner sur le volume local (migration additive, non
 // bloquante) ; un nouveau déploiement est provisionné avec MinIO d'emblée
 // (cf. docker-compose.yml, scripts/provisionner-client.sh).
+//
+// Client AWS SDK v3 (@aws-sdk/client-s3) plutôt que le SDK officiel `minio` :
+// ce dernier tire des dépendances transitives (query-string/decode-uri-
+// component, stream-json) avec des failles hautes non corrigées côté
+// éditeur amont. @aws-sdk/client-s3 parle le même protocole S3, que MinIO
+// implémente, sans cette dette.
 function minioConfigure(): boolean {
   return Boolean(process.env.MINIO_ENDPOINT);
 }
 
-let clientMinio: ClientMinio | null = null;
-function obtenirClientMinio(): ClientMinio {
-  if (!clientMinio) {
-    clientMinio = new ClientMinio({
-      endPoint: process.env.MINIO_ENDPOINT!,
-      port: process.env.MINIO_PORT ? Number(process.env.MINIO_PORT) : 9000,
-      useSSL: process.env.MINIO_USE_SSL === "true",
-      accessKey: process.env.MINIO_ACCESS_KEY ?? "",
-      secretKey: process.env.MINIO_SECRET_KEY ?? "",
+let clientS3: S3Client | null = null;
+function obtenirClientS3(): S3Client {
+  if (!clientS3) {
+    const port = process.env.MINIO_PORT ?? "9000";
+    const protocole = process.env.MINIO_USE_SSL === "true" ? "https" : "http";
+    clientS3 = new S3Client({
+      endpoint: `${protocole}://${process.env.MINIO_ENDPOINT}:${port}`,
+      region: "us-east-1", // Sans signification pour MinIO, requis par le SDK.
+      forcePathStyle: true, // Requis par MinIO (pas de sous-domaine par bucket).
+      credentials: {
+        accessKeyId: process.env.MINIO_ACCESS_KEY ?? "",
+        secretAccessKey: process.env.MINIO_SECRET_KEY ?? "",
+      },
     });
   }
-  return clientMinio;
+  return clientS3;
 }
 
 function nomBucket(): string {
@@ -40,10 +57,14 @@ function nomBucket(): string {
 }
 
 async function assurerBucket(): Promise<void> {
-  const client = obtenirClientMinio();
+  const client = obtenirClientS3();
   const bucket = nomBucket();
-  if (!(await client.bucketExists(bucket).catch(() => false))) {
-    await client.makeBucket(bucket);
+  const existe = await client
+    .send(new HeadBucketCommand({ Bucket: bucket }))
+    .then(() => true)
+    .catch(() => false);
+  if (!existe) {
+    await client.send(new CreateBucketCommand({ Bucket: bucket }));
   }
 }
 
@@ -58,7 +79,9 @@ export async function ecrireDocument(
 ): Promise<void> {
   if (minioConfigure()) {
     await assurerBucket();
-    await obtenirClientMinio().putObject(nomBucket(), cheminFichier, contenu);
+    await obtenirClientS3().send(
+      new PutObjectCommand({ Bucket: nomBucket(), Key: cheminFichier, Body: contenu }),
+    );
     return;
   }
   await mkdir(DOSSIER_DOCUMENTS, { recursive: true });
@@ -67,13 +90,11 @@ export async function ecrireDocument(
 
 export async function lireDocument(cheminFichier: string): Promise<Buffer> {
   if (minioConfigure()) {
-    const client = obtenirClientMinio();
-    const flux = await client.getObject(nomBucket(), cheminFichier);
-    const morceaux: Buffer[] = [];
-    for await (const morceau of flux) {
-      morceaux.push(morceau as Buffer);
-    }
-    return Buffer.concat(morceaux);
+    const reponse = await obtenirClientS3().send(
+      new GetObjectCommand({ Bucket: nomBucket(), Key: cheminFichier }),
+    );
+    const octets = await reponse.Body!.transformToByteArray();
+    return Buffer.from(octets);
   }
   return readFile(path.join(DOSSIER_DOCUMENTS, cheminFichier));
 }
@@ -82,8 +103,8 @@ export async function lireDocument(cheminFichier: string): Promise<Buffer> {
 // signature électronique dont la mise à jour en base échoue après l'écrit).
 export async function supprimerDocument(cheminFichier: string): Promise<void> {
   if (minioConfigure()) {
-    await obtenirClientMinio()
-      .removeObject(nomBucket(), cheminFichier)
+    await obtenirClientS3()
+      .send(new DeleteObjectCommand({ Bucket: nomBucket(), Key: cheminFichier }))
       .catch(() => {});
     return;
   }

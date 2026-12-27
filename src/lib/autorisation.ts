@@ -207,6 +207,17 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     administrateur: ["lecture", "ecriture"],
     gestionnaire: ["lecture"],
   },
+  // Moteur d'approbation par seuil (D2) : seul un administrateur
+  // approuve/rejette ("validation managériale"), le gestionnaire voit ses
+  // propres demandes mais ne peut pas se les auto-approuver.
+  demandesApprobation: {
+    administrateur: ["lecture", "ecriture"],
+    gestionnaire: ["lecture"],
+  },
+  parametresApprobation: {
+    administrateur: ["lecture", "ecriture"],
+    gestionnaire: ["lecture"],
+  },
 };
 
 export function estAutorise(role: Role, table: string, droit: Droit): boolean {

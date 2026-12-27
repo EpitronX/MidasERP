@@ -13,9 +13,17 @@ import {
   NOM_TACHE_APPEL_DIFFERE,
   traiterAppelDiffere,
 } from "@/lib/resilience/appel-resilient";
+import {
+  NOM_TACHE_ENVOI_FACTURE,
+  NOM_TACHE_RELANCE_IMPAYEE,
+  traiterEnvoiFacture,
+  traiterRelanceImpayee,
+} from "@/lib/taches-metier";
 
 async function demarrer() {
   await surTache(NOM_TACHE_APPEL_DIFFERE, traiterAppelDiffere);
+  await surTache(NOM_TACHE_ENVOI_FACTURE, traiterEnvoiFacture);
+  await surTache(NOM_TACHE_RELANCE_IMPAYEE, traiterRelanceImpayee);
   console.log("[worker] prêt, en écoute sur la file d'attente pg-boss.");
 }
 

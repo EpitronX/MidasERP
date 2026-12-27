@@ -659,6 +659,47 @@ export const facturesCompteurs = pgTable(
   (table) => [unique().on(table.serie, table.annee)],
 );
 
+// Moteur d'approbation par seuil (D2, étendu aux avoirs de factures en
+// plus des paiements et mouvements) : au-delà du montant configuré dans
+// parametresApprobation, la création est interceptée et transformée en
+// demande en attente (donnees = payload déjà validé par le schéma Zod de
+// l'entité visée, prêt à être inséré tel quel une fois approuvé) plutôt
+// que d'être appliquée immédiatement. Seul un administrateur
+// approuve/rejette (voir MATRICE, src/lib/autorisation.ts) : c'est la
+// "validation managériale" demandée. Rien n'est jamais supprimé ici,
+// même une demande rejetée reste visible (traçabilité).
+export const parametresApprobation = pgTable("parametres_approbation", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  // NULL = moteur désactivé (aucun seuil configuré) : comportement actuel
+  // inchangé par défaut, l'activation est un choix explicite par client.
+  montantSeuil: numeric("montant_seuil"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const demandeApprobationTypeEnum = pgEnum("demande_approbation_type", [
+  "paiement",
+  "mouvement",
+  "avoir_facture",
+]);
+
+export const demandeApprobationStatutEnum = pgEnum(
+  "demande_approbation_statut",
+  ["en_attente", "approuvee", "rejetee"],
+);
+
+export const demandesApprobation = pgTable("demandes_approbation", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  typeEntite: demandeApprobationTypeEnum("type_entite").notNull(),
+  montant: numeric("montant").notNull(),
+  donnees: jsonb("donnees").notNull(),
+  statut: demandeApprobationStatutEnum("statut").notNull().default("en_attente"),
+  motifRejet: text("motif_rejet"),
+  demandeParId: uuid("demande_par_id").references(() => utilisateurs.id),
+  traiteParId: uuid("traite_par_id").references(() => utilisateurs.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  traiteLe: timestamp("traite_le"),
+});
+
 // Suivi d'erreurs applicatif, local à ce conteneur client (un conteneur par
 // client : inutile de rattacher un clientId, le client concerné est celui
 // de ce déploiement). Capture aussi bien les erreurs serveur (hook global

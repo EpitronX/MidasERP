@@ -5,18 +5,17 @@ import { factures } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { factureAvoirSchema, validerCorps } from "@/lib/validation";
 import { calculerMontantsFacture, prochainNumeroFacture } from "@/lib/facturation";
+import { depasseSeuil, obtenirSeuilActif, creerDemandeApprobation } from "@/lib/approbation";
 import { utilisateurConnecteId } from "../route";
 
 // Émet un avoir annulant une facture "validee" (D4) : seule façon de
 // corriger ou annuler une facture verrouillée. Numéro affecté
 // immédiatement (série "avoir"), lui aussi définitif.
 //
-// Approbation par seuil (D2, étendue aux avoirs) : le moteur
-// d'approbation (brique suivante, pg-boss + demandesApprobation) vient se
-// greffer AVANT cette route — un avoir dont le montant dépasse le seuil
-// configuré sera intercepté en amont et transformé en demande en attente
-// plutôt que d'atteindre ce code directement. Non branché dans cette PR :
-// voir la PR du moteur d'approbation pour le câblage complet.
+// Approbation par seuil (D2, étendue aux avoirs) : un avoir dont le
+// montant TTC dépasse le seuil configuré est intercepté ici et transformé
+// en demande en attente (voir src/lib/approbation.ts) ; le numéro n'est
+// affecté qu'à l'approbation effective, jamais avant.
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -54,6 +53,25 @@ export async function POST(
     lignes as { libelle: string; quantite: number; prixUnitaireHt: number }[],
     tauxTva,
   );
+
+  const seuil = await obtenirSeuilActif();
+  if (depasseSeuil(Number(montants.montantTtc), seuil)) {
+    const demande = await creerDemandeApprobation(
+      "avoir_facture",
+      Number(montants.montantTtc),
+      {
+        factureOrigineId: origine.id,
+        contactId: origine.contactId,
+        evenementId: origine.evenementId,
+        lignes,
+        tauxTva,
+        motif: validation.donnees.motif,
+        creeParId: utilisateurConnecteId(request),
+      },
+      utilisateurConnecteId(request) ?? null,
+    );
+    return NextResponse.json(demande, { status: 202 });
+  }
 
   const maintenant = new Date();
   const numero = await prochainNumeroFacture("avoir", maintenant.getFullYear());

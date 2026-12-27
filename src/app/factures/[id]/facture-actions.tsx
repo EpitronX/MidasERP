@@ -36,6 +36,25 @@ export default function FactureActions({ facture }: { facture: Facture }) {
     router.refresh();
   }
 
+  async function envoyerParEmail() {
+    setEnCours(true);
+    setErreur(null);
+    const response = await fetch(`/api/factures/envoi-email`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ factureIds: [facture.id] }),
+    });
+    setEnCours(false);
+    if (!response.ok) {
+      const corps = await response.json().catch(() => null);
+      setErreur(corps?.error ?? "Impossible de planifier l'envoi.");
+      return;
+    }
+    window.alert(
+      "Envoi planifié : la facture sera envoyée par e-mail sous peu.",
+    );
+  }
+
   async function emettreAvoir() {
     if (!motifAvoir.trim()) {
       setErreur("Le motif de l'avoir est requis.");
@@ -89,6 +108,9 @@ export default function FactureActions({ facture }: { facture: Facture }) {
               Télécharger le PDF Factur-X
             </a>
           </p>
+          <button type="button" onClick={envoyerParEmail} disabled={enCours}>
+            Envoyer par e-mail
+          </button>
           <fieldset>
             <legend>Émettre un avoir</legend>
             <label>

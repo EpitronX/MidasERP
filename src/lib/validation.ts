@@ -488,6 +488,16 @@ export const factureAvoirSchema = z.object({
   lignes: z.array(ligneFactureSchema).optional(),
 });
 
+export const parametresApprobationSchema = z.object({
+  // null = moteur désactivé (voir commentaire parametresApprobation,
+  // src/db/schema-metier.ts).
+  montantSeuil: z.number().positive().nullable(),
+});
+
+export const demandeApprobationRejetSchema = z.object({
+  motif: z.string().trim().min(1, "Le motif du refus est requis").max(1000),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

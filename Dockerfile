@@ -29,6 +29,7 @@ RUN { \
   echo "0 3 * * * cd /app && npx tsx src/scripts/traduire-vitrine.ts >> /proc/1/fd/1 2>> /proc/1/fd/2"; \
   echo "30 3 * * * cd /app && npx tsx src/scripts/archiver-donnees.ts >> /proc/1/fd/1 2>> /proc/1/fd/2"; \
   echo "0 4 * * * cd /app && npx tsx src/scripts/reinitialiser-bac-a-sable.ts >> /proc/1/fd/1 2>> /proc/1/fd/2"; \
+  echo "0 8 * * * cd /app && npx tsx src/scripts/relancer-impayes.ts >> /proc/1/fd/1 2>> /proc/1/fd/2"; \
   } > /etc/crontabs/root
 CMD ["crond", "-f", "-l", "2"]
 

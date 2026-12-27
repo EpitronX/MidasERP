@@ -36,6 +36,11 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
   { href: "/documents", libelle: "Documents", table: "documents" },
   { href: "/factures", libelle: "Factures", table: "factures" },
   {
+    href: "/approbations",
+    libelle: "Approbations",
+    table: "demandesApprobation",
+  },
+  {
     href: "/whatsapp-groupes",
     libelle: "Groupes WhatsApp",
     table: "whatsappGroupes",

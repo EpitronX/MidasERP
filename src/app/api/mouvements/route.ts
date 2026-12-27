@@ -4,6 +4,8 @@ import { db } from "@/db";
 import { mouvements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { mouvementSchema, validerCorps } from "@/lib/validation";
+import { depasseSeuil, obtenirSeuilActif, creerDemandeApprobation } from "@/lib/approbation";
+import { obtenirSession } from "@/lib/autorisation";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "mouvements", "lecture");
@@ -27,6 +29,18 @@ export async function POST(request: NextRequest) {
   }
 
   const d = validation.donnees;
+
+  const seuil = await obtenirSeuilActif();
+  if (depasseSeuil(d.montant, seuil)) {
+    const demande = await creerDemandeApprobation(
+      "mouvement",
+      d.montant,
+      d,
+      obtenirSession(request)?.userId ?? null,
+    );
+    return NextResponse.json(demande, { status: 202 });
+  }
+
   const [cree] = await db
     .insert(mouvements)
     .values({

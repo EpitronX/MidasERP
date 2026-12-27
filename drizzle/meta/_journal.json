@@ -176,6 +176,13 @@
       "when": 1798394460948,
       "tag": "0024_ajoute_champs_personnalises_et_factures",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798394891474,
+      "tag": "0025_ajoute_moteur_approbation",
+      "breakpoints": true
     }
   ]
 }

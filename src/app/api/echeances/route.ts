@@ -34,6 +34,9 @@ export async function POST(request: NextRequest) {
       dateEcheance: d.dateEcheance,
       montant: d.montant?.toString() ?? null,
       alerte: d.alerte ?? false,
+      sens: d.sens ?? "sortie",
+      recurrence: d.recurrence ?? null,
+      actif: d.actif ?? true,
     })
     .returning();
 

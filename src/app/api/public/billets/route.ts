@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { billets } from "@/db/schema-metier";
 import { verifierDroitApiPublique } from "@/lib/autorisation";
 import { billetSchema, validerCorps } from "@/lib/validation";
+import { reserverBilletAvecGestionCapacite } from "@/lib/billetterie-anti-surreservation";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroitApiPublique(request, "billets", "lecture");
@@ -26,15 +27,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
-  const [cree] = await db
-    .insert(billets)
-    .values({
-      evenementId: validation.donnees.evenementId,
-      contactId: validation.donnees.contactId ?? null,
-      prix: validation.donnees.prix.toString(),
-      source: validation.donnees.source ?? null,
-    })
-    .returning();
+  const resultat = await reserverBilletAvecGestionCapacite({
+    evenementId: validation.donnees.evenementId,
+    contactId: validation.donnees.contactId ?? null,
+    prix: validation.donnees.prix,
+    source: validation.donnees.source ?? null,
+  });
 
-  return NextResponse.json(cree, { status: 201 });
+  if (!resultat) {
+    return NextResponse.json({ error: "Événement introuvable" }, { status: 404 });
+  }
+
+  return NextResponse.json(
+    { ...resultat.billet, misEnListeAttente: resultat.misEnListeAttente },
+    { status: 201 },
+  );
 }

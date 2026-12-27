@@ -17,6 +17,9 @@ export default function EvenementForm({
   const [nom, setNom] = useState(evenement.nom);
   const [date, setDate] = useState(evenement.date);
   const [statut, setStatut] = useState(evenement.statut);
+  const [capacite, setCapacite] = useState(
+    evenement.capacite !== null ? String(evenement.capacite) : "",
+  );
   const [erreur, setErreur] = useState<string | null>(null);
 
   async function soumettre(event: React.FormEvent) {
@@ -26,7 +29,12 @@ export default function EvenementForm({
     const response = await fetch(`/api/evenements/${evenement.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nom, date, statut }),
+      body: JSON.stringify({
+        nom,
+        date,
+        statut,
+        capacite: capacite ? Number(capacite) : null,
+      }),
     });
 
     if (!response.ok) {
@@ -60,6 +68,16 @@ export default function EvenementForm({
           <option value="annule">Annulé</option>
           <option value="termine">Terminé</option>
         </select>
+      </label>
+      <label>
+        Capacité (jauge, optionnel)
+        <input
+          type="number"
+          min="1"
+          step="1"
+          value={capacite}
+          onChange={(e) => setCapacite(e.target.value)}
+        />
       </label>
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>

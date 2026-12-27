@@ -13,7 +13,15 @@ function getDb() {
     if (!connectionString) {
       throw new Error("DATABASE_URL n'est pas défini");
     }
-    instance = drizzle(postgres(connectionString), { schema });
+    // Pool de connexions explicite (absorption des pics de charge, ex.
+    // affluence simultanée sur la réservation publique de billets) :
+    // postgres.js pool déjà par défaut à 10, valeur reprise ici en dur
+    // pour qu'elle soit documentée et ajustable sans changer le code, au
+    // lieu d'une limite implicite.
+    const tailleMaxPool = Number(process.env.DATABASE_POOL_MAX) || 10;
+    instance = drizzle(postgres(connectionString, { max: tailleMaxPool }), {
+      schema,
+    });
   }
   return instance;
 }

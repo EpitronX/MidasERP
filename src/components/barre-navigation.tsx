@@ -1,5 +1,6 @@
 import Link from "next/link";
 import BoutonDeconnexion from "@/components/bouton-deconnexion";
+import PaletteCommande from "@/components/palette-commande";
 import { estAutorise, type Role } from "@/lib/autorisation";
 
 const SECTIONS: { href: string; libelle: string; table: string }[] = [
@@ -93,29 +94,40 @@ export default function BarreNavigation({ role }: { role: string }) {
           ...(estConteneurClient ? [SECTION_MODULES_ACTIFS] : []),
         ];
 
+  const itemsPalette = [
+    ...sections.map(({ href, libelle }) => ({ href, libelle })),
+    ...(peutScannerBillets
+      ? [{ href: "/billets/scan", libelle: "Scan billets" }]
+      : []),
+    { href: "/notifications", libelle: "Notifications" },
+  ];
+
   return (
-    <nav className="barre-navigation" aria-label="Navigation principale">
-      <ul>
-        <li>
-          <Link href="/">MIDAS ERP</Link>
-        </li>
-        {sections.map((section) => (
-          <li key={section.href}>
-            <Link href={section.href}>{section.libelle}</Link>
-          </li>
-        ))}
-        {peutScannerBillets && (
+    <>
+      <nav className="barre-navigation" aria-label="Navigation principale">
+        <ul>
           <li>
-            <Link href="/billets/scan">Scan billets</Link>
+            <Link href="/">MIDAS ERP</Link>
           </li>
-        )}
-        <li>
-          <Link href="/notifications">Notifications</Link>
-        </li>
-        <li className="barre-navigation__deconnexion">
-          <BoutonDeconnexion />
-        </li>
-      </ul>
-    </nav>
+          {sections.map((section) => (
+            <li key={section.href}>
+              <Link href={section.href}>{section.libelle}</Link>
+            </li>
+          ))}
+          {peutScannerBillets && (
+            <li>
+              <Link href="/billets/scan">Scan billets</Link>
+            </li>
+          )}
+          <li>
+            <Link href="/notifications">Notifications</Link>
+          </li>
+          <li className="barre-navigation__deconnexion">
+            <BoutonDeconnexion />
+          </li>
+        </ul>
+      </nav>
+      <PaletteCommande items={itemsPalette} />
+    </>
   );
 }

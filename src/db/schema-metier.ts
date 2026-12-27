@@ -470,6 +470,12 @@ export const demandesAmelioration = pgTable("demandes_amelioration", {
   origine: text("origine").notNull(),
   statut: statutDemandeAmeliorationEnum("statut").notNull().default("nouvelle"),
   utilisateurId: uuid("utilisateur_id").references(() => utilisateurs.id),
+  // Page depuis laquelle le retour a été envoyé (bouton de feedback
+  // discret dans l'interface, voir src/components/bouton-feedback.tsx) :
+  // NULL pour une demande créée par un autre canal (clé API publique,
+  // saisie directe). Donne à l'équipe le contexte de l'écran concerné
+  // sans avoir à le redemander à l'utilisateur.
+  page: text("page"),
   horodatage: timestamp("horodatage").notNull().defaultNow(),
 });
 

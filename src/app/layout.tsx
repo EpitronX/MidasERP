@@ -4,6 +4,7 @@ import BarreNavigation from "@/components/barre-navigation";
 import SuiviErreursClient from "@/components/suivi-erreurs-client";
 import SuiviUxClient from "@/components/suivi-ux-client";
 import InstallateurPwa from "@/components/installateur-pwa";
+import BoutonFeedback from "@/components/bouton-feedback";
 import { verifierJetonSession } from "@/lib/auth";
 import "./globals.css";
 
@@ -50,6 +51,7 @@ export default async function RootLayout({
           <SuiviUxClient userId={session.userId} role={session.role} />
         )}
         {session && <InstallateurPwa />}
+        {session && <BoutonFeedback />}
         {session ? (
           <SuiviErreursClient>{children}</SuiviErreursClient>
         ) : (

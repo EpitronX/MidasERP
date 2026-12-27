@@ -256,3 +256,47 @@ nav.barre-navigation .barre-navigation__deconnexion {
   border-radius: var(--rayon);
   min-width: 2px;
 }
+
+/* Bouton discret de retour utilisateur (Kaizen, voir
+   src/components/bouton-feedback.tsx) : volontairement neutre et en
+   retrait, jamais rouge comme les actions de suppression ci-dessus. */
+.bouton-feedback {
+  position: fixed;
+  right: var(--espace);
+  bottom: var(--espace);
+  z-index: 40;
+  background: var(--couleur-structure);
+  color: #e5e7eb;
+  border: none;
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+.bouton-feedback:hover {
+  opacity: 1;
+}
+
+.bouton-feedback__dialogue {
+  border: none;
+  border-radius: var(--rayon);
+  padding: var(--espace) calc(var(--espace) * 1.5);
+  max-width: 420px;
+  width: calc(100% - var(--espace) * 2);
+}
+
+.bouton-feedback__dialogue::backdrop {
+  background: rgba(17, 24, 39, 0.4);
+}
+
+.bouton-feedback__dialogue textarea {
+  width: 100%;
+  margin: calc(var(--espace) / 2) 0;
+}
+
+.bouton-feedback__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: calc(var(--espace) / 2);
+}

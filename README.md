@@ -320,6 +320,56 @@ Une fois connecté, cet administrateur gère tous les autres comptes
 Un garde-fou empêche de supprimer ou désactiver le dernier administrateur
 actif, pour ne jamais se retrouver bloqué hors de l'application.
 
+## API publique
+
+Permet à un outil tiers de lire ou d'écrire dans MIDAS en dehors de
+l'interface (décidé suite à l'intégration WhatsApp, pour couvrir aussi
+d'autres intégrations futures).
+
+- **Authentification** : jeton Bearer, pas de session. Un administrateur
+  crée une clé depuis l'écran "API publique" (`/parametres-api`), qui
+  l'enregistre au registre central (`POST /api/cles-api`, table
+  `clesApi`) ; le secret n'est affiché qu'une fois, jamais stocké en
+  clair (même hachage que les mots de passe). L'outil tiers échange
+  ensuite ce secret contre un jeton de courte durée (1h) via
+  `POST /api/cles-api/jeton`, signé par le registre central (clé privée
+  Ed25519, `API_PUBLIQUE_CLE_PRIVEE`) et vérifié localement par chaque
+  conteneur client (clé publique, `API_PUBLIQUE_CLE_PUBLIQUE`, injectée à
+  la provision), sans appel réseau par requête (même tolérance à
+  l'indisponibilité du registre que D13).
+- **Scopes** : liste fermée `table:droit` (ex. `evenements:lecture`), voir
+  `src/lib/api-publique-scopes.ts`. Une clé ne peut demander que les
+  scopes de cette liste, vérifiée à la création et à chaque appel
+  (`estAutoriseParScope`, `src/lib/autorisation.ts`).
+- **Périmètre v1**, volontairement restreint : Événements et Billets en
+  lecture/écriture, Lieux en lecture seule, Contacts en lecture seule
+  (données personnelles, à n'accorder qu'aux intégrations qui en ont
+  réellement besoin). Non exposées pour l'instant : Utilisateurs,
+  Paiements, Mouvements, Financements, Adhérents, Cotisations, Budget,
+  Consentements, Documents, Questionnaires.
+- **Documentation** : `GET /api/public/docs` sert un document OpenAPI 3.1
+  généré depuis les schémas zod existants (`z.toJSONSchema`, natif à Zod
+  v4), donc toujours synchronisé avec les schémas de validation réels.
+- **Demandes de mise à jour ou d'amélioration** : `POST
+  /api/public/demandes-amelioration`, ouvert à tout rôle interne et à
+  toute clé API valide quel que soit son scope (table `demandesAmelioration`,
+  même logique d'ouverture que le suivi d'erreurs). Lecture et traitement
+  réservés au rôle "editeur".
+- **Non fait dans cette première version**, à ajouter avant un usage à
+  fort volume : limitation de débit par clé (prévoir de réutiliser le
+  principe de `src/lib/limiteur.ts`, paramétrée par palier ou par une
+  valeur fixe) et révocation immédiate des jetons déjà émis (aujourd'hui,
+  un jeton révoqué reste valide jusqu'à son expiration, au plus 1h).
+- **Lacune préexistante constatée en marge de ce chantier** : les secrets
+  réservés au registre central (`BREVO_QUOTA_CLE_INTERNE`,
+  `STRIPE_WEBHOOK_SECRET`) ne sont déclarés dans aucun des fichiers
+  `docker-compose*.yml` du dépôt, donc pas transmis au conteneur tel que
+  ce dépôt est câblé aujourd'hui ; probablement injectés autrement en
+  production (hors de ce dépôt), mais à vérifier. `API_PUBLIQUE_CLE_PRIVEE`
+  (nouveau, même statut que ces deux secrets) n'a pas non plus été ajouté
+  à `docker-compose.yml`, par cohérence avec ce qui existait déjà plutôt
+  que pour combler la lacune dans ce chantier.
+
 ## Déploiement : un conteneur et une base par client
 
 Décision confirmée : chaque client (y compris au palier gratuit) a son

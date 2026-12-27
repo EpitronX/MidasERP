@@ -451,6 +451,28 @@ export const erreursApplication = pgTable("erreurs_application", {
   horodatage: timestamp("horodatage").notNull().defaultNow(),
 });
 
+// Demandes de mise à jour ou d'amélioration : même logique d'ouverture que
+// erreursApplication ci-dessus (écriture ouverte à tout rôle authentifié
+// ET à toute clé API publique valide, qu'elle qu'en soit le scope — voir
+// POST /api/public/demandes-amelioration — lecture et traitement réservés
+// au rôle "editeur"). origine identifie l'appelant pour le tri : "interne"
+// (utilisateurId renseigné) ou "api:<id clé>" (utilisateurId NULL, la clé
+// API n'est pas liée à un compte utilisateurs de ce conteneur).
+export const statutDemandeAmeliorationEnum = pgEnum(
+  "statut_demande_amelioration",
+  ["nouvelle", "en_cours", "traitee", "refusee"],
+);
+
+export const demandesAmelioration = pgTable("demandes_amelioration", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  titre: text("titre").notNull(),
+  description: text("description"),
+  origine: text("origine").notNull(),
+  statut: statutDemandeAmeliorationEnum("statut").notNull().default("nouvelle"),
+  utilisateurId: uuid("utilisateur_id").references(() => utilisateurs.id),
+  horodatage: timestamp("horodatage").notNull().defaultNow(),
+});
+
 // Notifications WhatsApp pour l'équipe (D-WA1 à D-WA5, décidé le
 // 26/12/2026) : l'ERP écrit dans un ou plusieurs groupes WhatsApp dédiés
 // (un par équipe si besoin), jamais de message individuel par défaut.

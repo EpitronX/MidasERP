@@ -1,18 +1,16 @@
-import { NextRequest, NextResponse } from "next/server";
 import { desc } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { billets } from "@/db/schema-metier";
 import { verifierDroitApiPublique } from "@/lib/autorisation";
 import { billetSchema, validerCorps } from "@/lib/validation";
+import { declencherWebhook } from "@/lib/webhooks";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroitApiPublique(request, "billets", "lecture");
   if (refus) return refus;
 
-  const liste = await db
-    .select()
-    .from(billets)
-    .orderBy(desc(billets.dateAchat));
+  const liste = await db.select().from(billets).orderBy(desc(billets.dateAchat));
 
   return NextResponse.json(liste);
 }
@@ -35,6 +33,8 @@ export async function POST(request: NextRequest) {
       source: validation.donnees.source ?? null,
     })
     .returning();
+
+  await declencherWebhook("billets.cree", cree);
 
   return NextResponse.json(cree, { status: 201 });
 }

@@ -1,12 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
 import { desc } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
 import { obtenirSession, verifierDroit } from "@/lib/autorisation";
-import { evenementSchema, validerCorps } from "@/lib/validation";
-import { notifier } from "@/lib/push";
 import { creerLignesDiffusionPourEvenement } from "@/lib/diffusion";
+import { notifier } from "@/lib/push";
 import { clauseResponsable } from "@/lib/rls";
+import { evenementSchema, validerCorps } from "@/lib/validation";
+import { declencherWebhook } from "@/lib/webhooks";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "evenements", "lecture");
@@ -47,6 +48,8 @@ export async function POST(request: NextRequest) {
     corps: cree.nom,
     url: `/evenements/${cree.id}`,
   });
+
+  await declencherWebhook("evenements.cree", cree);
 
   return NextResponse.json(cree, { status: 201 });
 }

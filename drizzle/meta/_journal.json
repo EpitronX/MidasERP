@@ -211,6 +211,13 @@
       "when": 1798388986331,
       "tag": "0029_mise_en_marche_onboarding_devises_i18n",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798412541729,
+      "tag": "0030_ajoute_webhooks_sortants",
+      "breakpoints": true
     }
   ]
 }

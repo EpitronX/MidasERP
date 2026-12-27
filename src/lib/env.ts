@@ -35,6 +35,7 @@ export const schemaEnv = z.looseObject({
   CLIENT_ID: texte,
   API_PUBLIQUE_CLE_PRIVEE: texte,
   API_PUBLIQUE_CLE_PUBLIQUE: texte,
+  WEBHOOKS_DISPATCH_SECRET: texte,
   VITRINE_PORTFOLIO_ACTIVE: booleen,
   VITRINE_LANGUES_CIBLES: texte,
   INTERFACE_LANGUES_CIBLES: texte,

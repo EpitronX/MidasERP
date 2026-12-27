@@ -10,6 +10,8 @@ const CHEMINS_PUBLICS = [
   "/api/auth/logout",
   // Sonde de sante (Docker healthcheck, supervision externe), sans session.
   "/api/health",
+  // Documentation interactive de l'API publique (page statique Scalar).
+  "/api/docs",
   "/api/licence/verifier",
   // Appels serveur à serveur, authentifiés par clé partagée plutôt que par
   // session utilisateur (cf. la route elle-même).
@@ -19,6 +21,9 @@ const CHEMINS_PUBLICS = [
   // Appelé par Universign, authentifié par signature JWS (cf. la route
   // elle-même).
   "/api/webhooks/universign",
+  // Dispatch des webhooks sortants, appelé par un cron externe et authentifié
+  // par le secret partagé WEBHOOKS_DISPATCH_SECRET (cf. la route elle-même).
+  "/api/webhooks/dispatch",
   // Vitrine publique : visible sans connexion par les visiteurs extérieurs.
   "/vitrine",
   // Photos uploadées pour les pages publiques : doivent rester visibles

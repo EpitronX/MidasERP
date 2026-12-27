@@ -6,6 +6,19 @@ import { CAPACITES_DISPONIBLES } from "./modules-capacites";
 // assouplissement futur n'oublie l'une des occurrences.
 export const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)");
 
+// Webhooks sortants (Phase 1, P1.11) : liste fermee des evenements qu'un
+// abonnement peut souscrire. Etendre ici au fur et a mesure que de nouveaux
+// points d'emission sont cables (src/lib/webhooks.ts, declencherWebhook).
+export const EVENEMENTS_WEBHOOK_DISPONIBLES = ["evenements.cree", "billets.cree"] as const;
+
+export const webhookAbonnementSchema = z.object({
+  url: z.string().trim().url("URL invalide"),
+  evenements: z
+    .array(z.enum(EVENEMENTS_WEBHOOK_DISPONIBLES))
+    .min(1, "Au moins un evenement doit etre selectionne"),
+  actif: z.boolean().optional(),
+});
+
 export const evenementSchema = z.object({
   nom: z.string().trim().min(1, "Le nom est requis").max(200),
   date: dateSchema,
@@ -16,9 +29,7 @@ export const evenementSchema = z.object({
 });
 
 export const evenementMajSchema = evenementSchema.extend({
-  statut: z
-    .enum(["prevu", "confirme", "annule", "termine"])
-    .optional(),
+  statut: z.enum(["prevu", "confirme", "annule", "termine"]).optional(),
   archive: z.boolean().optional(),
   // communicationForcee à true fige communicationLancee (ex. date annulée,
   // rodage privé) : l'indicateur de diffusion affiche alors "N/A" au lieu
@@ -77,10 +88,7 @@ export const contactSchema = z.object({
   tvaIntracommunautaire: z
     .string()
     .trim()
-    .regex(
-      /^[A-Z]{2}[A-Z0-9]{2,13}$/,
-      "Le numéro de TVA intracommunautaire est invalide",
-    )
+    .regex(/^[A-Z]{2}[A-Z0-9]{2,13}$/, "Le numéro de TVA intracommunautaire est invalide")
     .nullable()
     .optional()
     .or(z.literal("")),
@@ -187,13 +195,11 @@ export const rapprochementLigneSchema = z
   .refine(
     (donnees) =>
       donnees.statut === "rapproche"
-        ? [donnees.cotisationId, donnees.donId, donnees.referenceFacture].filter(
-            (valeur) => valeur,
-          ).length === 1
+        ? [donnees.cotisationId, donnees.donId, donnees.referenceFacture].filter((valeur) => valeur)
+            .length === 1
         : true,
     {
-      message:
-        "Un rapprochement doit référencer exactement une cotisation, un don ou une facture",
+      message: "Un rapprochement doit référencer exactement une cotisation, un don ou une facture",
     },
   );
 
@@ -253,11 +259,7 @@ export const utilisateurSchema = z.object({
   role: z.enum(["administrateur", "gestionnaire", "mc", "artiste", "pilotage"]),
   actif: z.boolean().optional(),
   // Requis à la création, optionnel à l'édition (laisser vide = inchangé).
-  motDePasse: z
-    .string()
-    .min(12, "12 caractères minimum")
-    .optional()
-    .or(z.literal("")),
+  motDePasse: z.string().min(12, "12 caractères minimum").optional().or(z.literal("")),
   artisteId: z.string().uuid().nullable().optional(),
 });
 
@@ -338,9 +340,7 @@ export const documentMajSchema = z.object({
   artisteId: z.string().uuid().nullable().optional(),
   dateDocument: z.string().trim().nullable().optional(),
   description: z.string().trim().max(1000).nullable().optional(),
-  statutSignature: z
-    .enum(["non_concerne", "brouillon", "envoye_signature", "signe"])
-    .optional(),
+  statutSignature: z.enum(["non_concerne", "brouillon", "envoye_signature", "signe"]).optional(),
   signaturePrestataireId: z.string().trim().max(200).nullable().optional(),
   signatureFichierUrl: z.string().trim().max(1000).nullable().optional(),
 });
@@ -542,7 +542,11 @@ export const messageProspectionSchema = z.object({
   campagneId: z.string().uuid(),
   contactId: z.string().uuid().nullable().optional(),
   destinataireNom: z.string().trim().min(1, "Le nom du destinataire est requis").max(200),
-  destinataireIdentifiant: z.string().trim().min(1, "L'identifiant du destinataire est requis").max(320),
+  destinataireIdentifiant: z
+    .string()
+    .trim()
+    .min(1, "L'identifiant du destinataire est requis")
+    .max(320),
 });
 
 // Setup Wizard (Onboarding, D1).

@@ -1,9 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
 import { desc } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
 import { verifierDroitApiPublique } from "@/lib/autorisation";
 import { evenementSchema, validerCorps } from "@/lib/validation";
+import { declencherWebhook } from "@/lib/webhooks";
 
 // API publique (D1-D5) : authentifiée par jeton Bearer (scopes
 // "evenements:lecture"/"evenements:ecriture"), jamais par session.
@@ -13,10 +14,7 @@ export async function GET(request: NextRequest) {
   const refus = verifierDroitApiPublique(request, "evenements", "lecture");
   if (refus) return refus;
 
-  const liste = await db
-    .select()
-    .from(evenements)
-    .orderBy(desc(evenements.date));
+  const liste = await db.select().from(evenements).orderBy(desc(evenements.date));
 
   return NextResponse.json(liste);
 }
@@ -38,6 +36,8 @@ export async function POST(request: NextRequest) {
       lieuId: validation.donnees.lieuId ?? null,
     })
     .returning();
+
+  await declencherWebhook("evenements.cree", cree);
 
   return NextResponse.json(cree, { status: 201 });
 }

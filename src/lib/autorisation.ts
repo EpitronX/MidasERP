@@ -1,14 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { verifierJetonSession } from "./auth";
 import { verifierJetonApiPublique } from "./jeton-api-publique";
 
-export type Role =
-  | "administrateur"
-  | "gestionnaire"
-  | "mc"
-  | "artiste"
-  | "pilotage"
-  | "editeur";
+export type Role = "administrateur" | "gestionnaire" | "mc" | "artiste" | "pilotage" | "editeur";
 export type Droit = "lecture" | "ecriture" | "suppression";
 
 // Reprend le principe des droits par table de la config DONNEES (Core.gs) :
@@ -171,6 +165,11 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
   clesApi: {
     administrateur: ["lecture", "ecriture", "suppression"],
   },
+  // Abonnements webhooks sortants : reserves a l'administrateur (l'URL et le
+  // secret donnent acces a des donnees metier en flux continu).
+  webhooksAbonnements: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+  },
   // Connecteurs de prospection (comptes mail/Instagram/WhatsApp
   // personnels) : réservé à l'administrateur, même logique que
   // whatsappGroupes (secrets vers un service tiers).
@@ -266,11 +265,7 @@ export function verifierDroit(
 // signe avec une seule clé privée pour tous les clients, donc un jeton
 // valide pour le client A ne doit jamais être accepté par le conteneur du
 // client B, même si la signature est correcte.
-export function estAutoriseParScope(
-  scopes: string[],
-  table: string,
-  droit: Droit,
-): boolean {
+export function estAutoriseParScope(scopes: string[], table: string, droit: Droit): boolean {
   return scopes.includes(`${table}:${droit}`);
 }
 

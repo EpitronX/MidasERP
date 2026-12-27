@@ -11,17 +11,17 @@ export default async function ParametresApiPage() {
     <main>
       <h1>API publique</h1>
       <p>
-        Clés permettant à un outil tiers de lire ou d&apos;écrire dans MIDAS,
-        hors de l&apos;interface, avec des scopes restreints par module
-        (ex. evenements:lecture). Documentation complète, y compris le
+        Clés permettant à un outil tiers de lire ou d&apos;écrire dans MIDAS, hors de
+        l&apos;interface, avec des scopes restreints par module (ex. evenements:lecture).
+        Documentation interactive : <a href="/api/docs">/api/docs</a> ; OpenAPI brute, y compris le
         catalogue des webhooks sortants pour une intégration n8n :{" "}
         <a href="/api/public/docs">/api/public/docs</a>.
       </p>
 
       {cles === undefined ? (
         <p>
-          Le registre central est momentanément indisponible : impossible
-          d&apos;afficher ou de créer des clés pour l&apos;instant.
+          Le registre central est momentanément indisponible : impossible d&apos;afficher ou de
+          créer des clés pour l&apos;instant.
         </p>
       ) : (
         <>
@@ -47,9 +47,7 @@ export default async function ParametresApiPage() {
                       : "Jamais"}
                   </td>
                   <td>{cle.revoqueeLe ? "Révoquée" : "Active"}</td>
-                  <td>
-                    {!cle.revoqueeLe && <BoutonRevocationCle id={cle.id} />}
-                  </td>
+                  <td>{!cle.revoqueeLe && <BoutonRevocationCle id={cle.id} />}</td>
                 </tr>
               ))}
               {cles.length === 0 && (

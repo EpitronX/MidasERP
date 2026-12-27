@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
-import type { contacts } from "@/db/schema-metier";
-import type { CandidatEntreprise } from "@/lib/recherche-entreprises";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import BoutonSuppression from "@/components/bouton-suppression";
+import type { contacts } from "@/db/schema-metier";
 import { suivreEvenementMetier } from "@/lib/openreplay";
+import type { CandidatEntreprise } from "@/lib/recherche-entreprises";
 
 type Contact = InferSelectModel<typeof contacts>;
 
@@ -34,9 +34,7 @@ export default function ContactForm({ contact }: { contact: Contact }) {
     setErreurRecherche(null);
     setCandidats([]);
 
-    const response = await fetch(
-      `/api/recherche-entreprises?q=${encodeURIComponent(nom)}`,
-    );
+    const response = await fetch(`/api/recherche-entreprises?q=${encodeURIComponent(nom)}`);
     setRechercheEnCours(false);
 
     if (!response.ok) {
@@ -98,6 +96,7 @@ export default function ContactForm({ contact }: { contact: Contact }) {
         adresse,
         tvaIntracommunautaire,
         accepteEmails,
+        version: contact.version,
       }),
     });
 
@@ -139,18 +138,11 @@ export default function ContactForm({ contact }: { contact: Contact }) {
       )}
       <label>
         Email
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       </label>
       <label>
         T?l?phone
-        <input
-          value={telephone}
-          onChange={(e) => setTelephone(e.target.value)}
-        />
+        <input value={telephone} onChange={(e) => setTelephone(e.target.value)} />
       </label>
       <label>
         SIRET
@@ -177,10 +169,7 @@ export default function ContactForm({ contact }: { contact: Contact }) {
       </label>
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
-      <BoutonSuppression
-        url={`/api/contacts/${contact.id}`}
-        redirectionApres="/contacts"
-      />
+      <BoutonSuppression url={`/api/contacts/${contact.id}`} redirectionApres="/contacts" />
       <p>
         <a
           href={`/api/contacts/${contact.id}/export`}

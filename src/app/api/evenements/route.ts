@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { evenementSchema, validerCorps } from "@/lib/validation";
+import { notifier } from "@/lib/push";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "evenements", "lecture");
@@ -34,6 +35,12 @@ export async function POST(request: NextRequest) {
       lieuId: validation.donnees.lieuId ?? null,
     })
     .returning();
+
+  await notifier("billetterie", {
+    titre: "Nouvel évènement",
+    corps: cree.nom,
+    url: `/evenements/${cree.id}`,
+  });
 
   return NextResponse.json(cree, { status: 201 });
 }

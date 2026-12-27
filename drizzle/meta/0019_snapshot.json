@@ -1,5 +1,5 @@
 {
-  "id": "e2060fbc-7520-47a2-8170-62dcac6e2eeb",
+  "id": "1b8e944f-8e52-45b6-8510-21c9710c47d2",
   "prevId": "e1499aac-f827-4205-90b0-70242d98ced4",
   "version": "7",
   "dialect": "postgresql",
@@ -359,84 +359,6 @@
           ]
         }
       },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.cles_api": {
-      "name": "cles_api",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "client_id": {
-          "name": "client_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nom": {
-          "name": "nom",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "scopes": {
-          "name": "scopes",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'"
-        },
-        "secret_hash": {
-          "name": "secret_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "derniere_utilisation": {
-          "name": "derniere_utilisation",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "revoquee_le": {
-          "name": "revoquee_le",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "cles_api_client_id_clients_id_fk": {
-          "name": "cles_api_client_id_clients_id_fk",
-          "tableFrom": "cles_api",
-          "tableTo": "clients",
-          "columnsFrom": [
-            "client_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -1892,6 +1814,79 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.abonnements_push": {
+      "name": "abonnements_push",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "utilisateur_id": {
+          "name": "utilisateur_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "endpoint": {
+          "name": "endpoint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cle_p256dh": {
+          "name": "cle_p256dh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cle_auth": {
+          "name": "cle_auth",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "abonnements_push_utilisateur_id_utilisateurs_id_fk": {
+          "name": "abonnements_push_utilisateur_id_utilisateurs_id_fk",
+          "tableFrom": "abonnements_push",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "utilisateur_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "abonnements_push_endpoint_unique": {
+          "name": "abonnements_push_endpoint_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "endpoint"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.adherents": {
       "name": "adherents",
       "schema": "",
@@ -2049,6 +2044,18 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "scanne_le": {
+          "name": "scanne_le",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "scanne_par": {
+          "name": "scanne_par",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -2072,6 +2079,19 @@
           "tableTo": "contacts",
           "columnsFrom": [
             "contact_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "billets_scanne_par_utilisateurs_id_fk": {
+          "name": "billets_scanne_par_utilisateurs_id_fk",
+          "tableFrom": "billets",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "scanne_par"
           ],
           "columnsTo": [
             "id"
@@ -2304,79 +2324,6 @@
           "tableTo": "adherents",
           "columnsFrom": [
             "adherent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.demandes_amelioration": {
-      "name": "demandes_amelioration",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "titre": {
-          "name": "titre",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "origine": {
-          "name": "origine",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "statut": {
-          "name": "statut",
-          "type": "statut_demande_amelioration",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'nouvelle'"
-        },
-        "utilisateur_id": {
-          "name": "utilisateur_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "horodatage": {
-          "name": "horodatage",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "demandes_amelioration_utilisateur_id_utilisateurs_id_fk": {
-          "name": "demandes_amelioration_utilisateur_id_utilisateurs_id_fk",
-          "tableFrom": "demandes_amelioration",
-          "tableTo": "utilisateurs",
-          "columnsFrom": [
-            "utilisateur_id"
           ],
           "columnsTo": [
             "id"
@@ -3406,6 +3353,53 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.preferences_notifications": {
+      "name": "preferences_notifications",
+      "schema": "",
+      "columns": {
+        "utilisateur_id": {
+          "name": "utilisateur_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "financier": {
+          "name": "financier",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "billetterie": {
+          "name": "billetterie",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "preferences_notifications_utilisateur_id_utilisateurs_id_fk": {
+          "name": "preferences_notifications_utilisateur_id_utilisateurs_id_fk",
+          "tableFrom": "preferences_notifications",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "utilisateur_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.questionnaires": {
       "name": "questionnaires",
       "schema": "",
@@ -4062,16 +4056,6 @@
         "artiste",
         "pilotage",
         "editeur"
-      ]
-    },
-    "public.statut_demande_amelioration": {
-      "name": "statut_demande_amelioration",
-      "schema": "public",
-      "values": [
-        "nouvelle",
-        "en_cours",
-        "traitee",
-        "refusee"
       ]
     },
     "public.statut_signature": {

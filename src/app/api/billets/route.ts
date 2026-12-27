@@ -6,6 +6,7 @@ import { verifierDroit } from "@/lib/autorisation";
 import { billetSchema, validerCorps } from "@/lib/validation";
 import { notifier } from "@/lib/push";
 import { creerAvecAudit } from "@/lib/ecriture-auditee";
+import { declencherWebhook } from "@/lib/webhooks";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "billets", "lecture");
@@ -40,6 +41,8 @@ export async function POST(request: NextRequest) {
     corps: `Billet à ${cree.prix} € enregistré.`,
     url: `/billets/${cree.id}`,
   });
+
+  await declencherWebhook("billets.cree", cree);
 
   return NextResponse.json(cree, { status: 201 });
 }

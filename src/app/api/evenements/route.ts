@@ -6,6 +6,7 @@ import { verifierDroit } from "@/lib/autorisation";
 import { evenementSchema, validerCorps } from "@/lib/validation";
 import { creerAvecAudit } from "@/lib/ecriture-auditee";
 import { notifier } from "@/lib/push";
+import { declencherWebhook } from "@/lib/webhooks";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "evenements", "lecture");
@@ -39,6 +40,8 @@ export async function POST(request: NextRequest) {
     corps: cree.nom,
     url: `/evenements/${cree.id}`,
   });
+
+  await declencherWebhook("evenements.cree", cree);
 
   return NextResponse.json(cree, { status: 201 });
 }

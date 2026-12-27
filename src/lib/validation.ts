@@ -14,6 +14,22 @@ export const champVersion = {
   version: z.number().int().nonnegative("Version invalide"),
 };
 
+// Liste fermée des événements qu'un abonnement webhook peut souscrire.
+// Étendre ici au fur et à mesure que de nouveaux points d'émission sont
+// câblés (voir src/lib/webhooks.ts, déclencherWebhook).
+export const EVENEMENTS_WEBHOOK_DISPONIBLES = [
+  "evenements.cree",
+  "billets.cree",
+] as const;
+
+export const webhookAbonnementSchema = z.object({
+  url: z.string().trim().url("URL invalide"),
+  evenements: z
+    .array(z.enum(EVENEMENTS_WEBHOOK_DISPONIBLES))
+    .min(1, "Au moins un événement doit être sélectionné"),
+  actif: z.boolean().optional(),
+});
+
 export const evenementSchema = z.object({
   nom: z.string().trim().min(1, "Le nom est requis").max(200),
   date: dateSchema,

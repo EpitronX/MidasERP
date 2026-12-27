@@ -42,6 +42,7 @@ const PREFIXES_RBAC: ReadonlyArray<{ prefix: string; table: string }> = [
   { prefix: "/api/utilisateurs", table: "utilisateurs" },
   { prefix: "/api/vitrine-informations", table: "vitrineInformations" },
   { prefix: "/api/whatsapp-groupes", table: "whatsappGroupes" },
+  { prefix: "/api/webhooks/abonnements", table: "webhooksAbonnements" },
 ];
 
 function correspond(pathname: string, prefix: string): boolean {

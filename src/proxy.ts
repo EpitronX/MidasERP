@@ -19,6 +19,10 @@ const CHEMINS_PUBLICS = [
   // Appelé par Universign, authentifié par signature JWS (cf. la route
   // elle-même).
   "/api/webhooks/universign",
+  // Traitement de la file de réessai des webhooks sortants : appelé par un
+  // cron externe, authentifié par secret partagé (cf. la route elle-même),
+  // jamais par session utilisateur.
+  "/api/webhooks/dispatch",
   // Vitrine publique : visible sans connexion par les visiteurs extérieurs.
   "/vitrine",
   // Photos uploadées pour les pages publiques : doivent rester visibles

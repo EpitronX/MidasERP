@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { artistes } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
@@ -8,7 +9,7 @@ export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "artistes", "lecture");
   if (refus) return refus;
 
-  const liste = await db.select().from(artistes);
+  const liste = await db.select().from(artistes).where(isNull(artistes.supprimeLe));
   return NextResponse.json(liste);
 }
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { desc } from "drizzle-orm";
+import { desc, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
@@ -14,6 +14,7 @@ export async function GET(request: NextRequest) {
   const liste = await db
     .select()
     .from(evenements)
+    .where(isNull(evenements.supprimeLe))
     .orderBy(desc(evenements.date));
 
   return NextResponse.json(liste);

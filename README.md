@@ -416,3 +416,75 @@ port `5432`, base `midaserp`, utilisateur `midaserp_lecture_pilotage`,
 mot de passe ci-dessus). Metabase ne fournit pas de mécanisme standard
 pour préconfigurer cette connexion par variables d'environnement ; cette
 étape n'a donc pas pu être automatisée.
+
+## Résilience en production
+
+Trois mécanismes, additifs et sans suppression physique de données :
+
+### Corbeille et soft delete
+
+Les 13 entités métier principales (contacts, événements, lieux, artistes,
+billets, paiements, mouvements, échéances, financements, adhérents,
+cotisations, budget, matériel) ne sont plus jamais supprimées physiquement
+depuis l'interface : `DELETE /api/<entité>/<id>` pose `supprime_le` (voir
+`retirerParId` dans `src/lib/api.ts`) plutôt que de retirer la ligne. Les
+listes (`GET /api/<entité>`) filtrent automatiquement ces lignes.
+
+La page `/corbeille` (réservée au rôle administrateur) liste toutes les
+lignes retirées, tous droits confondus, et permet de les restaurer
+(`POST /api/corbeille/<entité>/<id>/restaurer`). Passé 30 jours, le script
+nocturne `src/scripts/archiver-donnees.ts` (conteneur `cron`, 3h30) les
+déplace vers le schéma Postgres `archives` plutôt que de les supprimer :
+aucune donnée ne disparaît jamais, y compris après l'expiration de la
+corbeille. Le même script peut aussi archiver les paiements/mouvements
+actifs trop anciens pour préserver la vitesse des requêtes courantes, si
+`ARCHIVAGE_ECRITURES_ANCIENNES_ANNEES` est configuré (désactivé par
+défaut).
+
+Documents (factures, contrats...) avaient déjà leur propre retrait logique
+(`retireLe`/`retireParId`) avant ce chantier : inchangé, pas dans la
+corbeille générique.
+
+### Rate limiter
+
+`src/middleware.ts` applique un plafond de requêtes par minute et par IP
+sur `/api/*`, en mémoire du processus (pas de Redis, cohérent avec un
+conteneur par client). Seuils plus stricts sur l'authentification et les
+clés API publiques que sur le reste de l'API. Renvoie 429 avec un en-tête
+`Retry-After` au-delà du plafond.
+
+### File d'attente résiliente et mode dégradé
+
+`src/lib/file-attente.ts` expose une file d'attente partagée (pg-boss, une
+file dans Postgres — pas de conteneur supplémentaire par client), traitée
+par le nouveau conteneur `worker` (voir `docker-compose.yml`, cible
+`worker` du Dockerfile). Plusieurs chantiers s'y branchent, chacun avec
+son propre type de tâche (`<domaine>.<action>`, enregistré dans
+`src/workers/index.ts`).
+
+`src/lib/resilience/appel-resilient.ts` encapsule un appel à un service
+tiers : en cas d'échec immédiat (service indisponible), la tâche est
+replanifiée et rejouée automatiquement par le worker (avec repli
+exponentiel) au lieu de faire échouer la requête de l'utilisateur. Déjà
+appliqué à l'envoi en signature électronique (Universign) : un document
+passe à `en_attente_envoi` plutôt que d'échouer, et l'utilisateur est
+informé que l'envoi aura lieu automatiquement.
+
+## Bac à sable (démonstration/formation)
+
+Provisionné comme un client de plus (données entièrement fictives,
+réinitialisées chaque nuit à 4h) :
+
+```bash
+scripts/provisionner-bac-a-sable.sh "mot-de-passe-db" "secret-session"
+```
+
+Identifiants de démonstration (fixes, jamais utilisés en production) :
+`admin@exemple-sandbox.fr` / `bac-a-sable-demo-1234`. Le jeu de données
+(`src/db/seed-bac-a-sable.ts`) est entièrement inventé (noms, e-mails en
+`@exemple-sandbox.fr`) : aucune donnée personnelle réelle.
+
+`BAC_A_SABLE=true` est la seule condition qui déclenche la réinitialisation
+nocturne (`src/scripts/reinitialiser-bac-a-sable.ts`) : absente ou
+différente de `"true"` sur un client réel, par défaut, pour qu'aucun
+client ne puisse être vidé par erreur.

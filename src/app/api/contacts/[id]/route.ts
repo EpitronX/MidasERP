@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { contacts } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { contactSchema, validerCorps } from "@/lib/validation";
-import { supprimerParId } from "@/lib/api";
+import { retirerParId } from "@/lib/api";
 import { enregistrerConsentementEmail } from "@/lib/consentement-email";
 import { validerEtPreparerChampsPersonnalises } from "@/lib/champs-personnalises";
 
@@ -60,5 +60,5 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  return supprimerParId(request, "contacts", contacts, id);
+  return retirerParId(request, "contacts", contacts, id);
 }

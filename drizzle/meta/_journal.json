@@ -159,15 +159,22 @@
     {
       "idx": 22,
       "version": "7",
-      "when": 1798388497645,
-      "tag": "0022_ajoute_champs_personnalises",
+      "when": 1798393630270,
+      "tag": "0022_ajoute_soft_delete_entites_principales",
       "breakpoints": true
     },
     {
       "idx": 23,
       "version": "7",
-      "when": 1798389009948,
-      "tag": "0023_ajoute_factures_emises",
+      "when": 1798393876746,
+      "tag": "0023_ajoute_schema_archives",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798394460948,
+      "tag": "0024_ajoute_champs_personnalises_et_factures",
       "breakpoints": true
     }
   ]

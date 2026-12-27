@@ -24,6 +24,13 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     gestionnaire: ["lecture"],
     pilotage: ["lecture"],
   },
+  // Pas une vraie table : droit d'accès à la page /corbeille (voir
+  // src/lib/corbeille.ts). Seul "administrateur" détient le droit
+  // "suppression" sur les entités couvertes par le soft delete ; la
+  // corbeille, qui ne fait que l'inverser, lui est donc réservée.
+  corbeille: {
+    administrateur: ["lecture"],
+  },
   evenements: {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],

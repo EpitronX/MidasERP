@@ -1,6 +1,6 @@
 {
-  "id": "4a46f4dd-a33b-416c-b030-554f45109cad",
-  "prevId": "a98e39cc-2f98-4146-86c9-d875bcc2d9c3",
+  "id": "de04c06e-4169-4e87-8753-a6bc74e01d1a",
+  "prevId": "c85d8049-661b-407f-ade6-b61b4212543e",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2001,31 +2001,20 @@
           "primaryKey": false,
           "notNull": false
         },
-        "champs_personnalises": {
-          "name": "champs_personnalises",
-          "type": "jsonb",
+        "supprime_le": {
+          "name": "supprime_le",
+          "type": "timestamp",
           "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
+          "notNull": false
+        },
+        "supprime_par_id": {
+          "name": "supprime_par_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
-      "indexes": {
-        "idx_adherents_champs_perso": {
-          "name": "idx_adherents_champs_perso",
-          "columns": [
-            {
-              "expression": "champs_personnalises",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "adherents_contact_id_contacts_id_fk": {
           "name": "adherents_contact_id_contacts_id_fk",
@@ -2033,6 +2022,19 @@
           "tableTo": "contacts",
           "columnsFrom": [
             "contact_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "adherents_supprime_par_id_utilisateurs_id_fk": {
+          "name": "adherents_supprime_par_id_utilisateurs_id_fk",
+          "tableFrom": "adherents",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "supprime_par_id"
           ],
           "columnsTo": [
             "id"
@@ -2094,10 +2096,36 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "supprime_le": {
+          "name": "supprime_le",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "supprime_par_id": {
+          "name": "supprime_par_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "artistes_supprime_par_id_utilisateurs_id_fk": {
+          "name": "artistes_supprime_par_id_utilisateurs_id_fk",
+          "tableFrom": "artistes",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "supprime_par_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -2157,6 +2185,18 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "supprime_le": {
+          "name": "supprime_le",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "supprime_par_id": {
+          "name": "supprime_par_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -2193,6 +2233,19 @@
           "tableTo": "utilisateurs",
           "columnsFrom": [
             "scanne_par"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "billets_supprime_par_id_utilisateurs_id_fk": {
+          "name": "billets_supprime_par_id_utilisateurs_id_fk",
+          "tableFrom": "billets",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "supprime_par_id"
           ],
           "columnsTo": [
             "id"
@@ -2254,101 +2307,38 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.champs_personnalises_definitions": {
-      "name": "champs_personnalises_definitions",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
         },
-        "entite": {
-          "name": "entite",
-          "type": "champ_personnalise_entite",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cle": {
-          "name": "cle",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "libelle": {
-          "name": "libelle",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "type": {
-          "name": "type",
-          "type": "champ_personnalise_type",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "options": {
-          "name": "options",
-          "type": "jsonb",
+        "supprime_le": {
+          "name": "supprime_le",
+          "type": "timestamp",
           "primaryKey": false,
           "notNull": false
         },
-        "obligatoire": {
-          "name": "obligatoire",
-          "type": "boolean",
+        "supprime_par_id": {
+          "name": "supprime_par_id",
+          "type": "uuid",
           "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "ordre": {
-          "name": "ordre",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "actif": {
-          "name": "actif",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
+          "notNull": false
         }
       },
       "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "champs_personnalises_definitions_entite_cle_unique": {
-          "name": "champs_personnalises_definitions_entite_cle_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "entite",
-            "cle"
-          ]
+      "foreignKeys": {
+        "budget_supprime_par_id_utilisateurs_id_fk": {
+          "name": "budget_supprime_par_id_utilisateurs_id_fk",
+          "tableFrom": "budget",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "supprime_par_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -2454,39 +2444,42 @@
           "primaryKey": false,
           "notNull": false
         },
-        "champs_personnalises": {
-          "name": "champs_personnalises",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "supprime_le": {
+          "name": "supprime_le",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "supprime_par_id": {
+          "name": "supprime_par_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
-      "indexes": {
-        "idx_contacts_champs_perso": {
-          "name": "idx_contacts_champs_perso",
-          "columns": [
-            {
-              "expression": "champs_personnalises",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
+      "indexes": {},
+      "foreignKeys": {
+        "contacts_supprime_par_id_utilisateurs_id_fk": {
+          "name": "contacts_supprime_par_id_utilisateurs_id_fk",
+          "tableFrom": "contacts",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "supprime_par_id"
           ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
-      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -2527,6 +2520,18 @@
           "type": "date",
           "primaryKey": false,
           "notNull": false
+        },
+        "supprime_le": {
+          "name": "supprime_le",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "supprime_par_id": {
+          "name": "supprime_par_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -2537,6 +2542,19 @@
           "tableTo": "adherents",
           "columnsFrom": [
             "adherent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cotisations_supprime_par_id_utilisateurs_id_fk": {
+          "name": "cotisations_supprime_par_id_utilisateurs_id_fk",
+          "tableFrom": "cotisations",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "supprime_par_id"
           ],
           "columnsTo": [
             "id"
@@ -2910,10 +2928,36 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
+        },
+        "supprime_le": {
+          "name": "supprime_le",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "supprime_par_id": {
+          "name": "supprime_par_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "echeances_supprime_par_id_utilisateurs_id_fk": {
+          "name": "echeances_supprime_par_id_utilisateurs_id_fk",
+          "tableFrom": "echeances",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "supprime_par_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -3041,38 +3085,27 @@
           "notNull": true,
           "default": false
         },
-        "champs_personnalises": {
-          "name": "champs_personnalises",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "supprime_le": {
+          "name": "supprime_le",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "supprime_par_id": {
+          "name": "supprime_par_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
-      "indexes": {
-        "idx_evenements_champs_perso": {
-          "name": "idx_evenements_champs_perso",
-          "columns": [
-            {
-              "expression": "champs_personnalises",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "evenements_lieu_id_lieux_id_fk": {
           "name": "evenements_lieu_id_lieux_id_fk",
@@ -3080,6 +3113,19 @@
           "tableTo": "lieux",
           "columnsFrom": [
             "lieu_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "evenements_supprime_par_id_utilisateurs_id_fk": {
+          "name": "evenements_supprime_par_id_utilisateurs_id_fk",
+          "tableFrom": "evenements",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "supprime_par_id"
           ],
           "columnsTo": [
             "id"
@@ -3153,263 +3199,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.factures": {
-      "name": "factures",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "numero": {
-          "name": "numero",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "statut": {
-          "name": "statut",
-          "type": "facture_statut",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'brouillon'"
-        },
-        "contact_id": {
-          "name": "contact_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "evenement_id": {
-          "name": "evenement_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "lignes": {
-          "name": "lignes",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "taux_tva": {
-          "name": "taux_tva",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'20'"
-        },
-        "montant_ht": {
-          "name": "montant_ht",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "montant_tva": {
-          "name": "montant_tva",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "montant_ttc": {
-          "name": "montant_ttc",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "montant_regle": {
-          "name": "montant_regle",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'0'"
-        },
-        "date_emission": {
-          "name": "date_emission",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "date_echeance": {
-          "name": "date_echeance",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "facture_origine_id": {
-          "name": "facture_origine_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "motif_avoir": {
-          "name": "motif_avoir",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cree_par_id": {
-          "name": "cree_par_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "validee_par_id": {
-          "name": "validee_par_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "validee_le": {
-          "name": "validee_le",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "factures_contact_id_contacts_id_fk": {
-          "name": "factures_contact_id_contacts_id_fk",
-          "tableFrom": "factures",
-          "tableTo": "contacts",
-          "columnsFrom": [
-            "contact_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "factures_evenement_id_evenements_id_fk": {
-          "name": "factures_evenement_id_evenements_id_fk",
-          "tableFrom": "factures",
-          "tableTo": "evenements",
-          "columnsFrom": [
-            "evenement_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "factures_facture_origine_id_factures_id_fk": {
-          "name": "factures_facture_origine_id_factures_id_fk",
-          "tableFrom": "factures",
-          "tableTo": "factures",
-          "columnsFrom": [
-            "facture_origine_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "factures_cree_par_id_utilisateurs_id_fk": {
-          "name": "factures_cree_par_id_utilisateurs_id_fk",
-          "tableFrom": "factures",
-          "tableTo": "utilisateurs",
-          "columnsFrom": [
-            "cree_par_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "factures_validee_par_id_utilisateurs_id_fk": {
-          "name": "factures_validee_par_id_utilisateurs_id_fk",
-          "tableFrom": "factures",
-          "tableTo": "utilisateurs",
-          "columnsFrom": [
-            "validee_par_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "factures_numero_unique": {
-          "name": "factures_numero_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "numero"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.factures_compteurs": {
-      "name": "factures_compteurs",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "serie": {
-          "name": "serie",
-          "type": "facture_serie",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "annee": {
-          "name": "annee",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "dernier_numero": {
-          "name": "dernier_numero",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "factures_compteurs_serie_annee_unique": {
-          "name": "factures_compteurs_serie_annee_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "serie",
-            "annee"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.financements": {
       "name": "financements",
       "schema": "",
@@ -3458,10 +3247,36 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
+        },
+        "supprime_le": {
+          "name": "supprime_le",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "supprime_par_id": {
+          "name": "supprime_par_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "financements_supprime_par_id_utilisateurs_id_fk": {
+          "name": "financements_supprime_par_id_utilisateurs_id_fk",
+          "tableFrom": "financements",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "supprime_par_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -3515,10 +3330,36 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "supprime_le": {
+          "name": "supprime_le",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "supprime_par_id": {
+          "name": "supprime_par_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "lieux_supprime_par_id_utilisateurs_id_fk": {
+          "name": "lieux_supprime_par_id_utilisateurs_id_fk",
+          "tableFrom": "lieux",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "supprime_par_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -3566,10 +3407,36 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
+        },
+        "supprime_le": {
+          "name": "supprime_le",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "supprime_par_id": {
+          "name": "supprime_par_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "materiel_supprime_par_id_utilisateurs_id_fk": {
+          "name": "materiel_supprime_par_id_utilisateurs_id_fk",
+          "tableFrom": "materiel",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "supprime_par_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -3675,10 +3542,36 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "supprime_le": {
+          "name": "supprime_le",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "supprime_par_id": {
+          "name": "supprime_par_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "mouvements_supprime_par_id_utilisateurs_id_fk": {
+          "name": "mouvements_supprime_par_id_utilisateurs_id_fk",
+          "tableFrom": "mouvements",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "supprime_par_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -3882,6 +3775,18 @@
           "type": "date",
           "primaryKey": false,
           "notNull": false
+        },
+        "supprime_le": {
+          "name": "supprime_le",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "supprime_par_id": {
+          "name": "supprime_par_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -3911,60 +3816,21 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "paiements_supprime_par_id_utilisateurs_id_fk": {
+          "name": "paiements_supprime_par_id_utilisateurs_id_fk",
+          "tableFrom": "paiements",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "supprime_par_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.parametres_facturation": {
-      "name": "parametres_facturation",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "nom_emetteur": {
-          "name": "nom_emetteur",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "adresse_emetteur": {
-          "name": "adresse_emetteur",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "siret": {
-          "name": "siret",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tva_intracommunautaire": {
-          "name": "tva_intracommunautaire",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -4573,6 +4439,58 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
+    },
+    "archives.lignes": {
+      "name": "lignes",
+      "schema": "archives",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "entite": {
+          "name": "entite",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "identifiant_origine": {
+          "name": "identifiant_origine",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "donnees": {
+          "name": "donnees",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "raison": {
+          "name": "raison",
+          "type": "raison_archivage",
+          "typeSchema": "archives",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "archive_le": {
+          "name": "archive_le",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -4715,43 +4633,6 @@
         "tiers_lieu"
       ]
     },
-    "public.champ_personnalise_entite": {
-      "name": "champ_personnalise_entite",
-      "schema": "public",
-      "values": [
-        "contact",
-        "adherent",
-        "evenement"
-      ]
-    },
-    "public.champ_personnalise_type": {
-      "name": "champ_personnalise_type",
-      "schema": "public",
-      "values": [
-        "texte",
-        "nombre",
-        "date",
-        "booleen",
-        "liste"
-      ]
-    },
-    "public.facture_serie": {
-      "name": "facture_serie",
-      "schema": "public",
-      "values": [
-        "facture",
-        "avoir"
-      ]
-    },
-    "public.facture_statut": {
-      "name": "facture_statut",
-      "schema": "public",
-      "values": [
-        "brouillon",
-        "validee",
-        "avoir"
-      ]
-    },
     "public.questionnaire_statut": {
       "name": "questionnaire_statut",
       "schema": "public",
@@ -4789,6 +4670,7 @@
       "values": [
         "non_concerne",
         "brouillon",
+        "en_attente_envoi",
         "envoye_signature",
         "signe"
       ]
@@ -4827,9 +4709,19 @@
         "date",
         "email"
       ]
+    },
+    "archives.raison_archivage": {
+      "name": "raison_archivage",
+      "schema": "archives",
+      "values": [
+        "corbeille_expiree",
+        "ecriture_ancienne"
+      ]
     }
   },
-  "schemas": {},
+  "schemas": {
+    "archives": "archives"
+  },
   "sequences": {},
   "roles": {},
   "policies": {},

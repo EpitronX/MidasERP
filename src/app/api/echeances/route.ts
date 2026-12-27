@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { desc } from "drizzle-orm";
+import { desc, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { echeances } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
@@ -13,6 +13,7 @@ export async function GET(request: NextRequest) {
   const liste = await db
     .select()
     .from(echeances)
+    .where(isNull(echeances.supprimeLe))
     .orderBy(desc(echeances.dateEcheance));
   return NextResponse.json(liste);
 }

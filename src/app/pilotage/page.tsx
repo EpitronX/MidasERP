@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
@@ -11,6 +12,11 @@ import {
   cotisations,
 } from "@/db/schema-metier";
 import { verifierJetonSession } from "@/lib/auth";
+import {
+  obtenirAvancementDiffusionPourEvenements,
+  classeBadgeDiffusion,
+  LIBELLES_ETAT_DIFFUSION,
+} from "@/lib/diffusion";
 import {
   RepartitionStatutsGraphique,
   TresorerieTendanceGraphique,
@@ -76,9 +82,12 @@ export default async function PilotagePage() {
   ] = await Promise.all([
     db
       .select({
+        id: evenements.id,
+        nom: evenements.nom,
         statut: evenements.statut,
         date: evenements.date,
         archive: evenements.archive,
+        communicationForcee: evenements.communicationForcee,
       })
       .from(evenements),
     db
@@ -133,6 +142,32 @@ export default async function PilotagePage() {
     },
     {},
   );
+
+  // Diffusion des prochaines dates (fiche technique du 27/12/2026, section
+  // 5) : événements non passés, non archivés, non forcés en "N/A". Triés
+  // par date croissante, sauf les retards qui remontent en tête (section 6
+  // : "Diffusion en retard doit remonter en priorité haute").
+  const evenementsNonPasses = listeEvenements
+    .filter((e) => !e.archive && e.date >= aujourdhui && !e.communicationForcee)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const avancementsDiffusion = await obtenirAvancementDiffusionPourEvenements(
+    evenementsNonPasses.map((e) => e.id),
+    Object.fromEntries(evenementsNonPasses.map((e) => [e.id, e.date])),
+  );
+  const lignesDiffusion = evenementsNonPasses
+    .map((e) => ({ evenement: e, avancement: avancementsDiffusion[e.id] }))
+    .filter((l) => l.avancement)
+    .sort((a, b) => {
+      if (a.avancement!.enRetard !== b.avancement!.enRetard) {
+        return a.avancement!.enRetard ? -1 : 1;
+      }
+      return a.evenement.date.localeCompare(b.evenement.date);
+    });
+  const diffusionComptes = {
+    completes: lignesDiffusion.filter((l) => l.avancement!.etat === "complete").length,
+    enCours: lignesDiffusion.filter((l) => l.avancement!.etat === "en_cours" || l.avancement!.etat === "a_commencer").length,
+    enRetard: lignesDiffusion.filter((l) => l.avancement!.enRetard).length,
+  };
 
   // Trésorerie
   const soldeGlobal = listeMouvements.reduce((acc, m) => {
@@ -218,6 +253,62 @@ export default async function PilotagePage() {
               ))}
             </ul>
           </div>
+        )}
+      </section>
+
+      <section className="tableau-bord__section">
+        <h2>Diffusion des prochaines dates</h2>
+        <div className="tableau-bord__grille">
+          <article className="tableau-bord__carte">
+            <strong>{diffusionComptes.completes}</strong>
+            <span>Dates complètes</span>
+          </article>
+          <article className="tableau-bord__carte">
+            <strong>{diffusionComptes.enCours}</strong>
+            <span>Dates en cours</span>
+          </article>
+          <article className="tableau-bord__carte">
+            <strong>{diffusionComptes.enRetard}</strong>
+            <span>Dates en retard</span>
+          </article>
+        </div>
+        <p>
+          <Link href="/evenements?diffusion=retard">Voir les retards</Link>
+        </p>
+        {lignesDiffusion.length > 0 ? (
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Événement</th>
+                <th>Diffusion</th>
+                <th>État</th>
+                <th>J-restants</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lignesDiffusion.map(({ evenement, avancement }) => (
+                <tr key={evenement.id}>
+                  <td>{evenement.date}</td>
+                  <td>
+                    <Link href={`/evenements/${evenement.id}`}>{evenement.nom}</Link>
+                  </td>
+                  <td>
+                    <Link
+                      href={`/evenements/${evenement.id}`}
+                      className={classeBadgeDiffusion(avancement!.etat)}
+                    >
+                      {avancement!.avancement}
+                    </Link>
+                  </td>
+                  <td>{LIBELLES_ETAT_DIFFUSION[avancement!.etat]}</td>
+                  <td>{avancement!.jRestants}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p>Aucun événement à venir.</p>
         )}
       </section>
 

@@ -17,7 +17,8 @@
     "db:creer-admin": "tsx src/db/creer-administrateur.ts",
     "db:promouvoir-moderateur-communaute": "tsx src/db/promouvoir-moderateur-communaute.ts",
     "vitrine:traduire": "tsx src/scripts/traduire-vitrine.ts",
-    "db:creer-editeur": "tsx src/db/creer-editeur.ts"
+    "db:creer-editeur": "tsx src/db/creer-editeur.ts",
+    "db:init-diffusion": "tsx src/scripts/initialiser-plateformes-diffusion.ts"
   },
   "dependencies": {
     "@extism/extism": "^2.0.0-rc13",

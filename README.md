@@ -23,6 +23,33 @@ développement, uniquement des exemples simulés), et les écrans GED, signature
 électronique et Pilotage (cadrés pour Sheets, à re-cadrer pour cette
 architecture).
 
+## Indicateur d'avancement de diffusion (27/12/2026)
+
+Suivi de la diffusion d'un événement sur les plateformes d'annonce
+(HelloAsso, Google Calendar, OpenAgenda, JDS, Infolocale, COZE, Linktree,
+plus Presse et Affichage en optionnel) : liste des plateformes paramétrable
+(`diffusionPlateformes`), une ligne de diffusion par événement × plateforme
+(`diffusion`), colonnes dérivées calculées à la lecture (jamais stockées :
+`src/lib/diffusion-calcul.ts`) — avancement ("3/7"), pourcentage, état (À
+commencer / En cours / Complète / En retard), échéance (date de l'événement
+− 14 jours), J-restants. Badge coloré sur l'écran Événements (clic = ouvre la
+fiche de diffusion), bloc "Diffusion des prochaines dates" sur /pilotage
+avec compteurs et lien "Voir les retards". "Communication lancée" reste une
+case manuelle ; elle passe automatiquement à Oui quand l'indicateur devient
+"Complète", sauf si `communicationForcee` a été posée (l'écran affiche alors
+"N/A"). Migration additive (`drizzle/0022_ajoute_diffusion.sql`), rien
+supprimé ; `npm run db:init-diffusion` pose les 9 plateformes par défaut et
+crée les lignes manquantes pour les événements déjà existants, de façon
+réexécutable sans risque.
+
+Décisions prises pour cette version (D1 à D5, à confirmer) : liste des
+plateformes paramétrable plutôt que fixe ; entité Diffusion séparée plutôt
+que des colonnes à cocher sur Événements ; livraison à la fois ici et en
+module Apps Script pour le classeur Sheets encore en production ; alertes
+J-30/J-21/J-14/J-7/J-0 affichées dans le tableau de bord uniquement, sans
+e-mail automatique dans cette version ; voir le fil de discussion du projet
+pour le détail.
+
 ## Architecture retenue
 
 - **Application** : Next.js (TypeScript), un seul projet pour le serveur et

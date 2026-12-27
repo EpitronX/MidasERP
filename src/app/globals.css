@@ -300,3 +300,27 @@ nav.barre-navigation .barre-navigation__deconnexion {
   justify-content: flex-end;
   gap: calc(var(--espace) / 2);
 }
+
+/* Badge Diffusion (écran Événements, fiche technique section 4) : gris
+   "À commencer", bleu "En cours", vert "Complète", rouge "En retard". */
+.badge-diffusion {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--couleur-accent-texte);
+}
+.badge-diffusion--gris {
+  background: var(--couleur-texte-discret);
+}
+.badge-diffusion--bleu {
+  background: var(--couleur-accent);
+}
+.badge-diffusion--vert {
+  background: var(--couleur-succes);
+}
+.badge-diffusion--rouge {
+  background: var(--couleur-danger);
+}

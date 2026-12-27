@@ -17,6 +17,25 @@ export const evenementMajSchema = evenementSchema.extend({
     .enum(["prevu", "confirme", "annule", "termine"])
     .optional(),
   archive: z.boolean().optional(),
+  // communicationForcee à true fige communicationLancee (ex. date annulée,
+  // rodage privé) : l'indicateur de diffusion affiche alors "N/A" au lieu
+  // d'un état (voir src/lib/diffusion.ts).
+  communicationLancee: z.boolean().optional(),
+  communicationForcee: z.boolean().optional(),
+});
+
+export const diffusionPlateformeSchema = z.object({
+  nom: z.string().trim().min(1, "Le nom est requis").max(100),
+  obligatoire: z.boolean().optional(),
+  ordre: z.number().int().optional(),
+  actif: z.boolean().optional(),
+});
+
+export const diffusionPlateformeMajSchema = diffusionPlateformeSchema.partial();
+
+export const diffusionMajSchema = z.object({
+  statut: z.enum(["a_faire", "fait"]),
+  url: z.string().trim().url().max(500).nullable().optional().or(z.literal("")),
 });
 
 export const lieuSchema = z.object({

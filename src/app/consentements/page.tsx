@@ -25,9 +25,9 @@ export default async function ConsentementsPage() {
       <table>
         <thead>
           <tr>
-            <th>Contact</th>
-            <th>Type</th>
-            <th>Accordé</th>
+            <th scope="col">Contact</th>
+            <th scope="col">Type</th>
+            <th scope="col">Accordé</th>
           </tr>
         </thead>
         <tbody>

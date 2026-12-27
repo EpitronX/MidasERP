@@ -14,10 +14,10 @@ export default async function FinancementsPage() {
       <table>
         <thead>
           <tr>
-            <th>Organisme</th>
-            <th>Demandé</th>
-            <th>Obtenu</th>
-            <th>Statut</th>
+            <th scope="col">Organisme</th>
+            <th scope="col">Demandé</th>
+            <th scope="col">Obtenu</th>
+            <th scope="col">Statut</th>
           </tr>
         </thead>
         <tbody>

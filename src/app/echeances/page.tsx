@@ -18,10 +18,10 @@ export default async function EcheancesPage() {
       <table>
         <thead>
           <tr>
-            <th>Libellé</th>
-            <th>Date</th>
-            <th>Montant</th>
-            <th>Alerte</th>
+            <th scope="col">Libellé</th>
+            <th scope="col">Date</th>
+            <th scope="col">Montant</th>
+            <th scope="col">Alerte</th>
           </tr>
         </thead>
         <tbody>

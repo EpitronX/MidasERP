@@ -33,11 +33,11 @@ export default async function SavPage() {
       <table>
         <thead>
           <tr>
-            <th>Client</th>
-            <th>Sujet</th>
-            <th>Statut</th>
-            <th>Priorité</th>
-            <th>Ouvert le</th>
+            <th scope="col">Client</th>
+            <th scope="col">Sujet</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Priorité</th>
+            <th scope="col">Ouvert le</th>
           </tr>
         </thead>
         <tbody>

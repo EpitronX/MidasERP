@@ -3,6 +3,13 @@
 # conteneur du bon client (découverte automatique via les labels Docker,
 # cf. docker-compose.yml à la racine). Ne contient aucune donnée client :
 # juste le routage et les certificats TLS.
+#
+# Supervision : Uptime Kuma tourne ici (une seule fois pour tout le VPS,
+# comme Traefik), jamais dans le conteneur d'un client. Il sonde
+# périodiquement https://<sous-domaine>.midaserp.com/api/sante de chaque
+# client provisionné (à ajouter manuellement dans son interface après
+# chaque provisionnement, cf. infra/README.md) et expose une page de
+# statut publique sur STATUS_SOUSDOMAINE (par défaut "status").
 services:
   traefik:
     image: traefik:v3.3
@@ -28,9 +35,25 @@ services:
       - web
     restart: unless-stopped
 
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    volumes:
+      - uptime_kuma_data:/app/data
+    networks:
+      - web
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=midaserp_web
+      - traefik.http.routers.statut.rule=Host(`${STATUS_SOUSDOMAINE:-status}.${DOMAINE_RACINE:-midaserp.com}`)
+      - traefik.http.routers.statut.entrypoints=websecure
+      - traefik.http.routers.statut.tls.certresolver=midaserp
+      - traefik.http.services.statut.loadbalancer.server.port=3001
+    restart: unless-stopped
+
 networks:
   web:
     name: midaserp_web
 
 volumes:
   traefik_certs:
+  uptime_kuma_data:

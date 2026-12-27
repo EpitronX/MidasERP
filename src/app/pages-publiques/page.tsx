@@ -41,10 +41,10 @@ export default async function PagesPubliquesPage() {
       <table>
         <thead>
           <tr>
-            <th>Titre</th>
-            <th>Date</th>
-            <th>Publiée</th>
-            <th>Expire le</th>
+            <th scope="col">Titre</th>
+            <th scope="col">Date</th>
+            <th scope="col">Publiée</th>
+            <th scope="col">Expire le</th>
           </tr>
         </thead>
         <tbody>

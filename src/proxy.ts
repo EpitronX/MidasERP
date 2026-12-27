@@ -9,6 +9,15 @@ const CHEMINS_PUBLICS = [
   "/api/auth/login",
   "/api/auth/logout",
   "/api/licence/verifier",
+  // Supervision (Uptime Kuma) : ne doit jamais dépendre d'une session,
+  // sinon la sonde confondrait "session expirée" avec "app indisponible".
+  "/api/sante",
+  // Formulaire public de réservation de billets (/vitrine/reserver) et le
+  // défi anti-robot qu'il consomme : accessibles sans connexion, comme le
+  // reste de la vitrine. Protection propre à la route elle-même (ALTCHA),
+  // distincte de l'API par clé /api/public.
+  "/api/altcha-challenge",
+  "/api/reservations",
   // Appels serveur à serveur, authentifiés par clé partagée plutôt que par
   // session utilisateur (cf. la route elle-même).
   "/api/brevo/reserver-envoi",

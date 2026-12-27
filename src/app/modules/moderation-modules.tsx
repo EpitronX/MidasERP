@@ -103,12 +103,12 @@ export default function ModerationModules() {
         <table>
           <thead>
             <tr>
-              <th>Nom</th>
-              <th>Auteur</th>
-              <th>Statut</th>
-              <th>Prix</th>
-              <th>Capacités demandées</th>
-              <th>Actions</th>
+              <th scope="col">Nom</th>
+              <th scope="col">Auteur</th>
+              <th scope="col">Statut</th>
+              <th scope="col">Prix</th>
+              <th scope="col">Capacités demandées</th>
+              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -169,10 +169,10 @@ export default function ModerationModules() {
         <table>
           <thead>
             <tr>
-              <th>Module</th>
-              <th>Motif</th>
-              <th>Statut</th>
-              <th>Actions</th>
+              <th scope="col">Module</th>
+              <th scope="col">Motif</th>
+              <th scope="col">Statut</th>
+              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody>

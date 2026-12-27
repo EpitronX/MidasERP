@@ -27,11 +27,11 @@ export default async function ParametresApiPage() {
           <table>
             <thead>
               <tr>
-                <th>Nom</th>
-                <th>Scopes</th>
-                <th>Dernière utilisation</th>
-                <th>Statut</th>
-                <th></th>
+                <th scope="col">Nom</th>
+                <th scope="col">Scopes</th>
+                <th scope="col">Dernière utilisation</th>
+                <th scope="col">Statut</th>
+                <th scope="col"></th>
               </tr>
             </thead>
             <tbody>

@@ -26,11 +26,11 @@ export default async function PaiementsPage() {
       <table>
         <thead>
           <tr>
-            <th>Événement</th>
-            <th>Artiste</th>
-            <th>Montant saisi</th>
-            <th>Montant calculé</th>
-            <th>Facture reçue</th>
+            <th scope="col">Événement</th>
+            <th scope="col">Artiste</th>
+            <th scope="col">Montant saisi</th>
+            <th scope="col">Montant calculé</th>
+            <th scope="col">Facture reçue</th>
           </tr>
         </thead>
         <tbody>

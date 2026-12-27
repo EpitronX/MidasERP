@@ -113,9 +113,9 @@ export default function ExportFecForm() {
               <table>
                 <thead>
                   <tr>
-                    <th>Date</th>
-                    <th>Poste</th>
-                    <th>Lacune</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Poste</th>
+                    <th scope="col">Lacune</th>
                   </tr>
                 </thead>
                 <tbody>

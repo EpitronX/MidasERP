@@ -64,7 +64,13 @@ export default async function VitrineEvenementsPage({
           </li>
         ))}
       </ul>
-      {liste.length === 0 && <p>Aucune date programmée pour l&apos;instant.</p>}
+      {liste.length === 0 ? (
+        <p>Aucune date programmée pour l&apos;instant.</p>
+      ) : (
+        <p>
+          <a href="/vitrine/reserver">Réserver un billet</a>
+        </p>
+      )}
       <BadgeMidasErp />
       <PiedPageLegal />
     </main>

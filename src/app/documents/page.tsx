@@ -54,11 +54,11 @@ export default async function DocumentsPage() {
       <table>
         <thead>
           <tr>
-            <th>Nom</th>
-            <th>Type</th>
-            <th>Date</th>
-            <th>Événement</th>
-            <th>Artiste</th>
+            <th scope="col">Nom</th>
+            <th scope="col">Type</th>
+            <th scope="col">Date</th>
+            <th scope="col">Événement</th>
+            <th scope="col">Artiste</th>
           </tr>
         </thead>
         <tbody>

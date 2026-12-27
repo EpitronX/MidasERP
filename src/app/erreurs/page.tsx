@@ -48,13 +48,13 @@ export default async function ErreursPage() {
       <table>
         <thead>
           <tr>
-            <th>Horodatage</th>
-            <th>Type</th>
-            <th>Message</th>
-            <th>Route</th>
-            <th>Méthode</th>
-            <th>Utilisateur</th>
-            <th>Pile d&apos;appel</th>
+            <th scope="col">Horodatage</th>
+            <th scope="col">Type</th>
+            <th scope="col">Message</th>
+            <th scope="col">Route</th>
+            <th scope="col">Méthode</th>
+            <th scope="col">Utilisateur</th>
+            <th scope="col">Pile d&apos;appel</th>
           </tr>
         </thead>
         <tbody>

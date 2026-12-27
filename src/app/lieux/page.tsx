@@ -14,9 +14,9 @@ export default async function LieuxPage() {
       <table>
         <thead>
           <tr>
-            <th>Nom</th>
-            <th>Ville</th>
-            <th>Capacité</th>
+            <th scope="col">Nom</th>
+            <th scope="col">Ville</th>
+            <th scope="col">Capacité</th>
           </tr>
         </thead>
         <tbody>

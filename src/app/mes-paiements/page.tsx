@@ -53,10 +53,10 @@ export default async function MesPaiementsPage() {
       <table>
         <thead>
           <tr>
-            <th>Événement</th>
-            <th>Montant</th>
-            <th>Facture reçue</th>
-            <th>Date de versement</th>
+            <th scope="col">Événement</th>
+            <th scope="col">Montant</th>
+            <th scope="col">Facture reçue</th>
+            <th scope="col">Date de versement</th>
           </tr>
         </thead>
         <tbody>

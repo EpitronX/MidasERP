@@ -39,10 +39,10 @@ export default async function SupportPage() {
           <table>
             <thead>
               <tr>
-                <th>Sujet</th>
-                <th>Statut</th>
-                <th>Priorité</th>
-                <th>Ouvert le</th>
+                <th scope="col">Sujet</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Priorité</th>
+                <th scope="col">Ouvert le</th>
               </tr>
             </thead>
             <tbody>

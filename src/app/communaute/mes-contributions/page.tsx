@@ -47,10 +47,10 @@ export default async function MesContributionsPage() {
       <table>
         <thead>
           <tr>
-            <th>Titre</th>
-            <th>Type</th>
-            <th>Statut</th>
-            <th>Vues</th>
+            <th scope="col">Titre</th>
+            <th scope="col">Type</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Vues</th>
           </tr>
         </thead>
         <tbody>

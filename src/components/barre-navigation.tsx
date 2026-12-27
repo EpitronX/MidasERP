@@ -1,5 +1,5 @@
-import Link from "next/link";
 import BoutonDeconnexion from "@/components/bouton-deconnexion";
+import LienNavigation from "@/components/lien-navigation";
 import { estAutorise, type Role } from "@/lib/autorisation";
 
 const SECTIONS: { href: string; libelle: string; table: string }[] = [
@@ -97,20 +97,20 @@ export default function BarreNavigation({ role }: { role: string }) {
     <nav className="barre-navigation" aria-label="Navigation principale">
       <ul>
         <li>
-          <Link href="/">MIDAS ERP</Link>
+          <LienNavigation href="/">MIDAS ERP</LienNavigation>
         </li>
         {sections.map((section) => (
           <li key={section.href}>
-            <Link href={section.href}>{section.libelle}</Link>
+            <LienNavigation href={section.href}>{section.libelle}</LienNavigation>
           </li>
         ))}
         {peutScannerBillets && (
           <li>
-            <Link href="/billets/scan">Scan billets</Link>
+            <LienNavigation href="/billets/scan">Scan billets</LienNavigation>
           </li>
         )}
         <li>
-          <Link href="/notifications">Notifications</Link>
+          <LienNavigation href="/notifications">Notifications</LienNavigation>
         </li>
         <li className="barre-navigation__deconnexion">
           <BoutonDeconnexion />

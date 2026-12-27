@@ -27,10 +27,10 @@ export default async function BilletsPage() {
       <table>
         <thead>
           <tr>
-            <th>Événement</th>
-            <th>Contact</th>
-            <th>Prix</th>
-            <th>Source</th>
+            <th scope="col">Événement</th>
+            <th scope="col">Contact</th>
+            <th scope="col">Prix</th>
+            <th scope="col">Source</th>
           </tr>
         </thead>
         <tbody>

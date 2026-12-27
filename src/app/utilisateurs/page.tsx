@@ -25,10 +25,10 @@ export default async function UtilisateursPage() {
       <table>
         <thead>
           <tr>
-            <th>Nom</th>
-            <th>E-mail</th>
-            <th>Rôle</th>
-            <th>Actif</th>
+            <th scope="col">Nom</th>
+            <th scope="col">E-mail</th>
+            <th scope="col">Rôle</th>
+            <th scope="col">Actif</th>
           </tr>
         </thead>
         <tbody>

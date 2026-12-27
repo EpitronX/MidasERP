@@ -32,6 +32,7 @@ services:
     environment:
       DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir .env.example)}@db:5432/midaserp
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET doit être défini (voir .env.example)}
+      ALTCHA_HMAC_KEY: ${ALTCHA_HMAC_KEY:?ALTCHA_HMAC_KEY doit être défini (voir .env.example)}
     volumes:
       # Fichiers uploadés (photos des pages publiques), persistés hors de
       # l'image : survit à un redéploiement/rebuild du conteneur.

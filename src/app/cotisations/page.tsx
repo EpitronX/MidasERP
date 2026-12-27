@@ -25,9 +25,9 @@ export default async function CotisationsPage() {
       <table>
         <thead>
           <tr>
-            <th>Adhérent</th>
-            <th>Année</th>
-            <th>Montant</th>
+            <th scope="col">Adhérent</th>
+            <th scope="col">Année</th>
+            <th scope="col">Montant</th>
           </tr>
         </thead>
         <tbody>

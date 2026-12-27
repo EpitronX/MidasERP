@@ -19,9 +19,9 @@ export default async function WhatsappGroupesPage() {
       <table>
         <thead>
           <tr>
-            <th>Nom</th>
-            <th>Statut</th>
-            <th>Actif</th>
+            <th scope="col">Nom</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Actif</th>
           </tr>
         </thead>
         <tbody>

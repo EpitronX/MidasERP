@@ -32,9 +32,9 @@ export default async function EvenementsPage({
       <table>
         <thead>
           <tr>
-            <th>Nom</th>
-            <th>Date</th>
-            <th>Statut</th>
+            <th scope="col">Nom</th>
+            <th scope="col">Date</th>
+            <th scope="col">Statut</th>
           </tr>
         </thead>
         <tbody>

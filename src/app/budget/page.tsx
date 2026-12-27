@@ -14,10 +14,10 @@ export default async function BudgetPage() {
       <table>
         <thead>
           <tr>
-            <th>Année</th>
-            <th>Poste</th>
-            <th>Sens</th>
-            <th>Montant prévu</th>
+            <th scope="col">Année</th>
+            <th scope="col">Poste</th>
+            <th scope="col">Sens</th>
+            <th scope="col">Montant prévu</th>
           </tr>
         </thead>
         <tbody>

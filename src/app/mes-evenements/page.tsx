@@ -46,9 +46,9 @@ export default async function MesEvenementsPage() {
       <table>
         <thead>
           <tr>
-            <th>Événement</th>
-            <th>Date</th>
-            <th>Statut</th>
+            <th scope="col">Événement</th>
+            <th scope="col">Date</th>
+            <th scope="col">Statut</th>
           </tr>
         </thead>
         <tbody>

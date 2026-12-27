@@ -14,8 +14,8 @@ export default async function ArtistesPage() {
       <table>
         <thead>
           <tr>
-            <th>Nom</th>
-            <th>Statut social</th>
+            <th scope="col">Nom</th>
+            <th scope="col">Statut social</th>
           </tr>
         </thead>
         <tbody>

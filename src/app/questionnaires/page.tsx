@@ -29,9 +29,9 @@ export default async function QuestionnairesPage() {
       <table>
         <thead>
           <tr>
-            <th>Titre</th>
-            <th>Statut</th>
-            <th>Accès public</th>
+            <th scope="col">Titre</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Accès public</th>
           </tr>
         </thead>
         <tbody>

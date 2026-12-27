@@ -271,6 +271,17 @@ de traduction à chaque page vue). Fournisseur : DeepL.
   redémarrage et ne protège pas plusieurs instances derrière un répartiteur
   de charge. À remplacer par un compteur partagé (Postgres/Redis) si
   l'application tourne un jour sur plusieurs instances.
+- **Réservation publique de billets** (`/vitrine/reserver`) : encaisse un
+  prix à 0, à ajuster ensuite par l'équipe depuis `/billets` (pas de
+  paiement en ligne à ce stade). Protégée par le défi anti-robot ALTCHA
+  (`ALTCHA_HMAC_KEY`), mais sans limite de débit dédiée au-delà de celle du
+  défi lui-même.
+- **Identité graphique** : les visuels explorés (accent `#ff2e63`, thèmes
+  Sombre/Clair, tiroirs latéraux) vivent dans les maquettes du projet, pas
+  encore dans cette application Next.js, qui garde sa palette minimaliste
+  d'origine (voir `src/app/globals.css`). Les efforts d'accessibilité
+  (focus visible, lien d'évitement, `aria-current`, tableaux avec
+  `scope="col"`) portent donc sur l'interface réellement existante.
 
 ## Développement local
 

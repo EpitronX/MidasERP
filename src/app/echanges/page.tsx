@@ -25,9 +25,9 @@ export default async function EchangesPage() {
       <table>
         <thead>
           <tr>
-            <th>Contact</th>
-            <th>Canal</th>
-            <th>Résumé</th>
+            <th scope="col">Contact</th>
+            <th scope="col">Canal</th>
+            <th scope="col">Résumé</th>
           </tr>
         </thead>
         <tbody>

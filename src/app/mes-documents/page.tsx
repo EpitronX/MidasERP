@@ -58,9 +58,9 @@ export default async function MesDocumentsPage() {
       <table>
         <thead>
           <tr>
-            <th>Nom</th>
-            <th>Type</th>
-            <th>Date</th>
+            <th scope="col">Nom</th>
+            <th scope="col">Type</th>
+            <th scope="col">Date</th>
           </tr>
         </thead>
         <tbody>

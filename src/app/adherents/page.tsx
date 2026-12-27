@@ -23,9 +23,9 @@ export default async function AdherentsPage() {
       <table>
         <thead>
           <tr>
-            <th>Contact</th>
-            <th>Date d&apos;adhésion</th>
-            <th>Alerte</th>
+            <th scope="col">Contact</th>
+            <th scope="col">Date d&apos;adhésion</th>
+            <th scope="col">Alerte</th>
           </tr>
         </thead>
         <tbody>

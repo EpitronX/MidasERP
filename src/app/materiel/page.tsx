@@ -14,9 +14,9 @@ export default async function MaterielPage() {
       <table>
         <thead>
           <tr>
-            <th>Nom</th>
-            <th>État</th>
-            <th>Localisation</th>
+            <th scope="col">Nom</th>
+            <th scope="col">État</th>
+            <th scope="col">Localisation</th>
           </tr>
         </thead>
         <tbody>

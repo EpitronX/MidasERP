@@ -18,10 +18,10 @@ export default async function MouvementsPage() {
       <table>
         <thead>
           <tr>
-            <th>Date</th>
-            <th>Poste</th>
-            <th>Sens</th>
-            <th>Montant</th>
+            <th scope="col">Date</th>
+            <th scope="col">Poste</th>
+            <th scope="col">Sens</th>
+            <th scope="col">Montant</th>
           </tr>
         </thead>
         <tbody>

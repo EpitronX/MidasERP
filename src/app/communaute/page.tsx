@@ -57,11 +57,11 @@ export default async function CommunautePage({
       <table>
         <thead>
           <tr>
-            <th>Titre</th>
-            <th>Type</th>
-            <th>Version</th>
-            <th>Vues</th>
-            <th>Publié le</th>
+            <th scope="col">Titre</th>
+            <th scope="col">Type</th>
+            <th scope="col">Version</th>
+            <th scope="col">Vues</th>
+            <th scope="col">Publié le</th>
           </tr>
         </thead>
         <tbody>

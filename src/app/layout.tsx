@@ -44,13 +44,18 @@ export default async function RootLayout({
   return (
     <html lang="fr">
       <body>
+        <a href="#contenu-principal" className="lien-evitement">
+          Aller au contenu
+        </a>
         {session && <BarreNavigation role={session.role} />}
         {session && <InstallateurPwa />}
-        {session ? (
-          <SuiviErreursClient>{children}</SuiviErreursClient>
-        ) : (
-          children
-        )}
+        <div id="contenu-principal" tabIndex={-1}>
+          {session ? (
+            <SuiviErreursClient>{children}</SuiviErreursClient>
+          ) : (
+            children
+          )}
+        </div>
       </body>
     </html>
   );

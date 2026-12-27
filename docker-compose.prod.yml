@@ -31,6 +31,13 @@ services:
       VITRINE_PORTFOLIO_ACTIVE: ${VITRINE_PORTFOLIO_ACTIVE:-false}
       REGISTRE_URL: ${REGISTRE_URL:-}
       CLIENT_ID: ${CLIENT_ID:-}
+      # Feature flags (Unleash) : instance unique partagée par l'éditeur,
+      # joignable sur le réseau "web" par son nom de service Docker (voir
+      # infra/docker-compose.yml). UNLEASH_API_TOKEN : même valeur que
+      # UNLEASH_API_TOKEN dans infra/.env (jeton de lecture, pas une
+      # donnée sensible propre au client).
+      UNLEASH_URL: ${UNLEASH_URL:-http://unleash:4242/api/}
+      UNLEASH_API_TOKEN: ${UNLEASH_API_TOKEN:-}
       # API publique : clé publique Ed25519 du registre central, pour
       # vérifier localement les jetons émis par /api/cles-api/jeton (voir
       # .env.example et README "API publique").

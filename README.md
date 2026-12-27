@@ -320,6 +320,35 @@ Une fois connecté, cet administrateur gère tous les autres comptes
 Un garde-fou empêche de supprimer ou désactiver le dernier administrateur
 actif, pour ne jamais se retrouver bloqué hors de l'application.
 
+## Tests de non-régression (Playwright)
+
+En plus des tests unitaires (`npm test`, Vitest), des tests Playwright
+(`npm run test:e2e`) couvrent de bout en bout, dans un vrai navigateur
+(Chromium), les parcours métiers critiques :
+
+- Connexion (identifiants valides et invalides).
+- Événement puis vente d'un billet pour cet événement : le flux qui génère
+  les recettes de l'association.
+
+Voir `e2e/`. `e2e/global-setup.ts` applique les migrations puis crée un
+compte administrateur de test (jamais de données réelles, voir
+`e2e/fixtures.ts`) contre la base pointée par `DATABASE_URL` ; utilisez
+toujours une base dédiée aux tests, jamais celle d'un client réel.
+`playwright.config.ts` démarre l'application buildée (`npm run build` puis
+`npm run start`) sur un port dédié (3100 par défaut, `PORT_E2E`).
+
+```bash
+DATABASE_URL=postgres://midaserp:changeme@localhost:5432/midaserp_e2e \
+  SESSION_SECRET="un secret de test" \
+  npx playwright install --with-deps chromium && \
+  npm run build && npm run test:e2e
+```
+
+La CI (`.github/workflows/ci.yml`, job `e2e`) lance une base Postgres de
+service dédiée, jetable à chaque run. D'autres parcours (adhésion, paiement
+artiste) pourront s'ajouter au même dossier `e2e/` au fil des prochains
+chantiers.
+
 ## API publique
 
 Permet à un outil tiers de lire ou d'écrire dans MIDAS en dehors de
@@ -391,3 +420,38 @@ applicatif, donc aucun risque d'oubli de filtre entre clients.
 
 `scripts/arreter-client.sh nomduclient` arrête un client (la base est
 conservée dans son volume Docker, pas supprimée).
+
+## Feature flags (Unleash)
+
+Pour déployer une amélioration UI progressivement (plutôt qu'à tous les
+clients d'un coup), une instance Unleash (open-source, auto-hébergée) est
+partagée par l'éditeur entre tous les clients, même principe que le
+registre central : ce n'est pas une donnée propre à un client, donc une
+seule instance suffit (voir `infra/docker-compose.yml`, services `unleash`
+et `unleash-db`, démarrés une fois par VPS avec Traefik).
+
+- **Utilisation côté code** : `fonctionnaliteActive("nom-du-flag")`
+  (`src/lib/feature-flags.ts`). Renvoie toujours `false` si `UNLEASH_URL`
+  n'est pas défini ou si Unleash est injoignable : jamais de fonctionnalité
+  qui apparaît ou disparaît par surprise à cause d'un problème réseau (même
+  philosophie de repli non bloquant que D13).
+- **Ciblage par client** : chaque appel transmet `CLIENT_ID` (même variable
+  que pour le registre central) comme propriété de contexte Unleash, pour
+  activer un flag sur un sous-ensemble de clients pendant un rollout
+  (stratégie "constraint" sur `clientId` dans l'interface Unleash).
+- **Configuration** : `UNLEASH_URL` et `UNLEASH_API_TOKEN` (voir
+  `.env.example`), déjà corrects par défaut en production
+  (`docker-compose.prod.yml`, les conteneurs clients joignent `unleash` par
+  son nom de service Docker sur le réseau partagé `midaserp_web`) ; à
+  renseigner manuellement seulement en développement local pour tester un
+  flag.
+- **Première connexion** : l'interface d'administration Unleash est à
+  `https://<UNLEASH_DOMAINE>` (voir `infra/.env.example`), réservée à
+  l'éditeur. Changez le mot de passe administrateur par défaut dès la
+  première connexion.
+- **Distinction avec le "store" de modules existant** (`src/lib/modules-client.ts`)
+  : les modules du store sont une offre commerciale payante par client
+  (facturation, catalogue). Les feature flags Unleash sont un outil
+  d'ingénierie pour l'éditeur (rollout progressif, A/B, retour en arrière
+  immédiat sans redéploiement) ; les deux mécanismes ne se recouvrent pas et
+  ne doivent pas être confondus.

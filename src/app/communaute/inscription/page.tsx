@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function InscriptionCommunautePage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
   const [nomAffiche, setNomAffiche] = useState("");
+  const [accepteCguRgpd, setAccepteCguRgpd] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
 
   async function soumettre(event: React.FormEvent) {
@@ -17,7 +19,7 @@ export default function InscriptionCommunautePage() {
     const response = await fetch("/api/communaute/auth/inscription", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, motDePasse, nomAffiche }),
+      body: JSON.stringify({ email, motDePasse, nomAffiche, accepteCguRgpd }),
     });
 
     if (!response.ok) {
@@ -65,6 +67,23 @@ export default function InscriptionCommunautePage() {
             minLength={12}
             required
           />
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={accepteCguRgpd}
+            onChange={(e) => setAccepteCguRgpd(e.target.checked)}
+            required
+          />
+          J&apos;accepte les{" "}
+          <Link href="/cgu-cgv" target="_blank">
+            CGU/CGV
+          </Link>{" "}
+          et la{" "}
+          <Link href="/confidentialite-rgpd" target="_blank">
+            politique de confidentialité et RGPD
+          </Link>
+          .
         </label>
         {erreur && <p role="alert">{erreur}</p>}
         <button type="submit">Créer le compte</button>

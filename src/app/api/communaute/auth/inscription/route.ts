@@ -27,6 +27,9 @@ export async function POST(request: NextRequest) {
         email,
         motDePasseHash: hasherMotDePasse(motDePasse),
         nomAffiche,
+        // Horodatage réel de l'acceptation, jamais une valeur par défaut :
+        // la validation ci-dessus garantit que la case a été cochée.
+        cguRgpdAccepteesLe: new Date(),
       })
       .returning();
 

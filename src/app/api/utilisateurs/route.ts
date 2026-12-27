@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ne } from "drizzle-orm";
+import { count, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { utilisateurs } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { utilisateurSchema, validerCorps } from "@/lib/validation";
 import { hasherMotDePasse } from "@/lib/auth";
 import { estViolationUniciteEmail } from "@/lib/api";
+import { evaluerPlafondUtilisateurs, plafondUtilisateurs } from "@/lib/utilisateurs-quota";
 
 // Jamais motDePasseHash dans une réponse API.
 const COLONNES_PUBLIQUES = {
@@ -43,6 +44,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "Mot de passe requis à la création" },
       { status: 400 },
+    );
+  }
+
+  // Comptes "editeur" hors décompte, même périmètre que le GET ci-dessus.
+  const [{ valeur: nombreActuel }] = await db
+    .select({ valeur: count() })
+    .from(utilisateurs)
+    .where(ne(utilisateurs.role, "editeur"));
+  const decision = evaluerPlafondUtilisateurs(plafondUtilisateurs(), nombreActuel);
+  if (!decision.autorise) {
+    return NextResponse.json(
+      { error: decision.message, raison: decision.raison },
+      { status: 409 },
     );
   }
 

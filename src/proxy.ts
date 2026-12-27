@@ -27,7 +27,9 @@ const CHEMINS_PUBLICS = [
   // Pages légales (RGPD) : doivent rester lisibles sans connexion, par les
   // visiteurs de la vitrine publique comme par les utilisateurs internes.
   "/mentions-legales",
+  "/cgu-cgv",
   "/confidentialite",
+  "/confidentialite-rgpd",
   // Formulaire de réponse à un questionnaire public (cf. la route
   // elle-même : refusé si le questionnaire n'est pas publié ou pas
   // marqué accès public).

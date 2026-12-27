@@ -489,6 +489,12 @@ export const contributeursCommunaute = pgTable("contributeurs_communaute", {
   // "développé par un client MIDAS" ; NULL = contributeur externe.
   clientId: uuid("client_id").references(() => clients.id),
   actif: boolean("actif").notNull().default(true),
+  // Horodatage de l'acceptation des CGU/CGV et de la politique de
+  // confidentialité RGPD à la création du compte (case à cocher,
+  // obligatoire : voir inscriptionCommunauteSchema). NULL = compte créé
+  // avant l'ajout de cette case (jamais complété rétroactivement : pas
+  // d'accord implicite, même esprit que consentements.accorde).
+  cguRgpdAccepteesLe: timestamp("cgu_rgpd_acceptees_le"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

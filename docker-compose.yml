@@ -35,6 +35,12 @@ services:
         NEXT_PUBLIC_SENTRY_RELEASE: ${NEXT_PUBLIC_SENTRY_RELEASE:-}
         NEXT_PUBLIC_SENTRY_ENVIRONMENT: ${NEXT_PUBLIC_SENTRY_ENVIRONMENT:-}
         NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE: ${NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE:-1.0}
+        # Même clé pour tous les clients (un seul projet OpenReplay
+        # partagé, segmenté par rôle/sous-domaine, voir
+        # infra/openreplay/README.md) : définie une fois au niveau du
+        # dépôt, jamais par client.
+        NEXT_PUBLIC_OPENREPLAY_PROJECT_KEY: ${NEXT_PUBLIC_OPENREPLAY_PROJECT_KEY:-}
+        NEXT_PUBLIC_OPENREPLAY_INGEST_POINT: ${NEXT_PUBLIC_OPENREPLAY_INGEST_POINT:-}
     ports:
       - "3000:3000"
     environment:

@@ -5,6 +5,12 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    ignores: [".next/**", "node_modules/**", "drizzle/**", "public/sw.js"],
+    ignores: [
+      ".next/**",
+      "node_modules/**",
+      "drizzle/**",
+      "public/sw.js",
+      "infra/**",
+    ],
   },
 );

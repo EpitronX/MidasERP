@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
 import type { paiements, evenements, artistes } from "@/db/schema-metier";
 import BoutonSuppression from "@/components/bouton-suppression";
+import { suivreEvenementMetier } from "@/lib/openreplay";
 
 type Paiement = InferSelectModel<typeof paiements>;
 type Evenement = Pick<InferSelectModel<typeof evenements>, "id" | "nom">;
@@ -63,6 +64,10 @@ export default function PaiementForm({
       return;
     }
 
+    suivreEvenementMetier("paiement_enregistre", {
+      estNouveau: !paiement,
+      factureRecue,
+    });
     router.push("/paiements");
     router.refresh();
   }

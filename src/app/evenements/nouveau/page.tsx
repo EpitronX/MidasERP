@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { suivreEvenementMetier } from "@/lib/openreplay";
 
 export default function NouvelEvenementPage() {
   const router = useRouter();
@@ -24,6 +25,7 @@ export default function NouvelEvenementPage() {
       return;
     }
 
+    suivreEvenementMetier("evenement_cree");
     router.push("/evenements");
     router.refresh();
   }

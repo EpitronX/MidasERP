@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import BarreNavigation from "@/components/barre-navigation";
 import SuiviErreursClient from "@/components/suivi-erreurs-client";
+import SuiviUxClient from "@/components/suivi-ux-client";
 import InstallateurPwa from "@/components/installateur-pwa";
 import { verifierJetonSession } from "@/lib/auth";
 import "./globals.css";
@@ -45,6 +46,9 @@ export default async function RootLayout({
     <html lang="fr">
       <body>
         {session && <BarreNavigation role={session.role} />}
+        {session && (
+          <SuiviUxClient userId={session.userId} role={session.role} />
+        )}
         {session && <InstallateurPwa />}
         {session ? (
           <SuiviErreursClient>{children}</SuiviErreursClient>

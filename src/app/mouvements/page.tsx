@@ -34,7 +34,7 @@ export default async function MouvementsPage() {
               </td>
               <td>{mouvement.poste}</td>
               <td>{mouvement.sens}</td>
-              <td>{mouvement.montant} €</td>
+              <td data-openreplay-obscured>{mouvement.montant} €</td>
             </tr>
           ))}
         </tbody>

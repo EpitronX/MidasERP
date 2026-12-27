@@ -39,7 +39,7 @@ export default async function UtilisateursPage() {
                   {utilisateur.nom}
                 </Link>
               </td>
-              <td>{utilisateur.email}</td>
+              <td data-openreplay-hidden>{utilisateur.email}</td>
               <td>{utilisateur.role}</td>
               <td>{utilisateur.actif ? "Oui" : "Non"}</td>
             </tr>

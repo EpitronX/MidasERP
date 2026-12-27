@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { CAPACITES_DISPONIBLES } from "@/lib/modules-capacites";
+import {
+  demarrerSuiviAnonyme,
+  suivreEvenementMetier,
+} from "@/lib/openreplay";
 
 export default function ProposerModulePage() {
   const [charteVersion, setCharteVersion] = useState<string | null>(null);
@@ -18,6 +22,10 @@ export default function ProposerModulePage() {
   const [accepteCharte, setAccepteCharte] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoye, setEnvoye] = useState(false);
+
+  useEffect(() => {
+    demarrerSuiviAnonyme();
+  }, []);
 
   useEffect(() => {
     fetch("/api/store/guideline")
@@ -58,6 +66,7 @@ export default function ProposerModulePage() {
       return;
     }
 
+    suivreEvenementMetier("module_propose", { categorie: categorie || "aucune" });
     setEnvoye(true);
   }
 

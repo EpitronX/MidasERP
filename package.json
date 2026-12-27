@@ -22,6 +22,7 @@
   "dependencies": {
     "@extism/extism": "^2.0.0-rc13",
     "@sentry/nextjs": "^11.29.0",
+    "@openreplay/tracker": "^20.0.1",
     "drizzle-orm": "^0.45.4",
     "jsqr": "^1.4.0",
     "next": "16.5.3",

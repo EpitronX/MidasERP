@@ -5,6 +5,13 @@ RUN npm ci
 
 FROM node:22-alpine AS builder
 WORKDIR /app
+# Clé de projet OpenReplay (analyse UX) : publique par nature (embarquée
+# dans le bundle client), absente par défaut (fonctionnalité désactivée
+# tant qu'aucun projet n'est provisionné, voir infra/openreplay/README.md).
+ARG NEXT_PUBLIC_OPENREPLAY_PROJECT_KEY=""
+ARG NEXT_PUBLIC_OPENREPLAY_INGEST_POINT=""
+ENV NEXT_PUBLIC_OPENREPLAY_PROJECT_KEY=$NEXT_PUBLIC_OPENREPLAY_PROJECT_KEY
+ENV NEXT_PUBLIC_OPENREPLAY_INGEST_POINT=$NEXT_PUBLIC_OPENREPLAY_INGEST_POINT
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Observabilité (voir README "Observabilité") : les variables NEXT_PUBLIC_*

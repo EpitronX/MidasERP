@@ -25,7 +25,7 @@ export default async function ContactsPage() {
               <td>
                 <Link href={`/contacts/${contact.id}`}>{contact.nom}</Link>
               </td>
-              <td>{contact.email}</td>
+              <td data-openreplay-hidden>{contact.email}</td>
               <td>{contact.accepteEmails ? "Oui" : "Non"}</td>
             </tr>
           ))}

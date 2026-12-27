@@ -23,6 +23,7 @@
     "prospection:verifier-relances": "tsx src/scripts/verifier-relances-prospection.ts",
     "interface:traduire": "tsx src/scripts/traduire-interface.ts",
     "knip": "knip",
+    "biome:staged": "biome check --write --staged --no-errors-on-unmatched",
     "prepare": "husky || exit 0"
   },
   "dependencies": {
@@ -45,6 +46,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.66.1",
     "@types/node": "^22.10.0",

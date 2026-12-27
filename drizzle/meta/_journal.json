@@ -169,6 +169,20 @@
       "when": 1798376220438,
       "tag": "0023_ajoute_diffusion",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798397626915,
+      "tag": "0024_ajoute_tiers_contacts_et_devis",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798397813969,
+      "tag": "0025_ajoute_dons_et_rapprochement_bancaire",
+      "breakpoints": true
     }
   ]
 }

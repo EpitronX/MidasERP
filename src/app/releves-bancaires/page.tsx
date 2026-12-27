@@ -1,0 +1,91 @@
+import { desc, eq, isNull } from "drizzle-orm";
+import { db } from "@/db";
+import {
+  adherents,
+  contacts,
+  cotisations,
+  relevesBancairesImports,
+  relevesBancairesLignes,
+} from "@/db/schema-metier";
+import { proposerCotisations, suggererDonateurs } from "@/lib/rapprochement-bancaire";
+import ImportReleveForm from "./import-form";
+import LigneRapprochement from "./ligne-rapprochement";
+
+export const dynamic = "force-dynamic";
+
+export default async function RelevesBancairesPage() {
+  const lignes = await db
+    .select({
+      id: relevesBancairesLignes.id,
+      dateOperation: relevesBancairesLignes.dateOperation,
+      libelle: relevesBancairesLignes.libelle,
+      montant: relevesBancairesLignes.montant,
+      statutRapprochement: relevesBancairesLignes.statutRapprochement,
+      cotisationId: relevesBancairesLignes.cotisationId,
+      donId: relevesBancairesLignes.donId,
+      referenceFacture: relevesBancairesLignes.referenceFacture,
+      nomFichier: relevesBancairesImports.nomFichier,
+    })
+    .from(relevesBancairesLignes)
+    .leftJoin(
+      relevesBancairesImports,
+      eq(relevesBancairesLignes.importId, relevesBancairesImports.id),
+    )
+    .orderBy(desc(relevesBancairesLignes.dateOperation));
+
+  const cotisationsNonPayees = await db
+    .select({
+      id: cotisations.id,
+      annee: cotisations.annee,
+      montant: cotisations.montant,
+      adherentNom: contacts.nom,
+    })
+    .from(cotisations)
+    .leftJoin(adherents, eq(cotisations.adherentId, adherents.id))
+    .leftJoin(contacts, eq(adherents.contactId, contacts.id))
+    .where(isNull(cotisations.datePaiement));
+
+  const listeContacts = await db
+    .select({ id: contacts.id, nom: contacts.nom })
+    .from(contacts);
+
+  const candidatsCotisations = cotisationsNonPayees.map((c) => ({
+    id: c.id,
+    adherentNom: c.adherentNom ?? "Adhérent supprimé",
+    annee: c.annee,
+    montant: c.montant,
+  }));
+
+  return (
+    <main>
+      <h1>Relevés bancaires</h1>
+      <ImportReleveForm />
+      <h2>Lignes importées</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Libellé</th>
+            <th>Montant</th>
+            <th>Import</th>
+            <th>Statut</th>
+            <th>Rapprochement</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lignes.map((ligne) => (
+            <LigneRapprochement
+              key={ligne.id}
+              ligne={ligne}
+              cotisationsSuggerees={proposerCotisations(
+                Number(ligne.montant),
+                candidatsCotisations,
+              )}
+              donateursSuggeres={suggererDonateurs(ligne.libelle, listeContacts)}
+            />
+          ))}
+        </tbody>
+      </table>
+    </main>
+  );
+}

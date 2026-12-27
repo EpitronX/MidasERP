@@ -83,6 +83,14 @@ export const contacts = pgTable("contacts", {
   nom: text("nom").notNull(),
   email: text("email"),
   telephone: text("telephone"),
+  // Champs "tiers" (facturation), pré-remplissables depuis
+  // recherche-entreprises.api.gouv.fr (voir src/lib/recherche-entreprises.ts) :
+  // jamais requis, un contact simple (particulier, adhérent) n'a ni SIRET ni
+  // TVA. tvaIntracommunautaire est calculée depuis le SIREN (clé informatique),
+  // jamais retournée telle quelle par l'API gouvernementale.
+  siret: text("siret"),
+  adresse: text("adresse"),
+  tvaIntracommunautaire: text("tva_intracommunautaire"),
   // RGPD-2 : décoché par défaut, la CNIL interdit la case pré-cochée pour
   // recueillir un consentement (prospection par e-mail).
   accepteEmails: boolean("accepte_emails").notNull().default(false),
@@ -259,6 +267,61 @@ export const cotisations = pgTable("cotisations", {
   datePaiement: date("date_paiement"),
 });
 
+// Dons reçus par l'association, hors cotisations (table absente jusqu'ici
+// du domaine métier). donateurId nullable : un don peut être anonyme.
+export const dons = pgTable("dons", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  donateurId: uuid("donateur_id").references(() => contacts.id),
+  montant: numeric("montant").notNull(),
+  dateDon: date("date_don"),
+  commentaire: text("commentaire"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Rapprochement bancaire : import manuel de relevés CSV/OFX (pas
+// d'agrégation DSP2 à ce stade, décision prise en thread, voir
+// src/lib/releve-bancaire-import.ts). Chaque ligne importée est ensuite
+// rapprochée à la main (une proposition automatique par montant exact est
+// affichée, jamais appliquée sans confirmation, voir
+// src/lib/rapprochement-bancaire.ts).
+export const statutRapprochementEnum = pgEnum("statut_rapprochement", [
+  "a_rapprocher",
+  "rapproche",
+  "ignoree",
+]);
+
+export const relevesBancairesImports = pgTable("releves_bancaires_imports", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nomFichier: text("nom_fichier").notNull(),
+  format: text("format").notNull(),
+  nombreLignes: integer("nombre_lignes").notNull().default(0),
+  importeParId: uuid("importe_par_id").references(() => utilisateurs.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const relevesBancairesLignes = pgTable("releves_bancaires_lignes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  importId: uuid("import_id")
+    .notNull()
+    .references(() => relevesBancairesImports.id),
+  dateOperation: date("date_operation").notNull(),
+  libelle: text("libelle").notNull(),
+  montant: numeric("montant").notNull(),
+  statutRapprochement: statutRapprochementEnum("statut_rapprochement")
+    .notNull()
+    .default("a_rapprocher"),
+  cotisationId: uuid("cotisation_id").references(() => cotisations.id),
+  donId: uuid("don_id").references(() => dons.id),
+  // Le module factures émises (PR #22, non fusionné à l'écriture de ce
+  // code) n'existe pas encore : référence libre en attendant, comme
+  // paiements.referenceFacture. À convertir en vraie clé étrangère une
+  // fois ce module fusionné (migration additive séparée).
+  referenceFacture: text("reference_facture"),
+  rapprocheParId: uuid("rapproche_par_id").references(() => utilisateurs.id),
+  rapprocheLe: timestamp("rapproche_le"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const budget = pgTable("budget", {
   id: uuid("id").primaryKey().defaultRandom(),
   annee: integer("annee").notNull(),
@@ -426,6 +489,7 @@ export const typeDocumentEnum = pgEnum("type_document", [
   "attestation",
   "contrat",
   "convention",
+  "devis",
   "releve_bancaire",
   "correspondance",
   "justificatif",

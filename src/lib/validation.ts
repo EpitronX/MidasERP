@@ -58,6 +58,27 @@ export const contactSchema = z.object({
   nom: z.string().trim().min(1, "Le nom est requis").max(200),
   email: z.string().trim().email().nullable().optional().or(z.literal("")),
   telephone: z.string().trim().max(50).nullable().optional(),
+  // Champs tiers (facturation), facultatifs : un contact simple (adhérent,
+  // particulier) n'en a pas. Pré-remplissables via /api/recherche-entreprises
+  // mais toujours modifiables à la main ensuite.
+  siret: z
+    .string()
+    .trim()
+    .regex(/^\d{14}$/, "Le SIRET doit comporter 14 chiffres")
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+  adresse: z.string().trim().max(500).nullable().optional(),
+  tvaIntracommunautaire: z
+    .string()
+    .trim()
+    .regex(
+      /^[A-Z]{2}[A-Z0-9]{2,13}$/,
+      "Le numéro de TVA intracommunautaire est invalide",
+    )
+    .nullable()
+    .optional()
+    .or(z.literal("")),
   accepteEmails: z.boolean().optional(),
 });
 
@@ -134,6 +155,36 @@ export const cotisationSchema = z.object({
   montant: z.number().nonnegative("Le montant ne peut pas être négatif"),
   datePaiement: dateSchema.nullable().optional(),
 });
+
+export const donSchema = z.object({
+  donateurId: z.string().uuid().nullable().optional(),
+  montant: z.number().positive("Le montant doit être positif"),
+  dateDon: dateSchema.nullable().optional(),
+  commentaire: z.string().trim().max(1000).nullable().optional(),
+});
+
+// Rapprochement manuel d'une ligne de relevé bancaire : un seul des trois
+// liens (cotisation / don / référence facture libre) à la fois, jamais
+// combinés. "ignoree" et "a_rapprocher" ne prennent aucun lien.
+export const rapprochementLigneSchema = z
+  .object({
+    statut: z.enum(["a_rapprocher", "rapproche", "ignoree"]),
+    cotisationId: z.string().uuid().nullable().optional(),
+    donId: z.string().uuid().nullable().optional(),
+    referenceFacture: z.string().trim().max(200).nullable().optional(),
+  })
+  .refine(
+    (donnees) =>
+      donnees.statut === "rapproche"
+        ? [donnees.cotisationId, donnees.donId, donnees.referenceFacture].filter(
+            (valeur) => valeur,
+          ).length === 1
+        : true,
+    {
+      message:
+        "Un rapprochement doit référencer exactement une cotisation, un don ou une facture",
+    },
+  );
 
 export const budgetSchema = z.object({
   annee: z.number().int().min(2000).max(2100),
@@ -245,6 +296,7 @@ export const documentMetaSchema = z.object({
     "attestation",
     "contrat",
     "convention",
+    "devis",
     "releve_bancaire",
     "correspondance",
     "justificatif",
@@ -264,6 +316,7 @@ export const documentMajSchema = z.object({
       "attestation",
       "contrat",
       "convention",
+      "devis",
       "releve_bancaire",
       "correspondance",
       "justificatif",

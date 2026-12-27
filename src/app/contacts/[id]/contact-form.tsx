@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
 import type { contacts } from "@/db/schema-metier";
+import type { CandidatEntreprise } from "@/lib/recherche-entreprises";
 import BoutonSuppression from "@/components/bouton-suppression";
 import { suivreEvenementMetier } from "@/lib/openreplay";
 
@@ -13,9 +14,49 @@ export default function ContactForm({ contact }: { contact: Contact }) {
   const router = useRouter();
   const [nom, setNom] = useState(contact.nom);
   const [email, setEmail] = useState(contact.email ?? "");
+  const [siret, setSiret] = useState(contact.siret ?? "");
+  const [adresse, setAdresse] = useState(contact.adresse ?? "");
+  const [tvaIntracommunautaire, setTvaIntracommunautaire] = useState(
+    contact.tvaIntracommunautaire ?? "",
+  );
   const [accepteEmails, setAccepteEmails] = useState(contact.accepteEmails);
   const [erreur, setErreur] = useState<string | null>(null);
   const [erreurRgpd, setErreurRgpd] = useState<string | null>(null);
+
+  const [candidats, setCandidats] = useState<CandidatEntreprise[]>([]);
+  const [rechercheEnCours, setRechercheEnCours] = useState(false);
+  const [erreurRecherche, setErreurRecherche] = useState<string | null>(null);
+
+  async function rechercherEntreprise() {
+    if (!nom.trim()) return;
+    setRechercheEnCours(true);
+    setErreurRecherche(null);
+    setCandidats([]);
+
+    const response = await fetch(
+      `/api/recherche-entreprises?q=${encodeURIComponent(nom)}`,
+    );
+    setRechercheEnCours(false);
+
+    if (!response.ok) {
+      setErreurRecherche("Recherche indisponible, saisissez les informations manuellement.");
+      return;
+    }
+
+    const resultats: CandidatEntreprise[] = await response.json();
+    if (resultats.length === 0) {
+      setErreurRecherche("Aucune entreprise trouvée pour ce nom.");
+    }
+    setCandidats(resultats);
+  }
+
+  function choisirCandidat(candidat: CandidatEntreprise) {
+    setNom(candidat.nom);
+    setSiret(candidat.siret ?? "");
+    setAdresse(candidat.adresse ?? "");
+    setTvaIntracommunautaire(candidat.tvaIntracommunautaire ?? "");
+    setCandidats([]);
+  }
 
   async function anonymiser() {
     if (
@@ -48,11 +89,19 @@ export default function ContactForm({ contact }: { contact: Contact }) {
     const response = await fetch(`/api/contacts/${contact.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nom, email, accepteEmails }),
+      body: JSON.stringify({
+        nom,
+        email,
+        siret,
+        adresse,
+        tvaIntracommunautaire,
+        accepteEmails,
+      }),
     });
 
     if (!response.ok) {
-      setErreur("Impossible d'enregistrer les modifications.");
+      const corps = await response.json().catch(() => null);
+      setErreur(corps?.error ?? "Impossible d'enregistrer les modifications.");
       return;
     }
 
@@ -65,12 +114,48 @@ export default function ContactForm({ contact }: { contact: Contact }) {
         Nom
         <input value={nom} onChange={(e) => setNom(e.target.value)} required />
       </label>
+      <button
+        type="button"
+        onClick={rechercherEntreprise}
+        disabled={rechercheEnCours || !nom.trim()}
+      >
+        {rechercheEnCours ? "Recherche…" : "Rechercher cette entreprise (SIRET)"}
+      </button>
+      {erreurRecherche && <p role="alert">{erreurRecherche}</p>}
+      {candidats.length > 0 && (
+        <ul>
+          {candidats.map((candidat) => (
+            <li key={candidat.siren}>
+              <button type="button" onClick={() => choisirCandidat(candidat)}>
+                {candidat.nom}
+                {candidat.siret ? ` — SIRET ${candidat.siret}` : ""}
+                {candidat.adresse ? ` — ${candidat.adresse}` : ""}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <label>
         Email
         <input
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+        />
+      </label>
+      <label>
+        SIRET
+        <input value={siret} onChange={(e) => setSiret(e.target.value)} maxLength={14} />
+      </label>
+      <label>
+        Adresse
+        <input value={adresse} onChange={(e) => setAdresse(e.target.value)} />
+      </label>
+      <label>
+        TVA intracommunautaire
+        <input
+          value={tvaIntracommunautaire}
+          onChange={(e) => setTvaIntracommunautaire(e.target.value)}
         />
       </label>
       <label>

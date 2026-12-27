@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { cotisations, adherents, contacts } from "@/db/schema-metier";
 import CotisationForm from "../cotisation-form";
+import LienPaiement from "./lien-paiement";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ export default async function CotisationDetailPage({
           nom: a.nom ?? "Adhérent sans contact",
         }))}
       />
+      <LienPaiement cotisationId={cotisation.id} dejaPayee={Boolean(cotisation.datePaiement)} />
     </main>
   );
 }

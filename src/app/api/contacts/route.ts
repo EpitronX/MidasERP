@@ -56,6 +56,9 @@ export async function POST(request: NextRequest) {
       nom: validation.donnees.nom,
       email: validation.donnees.email || null,
       telephone: validation.donnees.telephone ?? null,
+      siret: validation.donnees.siret || null,
+      adresse: validation.donnees.adresse ?? null,
+      tvaIntracommunautaire: validation.donnees.tvaIntracommunautaire || null,
       accepteEmails,
     })
     .returning();

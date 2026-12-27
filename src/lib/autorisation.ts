@@ -184,6 +184,19 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     pilotage: ["ecriture"],
     editeur: ["lecture", "ecriture", "suppression"],
   },
+  // Dons reçus (hors cotisations), même niveau de droit que cotisations.
+  dons: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
+  // Import et rapprochement des relevés bancaires : mêmes rôles que
+  // mouvements/paiements (données financières).
+  relevesBancaires: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
 };
 
 export function estAutorise(role: Role, table: string, droit: Droit): boolean {

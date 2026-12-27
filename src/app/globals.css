@@ -67,6 +67,47 @@ th {
   letter-spacing: 0.02em;
 }
 
+/* Liste virtualisée (grandes listes : Événements, Billets, Mouvements,
+   Adhérents) : même apparence que table/th/td ci-dessus, mais en grille CSS
+   (role="table" en ARIA), seule structure compatible avec le défilement
+   virtualisé (TanStack Virtual positionne les lignes en absolu, impossible
+   dans un <table> natif). */
+.table-virtuelle {
+  width: 100%;
+  margin-top: var(--espace);
+}
+
+.table-virtuelle__entete,
+.table-virtuelle__ligne {
+  display: grid;
+  align-items: center;
+}
+
+.table-virtuelle__entete > *,
+.table-virtuelle__ligne > * {
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--couleur-bordure);
+}
+
+.table-virtuelle__entete {
+  color: var(--couleur-texte-discret);
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.table-virtuelle__defilement {
+  overflow-y: auto;
+}
+
+.table-virtuelle__chargement {
+  padding: 0.75rem;
+  color: var(--couleur-texte-discret);
+  text-align: center;
+}
+
 form {
   display: flex;
   flex-direction: column;

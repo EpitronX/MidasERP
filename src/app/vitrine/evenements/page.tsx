@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { and, asc, eq, gte, ne } from "drizzle-orm";
 import { db } from "@/db";
@@ -9,6 +10,25 @@ import PiedPageLegal from "@/components/pied-page-legal";
 import SelecteurLangue from "@/components/selecteur-langue";
 
 export const dynamic = "force-dynamic";
+
+const TITRE_PAGE = "Événements à venir";
+const DESCRIPTION_PAGE =
+  "Programmation des événements à venir de l'association, ouverts au public.";
+
+// Page publique de billetterie (vitrine) : balisage SEO pour un meilleur
+// référencement et un aperçu correct au partage (réseaux sociaux,
+// messageries). OpenGraph au niveau de la page ; le JSON-LD Schema.org/Event
+// (un par événement) est injecté dans le corps, plus bas, car il dépend des
+// données chargées par la page elle-même.
+export const metadata: Metadata = {
+  title: TITRE_PAGE,
+  description: DESCRIPTION_PAGE,
+  openGraph: {
+    title: TITRE_PAGE,
+    description: DESCRIPTION_PAGE,
+    type: "website",
+  },
+};
 
 // Option payante (portfolio vitrine) : événements à venir, publics et
 // sans connexion. Jamais les événements annulés ou archivés, jamais les
@@ -46,8 +66,38 @@ export default async function VitrineEvenementsPage({
     )
     .orderBy(asc(evenements.date));
 
+  // Schema.org/Event, un par événement à venir : améliore l'apparence dans
+  // les résultats de recherche (date, lieu) sans rien changer à l'affichage
+  // visible de la page, qui reste la liste ci-dessous.
+  const donneesStructurees = liste.map((evenement) => ({
+    "@context": "https://schema.org",
+    "@type": "Event",
+    name: evenement.nom,
+    startDate: evenement.date,
+    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    eventStatus: "https://schema.org/EventScheduled",
+    ...(evenement.lieuNom
+      ? {
+          location: {
+            "@type": "Place",
+            name: evenement.lieuNom,
+            ...(evenement.lieuVille
+              ? { address: { "@type": "PostalAddress", addressLocality: evenement.lieuVille } }
+              : {}),
+          },
+        }
+      : {}),
+  }));
+
   return (
     <main>
+      {donneesStructurees.map((donnees, index) => (
+        <script
+          key={index}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(donnees) }}
+        />
+      ))}
       <h1>Événements à venir</h1>
       <SelecteurLangue cheminBase="/vitrine/evenements" langueActuelle={langue} />
       <ul>

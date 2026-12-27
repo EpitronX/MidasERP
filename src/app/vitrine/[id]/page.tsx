@@ -58,8 +58,17 @@ export default async function VitrinePageDetail({
       {photos.map((url) => (
         // Photos de pages publiques : URL externe fournie par le client,
         // validée (http/https) à l'enregistrement, pas d'image Next/distante
-        // à préconfigurer.
-        <img key={url} src={url} alt={titre} className="page-publique__photo" />
+        // à préconfigurer. loading="lazy" : une page avec plusieurs photos
+        // (palier payant) ne charge que celles visibles à l'écran au premier
+        // rendu.
+        <img
+          key={url}
+          src={url}
+          alt={titre}
+          className="page-publique__photo"
+          loading="lazy"
+          decoding="async"
+        />
       ))}
       <div dangerouslySetInnerHTML={{ __html: rendreTexteRiche(contenu) }} />
       <BadgeMidasErp />

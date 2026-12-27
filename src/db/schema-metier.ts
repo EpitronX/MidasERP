@@ -9,6 +9,7 @@ import {
   date,
   pgEnum,
   unique,
+  index,
 } from "drizzle-orm/pg-core";
 
 export const roleEnum = pgEnum("role", [
@@ -90,15 +91,23 @@ export const contacts = pgTable("contacts", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
-export const evenements = pgTable("evenements", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  nom: text("nom").notNull(),
-  date: date("date").notNull(),
-  lieuId: uuid("lieu_id").references(() => lieux.id),
-  statut: text("statut").notNull().default("prevu"),
-  archive: boolean("archive").notNull().default(false),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const evenements = pgTable(
+  "evenements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    nom: text("nom").notNull(),
+    date: date("date").notNull(),
+    lieuId: uuid("lieu_id").references(() => lieux.id),
+    statut: text("statut").notNull().default("prevu"),
+    archive: boolean("archive").notNull().default(false),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    // Couvre le filtre de la liste (archive = false) et son tri (date
+    // décroissante) sans scan complet de la table.
+    index("evenements_archive_date_idx").on(table.archive, table.date),
+  ],
+);
 
 export const evenementsArtistes = pgTable("evenements_artistes", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -110,33 +119,49 @@ export const evenementsArtistes = pgTable("evenements_artistes", {
     .references(() => artistes.id),
 });
 
-export const billets = pgTable("billets", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  evenementId: uuid("evenement_id")
-    .notNull()
-    .references(() => evenements.id),
-  contactId: uuid("contact_id").references(() => contacts.id),
-  prix: numeric("prix").notNull(),
-  dateAchat: timestamp("date_achat").notNull().defaultNow(),
-  source: text("source"),
-  // Contrôle d'entrée par scan QR (accès mobile, voir /billets/scan) :
-  // renseignés au premier scan réussi, jamais écrasés ensuite (un billet ne
-  // se scanne qu'une fois).
-  scanneLe: timestamp("scanne_le"),
-  scannePar: uuid("scanne_par").references(() => utilisateurs.id),
-});
+export const billets = pgTable(
+  "billets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    evenementId: uuid("evenement_id")
+      .notNull()
+      .references(() => evenements.id),
+    contactId: uuid("contact_id").references(() => contacts.id),
+    prix: numeric("prix").notNull(),
+    dateAchat: timestamp("date_achat").notNull().defaultNow(),
+    source: text("source"),
+    // Contrôle d'entrée par scan QR (accès mobile, voir /billets/scan) :
+    // renseignés au premier scan réussi, jamais écrasés ensuite (un billet ne
+    // se scanne qu'une fois).
+    scanneLe: timestamp("scanne_le"),
+    scannePar: uuid("scanne_par").references(() => utilisateurs.id),
+  },
+  (table) => [
+    // Tri de la liste (dateAchat décroissante) et pagination par curseur.
+    index("billets_date_achat_idx").on(table.dateAchat),
+    // Jointure vers evenements, faite sur chaque page de la liste.
+    index("billets_evenement_id_idx").on(table.evenementId),
+  ],
+);
 
-export const paiements = pgTable("paiements", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  evenementId: uuid("evenement_id").references(() => evenements.id),
-  artisteId: uuid("artiste_id").references(() => artistes.id),
-  role: text("role"),
-  montantSaisi: numeric("montant_saisi"),
-  montantCalcule: numeric("montant_calcule"),
-  factureRecue: boolean("facture_recue").notNull().default(false),
-  referenceFacture: text("reference_facture"),
-  dateVersement: date("date_versement"),
-});
+export const paiements = pgTable(
+  "paiements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    evenementId: uuid("evenement_id").references(() => evenements.id),
+    artisteId: uuid("artiste_id").references(() => artistes.id),
+    role: text("role"),
+    montantSaisi: numeric("montant_saisi"),
+    montantCalcule: numeric("montant_calcule"),
+    factureRecue: boolean("facture_recue").notNull().default(false),
+    referenceFacture: text("reference_facture"),
+    dateVersement: date("date_versement"),
+  },
+  (table) => [
+    // "Paiements en attente" du tableau de bord : WHERE dateVersement IS NULL.
+    index("paiements_date_versement_idx").on(table.dateVersement),
+  ],
+);
 
 // Champs ajoutés pour l'export FEC (Fichier des Écritures Comptables,
 // arrêté du 29 décembre 2013 modifié) : un mouvement de trésorerie reste
@@ -148,27 +173,37 @@ export const paiements = pgTable("paiements", {
 // le compte de trésorerie (compte_tresorerie_num/lib, ex. 512000 Banque).
 // Tout mouvement sans compte_num renseigné est signalé comme lacune par
 // l'aperçu d'export plutôt que d'être exporté avec un compte inventé.
-export const mouvements = pgTable("mouvements", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  date: date("date").notNull(),
-  poste: text("poste").notNull(),
-  sens: text("sens").notNull(),
-  montant: numeric("montant").notNull(),
-  justificatif: text("justificatif"),
-  rapproche: boolean("rapproche").notNull().default(false),
-  compteNum: text("compte_num"),
-  compteLib: text("compte_lib"),
-  compteTresorerieNum: text("compte_tresorerie_num")
-    .notNull()
-    .default("512000"),
-  compteTresorerieLib: text("compte_tresorerie_lib")
-    .notNull()
-    .default("Banque"),
-  journalCode: text("journal_code").notNull().default("BQ"),
-  journalLib: text("journal_lib").notNull().default("Banque"),
-  pieceDate: date("piece_date"),
-  ecritureLib: text("ecriture_lib"),
-});
+export const mouvements = pgTable(
+  "mouvements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    date: date("date").notNull(),
+    poste: text("poste").notNull(),
+    sens: text("sens").notNull(),
+    montant: numeric("montant").notNull(),
+    justificatif: text("justificatif"),
+    rapproche: boolean("rapproche").notNull().default(false),
+    compteNum: text("compte_num"),
+    compteLib: text("compte_lib"),
+    compteTresorerieNum: text("compte_tresorerie_num")
+      .notNull()
+      .default("512000"),
+    compteTresorerieLib: text("compte_tresorerie_lib")
+      .notNull()
+      .default("Banque"),
+    journalCode: text("journal_code").notNull().default("BQ"),
+    journalLib: text("journal_lib").notNull().default("Banque"),
+    pieceDate: date("piece_date"),
+    ecritureLib: text("ecriture_lib"),
+  },
+  (table) => [
+    // Tri de la liste, pagination par curseur et agrégations du tableau de
+    // bord (solde/résultat de l'année courante) filtrées par date.
+    index("mouvements_date_idx").on(table.date),
+    // Filtre "en attente de rapprochement" utilisé par la trésorerie.
+    index("mouvements_rapproche_idx").on(table.rapproche),
+  ],
+);
 
 export const echeances = pgTable("echeances", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -189,13 +224,20 @@ export const financements = pgTable("financements", {
   rangAlerte: integer("rang_alerte"),
 });
 
-export const adherents = pgTable("adherents", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  contactId: uuid("contact_id").references(() => contacts.id),
-  dateAdhesion: date("date_adhesion").notNull(),
-  alerte: boolean("alerte").notNull().default(false),
-  rangAlerte: integer("rang_alerte"),
-});
+export const adherents = pgTable(
+  "adherents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    contactId: uuid("contact_id").references(() => contacts.id),
+    dateAdhesion: date("date_adhesion").notNull(),
+    alerte: boolean("alerte").notNull().default(false),
+    rangAlerte: integer("rang_alerte"),
+  },
+  (table) => [
+    // Tri de la liste (dateAdhesion décroissante) et pagination par curseur.
+    index("adherents_date_adhesion_idx").on(table.dateAdhesion),
+  ],
+);
 
 export const cotisations = pgTable("cotisations", {
   id: uuid("id").primaryKey().defaultRandom(),

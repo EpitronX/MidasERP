@@ -1,20 +1,11 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { db } from "@/db";
-import {
-  evenements,
-  mouvements,
-  paiements,
-  echeances,
-  budget,
-  adherents,
-  cotisations,
-} from "@/db/schema-metier";
 import { verifierJetonSession } from "@/lib/auth";
+import { obtenirKpisPilotage } from "./kpis";
 import {
-  RepartitionStatutsGraphique,
-  TresorerieTendanceGraphique,
-} from "./graphiques";
+  RepartitionStatutsGraphiqueDifferee,
+  TresorerieTendanceGraphiqueDifferee,
+} from "./graphiques-differees";
 
 export const dynamic = "force-dynamic";
 
@@ -26,11 +17,6 @@ function arrondirEuros(valeur: number) {
 
 function formaterEuros(valeur: number) {
   return `${arrondirEuros(valeur).toLocaleString("fr-FR")} €`;
-}
-
-function versNombre(valeur: string | number | null): number {
-  if (valeur === null) return 0;
-  return typeof valeur === "number" ? valeur : Number(valeur) || 0;
 }
 
 // Clés ("2026-12") et libellés ("déc. 26") des N derniers mois, du plus
@@ -65,121 +51,32 @@ export default async function PilotagePage() {
   const aujourdhui = new Date().toISOString().slice(0, 10);
   const anneeCourante = new Date().getFullYear();
 
-  const [
-    listeEvenements,
-    listeMouvements,
-    listePaiements,
-    listeEcheances,
-    listeBudget,
-    listeAdherents,
-    listeCotisations,
-  ] = await Promise.all([
-    db
-      .select({
-        statut: evenements.statut,
-        date: evenements.date,
-        archive: evenements.archive,
-      })
-      .from(evenements),
-    db
-      .select({
-        sens: mouvements.sens,
-        montant: mouvements.montant,
-        date: mouvements.date,
-      })
-      .from(mouvements),
-    db
-      .select({
-        montantSaisi: paiements.montantSaisi,
-        montantCalcule: paiements.montantCalcule,
-        dateVersement: paiements.dateVersement,
-      })
-      .from(paiements),
-    db
-      .select({
-        dateEcheance: echeances.dateEcheance,
-        montant: echeances.montant,
-        alerte: echeances.alerte,
-      })
-      .from(echeances),
-    db
-      .select({
-        annee: budget.annee,
-        sens: budget.sens,
-        montantPrevu: budget.montantPrevu,
-      })
-      .from(budget),
-    db.select({ dateAdhesion: adherents.dateAdhesion }).from(adherents),
-    db
-      .select({
-        annee: cotisations.annee,
-        montant: cotisations.montant,
-        datePaiement: cotisations.datePaiement,
-      })
-      .from(cotisations),
-  ]);
+  // Un seul point d'entrée, qui lance ses agrégations en Promise.all côté
+  // SQL (voir ./kpis.ts) : plus de rapatriement des tables entières ici.
+  const kpis = await obtenirKpisPilotage(anneeCourante, aujourdhui);
 
-  // Événements
-  const evenementsAVenir = listeEvenements.filter(
-    (e) => !e.archive && e.date >= aujourdhui,
-  ).length;
-  const evenementsCetteAnnee = listeEvenements.filter(
-    (e) => e.date.slice(0, 4) === String(anneeCourante),
-  ).length;
-  const repartitionStatuts = listeEvenements.reduce<Record<string, number>>(
-    (acc, e) => {
-      acc[e.statut] = (acc[e.statut] ?? 0) + 1;
-      return acc;
-    },
-    {},
-  );
+  const {
+    evenementsTotal,
+    evenementsAVenir,
+    evenementsCetteAnnee,
+    repartitionStatuts,
+    soldeGlobal,
+    resultatAnnee,
+    soldePrevisionnel,
+    paiementsEnAttenteNombre,
+    montantPaiementsEnAttente,
+    echeancesEnAlerte,
+    tendanceTresorerieParMois,
+    adherentsTotal,
+    adherentsCetteAnnee,
+    cotisationsEnAttente,
+    montantCotisationsEncaissees,
+  } = kpis;
 
-  // Trésorerie
-  const soldeGlobal = listeMouvements.reduce((acc, m) => {
-    const montant = versNombre(m.montant);
-    return acc + (m.sens === "entree" ? montant : -montant);
-  }, 0);
-  const resultatAnnee = listeMouvements
-    .filter((m) => m.date.slice(0, 4) === String(anneeCourante))
-    .reduce((acc, m) => {
-      const montant = versNombre(m.montant);
-      return acc + (m.sens === "entree" ? montant : -montant);
-    }, 0);
-  const paiementsEnAttente = listePaiements.filter((p) => !p.dateVersement);
-  const montantPaiementsEnAttente = paiementsEnAttente.reduce(
-    (acc, p) => acc + versNombre(p.montantCalcule ?? p.montantSaisi),
-    0,
-  );
-  const echeancesEnAlerte = listeEcheances.filter((e) => e.alerte).length;
-  const budgetAnnee = listeBudget.filter((b) => b.annee === anneeCourante);
-  const soldePrevisionnel = budgetAnnee.reduce((acc, b) => {
-    const montant = versNombre(b.montantPrevu);
-    return acc + (b.sens === "entree" ? montant : -montant);
-  }, 0);
-  const sommesParMois = listeMouvements.reduce<Record<string, number>>((acc, m) => {
-    const cle = m.date.slice(0, 7);
-    const montant = versNombre(m.montant);
-    acc[cle] = (acc[cle] ?? 0) + (m.sens === "entree" ? montant : -montant);
-    return acc;
-  }, {});
   const tendanceTresorerie = derniersMois(6).map(({ cle, libelle }) => ({
     libelle,
-    montant: sommesParMois[cle] ?? 0,
+    montant: tendanceTresorerieParMois[cle] ?? 0,
   }));
-
-  // Membres
-  const adherentsCetteAnnee = listeAdherents.filter(
-    (a) => a.dateAdhesion.slice(0, 4) === String(anneeCourante),
-  ).length;
-  const cotisationsAnnee = listeCotisations.filter(
-    (c) => c.annee === anneeCourante,
-  );
-  const cotisationsEncaissees = cotisationsAnnee.filter((c) => c.datePaiement);
-  const montantCotisationsEncaissees = cotisationsEncaissees.reduce(
-    (acc, c) => acc + versNombre(c.montant),
-    0,
-  );
-  const cotisationsEnAttente = cotisationsAnnee.length - cotisationsEncaissees.length;
 
   return (
     <main>
@@ -202,13 +99,13 @@ export default async function PilotagePage() {
             <span>Événements en {anneeCourante}</span>
           </article>
           <article className="tableau-bord__carte">
-            <strong>{listeEvenements.length}</strong>
+            <strong>{evenementsTotal}</strong>
             <span>Total événements enregistrés</span>
           </article>
         </div>
         {Object.keys(repartitionStatuts).length > 0 && (
           <div className="tableau-bord__graphique">
-            <RepartitionStatutsGraphique repartition={repartitionStatuts} />
+            <RepartitionStatutsGraphiqueDifferee repartition={repartitionStatuts} />
             {/* Équivalent texte du graphique, pour la lecture au lecteur d'écran. */}
             <ul className="tableau-bord__repartition">
               {Object.entries(repartitionStatuts).map(([statut, total]) => (
@@ -237,7 +134,7 @@ export default async function PilotagePage() {
             <span>Solde budgété {anneeCourante}</span>
           </article>
           <article className="tableau-bord__carte">
-            <strong>{paiementsEnAttente.length}</strong>
+            <strong>{paiementsEnAttenteNombre}</strong>
             <span>
               Paiements artistes en attente ({formaterEuros(montantPaiementsEnAttente)})
             </span>
@@ -250,7 +147,7 @@ export default async function PilotagePage() {
         {tendanceTresorerie.some((point) => point.montant !== 0) && (
           <div className="tableau-bord__graphique">
             <h3>Résultat net mensuel (6 derniers mois)</h3>
-            <TresorerieTendanceGraphique points={tendanceTresorerie} />
+            <TresorerieTendanceGraphiqueDifferee points={tendanceTresorerie} />
           </div>
         )}
       </section>
@@ -259,7 +156,7 @@ export default async function PilotagePage() {
         <h2>Membres</h2>
         <div className="tableau-bord__grille">
           <article className="tableau-bord__carte">
-            <strong>{listeAdherents.length}</strong>
+            <strong>{adherentsTotal}</strong>
             <span>Adhérents enregistrés</span>
           </article>
           <article className="tableau-bord__carte">

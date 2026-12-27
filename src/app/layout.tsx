@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import BarreNavigation from "@/components/barre-navigation";
 import SuiviErreursClient from "@/components/suivi-erreurs-client";
 import InstallateurPwa from "@/components/installateur-pwa";
+import FournisseurRequetes from "@/components/fournisseur-requetes";
 import { verifierJetonSession } from "@/lib/auth";
 import "./globals.css";
 
@@ -44,13 +45,15 @@ export default async function RootLayout({
   return (
     <html lang="fr">
       <body>
-        {session && <BarreNavigation role={session.role} />}
-        {session && <InstallateurPwa />}
-        {session ? (
-          <SuiviErreursClient>{children}</SuiviErreursClient>
-        ) : (
-          children
-        )}
+        <FournisseurRequetes>
+          {session && <BarreNavigation role={session.role} />}
+          {session && <InstallateurPwa />}
+          {session ? (
+            <SuiviErreursClient>{children}</SuiviErreursClient>
+          ) : (
+            children
+          )}
+        </FournisseurRequetes>
       </body>
     </html>
   );

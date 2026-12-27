@@ -57,7 +57,34 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  # Pilotage avancé (D5, complément optionnel au tableau de bord intégré
+  # /pilotage) : Metabase, open-source, pour l'exploration ad hoc. Jamais
+  # démarré par défaut (profil dédié) : activer avec
+  # `docker compose --profile pilotage-avance up -d`, après avoir créé le
+  # rôle de lecture seule (scripts/configurer-lecture-pilotage.sh) et
+  # connecté Metabase à ce rôle depuis son interface (voir README). Ne lit
+  # jamais directement les tables via l'utilisateur applicatif, pour ne
+  # jamais pouvoir écrire ni concurrencer les verrous de la saisie.
+  pilotage-metabase:
+    image: metabase/metabase:v0.52.9
+    profiles: ["pilotage-avance"]
+    ports:
+      - "3001:3000"
+    volumes:
+      # Métadonnées propres à Metabase (tableaux de bord, utilisateurs
+      # Metabase, requêtes enregistrées) : base applicative H2 embarquée,
+      # séparée de la base métier midaserp, qui reste en lecture seule
+      # pour ce service.
+      - metabase_data:/metabase-data
+    environment:
+      MB_DB_FILE: /metabase-data/metabase.db
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   db_data:
   uploads_data:
   wasm_modules_data:
+  metabase_data:

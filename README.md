@@ -391,3 +391,28 @@ applicatif, donc aucun risque d'oubli de filtre entre clients.
 
 `scripts/arreter-client.sh nomduclient` arrête un client (la base est
 conservée dans son volume Docker, pas supprimée).
+
+## Pilotage avancé (Metabase, complément optionnel)
+
+Le tableau de bord intégré (`/pilotage`) couvre des KPI fixes (trésorerie,
+événements, adhérents). Pour de l'exploration ad hoc au-delà de ces KPI
+(D5), Metabase (édition open-source) peut être ajouté par client, sans
+jamais toucher à la base applicative en écriture ni concurrencer la
+saisie :
+
+```bash
+PILOTAGE_AVANCE_METABASE_ACTIF=true METABASE_DB_PASSWORD="mot-de-passe-lecture" \
+  scripts/provisionner-client.sh nomduclient "mot-de-passe-db" "secret-session"
+```
+
+Ceci démarre le conteneur `pilotage-metabase` (profil Compose
+`pilotage-avance`, port 3001) et crée un rôle Postgres `midaserp_lecture_pilotage`
+en lecture seule (`scripts/configurer-lecture-pilotage.sh`, réexécutable
+sans risque). Reste à faire manuellement une seule fois, depuis
+l'interface Metabase (`http://<serveur>:3001`, à exposer vous-même via
+votre reverse-proxy si besoin) : créer le compte administrateur Metabase,
+puis ajouter une connexion de base de données (type Postgres, hôte `db`,
+port `5432`, base `midaserp`, utilisateur `midaserp_lecture_pilotage`,
+mot de passe ci-dessus). Metabase ne fournit pas de mécanisme standard
+pour préconfigurer cette connexion par variables d'environnement ; cette
+étape n'a donc pas pu être automatisée.

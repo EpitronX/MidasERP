@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MIDAS ERP — Vitrine créative (fusion)</title>
+<meta name="claude:search" content="Vitrine créative et écran interne de MIDAS ERP, outil de gestion d'une association de stand-up à Strasbourg. Page de démonstration avec un vrai glassmorphism qui déforme le fond en direct (filtre SVG de réfraction), des halos qui dérivent sur fond noir, des coins coupés plutôt qu'arrondis, et un écran interne dense à quatre onglets (Événements, Réservations, Trésorerie, Membres). Bascule clair/sombre, repli d'accessibilité si mouvement ou transparence réduits.">
+<link rel="stylesheet" href="assets/polices/polices.css">
+<link rel="stylesheet" href="assets/font-awesome/css/all.min.css">
+<style>
+:root{
+  --bg:#000000;
+  --bg-soft:#161616;
+  --ink:#f3efe9;
+  --ink-soft:#c9beae;
+  --ink-faint:#ab9f93;
+  --line:rgba(243,239,233,0.12);
+  --accent:#ff2e63;
+  --accent-h:343;
+  --accent-ink:#ffffff;
+  --accent-solid:linear-gradient(135deg,#c4134f,#8a0f35);
+  --glow-orange:#e8903a;
+  --glow-purple:#7c3aed;
+  --glass-bg:rgba(243,239,233,0.08);
+  --glass-border:rgba(243,239,233,0.18);
+  --glass-shadow:rgba(0,0,0,0.5);
+  --ok:#8CBF8A;
+  --warn:#e8903a;
+  --bad:#D98C8C;
+  --disp:'Bebas Neue', system-ui, sans-serif;
+  --body:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  color-scheme: dark;
+}
+:root[data-theme="light"]{
+  --bg:#ffffff;
+  --bg-soft:#f2f2f1;
+  --ink:#191918;
+  --ink-soft:#55564f;
+  --ink-faint:#86867d;
+  --line:rgba(20,20,18,0.1);
+  --accent:#c4134f;
+  --accent-ink:#ffffff;
+  --accent-solid:linear-gradient(135deg,#c4134f,#8a0f35);
+  --glass-bg:rgba(255,255,255,0.6);
+  --glass-border:rgba(20,20,18,0.12);
+  --glass-shadow:rgba(0,0,0,0.12);
+  --ok:#1f5a34;
+  --warn:#6e4610;
+  --bad:#8a3324;
+  color-scheme: light;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+#zoom-stage{transform-origin:top left;}
+#zoom-clip{overflow:hidden;}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--body);
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  transition:background .3s ease, color .3s ease;
+}
+h1,h2,h3{margin:0;}
+.aff{font-family:var(--disp);letter-spacing:.01em;}
+a{color:inherit;text-decoration:none;}
+button{font-family:var(--body);}
+.wrap{max-width:1200px;margin:0 auto;padding:0 64px;}
+
+/* coins coupés partout, jamais de coins arrondis */
+/* ===== Coin coupé : un seul style générique, deux tailles, appliqué par
+   sélecteur à TOUTE surface du site (vitrine + interne), au lieu d'ajouter
+   une classe .coin au cas par cas sur chaque élément — c'est ce qui créait
+   des oublis et des tailles différentes selon qui s'en souvenait. ===== */
+:root{--cut:16px;--cut-xs:8px;}
+/* grandes et moyennes surfaces (cartes, boutons, panneaux, bandeaux) : coin
+   coupé en haut-droite + bas-gauche */
+.coin, .coin-s,
+.kpi, .panel, .cta-band, .info-photo, .info-text, .app-int-tabs, .demo-dock{
+  clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut)));
+}
+/* puces minuscules (badge de marque, pastille date, statut, delta, onglet) :
+   --cut découperait plus de la moitié de l'élément, donc --cut-xs */
+.coin-xs,
+.evt-date, .status-pill, .int-tab, .p-brand-mark, .app-rail-mark, .kicker-badge,
+.feat-idx, .info-icon, .delta, .table-filters .search, .table-filters .cdd-btn,
+.demo-view-switch button, .demo-dock button:not(.accent-swatch){
+  clip-path:polygon(0 0,calc(100% - var(--cut-xs)) 0,100% var(--cut-xs),100% 100%,var(--cut-xs) 100%,0 calc(100% - var(--cut-xs)));
+}
+/* coin coupé uniquement en bas-droite : pour une carte surmontée d'une fine
+   barre de couleur qu'on ne veut pas couper aussi (coin "jumeau" en haut) */
+.coin-br, .evt-card{
+  clip-path:polygon(0 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%);
+}
+
+.grain{
+  position:fixed;inset:0;pointer-events:none;z-index:300;opacity:0.05;mix-blend-mode:overlay;
+  background-image:repeating-radial-gradient(circle at 0 0,rgba(255,255,255,0.9) 0,rgba(255,255,255,0.9) 1px,transparent 1px,transparent 3px);
+  background-size:3px 3px;
+}
+
+@keyframes flotter{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes osciller{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes apparition{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulser{0%,100%{opacity:.45;transform:scale(1)}50%{opacity:.8;transform:scale(1.06)}}
+@keyframes derive{0%{transform:translate(0,0)}50%{transform:translate(-30px,24px)}100%{transform:translate(0,0)}}
+@keyframes derive2{0%{transform:translate(0,0)}50%{transform:translate(26px,-20px)}100%{transform:translate(0,0)}}
+.j-flotter{animation:flotter 6s ease-in-out infinite;}
+.j-osciller{animation:osciller 7s ease-in-out infinite;}
+.j-pulser{animation:pulser 5s ease-in-out infinite;}
+.j-apparition{animation:apparition .7s cubic-bezier(.2,.7,.2,1) backwards;}
+.blob-a{animation:derive 24s ease-in-out infinite;}
+.blob-b{animation:derive2 28s ease-in-out infinite;}
+.carte-evt{transition:transform .3s cubic-bezier(.2,.7,.2,1),background .3s ease;position:relative;overflow:hidden;}
+.carte-evt:hover{transform:translateY(-6px);background:rgba(255,255,255,.1);}
+@media (prefers-reduced-motion: reduce){
+  .j-flotter,.j-osciller,.j-pulser,.blob-a,.blob-b,.j-apparition{animation:none !important;opacity:1 !important;transform:none !important;}
+  .carte-evt:hover{transform:none !important;}
+}
+
+/* reveal au scroll : visible par défaut (si JS ne tourne pas), GSAP/ScrollTrigger
+   masque puis anime à l'entrée — jamais de contenu cassé sans script */
+.reveal{opacity:1;}
+
+/* barre de bascule */
+/* Le changement de vue (Vitrine/Interne) n'est pas de la personnalisation
+   d'affichage : c'est une navigation de démonstration. Il vit donc dans son
+   propre contrôle, en haut à gauche, séparé du panneau de personnalisation
+   (thème/couleur/zoom) en bas à droite (ISP : deux responsabilités,
+   deux contrôles). */
+/* Effet "barre des tâches" : le bloc reste caché sous le bord bas de l'écran
+   (seul un petit bord dépasse) et ne remonte que si la souris s'en approche.
+   La zone invisible qui l'entoure (.demo-view-switch-zone) est plus grande
+   que le bloc visible, pour détecter l'approche avant même qu'on le touche. */
+.demo-view-switch-zone{
+  position:fixed;left:18px;bottom:0;z-index:500;
+  padding-top:46px;
+}
+.demo-view-switch{
+  display:flex;align-items:center;gap:4px;padding:6px;
+  box-shadow:0 16px 36px -12px rgba(0,0,0,.5);
+  clip-path:polygon(0 0,100% 0,100% 100%,16px 100%,0 calc(100% - 16px));
+  transform:translateY(calc(100% - 7px));
+  transition:transform .25s cubic-bezier(.4,0,.2,1);
+}
+.demo-view-switch-zone:hover .demo-view-switch{transform:translateY(0);}
+/* petite poignée toujours visible, pour signaler qu'il y a un contrôle
+   caché sous le bord de l'écran (sinon le bandeau qui dépasse de 7px ne
+   se lisait pas comme cliquable) */
+.demo-view-switch-handle{
+  position:absolute;left:50%;bottom:5px;transform:translateX(-50%);
+  width:26px;height:14px;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.82);color:rgba(255,255,255,.55);font-size:9px;
+  border-radius:5px 5px 0 0;box-shadow:0 -4px 10px -4px rgba(0,0,0,.4);
+  animation:demo-handle-bob 2.4s ease-in-out infinite;pointer-events:none;
+}
+.demo-view-switch-zone:hover .demo-view-switch-handle{opacity:0;}
+@keyframes demo-handle-bob{0%,100%{transform:translateX(-50%) translateY(0);}50%{transform:translateX(-50%) translateY(-3px);}}
+:root[data-theme="light"] .demo-view-switch-handle{background:rgba(20,20,18,.85);color:rgba(255,255,255,.75);}
+@media(prefers-reduced-motion:reduce){.demo-view-switch-handle{animation:none;}}
+.demo-view-switch::before{
+  content:"";position:absolute;inset:0;z-index:-2;
+  background:rgba(255,255,255,.14);clip-path:inherit;
+}
+.demo-view-switch::after{
+  content:"";position:absolute;inset:1px;z-index:-1;
+  background:rgba(0,0,0,.82);
+  backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);
+  clip-path:inherit;transition:background .3s ease;
+}
+.demo-view-switch-label{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.4);padding:0 9px 0 10px;}
+.demo-view-switch button{border:none;background:transparent;color:rgba(255,255,255,.55);font-size:11.5px;font-weight:700;letter-spacing:.02em;padding:8px 13px;cursor:pointer;transition:background .15s ease,color .15s ease;}
+.demo-view-switch button:hover:not(.active){background:rgba(255,255,255,.18);color:#fff;}
+.demo-view-switch button.active{background:rgba(255,255,255,.92);color:#111;}
+:root[data-theme="light"] .demo-view-switch::before{background:rgba(20,20,18,.14);}
+:root[data-theme="light"] .demo-view-switch::after{background:rgba(255,255,255,.88);}
+:root[data-theme="light"] .demo-view-switch-label{color:rgba(20,20,18,.45);}
+:root[data-theme="light"] .demo-view-switch button{color:rgba(20,20,18,.6);}
+:root[data-theme="light"] .demo-view-switch button:hover:not(.active){background:rgba(20,20,18,.08);color:#181817;}
+:root[data-theme="light"] .demo-view-switch button.active{background:#181817;color:#fff;}
+@media (prefers-reduced-transparency: reduce){
+  .demo-view-switch::after{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:#000 !important;}
+  :root[data-theme="light"] .demo-view-switch::after{background:#ffffff !important;}
+}
+@media(max-width:640px){.demo-view-switch{left:10px;top:10px;}}
+
+/* panneau d'outils de démonstration : flottant, hors du flux de la page, pour
+   qu'il ne se lise jamais comme une deuxième bande d'en-tête empilée sur la
+   vraie nav du site (ce qu'était l'ancienne barre pleine largeur) */
+/* un <input>/<select> ne supporte pas ::before/::after, mais ce <div> si :
+   bordure en double calque (comme .btn-ghost) pour éviter le liseret
+   discontinu que clip-path+border provoque sur l'arête coupée */
+.demo-dock{
+  position:fixed;right:18px;bottom:18px;z-index:500;
+  display:flex;align-items:center;gap:4px;padding:6px;
+  box-shadow:0 16px 36px -12px rgba(0,0,0,.65);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%);
+}
+.demo-dock::before{
+  content:"";position:absolute;inset:0;z-index:-2;
+  background:rgba(255,255,255,.14);clip-path:inherit;
+}
+.demo-dock::after{
+  content:"";position:absolute;inset:1px;z-index:-1;
+  background:rgba(0,0,0,.82);
+  backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);
+  clip-path:inherit;transition:background .3s ease;
+}
+@media (prefers-reduced-transparency: reduce){
+  .demo-dock::after{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:#000 !important;}
+}
+.demo-dock-group{display:flex;gap:2px;}
+.demo-dock-group + .demo-dock-group{border-left:1px solid rgba(255,255,255,.16);padding-left:8px;}
+.demo-dock button{border:none;background:transparent;color:rgba(255,255,255,.55);font-size:11.5px;font-weight:700;letter-spacing:.02em;padding:8px 13px;cursor:pointer;transition:background .15s ease,color .15s ease;}
+/* pas de box-shadow ici : un box-shadow inset ignore le clip-path (coin coupé) du bouton et dessine un rectangle, ce qui produit un liseret discontinu pile sur l'angle coupé. Un simple changement de fond suffit. */
+.demo-dock button:hover:not(.active){background:rgba(255,255,255,.18);color:#fff;}
+/* Séparation des responsabilités (ISP) : seules les pastilles de couleur
+   représentent littéralement une couleur et suivent donc l'accent choisi.
+   Les bascules de vue/thème/zoom sont des contrôles neutres, indépendants de
+   la personnalisation de couleur, donc jamais teintées par var(--accent). */
+.demo-dock button.active{background:rgba(255,255,255,.92);color:#111;}
+.accent-group{display:flex;align-items:center;gap:6px;}
+.demo-dock button.accent-swatch{width:20px;height:20px;padding:0;border:2px solid transparent;background:var(--sw);cursor:pointer;transition:transform .15s ease,border-color .15s ease;border-radius:2px;}
+.demo-dock button.accent-swatch:hover{transform:scale(1.15);}
+.demo-dock button.accent-swatch.active{background:var(--sw);border-color:#fff;}
+.accent-custom{position:relative;width:20px;height:20px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.6);cursor:pointer;border:1px dashed rgba(255,255,255,.35);border-radius:2px;font-size:10px;}
+.accent-custom:hover{color:#fff;border-color:rgba(255,255,255,.6);}
+.accent-custom input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.zoom-group{display:flex;align-items:center;gap:0;}
+.demo-dock .zoom-group button{clip-path:none;}
+.zoom-value{font-size:11px;font-weight:700;color:rgba(255,255,255,.7);min-width:34px;text-align:center;font-variant-numeric:tabular-nums;}
+/* le panneau de démo lui-même suit le mode sombre/clair choisi, comme le
+   reste de l'interface : ce n'est pas un élément figé hors-thème */
+:root[data-theme="light"] .demo-dock::before{background:rgba(20,20,18,.14);}
+:root[data-theme="light"] .demo-dock::after{background:rgba(255,255,255,.88);}
+:root[data-theme="light"] .demo-dock-group + .demo-dock-group{border-left-color:rgba(20,20,18,.14);}
+:root[data-theme="light"] .demo-dock button{color:rgba(20,20,18,.6);}
+:root[data-theme="light"] .demo-dock button:hover:not(.active){background:rgba(20,20,18,.08);color:#181817;}
+:root[data-theme="light"] .demo-dock button.active:not(.accent-swatch){background:#181817;color:#fff;}
+:root[data-theme="light"] .demo-dock-toggle{color:rgba(20,20,18,.6);}
+:root[data-theme="light"] .demo-dock-toggle:hover{color:#181817;}
+:root[data-theme="light"] .zoom-value{color:rgba(20,20,18,.6);}
+:root[data-theme="light"] .accent-custom{color:rgba(20,20,18,.55);border-color:rgba(20,20,18,.3);}
+:root[data-theme="light"] .accent-custom:hover{color:#181817;border-color:rgba(20,20,18,.55);}
+@media (prefers-reduced-transparency: reduce){
+  :root[data-theme="light"] .demo-dock::after{background:#ffffff !important;}
+}
+@media(max-width:640px){.demo-dock{right:10px;bottom:10px;}}
+/* le panneau peut se replier pour ne pas gêner : corps animé (largeur + fondu),
+   pour rester discret quand on ne veut pas changer de vue/thème */
+.demo-dock-body{display:flex;align-items:center;gap:10px;overflow:hidden;max-width:580px;opacity:1;transition:max-width .4s cubic-bezier(.4,0,.2,1),opacity .25s ease,margin-left .4s cubic-bezier(.4,0,.2,1);}
+.demo-dock.collapsed .demo-dock-body{max-width:0;opacity:0;margin-left:0;pointer-events:none;}
+.demo-dock.collapsed:hover .demo-dock-body{max-width:580px;opacity:1;margin-left:10px;pointer-events:auto;}
+.demo-dock-toggle{border:none;background:transparent;color:rgba(255,255,255,.55);padding:10px 13px;cursor:pointer;line-height:1;transition:color .15s ease,transform .3s ease;}
+.demo-dock-toggle:hover{color:#fff;}
+.demo-dock-toggle i{font-size:17px;display:block;transition:transform .35s cubic-bezier(.4,0,.2,1);}
+.demo-dock-toggle:hover i{transform:rotate(25deg);}
+
+.view{display:none;}
+.view.active{display:block;}
+
+/* ================= VITRINE PUBLIQUE ================= */
+.v-public{background:var(--bg);color:var(--ink);}
+.v-public .scene{
+  position:relative;overflow:hidden;
+  background:var(--bg);
+}
+:root[data-theme="light"] .v-public .scene{background:linear-gradient(175deg,#ffffff 0%,#f7f7f6 60%,#f2f2f1 100%);}
+
+.blob-glow{position:absolute;pointer-events:none;z-index:0;}
+.blob-glow.a{top:-180px;right:-120px;width:560px;height:560px;background:radial-gradient(circle,var(--accent),transparent 70%);filter:blur(90px);opacity:.4;}
+.blob-glow.b{top:260px;left:-200px;width:520px;height:520px;background:radial-gradient(circle,var(--glow-orange),transparent 70%);filter:blur(100px);opacity:.3;}
+.blob-glow.c{top:120px;right:260px;width:380px;height:380px;background:radial-gradient(circle,var(--glow-purple),transparent 70%);filter:blur(100px);opacity:.18;}
+.grain-local{position:absolute;inset:0;background:#fff;filter:url(#grain);opacity:.06;mix-blend-mode:overlay;pointer-events:none;z-index:0;}
+.vignette{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 0%,transparent 55%,rgba(0,0,0,.5) 100%);pointer-events:none;z-index:0;}
+:root[data-theme="light"] .vignette{background:radial-gradient(120% 90% at 50% 0%,transparent 60%,rgba(0,0,0,.1) 100%);}
+
+/* nav directement inspirée de Linear/Vercel : hauteur fixe, une seule bordure fine
+   toujours visible (pas d'ombre qui épaissit la barre), fond translucide net */
+nav.p-nav{
+  position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;
+  height:72px;padding:0 64px;flex-wrap:wrap;gap:16px;
+  background:rgba(0,0,0,.66);
+  backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%);
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+:root[data-theme="light"] nav.p-nav{background:rgba(255,255,255,.74);border-bottom-color:rgba(20,20,18,.08);}
+@media (prefers-reduced-transparency: reduce){
+  nav.p-nav{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:#000 !important;}
+  :root[data-theme="light"] nav.p-nav{background:#ffffff !important;}
+}
+/* même signature de marque que le badge "M" de l'écran interne (app-rail-mark) :
+   un repère carré à coin coupé + le mot-symbole, pour un vrai poids de logo */
+.p-brand{display:flex;align-items:center;gap:12px;}
+.p-brand-mark{width:40px;height:40px;flex:none;background:var(--accent-solid);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-size:19px;line-height:1;padding:3px 5px 0 0;}
+.p-brand .aff{font-size:33px;line-height:1;color:var(--ink);letter-spacing:.01em;position:relative;top:3px;}
+/* liens façon "ghost button" : un fond discret apparaît au survol, pas un
+   soulignement qui grandit (signature datée des sites 2014-2016) */
+.p-nav-links{display:flex;gap:4px;flex-wrap:wrap;font-size:13px;font-weight:600;letter-spacing:.01em;color:var(--ink-soft);}
+.p-nav-links a{padding:9px 14px;transition:background .15s ease,color .15s ease;}
+.p-nav-links a:hover{background:rgba(255,255,255,.08);color:var(--ink);}
+:root[data-theme="light"] .p-nav-links a:hover{background:rgba(20,20,18,.06);}
+
+.btn{font-weight:700;font-size:14px;letter-spacing:.02em;padding:15px 30px;cursor:pointer;display:inline-flex;align-items:center;gap:10px;border:1px solid transparent;transition:transform .2s ease,filter .2s ease,box-shadow .2s ease;}
+.btn-sm{padding:10px 22px;font-size:13px;}
+.btn-primary{background:var(--accent-solid);color:#fff;}
+.btn-primary:hover{transform:translateY(-3px);filter:brightness(1.15);box-shadow:0 10px 24px -8px hsl(var(--accent-h) 78% 56% / .55);}
+/* bouton secondaire : aplat net à bordure fine, jamais de flou translucide
+   qui rend mal selon ce qu'il y a derrière (retour : "ça fait nul").
+   La bordure CSS classique ne suit pas l'arête coupée par clip-path (elle
+   s'arrête net sur le biseau, d'où le liseret "discontinu") : on la simule
+   avec deux couches clip-pathées au lieu de border. */
+.btn-ghost{position:relative;background:transparent;color:var(--ink);border-color:transparent;isolation:isolate;}
+.btn-ghost::before{content:"";position:absolute;inset:0;clip-path:inherit;background:rgba(255,255,255,.3);z-index:-2;}
+.btn-ghost::after{content:"";position:absolute;inset:1.5px;clip-path:inherit;background:var(--bg);z-index:-1;transition:background .2s ease,box-shadow .2s ease;}
+:root[data-theme="light"] .btn-ghost::before{background:rgba(20,20,18,.25);}
+:root[data-theme="light"] .btn-ghost::after{background:var(--bg);}
+.btn-ghost:hover::before{background:var(--accent);}
+.btn-ghost:hover::after{background:linear-gradient(rgba(255,255,255,.06),rgba(255,255,255,.06)),var(--bg);}
+:root[data-theme="light"] .btn-ghost:hover::after{background:linear-gradient(rgba(20,20,18,.04),rgba(20,20,18,.04)),var(--bg);}
+
+.hero{position:relative;z-index:5;overflow:hidden;max-width:1200px;margin:0 auto;padding:84px 64px 48px;display:flex;align-items:center;gap:56px;flex-wrap:wrap;min-height:100vh;box-sizing:border-box;}
+@media(max-width:900px){.hero{min-height:0;}}
+#hero-wave{position:absolute;inset:0;width:100%;height:100%;z-index:1;mix-blend-mode:screen;pointer-events:none;}
+.hero-copy{position:relative;z-index:2;flex:1 1 440px;min-width:0;}
+.kicker-badge{display:inline-block;background:var(--accent-solid);color:#fff;font-weight:700;letter-spacing:.14em;font-size:13px;text-transform:uppercase;margin-bottom:18px;padding:8px 22px;}
+.hero h1{font-size:68px;line-height:.94;text-transform:uppercase;text-shadow:0 18px 50px rgba(0,0,0,.45);}
+:root[data-theme="light"] .hero h1{text-shadow:none;}
+.hero p.lede{margin:20px 0 32px;font-size:17px;line-height:1.6;color:var(--ink-soft);max-width:46ch;}
+.hero-ctas{display:flex;gap:16px;flex-wrap:wrap;}
+
+/* panneau de verre : repose sur un ancêtre SANS clip-path (le clip-path et le
+   backdrop-filter sur le même nœud désactivent la réfraction SVG dans Chromium) */
+.hero-visual{flex:1 1 380px;min-width:320px;height:440px;position:relative;z-index:2;display:flex;align-items:center;justify-content:center;}
+.glow-ring{position:absolute;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,hsl(var(--accent-h) 78% 56% / .32),var(--glow-orange,#e8903a) 55%,transparent 75%);filter:blur(30px);z-index:1;opacity:.7;}
+:root[data-theme="light"] .glow-ring{opacity:.22;}
+/* en thème clair, la palette est pensée douce/crème : le saturate(180%) du
+   verre et l'ombre teintée de .glass-surface ressortaient trop par rapport
+   au reste, désormais plus discrets en clair uniquement */
+:root[data-theme="light"] .glass-surface{
+  backdrop-filter:blur(22px) saturate(130%);-webkit-backdrop-filter:blur(22px) saturate(130%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 24px 54px -22px hsl(var(--accent-h) 65% 50% / .22);
+}
+.glass-badge{position:relative;z-index:2;width:230px;height:230px;will-change:transform;}
+.glass-badge-clip{position:relative;width:100%;height:100%;overflow:hidden;border-radius:50%;}
+/* grille à l'intérieur du cercle, même taille, même recadrage : visible
+   uniquement déformée par le verre, jamais qui déborde en dehors du badge */
+.glass-badge .fine-grid{
+  position:absolute;inset:0;z-index:0;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255,160,190,0.28) 0px, rgba(255,160,190,0.28) 1px, transparent 1px, transparent 13px),
+    repeating-linear-gradient(90deg, rgba(255,160,190,0.28) 0px, rgba(255,160,190,0.28) 1px, transparent 1px, transparent 13px);
+}
+.glass-badge .glass-surface{
+  position:absolute;inset:0;
+  background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.04));
+  backdrop-filter:blur(22px) saturate(180%);
+  -webkit-backdrop-filter:blur(22px) saturate(180%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 30px 70px -20px hsl(var(--accent-h) 78% 56% / .4);
+}
+.glass-badge.liquid .glass-surface{
+  backdrop-filter:url(#liquid-glass) saturate(180%);
+  -webkit-backdrop-filter:url(#liquid-glass) saturate(180%);
+}
+/* rim-light qui suit la courbe du verre (un dégradé radial, pas une bande rectangulaire
+   plaquée par-dessus : une bande nette donnait une fausse ligne de coupe sur le cercle) */
+.glass-badge .glass-edge{
+  position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(130% 90% at 50% -10%,rgba(255,255,255,.55),rgba(255,255,255,0) 55%);
+  mix-blend-mode:overlay;
+}
+.glass-badge .label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;}
+.glass-badge .label .aff{font-size:32px;color:#fff;line-height:1;text-shadow:0 2px 14px rgba(0,0,0,.6);}
+.glass-badge .label .live{display:block;font-size:11px;color:hsl(var(--accent-h) 85% 78%);letter-spacing:.12em;margin-top:4px;}
+:root[data-theme="light"] .glass-badge .label .live{color:hsl(var(--accent-h) 85% 30%);}
+:root[data-theme="light"] .glass-badge .label .aff{color:#191918;text-shadow:none;}
+@media (prefers-reduced-transparency: reduce){
+  .glass-badge .glass-surface{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:rgba(0,0,0,.92) !important;}
+  .glass-badge .glass-edge{display:none;}
+}
+.orbit-ring{position:absolute;width:320px;height:320px;border:1px solid rgba(255,255,255,.14);border-radius:50%;z-index:1;}
+:root[data-theme="light"] .orbit-ring{border-color:rgba(20,20,18,.1);}
+.orbit-dot{position:absolute;top:13%;right:16%;width:9px;height:9px;border-radius:50%;background:var(--accent);opacity:.8;box-shadow:0 0 12px 2px hsl(var(--accent-h) 78% 56% / .35);z-index:3;}
+
+.section{position:relative;z-index:5;max-width:1200px;margin:0 auto;padding:40px 64px 96px;}
+.section h2.aff{font-size:30px;text-transform:uppercase;margin:0 0 28px;}
+.prog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;gap:20px;}
+.prog-head h2.aff{margin:0;}
+.prog-nav{display:flex;gap:10px;flex:none;}
+.prog-arrow{width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--bg-soft);border:1px solid var(--line);color:var(--ink-soft);cursor:pointer;font-size:13px;transition:background .15s ease,color .15s ease,transform .15s ease,opacity .15s ease;}
+.prog-arrow:hover{background:var(--accent);color:#fff;transform:scale(1.07);}
+.prog-arrow:disabled{opacity:.3;cursor:default;pointer-events:none;transform:none;}
+.events-carousel{position:relative;}
+/* carrousel au défilement horizontal natif (scroll-snap), piloté en plus par
+   un effet de profondeur (échelle/opacité) qui suit la position de chaque
+   carte dans la largeur visible : la carte proche du centre ressort, les
+   cartes en bord se tassent légèrement, pour un rendu plus vivant qu'une
+   simple grille statique. */
+.events-grid{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;-ms-overflow-style:none;padding:6px 2px 10px;cursor:grab;}
+.events-grid::-webkit-scrollbar{display:none;}
+.events-grid.dragging{cursor:grabbing;scroll-snap-type:none;user-select:none;}
+.evt-card{flex:0 0 clamp(230px,31%,320px);scroll-snap-align:start;
+  background:linear-gradient(145deg,rgba(255,255,255,.08),rgba(255,255,255,.02));backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+  transform:scale(var(--prog-scale,1));opacity:var(--prog-op,1);
+  transition:transform .2s ease,opacity .2s ease,box-shadow .25s ease,background .25s ease;will-change:transform,opacity;}
+.evt-card:hover{transform:scale(var(--prog-scale,1)) translateY(-5px);box-shadow:0 20px 40px -16px rgba(0,0,0,.55);background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.03));}
+.prog-track{position:relative;height:3px;background:var(--line);margin-top:22px;overflow:hidden;border-radius:2px;}
+.prog-thumb{position:absolute;left:0;top:0;height:100%;background:var(--accent-solid);border-radius:2px;}
+:root[data-theme="light"] .evt-card:hover{background:linear-gradient(145deg,rgba(20,20,18,.09),rgba(20,20,18,.02));}
+@media (prefers-reduced-motion: reduce){.evt-card:hover{transform:none;}}
+:root[data-theme="light"] .evt-card{background:linear-gradient(145deg,rgba(20,20,18,.05),rgba(20,20,18,.015));}
+@media (prefers-reduced-transparency: reduce){.evt-card{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:var(--bg-soft) !important;}}
+.evt-bar{background:linear-gradient(90deg,var(--accent),var(--glow-orange));height:4px;}
+.evt-body{padding:20px 22px;}
+.evt-date{display:inline-block;background:var(--accent-solid);color:#fff;padding:6px 16px 6px 14px;font-size:13px;font-weight:700;margin-bottom:14px;}
+.evt-title{font-weight:700;font-size:17px;margin-bottom:6px;}
+.evt-meta{color:var(--ink-faint);font-size:14px;}
+
+.features{display:grid;grid-template-columns:.85fr 1.15fr;gap:64px;align-items:center;}
+.feat-visual{aspect-ratio:1/1;position:relative;display:flex;align-items:center;justify-content:center;}
+/* disque en vrai verre dépoli (même traitement que .evt-card / .glass-badge) :
+   deux cercles fins et vides sur fond noir lisaient comme un gabarit inachevé */
+.feat-disc{
+  position:relative;width:78%;aspect-ratio:1/1;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,hsl(var(--accent-h) 78% 56% / .30),transparent 60%),linear-gradient(145deg,rgba(255,255,255,.1),rgba(255,255,255,.02));
+  backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+  border:1px solid var(--glass-border);
+  box-shadow:0 30px 70px -30px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.1);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14%;
+}
+@media (prefers-reduced-transparency: reduce){.feat-disc{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:var(--bg-soft) !important;}}
+/* même vrai verre liquide (réfraction SVG, cf. .glass-badge.liquid) : un
+   backdrop-filter:blur() seul ne "marche" que s'il y a quelque chose de
+   texturé derrière à flouter ; ici on lui donne cette matière via les
+   rayons du canvas et la réfraction SVG rend un vrai bombé de verre */
+.feat-disc.liquid{backdrop-filter:url(#liquid-glass) saturate(170%);-webkit-backdrop-filter:url(#liquid-glass) saturate(170%);}
+/* matière à flouter/réfracter derrière le disque : sans ça, le
+   backdrop-filter n'a rien à flouter (fond plat) et le "verre" ne se voit
+   pas du tout, quel que soit le filtre appliqué */
+.feat-glow-behind{
+  position:absolute;inset:-18%;z-index:0;border-radius:50%;pointer-events:none;
+  background:
+    radial-gradient(circle at 30% 25%, hsl(var(--accent-h) 85% 60% / .5), transparent 45%),
+    radial-gradient(circle at 72% 78%, var(--glow-purple,#6a4fb3) 0%, transparent 48%),
+    radial-gradient(circle at 78% 18%, var(--glow-orange,#e8903a) 0%, transparent 42%);
+  filter:blur(4px);
+  animation:feat-glow-drift 16s ease-in-out infinite alternate;
+}
+@keyframes feat-glow-drift{0%{transform:rotate(0deg) scale(1);}100%{transform:rotate(14deg) scale(1.1);}}
+@media(prefers-reduced-motion:reduce){.feat-glow-behind{animation:none;}}
+.feat-ring{position:absolute;inset:-6%;border:1px solid hsl(var(--accent-h) 78% 56% / .35);border-radius:50%;pointer-events:none;}
+/* texte posé sur un verre maintenant coloré et mouvant : une ombre portée
+   assure la lisibilité quel que soit ce qui passe derrière à cet instant
+   (principe de contraste texte/fond, cf. audit visuel) */
+.feat-stat-num{font-size:clamp(3rem,7vw,4.6rem);color:var(--ink);line-height:1;text-shadow:0 4px 18px rgba(0,0,0,.45);}
+:root[data-theme="light"] .feat-stat-num{text-shadow:0 2px 10px rgba(255,255,255,.5);}
+.feat-stat-lbl{margin-top:12px;font-size:13.5px;color:var(--ink-soft);max-width:22ch;letter-spacing:.02em;line-height:1.5;text-shadow:0 2px 10px rgba(0,0,0,.35);}
+:root[data-theme="light"] .feat-stat-lbl{text-shadow:0 1px 6px rgba(255,255,255,.55);}
+.feat-list{list-style:none;margin:32px 0 0;padding:0;display:flex;flex-direction:column;gap:24px;}
+.feat-list li{display:flex;gap:16px;}
+.feat-idx{flex:none;width:44px;height:44px;background:var(--accent-solid);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.feat-list h4{font-size:1.1rem;font-weight:700;margin:0 0 5px;}
+.feat-list p{margin:0;font-size:14.5px;color:var(--ink-soft);}
+
+/* bandeau CTA : fond sombre cohérent avec le reste de la page, la couleur de
+   marque reste un accent (halo, bordure, bouton), jamais un aplat saturé plein cadre */
+.cta-band{position:relative;z-index:5;overflow:hidden;margin:0 56px 56px;padding:68px;background:var(--bg-soft);color:var(--ink);border-top:2px solid var(--accent);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:28px;}
+.cta-band::before{content:"";position:absolute;top:-45%;right:-8%;width:440px;height:440px;background:radial-gradient(circle,var(--accent),transparent 70%);opacity:.3;filter:blur(80px);pointer-events:none;}
+.cta-band h2{position:relative;z-index:1;font-family:var(--disp);font-size:clamp(2.1rem,4.6vw,3.6rem);max-width:680px;line-height:0.95;text-transform:uppercase;}
+.cta-band .btn-dark{position:relative;z-index:1;background:var(--accent-solid);color:#fff;}
+
+.info-grid{position:relative;z-index:5;display:flex;flex-wrap:wrap;}
+.info-photo{flex:1 1 420px;min-height:400px;position:relative;overflow:hidden;background:linear-gradient(165deg,hsl(var(--accent-h) 55% 11%) 0%,hsl(var(--accent-h) 45% 6%) 60%,#000 100%);}
+.info-photo .label{position:absolute;inset:0;display:flex;align-items:flex-end;padding:30px;color:#cbb;font-size:12px;letter-spacing:.05em;text-transform:uppercase;}
+.info-text{flex:1 1 420px;min-width:300px;padding:58px;display:flex;flex-direction:column;justify-content:center;gap:30px;background:var(--bg-soft);}
+.info-block{border-left:4px solid var(--accent);padding-left:22px;}
+.social-link{display:inline-flex;align-items:center;gap:8px;color:var(--ink-soft);transition:color .15s ease;}
+.social-link:hover{color:var(--accent);}
+.info-block h3.aff{font-size:22px;letter-spacing:.03em;margin-bottom:8px;display:flex;align-items:center;gap:10px;}
+.info-block h3.aff i{color:var(--accent);font-size:17px;}
+.info-block p{margin:0;color:var(--ink-soft);font-size:15px;line-height:1.7;}
+
+.footer{position:relative;z-index:5;padding:28px 64px;text-align:center;color:var(--ink-faint);font-size:13px;background:rgba(0,0,0,.3);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);}
+:root[data-theme="light"] .footer{background:rgba(20,20,18,.04);}
+@media (prefers-reduced-transparency: reduce){.footer{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;}}
+.footer span{color:var(--accent);}
+
+/* ================= ECRAN INTERNE (sobre, dense, sans effets de verre) ================= */
+.v-app{background:var(--bg);}
+.app-shell{display:grid;grid-template-columns:1fr;min-height:calc(100vh / var(--zoom-scale, 1));}
+/* le bandeau reste en permanence visible, mais réduit à une colonne étroite
+   qui ne montre que le nom "MIDAS ERP" en vertical (plus de sliver de 6px à
+   deviner) ; au survol, il s'élargit et bascule le M + le nom en horizontal.
+   Markup placé HORS de #zoom-clip/#zoom-stage (comme .demo-dock) : un vrai
+   position:fixed, à taille constante, qui ne suit pas le zoom du contenu -
+   donc plus de 100vh/zoom-scale ici, ce n'est plus nécessaire. */
+.app-rail-zone{position:fixed;left:0;top:0;height:100vh;width:40px;z-index:450;}
+.app-rail{
+  height:100%;background:var(--bg-soft);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;padding:20px 0 28px;gap:0;
+  position:absolute;left:0;top:0;width:40px;overflow:hidden;
+  transition:width .22s cubic-bezier(.4,0,.2,1);
+  box-shadow:16px 0 36px -16px rgba(0,0,0,.5);
+}
+/* le menu vit dans le même panneau que le reste (il s'élargit avec lui), au
+   lieu d'un second encart flottant séparé : plus de "trou" entre les deux à
+   traverser à la souris, qui faisait redisparaître tout le bandeau */
+.app-rail-zone:hover .app-rail,
+.app-rail.open{width:240px;}
+.app-rail-head{display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;}
+.app-rail-zone:hover .app-rail-head,
+.app-rail.open .app-rail-head{flex-direction:row;align-self:flex-start;padding-left:14px;gap:12px;}
+.app-rail-mark{width:32px;height:32px;background:var(--accent-solid);color:#fff;display:none;align-items:center;justify-content:center;font-family:var(--disp);font-size:15px;font-weight:700;line-height:1;flex:none;position:relative;transition:transform .3s ease;}
+.app-rail-zone:hover .app-rail-mark,
+.app-rail.open .app-rail-mark{display:flex;animation:app-rail-mark-pulse 2.4s ease-in-out infinite;}
+@keyframes app-rail-mark-pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.06);}}
+@media(prefers-reduced-motion:reduce){.app-rail-zone:hover .app-rail-mark,.app-rail.open .app-rail-mark{animation:none;}}
+.app-rail-name{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--disp);font-size:16px;letter-spacing:.1em;color:var(--ink-soft);white-space:nowrap;margin-top:6px;transition:font-size .15s ease;}
+.app-rail-zone:hover .app-rail-name,
+.app-rail.open .app-rail-name{writing-mode:horizontal-tb;transform:none;font-size:14px;margin-top:0;}
+/* plus de flyout séparé : le menu vit dans le même panneau que le reste,
+   juste masqué (display:none) tant qu'on n'a pas ouvert/survolé */
+.app-rail-menu{align-self:stretch;width:208px;flex:none;display:none;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:10px;margin-top:18px;}
+.app-rail-menu.open,
+/* le bandeau affiche directement ses options dès qu'il ressort au survol,
+   sans avoir besoin de cliquer en plus sur une icône hamburger (supprimée) */
+.app-rail-zone:hover .app-rail-menu{display:flex;}
+.app-rail-menu-head{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);padding:0 10px 6px;}
+.app-rail-menu a,.app-rail-menu button{display:flex;align-items:center;gap:10px;padding:9px 10px;color:var(--ink-soft);font-size:13px;font-weight:600;background:transparent;border:none;text-align:left;cursor:pointer;width:100%;}
+.app-rail-menu a:hover,.app-rail-menu button:hover{background:var(--line);color:var(--ink);}
+.app-rail-menu i{width:16px;text-align:center;color:var(--ink-faint);font-size:13px;}
+.app-rail-menu-note{font-size:10.5px;color:var(--ink-faint);padding:6px 10px 2px;border-top:1px solid var(--line);margin-top:4px;}
+.app-rail-nav{display:flex;flex-direction:column;gap:18px;margin-top:auto;margin-bottom:auto;}
+.app-rail-nav a{width:40px;height:40px;display:flex;align-items:center;justify-content:center;color:var(--ink-faint);}
+.app-rail-nav a.active{color:var(--ink-faint);}
+.app-rail-nav a svg{width:18px;height:18px;}
+
+.app-main{padding:34px 44px 54px 54px;}
+.app-int-tabs{display:flex;gap:4px;margin-bottom:26px;background:var(--bg-soft);padding:7px;width:fit-content;}
+.int-tab{border:none;background:transparent;color:var(--ink-faint);font-size:12.5px;font-weight:700;letter-spacing:.03em;padding:10px 20px;cursor:pointer;}
+.int-tab.coin-xs.active{background:var(--accent-solid);color:#fff;}
+.app-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;flex-wrap:wrap;gap:16px;}
+.app-top h2.aff{font-size:1.9rem;letter-spacing:.02em;}
+.app-top .sub{font-size:13.5px;color:var(--ink-faint);margin-top:4px;}
+.app-actions{display:flex;gap:10px;}
+
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+.kpi{background:var(--bg-soft);padding:22px 24px;clip-path:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%);}
+.kpi .lbl{font-size:11.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;display:flex;align-items:center;gap:7px;}
+.kpi .lbl i{color:var(--accent);font-size:12px;}
+.kpi .val{font-family:var(--disp);font-size:1.9rem;letter-spacing:.02em;display:flex;align-items:center;gap:8px;}
+.delta{font-size:12px;font-weight:700;padding:4px 11px 4px 9px;}
+.delta.up{background:rgba(63,125,83,.18);color:var(--ok);}
+.delta.down{background:rgba(177,78,58,.18);color:var(--bad);}
+.spark{height:26px;margin-top:12px;display:flex;align-items:flex-end;gap:3px;}
+.spark i{flex:1;background:var(--accent);opacity:.7;transform:scaleY(0);transform-origin:bottom;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .15s ease,box-shadow .15s ease;position:relative;}
+.spark.in i{transform:scaleY(1);}
+.spark i:hover{opacity:1;box-shadow:0 0 0 1px hsl(var(--accent-h) 78% 56% / .6);}
+/* valeur ciblée au survol d'une barre : une bulle discrète, pas un titre
+   natif du navigateur (moche et sans motion) */
+.spark i::after{
+  content:attr(data-v);position:absolute;bottom:calc(100% + 7px);left:50%;
+  transform:translateX(-50%) translateY(4px);
+  background:var(--ink);color:var(--bg);font-size:10px;font-weight:700;
+  white-space:nowrap;padding:3px 7px;border-radius:4px;
+  opacity:0;pointer-events:none;z-index:5;
+  transition:opacity .15s ease,transform .15s ease;
+}
+.spark i:hover::after{opacity:1;transform:translateX(-50%) translateY(0);}
+@media (prefers-reduced-motion: reduce){
+  .spark i{transition:none;transform:scaleY(1);}
+}
+
+.panel{background:var(--bg-soft);margin-bottom:20px;clip-path:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%);}
+.panel-head{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;}
+/* filtres de recherche au-dessus des tableaux : simples, sobres, fonctionnels
+   (filtrage réel côté client, pas juste décoratif) */
+.table-filters{display:flex;gap:10px;padding:0 22px 16px;flex-wrap:wrap;}
+/* le fond/bordure/coin coupé vivent sur le conteneur (.search / .select-wrap),
+   jamais sur l'input/select lui-même : un <input>/<select> ne supporte pas
+   ::before/::after. On reprend donc ici la même technique de "bordure en
+   double calque" que .btn-ghost (plutôt qu'un simple border+clip-path, qui
+   produit un liseret discontinu sur l'arête coupée) pour que ce champ ait
+   enfin le même coin coupé que le reste du site au lieu de rester un
+   rectangle bien trop différent du design global */
+.table-filters .search,
+.table-filters .cdd-btn{
+  /* le clip-path (coin coupé) vit sur le BOUTON, pas sur .cdd lui-même :
+     un clip-path découpe le rendu de TOUT son contenu, y compris les
+     enfants en position:absolute qui doivent en sortir (la liste déroulante
+     qui s'ouvre sous le bouton) - posé sur .cdd, il rognait la liste
+     entière à la hauteur du bouton. */
+  position:relative;isolation:isolate;
+  clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px));
+  transition:box-shadow .15s ease;
+}
+.table-filters .search::before,
+.table-filters .cdd-btn::before{content:"";position:absolute;inset:0;clip-path:inherit;background:var(--line);z-index:-2;transition:background .15s ease;}
+.table-filters .search::after,
+.table-filters .cdd-btn::after{content:"";position:absolute;inset:1px;clip-path:inherit;background:var(--bg);z-index:-1;}
+.table-filters .search:focus-within::before,
+.table-filters .cdd-btn:focus::before{background:var(--accent);}
+.table-filters .search{flex:1 1 180px;min-width:140px;}
+/* .cdd lui-même reste un simple conteneur position:relative sans clip-path,
+   avec son propre z-index pour passer au-dessus du tableau une fois ouvert */
+.table-filters .cdd{flex:none;position:relative;z-index:1;}
+.table-filters .search i{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--ink-faint);font-size:12px;pointer-events:none;}
+.table-filters input[type="search"]{
+  width:100%;font-family:var(--body);background:transparent;border:none;color:var(--ink);
+  font-size:13px;font-weight:600;letter-spacing:.01em;padding:9px 14px;
+  display:block;padding-left:32px;padding-right:18px;
+}
+/* Liste déroulante maison : un <select> natif n'est jamais à la bonne
+   échelle (son popup est rendu par l'OS, pas par la page, donc il ignore le
+   transform:scale() du zoom) et sa police suit le système plutôt que le
+   site. Ce composant vit entièrement dans la page : il hérite donc
+   naturellement du zoom et des polices du site, sans ce décalage. */
+.table-filters select{display:none;}
+.cdd{position:relative;flex:none;}
+.cdd-btn{width:100%;min-width:150px;font-family:var(--body);background:transparent;border:none;color:var(--ink);
+  font-size:13px;font-weight:600;letter-spacing:.01em;padding:9px 32px 9px 16px;cursor:pointer;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;}
+.cdd-btn i{font-size:11px;color:var(--ink-faint);transition:transform .15s ease;flex:none;}
+.cdd.open .cdd-btn i{transform:rotate(180deg);}
+.cdd-list{
+  position:absolute;left:0;top:calc(100% + 6px);z-index:60;min-width:100%;
+  background:var(--bg);border:1px solid var(--line);box-shadow:0 20px 44px -16px rgba(0,0,0,.5);
+  padding:6px;display:none;flex-direction:column;gap:1px;
+}
+.cdd.open .cdd-list{display:flex;}
+.cdd-opt{padding:8px 12px;font-size:13px;font-weight:600;color:var(--ink-soft);cursor:pointer;white-space:nowrap;}
+.cdd-opt:hover{background:var(--line);color:var(--ink);}
+.cdd-opt.active{background:var(--accent);color:#fff;}
+.table-filters input[type="search"]:focus{outline:none;}
+.cdd-btn:focus{outline:none;}
+.table-filters .search:focus-within,
+.table-filters .cdd:focus-within{box-shadow:0 0 0 3px hsl(var(--accent-h) 78% 56% / .15);}
+.table-filters input[type="search"]::placeholder{color:var(--ink-faint);font-weight:500;}
+.data tr.filtered-out{display:none;}
+.panel-head h3.aff{font-size:1.2rem;letter-spacing:.02em;}
+.panel-head .more{font-size:12px;color:var(--accent);font-weight:700;}
+table.data{width:100%;border-collapse:collapse;font-size:13.5px;}
+table.data th{text-align:left;font-weight:700;color:var(--ink-faint);font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:10px 22px;}
+table.data td{padding:14px 22px;}
+table.data tbody tr:nth-child(even) td{background:rgba(243,239,233,0.025);}
+table.data tr:hover td{background:var(--glass-bg);}
+.status-pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:5px 12px 5px 10px;}
+.status-pill::before{content:"";width:6px;height:6px;border-radius:50%;}
+.status-pill.confirme{background:rgba(63,125,83,.18);color:var(--ok);}
+.status-pill.confirme::before{background:var(--ok);}
+.status-pill.attente{background:rgba(138,90,22,.2);color:var(--warn);}
+.status-pill.attente::before{background:var(--warn);}
+.status-pill.annule{background:rgba(161,64,44,.18);color:var(--bad);}
+.status-pill.annule::before{background:var(--bad);}
+td.amount{font-variant-numeric:tabular-nums;text-align:right;font-weight:700;font-family:var(--disp);letter-spacing:.03em;font-size:15.5px;color:var(--ink);}
+th.amount-h{text-align:right;}
+.two-col{display:grid;grid-template-columns:1.7fr 10px 1fr;gap:8px;align-items:start;}
+/* la zone cliquable reste pleine hauteur (facile à attraper), mais le trait
+   visible est plus court : pas besoin qu'il s'étire sur toute la colonne */
+.two-col-resizer{cursor:col-resize;position:relative;width:10px;align-self:stretch;min-height:120px;}
+.two-col-resizer::before{content:"";position:absolute;left:50%;top:50%;height:46px;width:3px;transform:translate(-50%,-50%);background:var(--ink-faint);opacity:.55;transition:background .15s ease,opacity .15s ease,height .15s ease;border-radius:2px;}
+.two-col-resizer:hover::before,.two-col-resizer.dragging::before{background:var(--accent);opacity:1;height:70%;}
+@media(max-width:900px){.two-col{grid-template-columns:1fr;}.two-col-resizer{display:none;}}
+/* quand on resserre une colonne avec le séparateur, le contenu défile au lieu
+   de déborder ou de se faire écraser */
+.two-col .panel{min-width:0;}
+.two-col .panel:first-child .panel-head{padding-right:14px;}
+.two-col .panel:last-child .panel-head{padding-left:14px;}
+.two-col .panel:first-child .table-filters{padding-right:14px;}
+/* le tableau garde son display:table normal (donc width:100% fonctionne
+   vraiment, cellules comprises) : c'est le conteneur autour qui scrolle,
+   pas la table elle-même (display:block sur un <table> casse l'étirement
+   des cellules sur toute la largeur, d'où le vide à droite constaté) */
+.table-scroll{overflow-x:auto;}
+/* surcouche de scrollbar : la barre système est carrée et grise, on la
+   remplace par le dégradé de la marque, sans arrondi (même esprit coupé
+   que le reste de l'UI) */
+.two-col .panel table.data,
+.two-col .panel .timeline{
+  scrollbar-width:thin;
+  scrollbar-color:hsl(var(--accent-h) 78% 56%) transparent;
+}
+.two-col .panel table.data::-webkit-scrollbar,
+.two-col .panel .timeline::-webkit-scrollbar{height:8px;width:8px;}
+.two-col .panel table.data::-webkit-scrollbar-track,
+.two-col .panel .timeline::-webkit-scrollbar-track{background:transparent;}
+.two-col .panel table.data::-webkit-scrollbar-thumb,
+.two-col .panel .timeline::-webkit-scrollbar-thumb{
+  background:linear-gradient(90deg,hsl(var(--accent-h) 78% 56%),hsl(calc(var(--accent-h) + 24) 78% 56%));
+  border-radius:0;
+}
+.two-col .panel table.data::-webkit-scrollbar-thumb:hover,
+.two-col .panel .timeline::-webkit-scrollbar-thumb:hover{
+  background:linear-gradient(90deg,hsl(var(--accent-h) 85% 62%),hsl(calc(var(--accent-h) + 24) 85% 62%));
+}
+/* même surcouche sur la barre de défilement par défaut de toute la page
+   (verticale, bord droit de la fenêtre) : sinon elle reste grise/système,
+   en décalage avec le reste de l'identité du site. */
+html{
+  scrollbar-width:thin;
+  scrollbar-color:hsl(var(--accent-h) 78% 56%) var(--bg);
+}
+html::-webkit-scrollbar{width:10px;}
+html::-webkit-scrollbar-track{background:var(--bg);}
+html::-webkit-scrollbar-thumb{
+  background:linear-gradient(180deg,hsl(var(--accent-h) 78% 56%),hsl(calc(var(--accent-h) + 24) 78% 56%));
+  border-radius:0;
+}
+html::-webkit-scrollbar-thumb:hover{
+  background:linear-gradient(180deg,hsl(var(--accent-h) 85% 62%),hsl(calc(var(--accent-h) + 24) 85% 62%));
+}
+.two-col .panel .timeline{max-height:480px;overflow-y:auto;}
+.timeline{display:flex;flex-direction:column;}
+.t-item{display:flex;gap:14px;padding:15px 22px;border-bottom:1px solid var(--line);}
+.t-item:last-child{border-bottom:none;}
+.t-item .when{width:52px;flex:none;font-size:12px;color:var(--ink-faint);font-variant-numeric:tabular-nums;}
+.t-item .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:5px;}
+.t-item .what{font-size:13.5px;}
+.app-footnote{font-size:12px;color:var(--ink-faint);padding-top:10px;}
+.int-panel{display:none;}
+.int-panel.active{display:block;}
+
+@media(max-width:980px){
+  .hero-visual{position:static;width:100%;max-width:none;height:320px;margin-top:32px;}
+  .features,.two-col,.info-grid{grid-template-columns:1fr;}
+  .events-grid{grid-template-columns:1fr;}
+  .kpi-row{grid-template-columns:repeat(2,1fr);}
+  .cta-band{margin:0 20px 40px;}
+}
+@media(max-width:640px){
+  .wrap,.p-nav,.hero,.section,.cta-band{padding-left:20px;padding-right:20px;}
+}
+
+/* ===== Bords arrondis réservés au seul bouton de personnalisation replié
+   (demandé après l'essai global : le reste du site garde les bords
+   coupés). Replié, le panneau n'est plus qu'une icône : un cercle motion
+   design lui va mieux qu'un bord coupé sur une si petite surface. Dès
+   qu'on le survole pour le déplier, il redevient le bandeau coupé normal,
+   sinon le contenu déplié serait rogné par le cercle. ===== */
+.demo-dock.collapsed:not(:hover){
+  /* clip-path en pixels fixes (pas 50%, un pourcentage) : pendant la
+     transition d'ouverture/fermeture, la largeur réelle de .demo-dock
+     change (le corps grandit/rétrécit sur .4s) alors que le clip-path,
+     lui, bascule au survol sans transition — un cercle en 50% se
+     recalculait donc sur une boîte encore large en cours d'animation et
+     se retrouvait aplati en gélule. Un cercle à taille fixe, ancré sur le
+     coin où vit le bouton, reste correct quelle que soit la largeur
+     transitoire de la boîte. */
+  clip-path:circle(22px at 22px 22px);padding:0;gap:0;
+  /* le gap flex réservait 4px même pour le corps masqué (largeur 0) : la
+     boîte n'était donc pas un vrai carré (48x44), et un cercle sur un
+     rectangle non carré laissait dépasser un bout du calque sombre du
+     dessous, lu comme un second cercle superposé. */
+  /* l'ombre portée du grand bandeau (pensée pour une forme rectangulaire)
+     devenait elle aussi un cercle fantôme : une ombre resserrée, propre à
+     ce format, règle la superposition */
+  box-shadow:0 6px 14px -4px rgba(0,0,0,.75);
+}
+.demo-dock.collapsed:not(:hover)::before,
+.demo-dock.collapsed:not(:hover)::after{clip-path:circle(22px at 22px 22px);}
+.demo-dock-toggle{width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;}
+.demo-dock.collapsed:not(:hover) .demo-dock-toggle{
+  background:var(--accent-solid);color:#fff;
+  animation:dock-toggle-pulse 2.6s ease-out infinite;
+}
+.demo-dock.collapsed:not(:hover) .demo-dock-toggle:hover{transform:scale(1.08);}
+.demo-dock.collapsed:not(:hover) .demo-dock-toggle i{transform:none !important;}
+@keyframes dock-toggle-pulse{
+  0%,100%{box-shadow:0 0 0 0 hsl(var(--accent-h) 78% 56% / .45);}
+  50%{box-shadow:0 0 0 9px hsl(var(--accent-h) 78% 56% / 0);}
+}
+@media(prefers-reduced-motion:reduce){
+  .demo-dock.collapsed:not(:hover) .demo-dock-toggle{animation:none;}
+}
+
+/* ===== Sélecteur de profil (menu du bandeau interne) ===== */
+.app-rail-menu-profil{display:flex;flex-direction:column;gap:2px;margin-bottom:4px;align-self:stretch;width:100%;box-sizing:border-box;}
+.app-rail-menu-profil button{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;color:var(--ink-soft);font-size:13px;font-weight:600;background:transparent;border:none;text-align:left;cursor:pointer;width:100%;box-sizing:border-box;flex:none;}
+.app-rail-menu-profil button:hover{background:var(--line);color:var(--ink);}
+.app-rail-menu-profil button.active{background:var(--accent-solid);color:#fff;}
+.app-rail-menu-profil button.active:hover{background:var(--accent-solid);}
+
+/* ===== Recherche globale (Ctrl/Cmd+K) ===== */
+.app-top-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:26px;}
+.app-top-bar .app-int-tabs{margin-bottom:0;}
+.search-trigger{display:flex;align-items:center;gap:8px;background:var(--bg-soft);color:var(--ink-faint);border:none;padding:9px 14px;font-size:12px;cursor:pointer;letter-spacing:.02em;font-weight:600;}
+.search-trigger kbd{font-family:var(--body);font-size:10.5px;background:var(--bg);color:var(--ink-soft);padding:1px 6px;}
+.cmdk-overlay{position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;padding-top:14vh;}
+.cmdk-overlay.open{display:flex;}
+.cmdk-box{width:min(560px,90vw);background:var(--bg-soft);box-shadow:0 30px 70px rgba(0,0,0,.55);}
+.cmdk-input{width:100%;box-sizing:border-box;background:transparent;border:none;border-bottom:1px solid var(--line);color:var(--ink);font-size:16px;padding:18px 20px;outline:none;font-family:var(--body);}
+.cmdk-list{max-height:320px;overflow-y:auto;}
+.cmdk-item{padding:13px 20px;font-size:13.5px;color:var(--ink-soft);cursor:pointer;display:flex;justify-content:space-between;}
+.cmdk-item:hover,.cmdk-item.sel{background:var(--line);color:var(--ink);}
+.cmdk-item .tag{font-size:11px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.04em;}
+.cmdk-empty{padding:20px;font-size:13px;color:var(--ink-faint);}
+
+/* ===== Drawer de détail + fil d'activité (clic sur une ligne) ===== */
+tr.clickable{cursor:pointer;}
+.drawer-overlay{position:fixed;inset:0;z-index:610;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s ease;}
+.drawer-overlay.open{opacity:1;pointer-events:auto;}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,92vw);z-index:620;background:var(--bg-soft);box-shadow:-30px 0 70px rgba(0,0,0,.4);transform:translateX(100%);transition:transform .3s cubic-bezier(.16,.8,.3,1);display:flex;flex-direction:column;}
+.drawer.open{transform:translateX(0);}
+.drawer-head{display:flex;justify-content:space-between;align-items:flex-start;padding:24px 24px 18px;border-bottom:1px solid var(--line);}
+.drawer-head h3{font-size:1.3rem;}
+.drawer-close{border:none;background:transparent;color:var(--ink-faint);font-size:20px;cursor:pointer;line-height:1;}
+.drawer-body{padding:20px 24px;overflow-y:auto;flex:1;}
+.drawer-field{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;}
+.drawer-field .k{color:var(--ink-faint);}
+.drawer-field .v{font-variant-numeric:tabular-nums;font-weight:700;}
+.drawer-chatter{margin-top:26px;}
+.drawer-chatter h4{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-faint);margin:0 0 14px;}
+.chatter-item{display:flex;gap:10px;margin-bottom:16px;}
+.chatter-avatar{flex:none;width:26px;height:26px;background:var(--accent-solid);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+.chatter-body{font-size:13px;}
+.chatter-meta{font-size:11px;color:var(--ink-faint);margin-top:3px;}
+.chatter-note{font-style:italic;color:var(--ink-faint);font-size:12px;margin-top:10px;}
+
+/* ===== Boutons légaux, adaptés au profil ===== */
+.legal-actions{display:flex;gap:10px;flex-wrap:wrap;}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="liquid-glass" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.012 0.016" numOctaves="2" seed="7" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="26" xChannelSelector="R" yChannelSelector="G" result="displaced"/>
+    <feGaussianBlur in="displaced" stdDeviation="0.5"/>
+  </filter>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.05 0"/></filter>
+</svg>
+
+<div class="demo-view-switch-zone">
+  <span class="demo-view-switch-handle" aria-hidden="true"><i class="fa-solid fa-chevron-up"></i></span>
+  <div class="demo-view-switch" role="toolbar" aria-label="Changer de vue (démonstration)">
+    <span class="demo-view-switch-label">Mode démo</span>
+    <button id="tab-public" class="active" onclick="showView('public')">Vitrine</button>
+    <button id="tab-app" onclick="showView('app')">Interne</button>
+  </div>
+</div>
+
+<div class="demo-dock" id="demo-dock" role="toolbar" aria-label="Panneau de personnalisation d'affichage">
+  <button class="demo-dock-toggle" id="demo-dock-toggle" onclick="toggleDock()" title="Personnalisation d'affichage : replier / déplier" aria-expanded="true"><i class="fa-solid fa-palette"></i></button>
+  <div class="demo-dock-body">
+    <div class="demo-dock-group">
+      <button id="theme-dark" class="active" onclick="setTheme('dark')">Sombre</button>
+      <button id="theme-light" onclick="setTheme('light')">Clair</button>
+    </div>
+    <div class="demo-dock-group accent-group">
+      <button class="accent-swatch active" data-hue="343" style="--sw:hsl(343 78% 56%)" title="Rose (défaut)" onclick="applyAccentHue(343,true)"></button>
+      <button class="accent-swatch" data-hue="142" style="--sw:hsl(142 78% 56%)" title="Vert" onclick="applyAccentHue(142,true)"></button>
+      <button class="accent-swatch" data-hue="212" style="--sw:hsl(212 78% 56%)" title="Bleu" onclick="applyAccentHue(212,true)"></button>
+      <button class="accent-swatch" data-hue="262" style="--sw:hsl(262 78% 56%)" title="Violet" onclick="applyAccentHue(262,true)"></button>
+      <label class="accent-custom" title="Couleur personnalisée">
+        <i class="fa-solid fa-pen"></i>
+        <input type="color" value="#ff2e63" oninput="pickCustomAccent(this.value)">
+      </label>
+    </div>
+    <div class="demo-dock-group zoom-group">
+      <button onclick="adjustZoom(-1)" title="Réduire la taille d'affichage"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+      <span id="zoom-value" class="zoom-value">100&nbsp;%</span>
+      <button onclick="adjustZoom(1)" title="Agrandir la taille d'affichage"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- Conteneur de zoom : le zoom agit sur ce seul wrapper (transform + dimensions
+     compensées), jamais sur <html>, pour que les panneaux de contrôle en
+     position fixe restent ancrés au vrai viewport, et que le contenu
+     redimensionné occupe quand même toute la largeur réellement disponible
+     (un simple CSS zoom ne recalcule pas vw/vh/%, laissant une bande vide).
+     #zoom-clip porte une hauteur recalculée = hauteur réelle x échelle, sinon
+     la page réserve l'espace de défilement de la hauteur NON réduite (une
+     marge négative sur le dernier enfant du body ne raccourcit pas le
+     scrollHeight du document, un wrapper avec overflow:hidden si). -->
+<div id="zoom-clip">
+<div id="zoom-stage">
+<!-- ============ VUE 1 : VITRINE PUBLIQUE ============ -->
+<section id="view-public" class="view active v-public">
+  <div class="scene">
+    <div class="blob-glow a blob-a"></div>
+    <div class="blob-glow b blob-b"></div>
+    <div class="blob-glow c"></div>
+    <div class="grain-local"></div>
+    <div class="vignette"></div>
+
+    <nav class="p-nav">
+      <div class="p-brand">
+        <div class="p-brand-mark coin-xs">M</div>
+        <div class="aff">MIDAS<span style="color:var(--accent)">.</span></div>
+      </div>
+      <div class="p-nav-links">
+        <a href="#programme">Événements</a>
+        <a href="#programme">Billetterie</a>
+        <a href="#lieu">Informations</a>
+      </div>
+      <a href="#" class="btn btn-primary magnetic coin-s">Réserver</a>
+    </nav>
+
+    <div class="hero">
+      <canvas id="hero-wave" aria-hidden="true"></canvas>
+      <div class="hero-copy">
+        <div class="kicker-badge j-apparition">Spectacle vivant · Strasbourg</div>
+        <h1 class="aff j-apparition" style="animation-delay:.08s">La scène<br>reprend vie</h1>
+        <p class="lede j-apparition" style="animation-delay:.16s">Stand-up, impro, cabaret pluridisciplinaire. Suivez la programmation de MIDAS et réservez votre place pour le prochain événement.</p>
+        <div class="hero-ctas j-apparition" style="animation-delay:.24s">
+          <a href="#programme" class="btn btn-primary magnetic coin">Voir les événements</a>
+          <a href="#lieu" class="btn btn-ghost magnetic coin">En savoir plus</a>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="fine-grid" aria-hidden="true"></div>
+        <div class="orbit-ring"></div>
+        <div class="glow-ring j-pulser"></div>
+        <div class="glass-badge" id="glass-badge">
+          <div class="glass-badge-clip">
+            <div class="glass-surface"></div>
+            <div class="glass-edge" aria-hidden="true"></div>
+            <div class="label"><span class="aff">MIDAS<span class="live">ASSOCIATION</span></span></div>
+          </div>
+        </div>
+        <div class="orbit-dot j-flotter"></div>
+      </div>
+    </div>
+
+    <div class="section" id="programme">
+      <div class="prog-head">
+        <h2 class="aff">Prochains événements</h2>
+        <div class="prog-nav">
+          <button class="prog-arrow" id="prog-prev" aria-label="Événements précédents"><i class="fa-solid fa-chevron-left"></i></button>
+          <button class="prog-arrow" id="prog-next" aria-label="Événements suivants"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+      </div>
+      <div class="events-carousel">
+        <div class="events-grid" id="events-grid">
+          <div class="j-apparition carte-evt evt-card coin-br" style="animation-delay:.1s">
+            <div class="evt-bar"></div>
+            <div class="evt-body">
+              <div class="evt-date">15 janv.</div>
+              <div class="evt-title">Événement plateau découverte</div>
+              <div class="evt-meta">Le Rire Debout · 20h30</div>
+            </div>
+          </div>
+          <div class="j-apparition carte-evt evt-card coin-br" style="animation-delay:.2s">
+            <div class="evt-bar"></div>
+            <div class="evt-body">
+              <div class="evt-date">22 janv.</div>
+              <div class="evt-title">Carte blanche à Léa Fontaine</div>
+              <div class="evt-meta">Le Rire Debout · 20h30</div>
+            </div>
+          </div>
+          <div class="j-apparition carte-evt evt-card coin-br" style="animation-delay:.3s">
+            <div class="evt-bar"></div>
+            <div class="evt-body">
+              <div class="evt-date">5 févr.</div>
+              <div class="evt-title">Battle d'impro MIDAS</div>
+              <div class="evt-meta">Le Rire Debout · 20h30</div>
+            </div>
+          </div>
+          <div class="j-apparition carte-evt evt-card coin-br" style="animation-delay:.4s">
+            <div class="evt-bar"></div>
+            <div class="evt-body">
+              <div class="evt-date">19 févr.</div>
+              <div class="evt-title">Scène ouverte débutants</div>
+              <div class="evt-meta">Le Rire Debout · 20h30</div>
+            </div>
+          </div>
+          <div class="j-apparition carte-evt evt-card coin-br" style="animation-delay:.5s">
+            <div class="evt-bar"></div>
+            <div class="evt-body">
+              <div class="evt-date">4 mars</div>
+              <div class="evt-title">Impro en duo : premières fois</div>
+              <div class="evt-meta">Le Rire Debout · 20h30</div>
+            </div>
+          </div>
+          <div class="j-apparition carte-evt evt-card coin-br" style="animation-delay:.6s">
+            <div class="evt-bar"></div>
+            <div class="evt-body">
+              <div class="evt-date">18 mars</div>
+              <div class="evt-title">Événement caritatif Rire Solidaire</div>
+              <div class="evt-meta">Le Rire Debout · 20h30</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="prog-track" id="prog-track"><div class="prog-thumb" id="prog-thumb"></div></div>
+      <p class="demo-disclaimer" style="margin-top:10px;font-size:11px;color:var(--ink-faint);">Exemples simulés à des fins de démonstration.</p>
+    </div>
+
+    <div class="section" style="padding-top:0;">
+      <div class="features reveal">
+        <div class="feat-visual">
+          <div class="feat-ring"></div>
+          <div class="feat-glow-behind" aria-hidden="true"></div>
+          <div class="feat-disc" id="feat-disc">
+            <div class="feat-stat-num aff">30+</div>
+            <div class="feat-stat-lbl">événements programmés depuis la création de l'association</div>
+          </div>
+        </div>
+        <div>
+          <div class="kicker-badge" style="margin-bottom:16px;">Pourquoi MIDAS</div>
+          <h2 class="aff" style="font-size:clamp(1.9rem,3.6vw,2.6rem);text-transform:uppercase;">Une exigence de métier, pas d'amateur</h2>
+          <ul class="feat-list">
+            <li><span class="feat-idx"><i class="fa-solid fa-list-check"></i></span><div><h4>Programmation sélective</h4><p>Chaque plateau est composé avec soin, en équilibrant têtes d'affiche et nouveaux textes.</p></div></li>
+            <li><span class="feat-idx"><i class="fa-solid fa-handshake-angle"></i></span><div><h4>Accompagnement réel</h4><p>Retours de régie, passages en répétition, mise en relation avec des salles partenaires.</p></div></li>
+            <li><span class="feat-idx"><i class="fa-solid fa-scale-balanced"></i></span><div><h4>Gestion associative rigoureuse</h4><p>Événements, billetterie et adhésions suivis avec la même rigueur qu'une petite entreprise, grâce à MIDAS ERP.</p></div></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="cta-band coin reveal">
+      <h2 class="aff">Réservez votre place avant que l'événement n'affiche complet.</h2>
+      <a href="#" class="btn btn-dark magnetic coin-s">Voir les places</a>
+    </div>
+
+    <div class="info-grid reveal" id="lieu">
+      <div class="info-photo">
+        <div class="label">Photo du lieu · façade ou salle</div>
+      </div>
+      <div class="info-text">
+        <div class="info-block">
+          <h3 class="aff"><i class="fa-solid fa-location-dot"></i> Le lieu</h3>
+          <p>Le Rire Debout, Strasbourg. Accès tram, parking à proximité.</p>
+        </div>
+        <div class="info-block">
+          <h3 class="aff"><i class="fa-solid fa-users"></i> La troupe</h3>
+          <p>MIDAS est une association de stand-up basée à Strasbourg, qui programme des événements et accompagne des humoristes émergents.</p>
+        </div>
+        <div class="info-block">
+          <h3 class="aff"><i class="fa-solid fa-share-nodes"></i> Nous suivre</h3>
+          <div style="display:flex;gap:26px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin-top:6px;">
+            <a href="#" class="social-link"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg>Instagram</a>
+            <a href="#" class="social-link"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg>Facebook</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">Fait avec <span>MIDAS ERP</span>. Page de démonstration, données entièrement simulées.</div>
+  </div>
+</section>
+
+<!-- ============ VUE 2 : ECRAN INTERNE ============ -->
+<section id="view-app" class="view v-app">
+  <div class="app-shell">
+    <main class="app-main">
+      <div class="app-top-bar">
+        <div class="app-int-tabs">
+          <button class="int-tab coin-xs active" id="int-tab-ev" onclick="pickIntTab('ev')">Événements</button>
+          <button class="int-tab coin-xs" id="int-tab-res" onclick="pickIntTab('res')">Réservations</button>
+          <button class="int-tab coin-xs" id="int-tab-tre" onclick="pickIntTab('tre')">Trésorerie</button>
+          <button class="int-tab coin-xs" id="int-tab-mem" onclick="pickIntTab('mem')">Membres</button>
+          <button class="int-tab coin-xs" id="int-tab-rgpd" onclick="pickIntTab('rgpd')">RGPD</button>
+          <button class="int-tab coin-xs" id="int-tab-maint" onclick="pickIntTab('maint')">Maintenance</button>
+        </div>
+        <button class="search-trigger coin-xs" onclick="openCmdk()" aria-label="Recherche globale"><i class="fa-solid fa-magnifying-glass"></i> Rechercher <kbd>Ctrl K</kbd></button>
+      </div>
+
+      <!-- ÉVÉNEMENTS -->
+      <div class="int-panel active" id="int-panel-ev">
+        <div class="app-top">
+          <div>
+            <h2 class="aff">Tableau de bord</h2>
+            <div class="sub">Voici votre situation au 26 décembre. Données de démonstration, entièrement simulées.</div>
+          </div>
+          <div class="app-actions">
+            <div class="legal-actions legal-actions-profil"></div>
+            <a class="btn btn-sm btn-ghost coin-xs" href="#">Exporter</a>
+            <a class="btn btn-sm btn-primary coin-xs" href="#">Nouvel événement</a>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-ticket"></i>Billets vendus (mois)</div><div class="val aff">812</div>
+            <div class="spark"><i style="height:40%" data-v="58"></i><i style="height:55%" data-v="79"></i><i style="height:48%" data-v="69"></i><i style="height:70%" data-v="100"></i><i style="height:62%" data-v="89"></i><i style="height:85%" data-v="122"></i><i style="height:100%" data-v="143"></i></div></div>
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-sack-dollar"></i>Recettes billetterie</div><div class="val aff">9&nbsp;640&nbsp;€ <span class="delta up">+12&nbsp;%</span></div>
+            <div class="spark"><i style="height:30%" data-v="2 300 €"></i><i style="height:38%" data-v="2 900 €"></i><i style="height:50%" data-v="3 800 €"></i><i style="height:45%" data-v="3 450 €"></i><i style="height:60%" data-v="4 600 €"></i><i style="height:72%" data-v="5 500 €"></i><i style="height:90%" data-v="6 900 €"></i></div></div>
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-users"></i>Adhérents actifs</div><div class="val aff">247 <span class="delta up">+6</span></div>
+            <div class="spark"><i style="height:55%" data-v="198"></i><i style="height:58%" data-v="205"></i><i style="height:60%" data-v="212"></i><i style="height:63%" data-v="219"></i><i style="height:67%" data-v="228"></i><i style="height:70%" data-v="236"></i><i style="height:74%" data-v="247"></i></div></div>
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-gauge-high"></i>Taux de remplissage</div><div class="val aff">88&nbsp;% <span class="delta down">-3&nbsp;pts</span></div>
+            <div class="spark"><i style="height:95%" data-v="95 %"></i><i style="height:92%" data-v="92 %"></i><i style="height:90%" data-v="90 %"></i><i style="height:85%" data-v="85 %"></i><i style="height:88%" data-v="88 %"></i><i style="height:84%" data-v="84 %"></i><i style="height:80%" data-v="80 %"></i></div></div>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head"><h3 class="aff">Prochains événements</h3><a class="more" href="#">Gérer <i class="fa-solid fa-arrow-right"></i></a></div>
+            <div class="table-filters">
+              <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" placeholder="Rechercher un événement..." oninput="filterTable('tbl-ev', this.value)"></div>
+              <div class="cdd" data-table="tbl-ev">
+                <button type="button" class="cdd-btn" onclick="toggleDropdown(this)"><span class="cdd-label">Tous les statuts</span><i class="fa-solid fa-chevron-down"></i></button>
+                <div class="cdd-list">
+                  <div class="cdd-opt active" data-value="" onclick="selectDropdownOption(this)">Tous les statuts</div>
+                  <div class="cdd-opt" data-value="confirme" onclick="selectDropdownOption(this)">Confirmé</div>
+                  <div class="cdd-opt" data-value="attente" onclick="selectDropdownOption(this)">En attente</div>
+                  <div class="cdd-opt" data-value="annule" onclick="selectDropdownOption(this)">Brouillon</div>
+                </div>
+              </div>
+            </div>
+            <div class="table-scroll">
+            <table class="data" id="tbl-ev">
+              <thead><tr><th>Événement</th><th>Date</th><th>Salle</th><th>Statut</th><th class="amount-h">Recettes prév.</th></tr></thead>
+              <tbody>
+                <tr class="clickable" onclick="openDrawer('ev-decouverte')"><td>Événement plateau découverte</td><td>15 jan.</td><td>Le Rire Debout</td><td><span class="status-pill confirme">Confirmé</span></td><td class="amount">2&nbsp;300&nbsp;€</td></tr>
+                <tr class="clickable" onclick="openDrawer('ev-fontaine')"><td>Carte blanche à Léa Fontaine</td><td>22 jan.</td><td>Le Rire Debout</td><td><span class="status-pill confirme">Confirmé</span></td><td class="amount">2&nbsp;100&nbsp;€</td></tr>
+                <tr class="clickable" onclick="openDrawer('ev-impro')"><td>Battle d'impro MIDAS</td><td>5 fév.</td><td>Le Rire Debout</td><td><span class="status-pill attente">En attente</span></td><td class="amount">1&nbsp;700&nbsp;€</td></tr>
+                <tr class="clickable" onclick="openDrawer('ev-adherents')"><td>Événement adhérents</td><td>18 fév.</td><td>Local MIDAS</td><td><span class="status-pill annule">Brouillon</span></td><td class="amount">— €</td></tr>
+                <tr class="empty-state" style="display:none"><td colspan="5">Aucun événement ne correspond à votre recherche.</td></tr>
+              </tbody>
+            </table>
+            </div>
+          </div>
+          <div class="two-col-resizer" id="two-col-resizer" title="Glisser pour redimensionner"></div>
+          <div class="panel">
+            <div class="panel-head"><h3 class="aff">Activité récente</h3></div>
+            <div class="timeline">
+              <div class="t-item"><div class="when">10:42</div><div class="dot"></div><div class="what">32 billets vendus pour Carte blanche à Léa Fontaine</div></div>
+              <div class="t-item"><div class="when">09:15</div><div class="dot"></div><div class="what">Nouvel adhérent : Léa Pruvost</div></div>
+              <div class="t-item"><div class="when">Hier</div><div class="dot"></div><div class="what">Facture de salle validée pour Le Rire Debout</div></div>
+              <div class="t-item"><div class="when">Hier</div><div class="dot"></div><div class="what">Plateau confirmé pour Événement plateau découverte</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="app-footnote">Écran de démonstration, données entièrement simulées.</div>
+      </div>
+
+      <!-- RÉSERVATIONS -->
+      <div class="int-panel" id="int-panel-res">
+        <div class="app-top">
+          <div><h2 class="aff">Réservations</h2><div class="sub">Voici l'état des réservations en cours. Données de démonstration, entièrement simulées.</div></div>
+          <div class="app-actions">
+            <div class="legal-actions legal-actions-profil"></div>
+            <a class="btn btn-sm btn-ghost coin-xs" href="#">Exporter</a>
+            <a class="btn btn-sm btn-primary coin-xs" href="#">Nouvelle réservation</a>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-calendar-check"></i>Réservations du jour</div><div class="val aff">18</div></div>
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-circle-check"></i>Taux de confirmation</div><div class="val aff">93&nbsp;% <span class="delta up">+2&nbsp;pts</span></div></div>
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-hourglass-half"></i>Liste d'attente</div><div class="val aff">7</div></div>
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-ticket"></i>Billets restants</div><div class="val aff">64</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3 class="aff">Dernières réservations</h3><a class="more" href="#">Tout voir <i class="fa-solid fa-arrow-right"></i></a></div>
+          <div class="table-filters">
+            <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" placeholder="Rechercher un nom, un événement..." oninput="filterTable('tbl-res', this.value)"></div>
+            <div class="cdd" data-table="tbl-res">
+              <button type="button" class="cdd-btn" onclick="toggleDropdown(this)"><span class="cdd-label">Tous les statuts</span><i class="fa-solid fa-chevron-down"></i></button>
+              <div class="cdd-list">
+                <div class="cdd-opt active" data-value="" onclick="selectDropdownOption(this)">Tous les statuts</div>
+                <div class="cdd-opt" data-value="confirme" onclick="selectDropdownOption(this)">Confirmé</div>
+                <div class="cdd-opt" data-value="attente" onclick="selectDropdownOption(this)">En attente</div>
+                <div class="cdd-opt" data-value="annule" onclick="selectDropdownOption(this)">Annulé</div>
+              </div>
+            </div>
+          </div>
+          <table class="data" id="tbl-res">
+            <thead><tr><th>Nom</th><th>Événement</th><th>Billets</th><th>Statut</th><th class="amount-h">Montant</th></tr></thead>
+            <tbody>
+              <tr class="clickable" onclick="openDrawer('res-berger')"><td>Camille Berger</td><td>Carte blanche à Léa Fontaine</td><td>2</td><td><span class="status-pill confirme">Confirmé</span></td><td class="amount">30&nbsp;€</td></tr>
+              <tr class="clickable" onclick="openDrawer('res-ferrand')"><td>Hugo Ferrand</td><td>Battle d'impro MIDAS</td><td>4</td><td><span class="status-pill attente">En attente</span></td><td class="amount">60&nbsp;€</td></tr>
+              <tr class="clickable" onclick="openDrawer('res-nguyen')"><td>Sarah Nguyen</td><td>Événement plateau découverte</td><td>1</td><td><span class="status-pill confirme">Confirmé</span></td><td class="amount">15&nbsp;€</td></tr>
+              <tr class="clickable" onclick="openDrawer('res-weiss')"><td>Thomas Weiss</td><td>Battle d'impro MIDAS</td><td>3</td><td><span class="status-pill annule">Annulé</span></td><td class="amount">— €</td></tr>
+              <tr class="empty-state" style="display:none"><td colspan="5">Aucune réservation ne correspond à votre recherche.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="app-footnote">Écran de démonstration, données entièrement simulées.</div>
+      </div>
+
+      <!-- TRÉSORERIE -->
+      <div class="int-panel" id="int-panel-tre">
+        <div class="app-top">
+          <div><h2 class="aff">Trésorerie</h2><div class="sub">Voici la situation de trésorerie de l'association. Données de démonstration, entièrement simulées.</div></div>
+          <div class="app-actions">
+            <div class="legal-actions legal-actions-profil"></div>
+            <a class="btn btn-sm btn-ghost coin-xs" href="#">Exporter</a>
+            <a class="btn btn-sm btn-primary coin-xs" href="#">Nouveau mouvement</a>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-wallet"></i>Solde du compte</div><div class="val aff">12&nbsp;400&nbsp;€</div></div>
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-arrow-trend-up"></i>Recettes du mois</div><div class="val aff">9&nbsp;640&nbsp;€ <span class="delta up">+12&nbsp;%</span></div></div>
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-arrow-trend-down"></i>Dépenses du mois</div><div class="val aff">6&nbsp;200&nbsp;€</div></div>
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-scale-balanced"></i>Résultat net</div><div class="val aff">3&nbsp;440&nbsp;€ <span class="delta up">+8&nbsp;%</span></div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3 class="aff">Derniers mouvements</h3><a class="more" href="#">Tout voir <i class="fa-solid fa-arrow-right"></i></a></div>
+          <div class="table-filters">
+            <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" placeholder="Rechercher un libellé..." oninput="filterTable('tbl-tre', this.value)"></div>
+            <div class="cdd" data-table="tbl-tre" data-cell="2">
+              <button type="button" class="cdd-btn" onclick="toggleDropdown(this)"><span class="cdd-label">Toutes les catégories</span><i class="fa-solid fa-chevron-down"></i></button>
+              <div class="cdd-list">
+                <div class="cdd-opt active" data-value="" onclick="selectDropdownOption(this)">Toutes les catégories</div>
+                <div class="cdd-opt" data-value="Recettes" onclick="selectDropdownOption(this)">Recettes</div>
+                <div class="cdd-opt" data-value="Charges" onclick="selectDropdownOption(this)">Charges</div>
+              </div>
+            </div>
+          </div>
+          <table class="data" id="tbl-tre">
+            <thead><tr><th>Date</th><th>Libellé</th><th>Catégorie</th><th class="amount-h">Montant</th><th class="amount-h">Solde</th></tr></thead>
+            <tbody>
+              <tr class="clickable" onclick="openDrawer('tre-billetterie1')"><td>24 déc.</td><td>Billetterie Carte blanche</td><td>Recettes</td><td class="amount">2&nbsp;100&nbsp;€</td><td class="amount">12&nbsp;400&nbsp;€</td></tr>
+              <tr class="clickable" onclick="openDrawer('tre-location')"><td>20 déc.</td><td>Location salle Le Rire Debout</td><td>Charges</td><td class="amount">-1&nbsp;500&nbsp;€</td><td class="amount">10&nbsp;300&nbsp;€</td></tr>
+              <tr class="clickable" onclick="openDrawer('tre-billetterie2')"><td>15 déc.</td><td>Billetterie découverte</td><td>Recettes</td><td class="amount">2&nbsp;300&nbsp;€</td><td class="amount">11&nbsp;800&nbsp;€</td></tr>
+              <tr class="clickable" onclick="openDrawer('tre-cotisations')"><td>10 déc.</td><td>Cotisations adhérents</td><td>Recettes</td><td class="amount">900&nbsp;€</td><td class="amount">9&nbsp;500&nbsp;€</td></tr>
+              <tr class="empty-state" style="display:none"><td colspan="5">Aucun mouvement ne correspond à votre recherche.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="app-footnote">Écran de démonstration, données entièrement simulées. Montants arrondis à l'euro.</div>
+      </div>
+
+      <!-- MEMBRES -->
+      <div class="int-panel" id="int-panel-mem">
+        <div class="app-top">
+          <div><h2 class="aff">Membres</h2><div class="sub">Voici la liste de vos adhérents. Données de démonstration, entièrement simulées.</div></div>
+          <div class="app-actions">
+            <div class="legal-actions legal-actions-profil"></div>
+            <a class="btn btn-sm btn-ghost coin-xs" href="#">Exporter</a>
+            <a class="btn btn-sm btn-primary coin-xs" href="#">Nouvel adhérent</a>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-users"></i>Adhérents actifs</div><div class="val aff">247 <span class="delta up">+6</span></div></div>
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-user-plus"></i>Nouvelles adhésions</div><div class="val aff">14</div></div>
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-circle-check"></i>Cotisations à jour</div><div class="val aff">91&nbsp;%</div></div>
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-rotate"></i>Taux de renouvellement</div><div class="val aff">78&nbsp;% <span class="delta down">-4&nbsp;pts</span></div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3 class="aff">Adhérents récents</h3><a class="more" href="#">Tout voir <i class="fa-solid fa-arrow-right"></i></a></div>
+          <div class="table-filters">
+            <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" placeholder="Rechercher un adhérent..." oninput="filterTable('tbl-mem', this.value)"></div>
+            <div class="cdd" data-table="tbl-mem">
+              <button type="button" class="cdd-btn" onclick="toggleDropdown(this)"><span class="cdd-label">Tous les statuts</span><i class="fa-solid fa-chevron-down"></i></button>
+              <div class="cdd-list">
+                <div class="cdd-opt active" data-value="" onclick="selectDropdownOption(this)">Tous les statuts</div>
+                <div class="cdd-opt" data-value="confirme" onclick="selectDropdownOption(this)">À jour</div>
+                <div class="cdd-opt" data-value="attente" onclick="selectDropdownOption(this)">À renouveler</div>
+                <div class="cdd-opt" data-value="annule" onclick="selectDropdownOption(this)">Expiré</div>
+              </div>
+            </div>
+          </div>
+          <table class="data" id="tbl-mem">
+            <thead><tr><th>Nom</th><th>Statut</th><th>Adhérent depuis</th><th>Dernière activité</th></tr></thead>
+            <tbody>
+              <tr class="clickable" onclick="openDrawer('mem-pruvost')"><td>Léa Pruvost</td><td><span class="status-pill confirme">À jour</span></td><td>Déc. 2026</td><td>Aujourd'hui</td></tr>
+              <tr class="clickable" onclick="openDrawer('mem-berger')"><td>Camille Berger</td><td><span class="status-pill confirme">À jour</span></td><td>Sept. 2025</td><td>Hier</td></tr>
+              <tr class="clickable" onclick="openDrawer('mem-ferrand')"><td>Hugo Ferrand</td><td><span class="status-pill attente">À renouveler</span></td><td>Jan. 2024</td><td>Il y a 3 jours</td></tr>
+              <tr class="clickable" onclick="openDrawer('mem-weiss')"><td>Thomas Weiss</td><td><span class="status-pill annule">Expiré</span></td><td>Mars 2023</td><td>Il y a 2 mois</td></tr>
+              <tr class="empty-state" style="display:none"><td colspan="4">Aucun adhérent ne correspond à votre recherche.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="app-footnote">Écran de démonstration, données entièrement simulées.</div>
+      </div>
+
+      <!-- RGPD : registre des traitements (module pilote) -->
+      <div class="int-panel" id="int-panel-rgpd">
+        <div class="app-top">
+          <div><h2 class="aff">Registre RGPD</h2><div class="sub">Registre des traitements (art. 30 RGPD), généré depuis les modules actifs. Données de démonstration, entièrement simulées.</div></div>
+          <div class="app-actions">
+            <a class="btn btn-sm btn-ghost coin-xs" href="#" onclick="return false;">Gérer les consentements</a>
+            <a class="btn btn-sm btn-primary coin-xs" href="#" onclick="return false;">Exporter le registre (PDF)</a>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-table-list"></i>Traitements enregistrés</div><div class="val aff">4</div></div>
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-envelope"></i>Consentements e-mail actifs</div><div class="val aff">210</div></div>
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-comment-sms"></i>Consentements SMS actifs</div><div class="val aff">64</div></div>
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-rotate"></i>Dernière génération</div><div class="val aff" style="font-size:1.3rem;">15 déc. 2026</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3 class="aff">Traitements de données personnelles</h3></div>
+          <table class="data" id="tbl-rgpd">
+            <thead><tr><th>Traitement</th><th>Base légale</th><th>Données concernées</th><th>Dernière maj</th><th>Statut</th></tr></thead>
+            <tbody>
+              <tr><td>Billetterie en ligne</td><td>Exécution du contrat</td><td>Nom, e-mail, historique d'achats</td><td>15 déc. 2026</td><td><span class="status-pill confirme">À jour</span></td></tr>
+              <tr><td>Newsletter événements</td><td>Consentement</td><td>E-mail, canal (SMS/e-mail)</td><td>15 déc. 2026</td><td><span class="status-pill confirme">À jour</span></td></tr>
+              <tr><td>Gestion des adhésions</td><td>Exécution du contrat</td><td>Nom, e-mail, statut cotisation</td><td>10 déc. 2026</td><td><span class="status-pill confirme">À jour</span></td></tr>
+              <tr><td>Registre des bénévoles</td><td>Intérêt légitime</td><td>Nom, disponibilités</td><td>2 nov. 2026</td><td><span class="status-pill attente">À réviser</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="app-footnote">Module pilote de démonstration : le registre est reconstitué ici à partir d'exemples simulés, pas d'un export réel.</div>
+      </div>
+
+      <!-- Maintenance préventive par QR code (module pilote) -->
+      <div class="int-panel" id="int-panel-maint">
+        <div class="app-top">
+          <div><h2 class="aff">Maintenance</h2><div class="sub">Signalement de panne par QR code et suivi des équipements. Données de démonstration, entièrement simulées.</div></div>
+          <div class="app-actions">
+            <a class="btn btn-sm btn-ghost coin-xs" href="#" onclick="return false;">Exporter la liste</a>
+            <a class="btn btn-sm btn-primary coin-xs" href="#" onclick="return false;"><i class="fa-solid fa-qrcode"></i>&nbsp; Générer une étiquette QR</a>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-toolbox"></i>Équipements suivis</div><div class="val aff">12</div></div>
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-triangle-exclamation"></i>Signalements en cours</div><div class="val aff">2</div></div>
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-stopwatch"></i>Délai moyen de résolution</div><div class="val aff">1,5&nbsp;j</div></div>
+          <div class="kpi"><div class="lbl"><i class="fa-solid fa-qrcode"></i>Étiquettes générées</div><div class="val aff">12</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3 class="aff">Équipements</h3></div>
+          <table class="data" id="tbl-maint">
+            <thead><tr><th>Équipement</th><th>Local</th><th>Statut</th><th>Dernier signalement</th></tr></thead>
+            <tbody>
+              <tr><td>Enceinte façade scène</td><td>Le Rire Debout</td><td><span class="status-pill confirme">Opérationnel</span></td><td>—</td></tr>
+              <tr><td>Projecteur LED #3</td><td>Le Rire Debout</td><td><span class="status-pill annule">Hors service</span></td><td>Hier, via QR code</td></tr>
+              <tr><td>Micro HF canal A</td><td>Le Rire Debout</td><td><span class="status-pill confirme">Opérationnel</span></td><td>—</td></tr>
+              <tr><td>Table de mixage</td><td>Local MIDAS</td><td><span class="status-pill attente">En maintenance</span></td><td>Il y a 3 jours, via QR code</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="app-footnote">Module pilote de démonstration : un signalement via QR code bascule automatiquement l'équipement en "Hors service" dans le planning de réservation jusqu'à résolution (comportement simulé ici).</div>
+      </div>
+    </main>
+  </div>
+</section>
+</div>
+</div>
+
+<!-- en dehors de #zoom-clip/#zoom-stage (comme .demo-dock et
+     .demo-view-switch-zone) : un ancêtre avec transform fait de
+     position:fixed un simple position:absolute relatif à CET ancêtre, donc
+     un élément fixed resté DANS la pile zoomée défile avec la page au lieu
+     de rester épinglé à l'écran, et semble "se décaler" dès qu'on scrolle
+     ou qu'on change le zoom (qui change la position de scroll). Affiché
+     uniquement en vue interne via showView(). -->
+<div class="app-rail-zone" id="app-rail-zone" style="display:none;">
+  <aside class="app-rail" id="app-rail">
+    <div class="app-rail-head" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false" title="Options de la plateforme" onclick="toggleRailMenu()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleRailMenu();}">
+      <div class="app-rail-mark coin-xs">M</div>
+      <div class="app-rail-name">MIDAS ERP</div>
+    </div>
+    <div class="app-rail-menu" id="rail-menu">
+      <div class="app-rail-menu-head">Profil de structure</div>
+      <div class="app-rail-menu-profil" id="profil-switch">
+        <button type="button" data-profil="association" onclick="setProfile('association')">Association</button>
+        <button type="button" data-profil="auto" onclick="setProfile('auto')">Auto-entrepreneur</button>
+        <button type="button" data-profil="pme" onclick="setProfile('pme')">PME</button>
+      </div>
+      <div class="app-rail-menu-head">Plateforme</div>
+      <a href="#" onclick="return false;"><i class="fa-solid fa-gear"></i>Paramètres</a>
+      <a href="#" onclick="return false;"><i class="fa-solid fa-circle-question"></i>Aide &amp; support</a>
+      <a href="#" onclick="return false;"><i class="fa-solid fa-right-from-bracket"></i>Déconnexion</a>
+      <div class="app-rail-menu-note">Démonstration : ces options ne sont pas reliées à un vrai compte.</div>
+    </div>
+  </aside>
+</div>
+
+<div class="drawer-overlay" id="drawer-overlay" onclick="closeDrawer()"></div>
+<aside class="drawer coin" id="drawer">
+  <div class="drawer-head">
+    <h3 class="aff" id="drawer-title">Détail</h3>
+    <button class="drawer-close" onclick="closeDrawer()" aria-label="Fermer">&times;</button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</aside>
+
+<div class="cmdk-overlay" id="cmdk-overlay" onclick="if(event.target===this) closeCmdk()">
+  <div class="cmdk-box coin">
+    <input class="cmdk-input" id="cmdk-input" placeholder="Rechercher un écran, un événement, une action…" oninput="filterCmdk(this.value)">
+    <div class="cmdk-list" id="cmdk-list"></div>
+  </div>
+</div>
+
+<script src="assets/js/gsap.min.js"></script>
+<script src="assets/js/ScrollTrigger.min.js"></script>
+<script src="assets/js/lenis.min.js"></script>
+<script>
+/* Un seul module responsable du filtrage des tableaux (SRP) : la logique
+   d'itération/affichage des lignes ne vit qu'ici. Chaque type de filtre
+   (recherche texte, statut, cellule) ne fournit qu'un prédicat, ce qui permet
+   d'ajouter un nouveau type de filtre sans modifier ce coeur (OCP). */
+function applyTableFilter(tableId, flagName, predicate){
+  var rows = document.querySelectorAll('#'+tableId+' tbody tr:not(.empty-state)');
+  rows.forEach(function(row){
+    row.dataset[flagName] = predicate(row) ? '' : '1';
+    applyRowVisibility(row);
+  });
+  var anyVisible = Array.prototype.some.call(rows, function(row){ return !row.classList.contains('filtered-out'); });
+  var emptyRow = document.querySelector('#'+tableId+' tbody tr.empty-state');
+  if(emptyRow) emptyRow.style.display = anyVisible ? 'none' : '';
+}
+function filterTable(tableId, query){
+  var q = query.trim().toLowerCase();
+  applyTableFilter(tableId, 'searchHidden', function(row){
+    return q.length===0 || row.textContent.toLowerCase().indexOf(q) !== -1;
+  });
+}
+function filterTableStatus(tableId, status){
+  applyTableFilter(tableId, 'statusHidden', function(row){
+    if(!status) return true;
+    var pill = row.querySelector('.status-pill');
+    return !!(pill && pill.classList.contains(status));
+  });
+}
+function filterTableCell(tableId, cellIndex, value){
+  applyTableFilter(tableId, 'statusHidden', function(row){
+    if(!value) return true;
+    var cell = row.children[cellIndex];
+    return !!(cell && cell.textContent.trim()===value);
+  });
+}
+/* carrousel d'événements : défilement horizontal natif (scroll-snap) +
+   effet de profondeur (échelle/opacité selon la distance au centre visible)
+   et une mini-barre de progression, pour un rendu plus "motion design"
+   qu'une grille figée. */
+function initEventsCarousel(){
+  var grid = document.getElementById('events-grid');
+  if(!grid) return;
+  var cards = Array.prototype.slice.call(grid.querySelectorAll('.evt-card'));
+  var prevBtn = document.getElementById('prog-prev');
+  var nextBtn = document.getElementById('prog-next');
+  var track = document.getElementById('prog-track');
+  var thumb = document.getElementById('prog-thumb');
+  function stepWidth(){
+    return (cards[0] ? cards[0].getBoundingClientRect().width : 300) + 20;
+  }
+  function updateArrows(){
+    var max = grid.scrollWidth - grid.clientWidth;
+    if(prevBtn) prevBtn.disabled = grid.scrollLeft <= 2;
+    if(nextBtn) nextBtn.disabled = grid.scrollLeft >= max - 2;
+  }
+  function updateThumb(){
+    if(!track || !thumb) return;
+    var max = grid.scrollWidth - grid.clientWidth;
+    var trackW = track.clientWidth;
+    var ratioVisible = Math.min(1, grid.clientWidth / grid.scrollWidth);
+    var thumbW = Math.max(trackW * ratioVisible, 24);
+    var left = max > 0 ? (grid.scrollLeft / max) * (trackW - thumbW) : 0;
+    thumb.style.width = thumbW + 'px';
+    thumb.style.left = left + 'px';
+  }
+  function updateCardDepth(){
+    var rect = grid.getBoundingClientRect();
+    var centerX = rect.left + rect.width / 2;
+    cards.forEach(function(card){
+      var cr = card.getBoundingClientRect();
+      var cardCenter = cr.left + cr.width / 2;
+      var dist = Math.min(1, Math.abs(cardCenter - centerX) / (rect.width / 2));
+      card.style.setProperty('--prog-scale', (1 - dist * 0.07).toFixed(3));
+      card.style.setProperty('--prog-op', (1 - dist * 0.35).toFixed(3));
+    });
+  }
+  var ticking = false;
+  function onScroll(){
+    if(ticking) return;
+    ticking = true;
+    requestAnimationFrame(function(){
+      updateArrows(); updateThumb(); updateCardDepth();
+      ticking = false;
+    });
+  }
+  grid.addEventListener('scroll', onScroll, {passive:true});
+  if(prevBtn) prevBtn.addEventListener('click', function(){ grid.scrollBy({left:-stepWidth(), behavior:'smooth'}); });
+  if(nextBtn) nextBtn.addEventListener('click', function(){ grid.scrollBy({left:stepWidth(), behavior:'smooth'}); });
+  window.addEventListener('resize', onScroll);
+  /* un trackpad/souris n'envoie pas toujours un deltaX exploitable sur un
+     scroll horizontal (molette verticale classique) : on convertit le geste
+     vertical en défilement horizontal, comme la plupart des carrousels. */
+  /* un trackpad envoie presque toujours un deltaX non nul dès qu'il y a la
+     moindre composante horizontale au geste (et gère alors déjà le
+     défilement nativement) : convertir aussi dans ce cas faisait "se battre"
+     notre ajout avec le scroll natif pendant l'inertie (à-coups, sauts). On
+     ne convertit donc que la molette verticale "pure" (deltaX strictement
+     nul), typique d'une souris classique sans molette horizontale. */
+  grid.addEventListener('wheel', function(e){
+    if(e.deltaX !== 0 || e.deltaY === 0) return;
+    var max = grid.scrollWidth - grid.clientWidth;
+    if(max <= 0) return;
+    e.preventDefault();
+    grid.scrollLeft += e.deltaY;
+  }, {passive:false});
+  /* glisser à la souris (cliquer-tirer) pour défilet, en plus des flèches :
+     plus intuitif qu'une petite zone de clic, et ça couvre les souris sans
+     molette horizontale. */
+  var dragging = false, dragStartX = 0, dragStartScroll = 0, moved = false;
+  grid.addEventListener('mousedown', function(e){
+    dragging = true; moved = false;
+    dragStartX = e.clientX;
+    dragStartScroll = grid.scrollLeft;
+    grid.classList.add('dragging');
+  });
+  window.addEventListener('mousemove', function(e){
+    if(!dragging) return;
+    var dx = e.clientX - dragStartX;
+    if(Math.abs(dx) > 4) moved = true;
+    grid.scrollLeft = dragStartScroll - dx;
+  });
+  window.addEventListener('mouseup', function(){
+    if(!dragging) return;
+    dragging = false;
+    grid.classList.remove('dragging');
+  });
+  /* après un glisser, empêcher le clic qui suit le relâchement de déclencher
+     la navigation/le hover de la carte (évite d'ouvrir un lien par erreur) */
+  grid.addEventListener('click', function(e){ if(moved){ e.preventDefault(); e.stopPropagation(); moved=false; } }, true);
+  onScroll();
+}
+function applyRowVisibility(row){
+  var hidden = row.dataset.searchHidden==='1' || row.dataset.statusHidden==='1';
+  row.classList.toggle('filtered-out', hidden);
+}
+/* liste déroulante maison (remplace les <select> des filtres de tableau) :
+   vit dans la page, donc suit naturellement le zoom et les polices du site,
+   contrairement au popup natif d'un <select> qui est rendu par l'OS. */
+function toggleDropdown(btn){
+  var cdd = btn.closest('.cdd');
+  var open = !cdd.classList.contains('open');
+  document.querySelectorAll('.cdd.open').forEach(function(o){ if(o!==cdd) o.classList.remove('open'); });
+  cdd.classList.toggle('open', open);
+}
+function selectDropdownOption(opt){
+  var cdd = opt.closest('.cdd');
+  cdd.querySelectorAll('.cdd-opt').forEach(function(o){ o.classList.toggle('active', o===opt); });
+  cdd.querySelector('.cdd-label').textContent = opt.textContent;
+  cdd.classList.remove('open');
+  var table = cdd.dataset.table, value = opt.dataset.value, cell = cdd.dataset.cell;
+  if(cell !== undefined){ filterTableCell(table, parseInt(cell,10), value); }
+  else { filterTableStatus(table, value); }
+}
+document.addEventListener('click', function(e){
+  if(e.target.closest('.cdd')) return;
+  document.querySelectorAll('.cdd.open').forEach(function(o){ o.classList.remove('open'); });
+});
+(function initTwoColResizer(){
+  var resizer = document.getElementById('two-col-resizer');
+  if(!resizer) return;
+  var col = resizer.closest('.two-col');
+  var dragging = false, startX = 0, startLeftPx = 0;
+  /* le curseur bouge en pixels écran réels (post-zoom), mais
+     grid-template-columns s'applique AVANT le transform:scale() du zoom (il
+     vit dans #zoom-stage) : sans diviser par l'échelle, un glissement de
+     100px à l'écran ne déplaçait que 70px de colonne à 70% de zoom, d'où le
+     décalage entre le curseur et la poignée. */
+  function scale(){ return (window.pageZoomPct || 100) / 100; }
+  function onMove(e){
+    if(!dragging) return;
+    var x = (e.touches ? e.touches[0].clientX : e.clientX);
+    var s = scale();
+    var rect = col.getBoundingClientRect();
+    var dx = (x - startX) / s;
+    var leftPx = Math.min(rect.width/s - 160, Math.max(160, startLeftPx + dx));
+    col.style.gridTemplateColumns = leftPx + 'px 10px 1fr';
+  }
+  function onUp(){
+    if(!dragging) return;
+    dragging = false;
+    resizer.classList.remove('dragging');
+    document.body.style.userSelect = '';
+    /* la largeur de colonne changée peut avoir changé la hauteur du contenu
+       (passage ou non en scroll horizontal, retour à la ligne du tableau) :
+       sans ce recalcul, la hauteur figée de #zoom-clip restait celle d'avant
+       le glissement et la barre de défilement globale ne suivait pas. */
+    if(typeof adjustZoom === 'function') adjustZoom(0);
+  }
+  function onDown(e){
+    dragging = true;
+    resizer.classList.add('dragging');
+    document.body.style.userSelect = 'none';
+    startX = (e.touches ? e.touches[0].clientX : e.clientX);
+    startLeftPx = resizer.previousElementSibling.getBoundingClientRect().width / scale();
+    e.preventDefault();
+  }
+  resizer.addEventListener('mousedown', onDown);
+  resizer.addEventListener('touchstart', onDown, {passive:false});
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('touchmove', onMove, {passive:false});
+  window.addEventListener('mouseup', onUp);
+  window.addEventListener('touchend', onUp);
+})();
+function toggleDock(){
+  var dock = document.getElementById('demo-dock');
+  var collapsed = dock.classList.toggle('collapsed');
+  document.getElementById('demo-dock-toggle').setAttribute('aria-expanded', String(!collapsed));
+}
+var pageZoomPct = 100;
+function adjustZoom(step){
+  pageZoomPct = Math.max(70, Math.min(150, pageZoomPct + step*10));
+  var scale = pageZoomPct/100;
+  var stage = document.getElementById('zoom-stage');
+  /* transform:scale() au lieu de la propriété zoom : vw/vh/% ne se
+     recalculent pas avec zoom, ce qui laisse une bande vide en dézoomant.
+     En compensant la taille du conteneur par l'inverse de l'échelle, le
+     contenu redimensionné occupe quand même toute la largeur/hauteur réelle. */
+  stage.style.transform = 'scale(' + scale + ')';
+  stage.style.width = (100/scale) + '%';
+  /* même principe que la largeur, pour .app-shell{min-height:100vh} : vh ne
+     se recalcule pas avec le transform, donc en dézoomant l'écran interne
+     devenait plus court que la fenêtre réelle (bande noire en dessous). La
+     variable compense : 100vh/scale avant le scale(), ça redonne 100vh
+     visuel une fois réduit. */
+  document.documentElement.style.setProperty('--zoom-scale', scale);
+  /* offsetHeight ignore le transform (hauteur de mise en page, non réduite).
+     #zoom-clip (overflow:hidden) reçoit la hauteur réellement affichée
+     (hauteur x échelle) : sinon la page réserve l'espace de défilement de
+     la hauteur NON réduite et on peut scroller après la fin visuelle du
+     site (une marge négative sur le dernier élément du body ne réduit pas
+     le scrollHeight du document, un conteneur overflow:hidden si). */
+  var naturalH = stage.offsetHeight;
+  document.getElementById('zoom-clip').style.height = (naturalH*scale) + 'px';
+  document.getElementById('zoom-value').textContent = pageZoomPct + '\u00A0%';
+  try{ localStorage.setItem('midas-merge-zoom', pageZoomPct); }catch(e){}
+  /* ScrollTrigger calcule ses seuils de déclenchement ("top 86%", etc.) une
+     fois au chargement ; sans ce refresh, un changement de zoom après coup
+     laisse ces seuils calés sur l'ancienne mise en page, et des blocs
+     (cta-band, info-grid…) restent coincés en opacity:0 — un grand vide noir
+     — parce que leur seuil de révélation ne correspond plus à rien de
+     scrollable une fois le zoom changé. */
+  if(window.ScrollTrigger) ScrollTrigger.refresh();
+}
+(function initZoom(){
+  var saved = null;
+  try{ saved = localStorage.getItem('midas-merge-zoom'); }catch(e){}
+  if(saved){ pageZoomPct = parseInt(saved,10); adjustZoom(0); }
+  /* #zoom-clip porte une hauteur figée en pixels (calculée pour la largeur
+     du moment) : si la fenêtre (ou le panneau qui héberge la page) est
+     redimensionnée sans qu'on change ni de vue ni de zoom, cette hauteur ne
+     suit pas le nouveau contenu reflowé, et on peut scroller dans une zone
+     que #zoom-clip masque ou, à l'inverse, dans du vide en trop. */
+  var resizeT = null;
+  window.addEventListener('resize', function(){
+    clearTimeout(resizeT);
+    resizeT = setTimeout(function(){ adjustZoom(0); }, 120);
+  });
+})();
+function showView(name){
+  document.getElementById('view-public').classList.toggle('active', name==='public');
+  document.getElementById('view-app').classList.toggle('active', name==='app');
+  document.getElementById('tab-public').classList.toggle('active', name==='public');
+  document.getElementById('tab-app').classList.toggle('active', name==='app');
+  document.getElementById('app-rail-zone').style.display = name==='app' ? '' : 'none';
+  location.hash = name==='public' ? 'public' : 'interne';
+  /* #zoom-clip garde une hauteur figée (recalculée au dernier réglage de
+     zoom) : les deux vues n'ont pas la même hauteur de contenu, donc sans
+     recalcul ici, on peut se retrouver à scroller dans une zone que
+     #zoom-clip masque encore (page qui semble vide). On revient aussi en
+     haut, plus logique en changeant complètement d'écran. */
+  window.scrollTo(0,0);
+  adjustZoom(0);
+  /* si la page a été chargée/rechargée sur #interne, le canvas des lignes du
+     héros (masqué à ce moment-là) est resté bloqué à une taille nulle ; dès
+     qu'on revient sur la vitrine, on lui redonne sa vraie taille. */
+  if(name==='public' && window.__resizeHeroWave) window.__resizeHeroWave();
+}
+var intTabs = ['ev','res','tre','mem','rgpd','maint'];
+function toggleRailMenu(){
+  var menu = document.getElementById('rail-menu');
+  var rail = document.getElementById('app-rail');
+  var head = rail.querySelector('.app-rail-head');
+  var open = !menu.classList.contains('open');
+  menu.classList.toggle('open', open);
+  rail.classList.toggle('open', open);
+  head.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+document.addEventListener('click', function(e){
+  var menu = document.getElementById('rail-menu');
+  if(!menu || !menu.classList.contains('open')) return;
+  if(e.target.closest('#app-rail')) return;
+  menu.classList.remove('open');
+  var rail = document.getElementById('app-rail');
+  rail.classList.remove('open');
+  rail.querySelector('.app-rail-head').setAttribute('aria-expanded','false');
+});
+function pickIntTab(id){
+  intTabs.forEach(function(k){
+    document.getElementById('int-tab-'+k).classList.toggle('active', k===id);
+    document.getElementById('int-panel-'+k).classList.toggle('active', k===id);
+  });
+  document.querySelectorAll('.app-rail-nav a').forEach(function(a){
+    a.classList.toggle('active', a.dataset.tab===id);
+  });
+  animateKpis(document.getElementById('int-panel-'+id));
+  /* chaque onglet interne a sa propre hauteur de contenu : sans ça, la zone
+     de zoom gardait la hauteur figée de l'onglet précédent et empêchait de
+     scroller jusqu'au vrai bas des onglets plus longs (Trésorerie, Membres) */
+  adjustZoom(0);
+  return false;
+}
+/* Anime les chiffres clés (comptage) et les mini-graphiques (croissance) au
+   premier affichage d'un écran, pour signaler visuellement l'arrivée de
+   données fraîches, sans jamais ré-inventer la mise en forme (séparateur de
+   milliers, €, %, suffixes) : seul le nombre de tête est recalculé pendant
+   l'animation, le reste du balisage (span .delta, etc.) reste intact. */
+function animateKpis(scope){
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (scope || document).querySelectorAll('.kpi .val').forEach(function(val){
+    var node = val.firstChild;
+    while(node && node.nodeType !== 3){ node = node.nextSibling; }
+    if(!node) return;
+    var raw = node.textContent;
+    var m = raw.match(/-?\d(?:[\s\u00A0]?\d)*/);
+    if(!m) return;
+    var target = parseInt(m[0].replace(/[\s\u00A0]/g,''), 10);
+    var prefix = raw.slice(0, m.index);
+    var suffix = raw.slice(m.index + m[0].length);
+    if(reduced){ node.textContent = prefix + target + suffix; return; }
+    var start = null, duration = 450;
+    function frame(ts){
+      if(start === null) start = ts;
+      var p = Math.min(1, (ts - start) / duration);
+      var eased = 1 - Math.pow(1 - p, 3);
+      var current = Math.round(target * eased);
+      node.textContent = prefix + current.toLocaleString('fr-FR') + suffix;
+      if(p < 1) requestAnimationFrame(frame);
+      else node.textContent = prefix + target.toLocaleString('fr-FR') + suffix;
+    }
+    requestAnimationFrame(frame);
+  });
+  (scope || document).querySelectorAll('.spark').forEach(function(spark, i){
+    spark.classList.remove('in');
+    void spark.offsetWidth;
+    setTimeout(function(){ spark.classList.add('in'); }, reduced ? 0 : 25*i);
+  });
+}
+function setTheme(name){
+  document.documentElement.setAttribute('data-theme', name);
+  document.getElementById('theme-dark').classList.toggle('active', name==='dark');
+  document.getElementById('theme-light').classList.toggle('active', name==='light');
+  try{ localStorage.setItem('midas-merge-theme', name); }catch(e){}
+}
+(function initTheme(){
+  var saved = null;
+  try{ saved = localStorage.getItem('midas-merge-theme'); }catch(e){}
+  if(saved === 'light') setTheme('light');
+})();
+
+/* Couleur de marque liée : tout (boutons, badges, lueurs du hero, liens,
+   statuts "confirmé" exceptés car ce sont des codes de sens, pas la marque)
+   est recalculé depuis une seule teinte choisie, au lieu de variables figées
+   isolées les unes des autres. */
+function hexToHsl(hex){
+  var r=parseInt(hex.slice(1,3),16)/255, g=parseInt(hex.slice(3,5),16)/255, b=parseInt(hex.slice(5,7),16)/255;
+  var max=Math.max(r,g,b), min=Math.min(r,g,b), h=0, s=0, l=(max+min)/2, d=max-min;
+  if(d!==0){
+    s = l>0.5 ? d/(2-max-min) : d/(max+min);
+    if(max===r) h=((g-b)/d)%6;
+    else if(max===g) h=(b-r)/d+2;
+    else h=(r-g)/d+4;
+    h*=60; if(h<0) h+=360;
+  }
+  return {h:Math.round(h), s:Math.round(s*100), l:Math.round(l*100)};
+}
+function hexToHue(hex){ return hexToHsl(hex).h; }
+/* hue seul (presets, calculs de teintes dérivées glow) + saturation/lumière
+   propres à l'accent principal, pour que la couleur personnalisée choisie
+   par la personne soit vraiment respectée, pas réduite à sa seule teinte */
+function applyAccentHue(hue, save, sat, light){
+  var s = (sat===undefined) ? 78 : sat;
+  var l = (light===undefined) ? 56 : light;
+  var root = document.documentElement.style;
+  var h2 = (hue+35)%360, h3 = (hue-70+360)%360;
+  root.setProperty('--accent', 'hsl('+hue+' '+s+'% '+l+'%)');
+  root.setProperty('--accent-h', hue);
+  window.__waveHue = hue;
+  root.setProperty('--accent-solid', 'linear-gradient(135deg, hsl('+hue+' '+Math.min(s+2,100)+'% '+Math.max(l-16,20)+'%), hsl('+hue+' '+Math.min(s+7,100)+'% '+Math.max(l-28,14)+'%))');
+  root.setProperty('--glow-orange', 'hsl('+h2+' 70% 55%)');
+  root.setProperty('--glow-purple', 'hsl('+h3+' 65% 55%)');
+  document.querySelectorAll('.accent-swatch').forEach(function(sw){
+    sw.classList.toggle('active', Math.abs(parseInt(sw.dataset.hue,10)-hue) < 3 && s===78 && l===56);
+  });
+  if(save){
+    try{
+      localStorage.setItem('midas-merge-hue', hue);
+      localStorage.setItem('midas-merge-sat', s);
+      localStorage.setItem('midas-merge-light', l);
+    }catch(e){}
+  }
+}
+function pickCustomAccent(hex){
+  var hsl = hexToHsl(hex);
+  applyAccentHue(hsl.h, true, hsl.s, hsl.l);
+}
+(function initAccent(){
+  var saved = null, savedSat = null, savedLight = null;
+  try{
+    saved = localStorage.getItem('midas-merge-hue');
+    savedSat = localStorage.getItem('midas-merge-sat');
+    savedLight = localStorage.getItem('midas-merge-light');
+  }catch(e){}
+  if(saved !== null && saved !== ''){
+    applyAccentHue(parseInt(saved,10), false,
+      savedSat!==null && savedSat!=='' ? parseInt(savedSat,10) : undefined,
+      savedLight!==null && savedLight!=='' ? parseInt(savedLight,10) : undefined);
+  }
+})();
+(function initView(){
+  if(location.hash === '#interne') showView('app');
+  animateKpis(document.getElementById('int-panel-ev'));
+})();
+
+/* reveal au scroll en cascade (GSAP + ScrollTrigger), désactivé si mouvement réduit ;
+   sans ces bibliothèques (CDN indisponible) le contenu reste simplement visible */
+(function(){
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduced || !window.gsap || !window.ScrollTrigger) return;
+  gsap.registerPlugin(ScrollTrigger);
+  function revealGroup(selector, childSelector, stagger){
+    document.querySelectorAll(selector).forEach(function(group){
+      var items = childSelector ? group.querySelectorAll(childSelector) : [group];
+      if(!items.length) return;
+      gsap.set(items, {opacity:0, y:26});
+      ScrollTrigger.create({
+        trigger: group,
+        start: 'top 86%',
+        once: true,
+        onEnter: function(){
+          gsap.to(items, {opacity:1, y:0, duration:.8, ease:'power3.out', stagger: stagger || 0});
+        }
+      });
+    });
+  }
+  /* pas revealGroup() ici : GSAP écrit l'opacité/transform directement en
+     inline style, ce qui écraserait en permanence l'effet de profondeur au
+     scroll du carrousel (lui aussi piloté par transform/opacity). On nettoie
+     donc ces styles inline une fois l'entrée jouée, pour rendre la main au
+     CSS/--prog-scale piloté par initEventsCarousel(). */
+  (function(){
+    var group = document.querySelector('.events-grid');
+    if(!group || !window.gsap) return;
+    var items = group.querySelectorAll('.evt-card');
+    if(!items.length) return;
+    gsap.set(items, {opacity:0, y:26});
+    ScrollTrigger.create({
+      trigger: group, start:'top 86%', once:true,
+      onEnter: function(){
+        gsap.to(items, {opacity:1, y:0, duration:.8, ease:'power3.out', stagger:0.1,
+          onComplete: function(){ gsap.set(items, {clearProps:'opacity,transform'}); }
+        });
+      }
+    });
+  })();
+  initEventsCarousel();
+  revealGroup('.feat-list', 'li', 0.08);
+  revealGroup('.info-grid', null, 0);
+  revealGroup('.cta-band', null, 0);
+})();
+
+/* smooth scroll avec inertie (Lenis), désactivé si mouvement réduit ;
+   relie aussi les ancres internes (#programme, #lieu…) au défilement fluide */
+var lenisInstance = null;
+(function(){
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduced || !window.Lenis) return;
+  lenisInstance = new Lenis({ duration: 1.1, smoothWheel: true });
+  if(window.gsap){
+    gsap.ticker.add(function(time){ lenisInstance.raf(time * 1000); });
+    gsap.ticker.lagSmoothing(0);
+  } else {
+    (function raf(time){ lenisInstance.raf(time); requestAnimationFrame(raf); })();
+  }
+  if(window.ScrollTrigger) lenisInstance.on('scroll', ScrollTrigger.update);
+  document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    a.addEventListener('click', function(e){
+      var id = a.getAttribute('href').slice(1);
+      var target = id && document.getElementById(id);
+      if(target){ e.preventDefault(); lenisInstance.scrollTo(target, {offset:-16}); }
+    });
+  });
+})();
+
+/* magnetic hover sur les boutons principaux : léger rapprochement vers le curseur,
+   seulement au pointeur fin et hors mouvement réduit */
+(function(){
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fine = window.matchMedia('(pointer: fine)').matches;
+  if(reduced || !fine || !window.gsap) return;
+  document.querySelectorAll('.magnetic').forEach(function(el){
+    el.addEventListener('mousemove', function(e){
+      var r = el.getBoundingClientRect();
+      var x = e.clientX - r.left - r.width / 2;
+      var y = e.clientY - r.top - r.height / 2;
+      gsap.to(el, {x: x * 0.25, y: y * 0.4, duration: .3, ease: 'power2.out'});
+    });
+    el.addEventListener('mouseleave', function(){
+      gsap.to(el, {x: 0, y: 0, duration: .5, ease: 'elastic.out(1,0.4)'});
+    });
+  });
+})();
+
+/* lignes oscillantes du héros : fond lumineux animé, 2D pur, aucun objet 3D */
+(function(){
+  var canvas = document.getElementById('hero-wave');
+  if(!canvas) return;
+  var ctx = canvas.getContext('2d');
+  var dpr = window.devicePixelRatio || 1;
+  function resize(){
+    var r = canvas.parentElement.getBoundingClientRect();
+    /* si la vitrine est masquée (display:none) au moment de l'appel — page
+       rechargée sur #interne, ou bascule de vue — le conteneur mesure 0x0 et
+       le canvas reste bloqué à une taille nulle pour toujours (lui redonner
+       une taille ne suffit pas après coup sans ce garde-fou). On ignore une
+       mesure nulle : window.__resizeHeroWave (appelé par showView) la
+       redéclenchera une fois la vitrine réellement visible. */
+    if(r.width < 1 || r.height < 1) return;
+    canvas.width = r.width * dpr;
+    canvas.height = r.height * dpr;
+  }
+  resize();
+  window.__resizeHeroWave = resize;
+  window.addEventListener('resize', resize);
+  var media = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var raf = null, t = 0;
+  /* Plus de réaction souris (retirée à la demande) : le mouvement vient
+     uniquement d'une ondulation propre à chaque ligne, volontairement plus
+     marquée (deux fréquences superposées + un "souffle" ample sur
+     l'amplitude) pour un rendu plus artistique et vivant, au repos. Repris
+     d'une référence réelle plutôt qu'inventé : un fond de lignes fines
+     et soyeuses qui "ondulent et se séparent autour du pointeur" (motif du
+     composant "Wave Lines" de Théo Balick, 21st.dev/@balick/components/
+     wave-lines — fond canvas de lignes qui "ripple and part around the
+     pointer"). Moins de lignes mais plus affirmées (alpha jusqu'à 0.8),
+     fondu plus long aux bords, et la souris ne gonfle plus l'onde : elle
+     écarte les lignes de part et d'autre de sa colonne, comme un rideau qui
+     s'entrouvre. */
+  function draw(){
+    var w = canvas.width, h = canvas.height;
+    ctx.clearRect(0,0,w,h);
+    var nLines = 50;
+    var wh = window.__waveHue || 343;
+    var drift = Math.sin(t*0.3) * 8 * dpr;
+    for(var line=0; line<nLines; line++){
+      var lt = line/(nLines-1);
+      /* "souffle" lent et ample qui gonfle et dégonfle l'amplitude de chaque
+         ligne dans le temps, décalé par ligne : donne un mouvement marqué,
+         organique, sans dépendre de la souris */
+      /* décalages par ligne resserrés (au lieu de line*0.5/0.22/0.35) : les
+         lignes voisines restent quasi en phase, pour un même "souffle"
+         d'ensemble plutôt que 50 mouvements désynchronisés */
+      var breathe = 1 + 0.4*Math.sin(t*0.22 + line*0.08);
+      var amp = (11 + lt*44) * dpr * breathe;
+      var freq = 0.0009 + lt*0.0011;
+      var yBase = h * (0.04 + lt*0.93) + drift;
+      var phase = t*0.55 + line*0.045;
+      /* seconde fréquence, plus rapide et plus fine, superposée à l'onde
+         principale : casse la pure sinusoïde pour un tracé plus vivant */
+      var freq2 = freq*2.7, phase2 = t*0.9 + line*0.07, amp2 = amp*0.26;
+      ctx.beginPath();
+      for(var x=0; x<=w; x+=5*dpr){
+        var y = yBase + Math.sin(x*freq + phase) * amp + Math.sin(x*freq2 + phase2) * amp2;
+        if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      }
+      /* bande lumineuse qui parcourt lentement l'ensemble des lignes de haut
+         en bas puis de bas en haut, en plus du dégradé horizontal : c'est le
+         "gradient mouvant" demandé, qui anime le ruban dans son ensemble */
+      var glowCenter = Math.sin(t*0.13)*0.5 + 0.5;
+      var glow = Math.max(0, 1 - Math.abs(lt-glowCenter)*2.2);
+      var baseAlpha = Math.max(0.015, 0.1 - lt*0.06) + glow*0.08;
+      /* le point le plus lumineux du dégradé horizontal se déplace aussi le
+         long de la ligne dans le temps, au lieu de rester figé au centre */
+      var midPos = 0.5 + Math.sin(t*0.1 + line*0.03)*0.26;
+      var grad = ctx.createLinearGradient(0,0,w,0);
+      var shift = Math.sin(t*0.3 + line*0.08) * 20;
+      grad.addColorStop(0,                 'hsl('+(wh-26+shift)+' 90% 76% / 0)');
+      grad.addColorStop(Math.max(0.01,midPos-0.22), 'hsl('+(wh-14+shift)+' 90% 78% / '+baseAlpha+')');
+      grad.addColorStop(midPos,            'hsl('+(wh+shift)+' 90% 82% / '+baseAlpha+')');
+      grad.addColorStop(Math.min(0.99,midPos+0.22), 'hsl('+(wh+14+shift)+' 90% 78% / '+baseAlpha+')');
+      grad.addColorStop(1,                 'hsl('+(wh+26+shift)+' 90% 76% / 0)');
+      ctx.shadowColor = 'hsl('+wh+' 100% 70% / 0.6)';
+      ctx.shadowBlur = 2*dpr;
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 1.3*dpr;
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+  }
+  function loop(){ t += 0.012; draw(); raf = requestAnimationFrame(loop); }
+  draw();
+  if(!media.matches) raf = requestAnimationFrame(loop);
+  media.addEventListener('change', function(e){
+    if(e.matches){ if(raf) cancelAnimationFrame(raf); raf=null; draw(); }
+    else if(!raf){ loop(); }
+  });
+})();
+
+
+/* vrai verre liquide (réfraction SVG) seulement sur les moteurs Chromium, où il
+   est rendu ; Safari et Firefox gardent le flou CSS simple comme repli */
+(function(){
+  var ua = navigator.userAgent;
+  var isChromium = /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|OPR\//.test(ua);
+  if(isChromium){
+    ['glass-badge','feat-disc'].forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.classList.add('liquid');
+    });
+  }
+})();
+
+/* léger suivi du curseur par le panneau de verre : translation limitée, jamais de rotation complète */
+(function(){
+  var wrap = document.getElementById('glass-badge');
+  if(!wrap) return;
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var raf = null, tx = 0, ty = 0;
+  function move(e){
+    var r = wrap.getBoundingClientRect();
+    var cx = r.left + r.width/2, cy = r.top + r.height/2;
+    tx = Math.max(-10, Math.min(10, (e.clientX - cx) / 18));
+    ty = Math.max(-8, Math.min(8, (e.clientY - cy) / 22));
+    if(!raf) raf = requestAnimationFrame(apply);
+  }
+  function apply(){
+    wrap.style.transform = 'translate(' + tx + 'px,' + ty + 'px)';
+    raf = null;
+  }
+  window.addEventListener('mousemove', move);
+})();
+
+/* ===== Sélecteur de profil : Association / Auto-entrepreneur / PME =====
+   Change uniquement les actions légales proposées, jamais la structure de
+   navigation (4 onglets, bascule Vitrine/Interne, thèmes, couleur d'accent)
+   qui reste identique pour tous les profils. */
+var LEGAL_ACTIONS = {
+  association: [
+    {label:'Export Livre des recettes', title:'Registre des recettes et dépenses, format PDF/CSV (simulation)'},
+    {label:'Export URSSAF', title:'Déclaration simplifiée des cotisations (simulation)'},
+    {label:'Reçu fiscal (Cerfa 11580*04)', title:'Reçu de don ouvrant droit à réduction d\'impôt (simulation)'}
+  ],
+  auto: [
+    {label:'Export Livre des recettes', title:'Registre obligatoire micro-entrepreneur (simulation)'},
+    {label:'Export URSSAF', title:'Déclaration de chiffre d\'affaires (simulation)'}
+  ],
+  pme: [
+    {label:'Export FEC', title:'Fichier des écritures comptables (simulation)'},
+    {label:'Export Factur-X', title:'Factures électroniques au format mixte PDF/XML (simulation)'}
+  ]
+};
+function renderLegalActions(profile){
+  document.querySelectorAll('.legal-actions-profil').forEach(function(host){
+    host.innerHTML = '';
+    (LEGAL_ACTIONS[profile] || []).forEach(function(a){
+      var btn = document.createElement('a');
+      btn.href = '#';
+      btn.className = 'btn btn-sm btn-ghost coin-xs';
+      btn.title = a.title;
+      btn.textContent = a.label;
+      btn.onclick = function(e){ e.preventDefault(); };
+      host.appendChild(btn);
+    });
+  });
+}
+function setProfile(profile){
+  document.querySelectorAll('.app-rail-menu-profil button').forEach(function(b){
+    b.classList.toggle('active', b.dataset.profil===profile);
+  });
+  renderLegalActions(profile);
+  try{ localStorage.setItem('midas-merge-profil', profile); }catch(e){}
+}
+(function initProfile(){
+  var saved = 'association';
+  try{ saved = localStorage.getItem('midas-merge-profil') || 'association'; }catch(e){}
+  setProfile(saved);
+})();
+
+/* ===== Drawer de détail + fil d'activité (Chatter) au clic sur une ligne ===== */
+var DRAWER_DATA = {
+  'ev-decouverte':{title:'Événement plateau découverte', fields:[['Date','15 janvier'],['Salle','Le Rire Debout'],['Statut','Confirmé'],['Recettes prévues','2 300 €']]},
+  'ev-fontaine':{title:'Carte blanche à Léa Fontaine', fields:[['Date','22 janvier'],['Salle','Le Rire Debout'],['Statut','Confirmé'],['Recettes prévues','2 100 €']]},
+  'ev-impro':{title:"Battle d'impro MIDAS", fields:[['Date','5 février'],['Salle','Le Rire Debout'],['Statut','En attente'],['Recettes prévues','1 700 €']]},
+  'ev-adherents':{title:'Événement adhérents', fields:[['Date','18 février'],['Salle','Local MIDAS'],['Statut','Brouillon'],['Recettes prévues','— €']]},
+  'res-berger':{title:'Camille Berger', fields:[['Événement','Carte blanche à Léa Fontaine'],['Billets','2'],['Statut','Confirmé'],['Montant','30 €']]},
+  'res-ferrand':{title:'Hugo Ferrand', fields:[['Événement',"Battle d'impro MIDAS"],['Billets','4'],['Statut','En attente'],['Montant','60 €']]},
+  'res-nguyen':{title:'Sarah Nguyen', fields:[['Événement','Événement plateau découverte'],['Billets','1'],['Statut','Confirmé'],['Montant','15 €']]},
+  'res-weiss':{title:'Thomas Weiss', fields:[['Événement',"Battle d'impro MIDAS"],['Billets','3'],['Statut','Annulé'],['Montant','— €']]},
+  'tre-billetterie1':{title:'Billetterie Carte blanche', fields:[['Date','24 décembre'],['Catégorie','Recettes'],['Montant','2 100 €'],['Solde après','12 400 €']]},
+  'tre-location':{title:'Location salle Le Rire Debout', fields:[['Date','20 décembre'],['Catégorie','Charges'],['Montant','-1 500 €'],['Solde après','10 300 €']]},
+  'tre-billetterie2':{title:'Billetterie découverte', fields:[['Date','15 décembre'],['Catégorie','Recettes'],['Montant','2 300 €'],['Solde après','11 800 €']]},
+  'tre-cotisations':{title:'Cotisations adhérents', fields:[['Date','10 décembre'],['Catégorie','Recettes'],['Montant','900 €'],['Solde après','9 500 €']]},
+  'mem-pruvost':{title:'Léa Pruvost', fields:[['Statut','À jour'],['Adhérent depuis','Déc. 2026'],['Dernière activité',"Aujourd'hui"]]},
+  'mem-berger':{title:'Camille Berger', fields:[['Statut','À jour'],['Adhérent depuis','Sept. 2025'],['Dernière activité','Hier']]},
+  'mem-ferrand':{title:'Hugo Ferrand', fields:[['Statut','À renouveler'],['Adhérent depuis','Jan. 2024'],['Dernière activité','Il y a 3 jours']]},
+  'mem-weiss':{title:'Thomas Weiss', fields:[['Statut','Expiré'],['Adhérent depuis','Mars 2023'],['Dernière activité','Il y a 2 mois']]}
+};
+var DRAWER_CHATTER = [
+  {who:'MC', what:'A mis à jour cette ligne.', when:'Hier, 17:20'},
+  {who:'LT', what:'A laissé une note de suivi.', when:'Hier, 11:05'},
+  {who:'JD', what:'A créé cette entrée.', when:'20 décembre, 09:40'}
+];
+function openDrawer(id){
+  var data = DRAWER_DATA[id];
+  if(!data) return;
+  document.getElementById('drawer-title').textContent = data.title;
+  var body = document.getElementById('drawer-body');
+  var html = data.fields.map(function(f){
+    return '<div class=\"drawer-field\"><span class=\"k\">'+f[0]+'</span><span class=\"v\">'+f[1]+'</span></div>';
+  }).join('');
+  html += '<div class=\"drawer-chatter\"><h4>Fil d\'activité</h4>' + DRAWER_CHATTER.map(function(c){
+    return '<div class=\"chatter-item\"><div class=\"chatter-avatar\">'+c.who+'</div><div class=\"chatter-body\">'+c.what+'<div class=\"chatter-meta\">'+c.when+'</div></div></div>';
+  }).join('') + '<div class=\"chatter-note\">Fil d\'activité de démonstration, sans sauvegarde réelle.</div></div>';
+  body.innerHTML = html;
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('drawer-overlay').classList.add('open');
+}
+function closeDrawer(){
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('drawer-overlay').classList.remove('open');
+}
+
+/* ===== Recherche globale Ctrl/Cmd+K ===== */
+var CMDK_ITEMS = [
+  {label:'Événements', tag:'Écran', action:function(){ closeCmdk(); showView('app'); pickIntTab('ev'); }},
+  {label:'Réservations', tag:'Écran', action:function(){ closeCmdk(); showView('app'); pickIntTab('res'); }},
+  {label:'Trésorerie', tag:'Écran', action:function(){ closeCmdk(); showView('app'); pickIntTab('tre'); }},
+  {label:'Membres', tag:'Écran', action:function(){ closeCmdk(); showView('app'); pickIntTab('mem'); }},
+  {label:'Vitrine publique', tag:'Écran', action:function(){ closeCmdk(); showView('public'); }},
+  {label:'Carte blanche à Léa Fontaine', tag:'Événement', action:function(){ closeCmdk(); showView('app'); pickIntTab('ev'); openDrawer('ev-fontaine'); }},
+  {label:'Export Livre des recettes', tag:'Action légale', action:function(){ closeCmdk(); showView('app'); pickIntTab('ev'); }}
+];
+var cmdkSel = 0, cmdkFiltered = CMDK_ITEMS.slice();
+function renderCmdkList(){
+  var list = document.getElementById('cmdk-list');
+  list.innerHTML = '';
+  if(!cmdkFiltered.length){ list.innerHTML = '<div class=\"cmdk-empty\">Aucun résultat.</div>'; return; }
+  cmdkFiltered.forEach(function(it, i){
+    var row = document.createElement('div');
+    row.className = 'cmdk-item' + (i===cmdkSel?' sel':'');
+    row.innerHTML = '<span>'+it.label+'</span><span class=\"tag\">'+it.tag+'</span>';
+    row.onclick = it.action;
+    list.appendChild(row);
+  });
+}
+function filterCmdk(q){
+  q = q.toLowerCase();
+  cmdkFiltered = CMDK_ITEMS.filter(function(it){ return it.label.toLowerCase().indexOf(q) !== -1; });
+  cmdkSel = 0;
+  renderCmdkList();
+}
+function openCmdk(){
+  document.getElementById('cmdk-overlay').classList.add('open');
+  cmdkFiltered = CMDK_ITEMS.slice();
+  cmdkSel = 0;
+  renderCmdkList();
+  setTimeout(function(){ var inp = document.getElementById('cmdk-input'); inp.value=''; inp.focus(); }, 10);
+}
+function closeCmdk(){ document.getElementById('cmdk-overlay').classList.remove('open'); }
+document.addEventListener('keydown', function(e){
+  var mod = e.ctrlKey || e.metaKey;
+  if(mod && (e.key==='k' || e.key==='K')){ e.preventDefault(); openCmdk(); return; }
+  if(e.key === 'Escape'){ closeCmdk(); closeDrawer(); return; }
+  var overlay = document.getElementById('cmdk-overlay');
+  if(overlay.classList.contains('open')){
+    if(e.key==='ArrowDown'){ e.preventDefault(); cmdkSel = Math.min(cmdkSel+1, cmdkFiltered.length-1); renderCmdkList(); }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); cmdkSel = Math.max(cmdkSel-1, 0); renderCmdkList(); }
+    else if(e.key==='Enter'){ e.preventDefault(); if(cmdkFiltered[cmdkSel]) cmdkFiltered[cmdkSel].action(); }
+  }
+});
+
+/* ===== Observabilité (OpenReplay / Sentry) =====
+   Maquette statique à données simulées : aucun tracker réel n'est chargé ici
+   (pas de clé de projet, pas de backend). L'intégration réelle, avec masquage
+   RGPD des champs sensibles, est à porter dans l'application Next.js en
+   coordination avec les chantiers déjà ouverts (PR OpenReplay, PR Sentry/GlitchTip). */
+</script>
+</body>
+</html>

@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { echanges } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { echangeSchema, validerCorps } from "@/lib/validation";
+import { creerAvecAudit } from "@/lib/ecriture-auditee";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "echanges", "lecture");
@@ -23,14 +24,11 @@ export async function POST(request: NextRequest) {
   }
 
   const d = validation.donnees;
-  const [cree] = await db
-    .insert(echanges)
-    .values({
-      contactId: d.contactId ?? null,
-      canal: d.canal ?? null,
-      resume: d.resume ?? null,
-    })
-    .returning();
+  const cree = await creerAvecAudit(request, echanges, "echanges", {
+    contactId: d.contactId ?? null,
+    canal: d.canal ?? null,
+    resume: d.resume ?? null,
+  });
 
   return NextResponse.json(cree, { status: 201 });
 }

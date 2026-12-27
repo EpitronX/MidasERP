@@ -6,6 +6,30 @@ import { CAPACITES_DISPONIBLES } from "./modules-capacites";
 // assouplissement futur n'oublie l'une des occurrences.
 export const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)");
 
+// Champ à ajouter (via .extend(champVersion)) au schéma de validation de
+// toute route PATCH protégée par verrouillage optimiste (voir
+// src/lib/ecriture-auditee.ts) : le client doit renvoyer le numéro de
+// version qu'il a lu, pour que le serveur détecte une édition concurrente.
+export const champVersion = {
+  version: z.number().int().nonnegative("Version invalide"),
+};
+
+// Liste fermée des événements qu'un abonnement webhook peut souscrire.
+// Étendre ici au fur et à mesure que de nouveaux points d'émission sont
+// câblés (voir src/lib/webhooks.ts, déclencherWebhook).
+export const EVENEMENTS_WEBHOOK_DISPONIBLES = [
+  "evenements.cree",
+  "billets.cree",
+] as const;
+
+export const webhookAbonnementSchema = z.object({
+  url: z.string().trim().url("URL invalide"),
+  evenements: z
+    .array(z.enum(EVENEMENTS_WEBHOOK_DISPONIBLES))
+    .min(1, "Au moins un événement doit être sélectionné"),
+  actif: z.boolean().optional(),
+});
+
 export const evenementSchema = z.object({
   nom: z.string().trim().min(1, "Le nom est requis").max(200),
   date: dateSchema,

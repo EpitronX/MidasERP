@@ -164,6 +164,11 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
   clesApi: {
     administrateur: ["lecture", "ecriture", "suppression"],
   },
+  // Abonnements webhooks sortants : réservés à l'administrateur (l'URL et
+  // le secret donnent accès à des données métier en flux continu).
+  webhooksAbonnements: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+  },
   // Même logique d'ouverture que erreursApplication : écriture ouverte à
   // tout rôle authentifié (une demande d'amélioration doit pouvoir venir
   // de n'importe qui), lecture et traitement réservés à "editeur". Voir

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifierJetonSession } from "@/lib/auth";
+import { verifierRbacCentralise } from "@/lib/rbac-middleware";
+import type { Role } from "@/lib/autorisation";
 
 // Routes accessibles sans session valide. La déconnexion doit rester
 // joignable même si le jeton est déjà expiré ou invalide, pour que le
@@ -17,6 +19,10 @@ const CHEMINS_PUBLICS = [
   // Appelé par Universign, authentifié par signature JWS (cf. la route
   // elle-même).
   "/api/webhooks/universign",
+  // Traitement de la file de réessai des webhooks sortants : appelé par un
+  // cron externe, authentifié par secret partagé (cf. la route elle-même),
+  // jamais par session utilisateur.
+  "/api/webhooks/dispatch",
   // Vitrine publique : visible sans connexion par les visiteurs extérieurs.
   "/vitrine",
   // Photos uploadées pour les pages publiques : doivent rester visibles
@@ -83,6 +89,14 @@ export function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
+  }
+
+  // Filet RBAC centralisé : contrôle rôle/table/droit sur chaque requête API
+  // adossée à une table connue, en plus (jamais à la place) du contrôle que
+  // chaque route applique déjà elle-même. Voir src/lib/rbac-middleware.ts.
+  if (pathname.startsWith("/api/")) {
+    const refusRbac = verifierRbacCentralise(request, session.role as Role);
+    if (refusRbac) return refusRbac;
   }
 
   return NextResponse.next();

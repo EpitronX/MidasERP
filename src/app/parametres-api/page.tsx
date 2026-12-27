@@ -13,7 +13,8 @@ export default async function ParametresApiPage() {
       <p>
         Clés permettant à un outil tiers de lire ou d&apos;écrire dans MIDAS,
         hors de l&apos;interface. Documentation :{" "}
-        <a href="/api/public/docs">/api/public/docs</a>.
+        <Link href="/parametres-api/documentation">interactive</Link> ou{" "}
+        <a href="/api/public/docs">brute (/api/public/docs)</a>.
       </p>
 
       {cles === undefined ? (

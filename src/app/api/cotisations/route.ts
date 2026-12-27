@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { cotisations } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { cotisationSchema, validerCorps } from "@/lib/validation";
+import { creerAvecAudit } from "@/lib/ecriture-auditee";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "cotisations", "lecture");
@@ -22,15 +23,12 @@ export async function POST(request: NextRequest) {
   }
 
   const d = validation.donnees;
-  const [cree] = await db
-    .insert(cotisations)
-    .values({
-      adherentId: d.adherentId,
-      annee: d.annee,
-      montant: d.montant.toString(),
-      datePaiement: d.datePaiement ?? null,
-    })
-    .returning();
+  const cree = await creerAvecAudit(request, cotisations, "cotisations", {
+    adherentId: d.adherentId,
+    annee: d.annee,
+    montant: d.montant.toString(),
+    datePaiement: d.datePaiement ?? null,
+  });
 
   return NextResponse.json(cree, { status: 201 });
 }

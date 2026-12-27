@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { consentements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { consentementSchema, validerCorps } from "@/lib/validation";
+import { creerAvecAudit } from "@/lib/ecriture-auditee";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "consentements", "lecture");
@@ -25,10 +26,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
-  const [cree] = await db
-    .insert(consentements)
-    .values(validation.donnees)
-    .returning();
+  const cree = await creerAvecAudit(
+    request,
+    consentements,
+    "consentements",
+    validation.donnees,
+  );
 
   return NextResponse.json(cree, { status: 201 });
 }

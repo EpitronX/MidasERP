@@ -11,6 +11,7 @@ export default tseslint.config(
       "drizzle/**",
       "public/sw.js",
       "infra/**",
+      "docs/**",
     ],
   },
 );

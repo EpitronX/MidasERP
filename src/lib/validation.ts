@@ -309,6 +309,7 @@ export const cleApiJetonSchema = z.object({
 export const demandeAmeliorationSchema = z.object({
   titre: z.string().trim().min(1, "Le titre est requis").max(200),
   description: z.string().trim().max(5000).nullable().optional(),
+  page: z.string().trim().max(300).nullable().optional(),
 });
 
 export const messageTicketSchema = z.object({

@@ -9,6 +9,9 @@ import {
   type Role,
 } from "@/lib/autorisation";
 import { demandeAmeliorationSchema, validerCorps } from "@/lib/validation";
+import { notifierNouveauFeedback } from "@/lib/notification-feedback";
+import { utilisateurs } from "@/db/schema-metier";
+import { eq } from "drizzle-orm";
 
 // Canal de demandes de mise à jour / amélioration (D5) : même logique
 // d'ouverture que /api/erreurs, mais accessible aussi à toute clé API
@@ -63,8 +66,29 @@ export async function POST(request: NextRequest) {
       description: validation.donnees.description ?? null,
       origine,
       utilisateurId,
+      page: validation.donnees.page ?? null,
     })
     .returning({ id: demandesAmelioration.id, statut: demandesAmelioration.statut });
+
+  // Notification best effort : ne doit jamais faire échouer la création
+  // du retour, voir src/lib/notification-feedback.ts.
+  const auteur = utilisateurId
+    ? (
+        await db
+          .select({ nom: utilisateurs.nom, email: utilisateurs.email })
+          .from(utilisateurs)
+          .where(eq(utilisateurs.id, utilisateurId))
+          .limit(1)
+      )[0]
+    : null;
+
+  await notifierNouveauFeedback({
+    titre: validation.donnees.titre,
+    description: validation.donnees.description ?? null,
+    page: validation.donnees.page ?? null,
+    auteurNom: auteur?.nom ?? null,
+    auteurEmail: auteur?.email ?? null,
+  });
 
   return NextResponse.json({ id: cree.id, statut: cree.statut }, { status: 201 });
 }

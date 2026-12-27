@@ -1,4 +1,5 @@
 import PreferencesNotifications from "./preferences-notifications";
+import MentionsNotifications from "./mentions-notifications";
 
 export default function NotificationsPage() {
   return (
@@ -10,6 +11,7 @@ export default function NotificationsPage() {
         la connexion).
       </p>
       <PreferencesNotifications />
+      <MentionsNotifications />
     </main>
   );
 }

@@ -60,6 +60,14 @@ services:
       # Binaires WASM des modules du store, déposés par l'administrateur
       # après revue (hors de public/, jamais servis directement).
       - wasm_modules_data:/app/wasm-modules
+      # Documents de la GED (hors de public/, jamais servis directement) :
+      # volume manquant jusqu'ici (src/lib/documents-stockage.ts le
+      # documentait déjà), corrigé au passage pour ne pas perdre les
+      # documents au redéploiement du conteneur.
+      - documents_data:/app/stockage/documents
+      # Pièces jointes du chatter (src/lib/chatter-stockage.ts), stockage
+      # dédié distinct de la GED.
+      - chatter_data:/app/stockage/chatter
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -78,7 +86,35 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  # Sauvegarde chiffrée quotidienne (base de données + fichiers) vers un
+  # stockage objet compatible S3 : voir scripts/sauvegarde-chiffree.sh.
+  # Sans les variables SAUVEGARDE_*, le script ne fait rien chaque nuit.
+  sauvegarde:
+    build:
+      context: .
+      target: sauvegarde
+    environment:
+      DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir .env.example)}@db:5432/midaserp
+      CLIENT_ID: ${CLIENT_ID:-}
+      SAUVEGARDE_AGE_CLE_PUBLIQUE: ${SAUVEGARDE_AGE_CLE_PUBLIQUE:-}
+      SAUVEGARDE_S3_ENDPOINT: ${SAUVEGARDE_S3_ENDPOINT:-}
+      SAUVEGARDE_S3_BUCKET: ${SAUVEGARDE_S3_BUCKET:-}
+      SAUVEGARDE_S3_REGION: ${SAUVEGARDE_S3_REGION:-}
+      SAUVEGARDE_S3_ACCESS_KEY_ID: ${SAUVEGARDE_S3_ACCESS_KEY_ID:-}
+      SAUVEGARDE_S3_SECRET_ACCESS_KEY: ${SAUVEGARDE_S3_SECRET_ACCESS_KEY:-}
+    volumes:
+      - uploads_data:/app/public/uploads:ro
+      - wasm_modules_data:/app/wasm-modules:ro
+      - documents_data:/app/stockage/documents:ro
+      - chatter_data:/app/stockage/chatter:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
 volumes:
   db_data:
   uploads_data:
   wasm_modules_data:
+  documents_data:
+  chatter_data:

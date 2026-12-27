@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { adherents, contacts } from "@/db/schema-metier";
 import AdherentForm from "../adherent-form";
+import Chatter from "@/components/chatter/chatter";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,7 @@ export default async function AdherentDetailPage({
         adherent={adherent}
         contactsDisponibles={contactsDisponibles}
       />
+      <Chatter entiteType="adherent" entiteId={adherent.id} />
     </main>
   );
 }

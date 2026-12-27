@@ -283,6 +283,85 @@ de traduction à chaque page vue). Fournisseur : DeepL.
 - **Non testé avec une vraie clé DeepL** (aucune fournie pendant le
   développement) : à vérifier avant la première exécution réelle.
 
+## Chatter (collaboration interne façon Odoo)
+
+Décidé par qcm (choix D-CHAT1/D-CHAT2) : fil d'activité et commentaires
+internes, posé sur les 5 fiches métier principales dès cette version
+(contacts, adhérents, artistes, événements, paiements) plutôt que sur une
+seule, le schéma actuel n'ayant pas de devis/commandes.
+
+- Composant générique `src/components/chatter/chatter.tsx`, branché sur
+  chaque fiche via une clé polymorphe `entiteType` + `entiteId`
+  (`chatter_messages`, voir `src/lib/chatter.ts` pour la liste fermée des
+  5 types couverts et leur association à la table de droits existante :
+  le chatter d'une fiche suit le droit déjà accordé sur cette fiche,
+  lecture pour voir le fil, écriture pour y poster).
+- **Mentions `@utilisateur`** : jeton `@[Nom](id)` inséré via la liste
+  déroulante au moment de la saisie (jamais un `@nom` libre, impossible à
+  résoudre de façon fiable en cas d'homonymes). Chaque mention crée une
+  ligne `chatter_mentions`, affichée dans `/notifications` (nouvel encart
+  "Mentions", à côté des préférences push existantes) et déclenche un
+  envoi push direct (`notifierMention`, `src/lib/push.ts`) : contrairement
+  aux catégories "financier"/"billetterie", pas de préférence
+  désactivable, être mentionné attend une réponse.
+- **Pièces jointes** : stockage dédié `stockage/chatter` (volume
+  `chatter_data`), distinct de la GED et non soumis à ses plafonds par
+  palier — fonctionnalité de base, pas une option payante. Mêmes formats
+  acceptés que la GED (pdf, jpeg, png), 10 Mo par fichier.
+- **Non couvert** : pas de notification WhatsApp pour une mention (le
+  canal WhatsApp existant reste réservé aux alertes financières/support,
+  voir "Notifications WhatsApp").
+
+## Sauvegardes chiffrées
+
+Décidé par qcm : sauvegarde quotidienne de la base de données et des
+fichiers (photos vitrine, documents GED, pièces jointes du chatter),
+chiffrée avant envoi vers un stockage objet compatible S3.
+
+- `scripts/sauvegarde-chiffree.sh` (service Docker `sauvegarde`, `crond`
+  d'Alpine, exécution à 2h chaque nuit) : `pg_dump` au format `custom`,
+  archive `tar` des volumes de fichiers, chiffrement avec
+  [age](https://age-encryption.org) par clé publique seule (ce conteneur
+  n'a jamais besoin de la clé privée de déchiffrement), puis envoi avec
+  `aws s3 cp --endpoint-url` (compatible avec tout hébergeur S3 : OVH,
+  Scaleway, Backblaze, AWS...).
+- Variables requises : `SAUVEGARDE_AGE_CLE_PUBLIQUE`,
+  `SAUVEGARDE_S3_ENDPOINT`, `SAUVEGARDE_S3_BUCKET` (+ `_REGION`,
+  `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY` selon l'hébergeur) — voir
+  `.env.example`. Sans elles, le service ne fait rien chaque nuit (même
+  logique que le service `cron` existant).
+- Générer la paire de clés avec `age-keygen -o cle-privee.txt` ; garder
+  `cle-privee.txt` hors de ce conteneur (coffre de l'association) : sans
+  elle, une sauvegarde n'est plus récupérable. `SAUVEGARDE_AGE_CLE_PUBLIQUE`
+  est la ligne "# public key:" affichée par `age-keygen`.
+- **Rotation** volontairement non scriptée ici (pas de suppression
+  automatique, cohérent avec le principe retenu partout ailleurs dans
+  l'application) : configurer une règle de cycle de vie côté bucket
+  (ex. suppression après 90 jours) plutôt qu'un script qui efface.
+- **Corrigé au passage** : les volumes `documents_data` (GED) et
+  `chatter_data` (chatter) étaient absents de `docker-compose.yml` alors
+  que `src/lib/documents-stockage.ts` documentait déjà un volume dédié —
+  les documents créés avant ce correctif survivent au conteneur tant qu'il
+  n'est pas recréé, mais le correctif évite qu'un redéploiement les perde.
+- **Non testé avec un vrai stockage S3 ni une vraie clé age** (aucun
+  fourni pendant le développement) : à vérifier avant la première
+  exécution réelle.
+
+## RGPD : anonymisation et conservation
+
+Rappel du cadrage retenu dans le thread "Cadrer la conformité RGPD et les
+consentements" (résolu le 26/12), complété ici pour l'adresse postale.
+
+- `POST /api/contacts/[id]/anonymiser` (droit à l'effacement, article 17) :
+  efface nom, e-mail, téléphone et désormais adresse (`src/lib/
+  anonymisation-contact.ts`) ; l'id et les liens vers adhésions, billets et
+  paiements restent intacts, ces tables ne stockant déjà aucune donnée
+  personnelle du contact, seulement sa clé — l'intégrité des écritures
+  comptables (conservation légale de 10 ans) n'est donc jamais affectée
+  par une anonymisation.
+- `GET /api/contacts/[id]/export` (droit à la portabilité, article 20)
+  inclut désormais l'adresse dans la fiche contact exportée.
+
 ## Limites connues (à arbitrer, pas des bugs)
 
 - **Pas de pagination ni de recherche** sur les listes (Événements, Contacts,

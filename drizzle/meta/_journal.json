@@ -190,6 +190,13 @@
       "when": 1798393367360,
       "tag": "0026_ajoute_responsable_assigne",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798388465573,
+      "tag": "0027_chatter_et_rgpd_adresse",
+      "breakpoints": true
     }
   ]
 }

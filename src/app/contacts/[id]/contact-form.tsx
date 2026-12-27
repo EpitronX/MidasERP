@@ -14,6 +14,7 @@ export default function ContactForm({ contact }: { contact: Contact }) {
   const router = useRouter();
   const [nom, setNom] = useState(contact.nom);
   const [email, setEmail] = useState(contact.email ?? "");
+  const [telephone, setTelephone] = useState(contact.telephone ?? "");
   const [siret, setSiret] = useState(contact.siret ?? "");
   const [adresse, setAdresse] = useState(contact.adresse ?? "");
   const [tvaIntracommunautaire, setTvaIntracommunautaire] = useState(
@@ -61,7 +62,7 @@ export default function ContactForm({ contact }: { contact: Contact }) {
   async function anonymiser() {
     if (
       !window.confirm(
-        "Effacer définitivement le nom, l'e-mail et le téléphone de ce contact ? Ses adhésions, billets et paiements restent liés mais anonymisés. Action irréversible.",
+        "Effacer définitivement le nom, l'e-mail, le téléphone et l'adresse de ce contact ? Ses adhésions, billets et paiements restent liés mais anonymisés. Action irréversible.",
       )
     ) {
       return;
@@ -92,6 +93,7 @@ export default function ContactForm({ contact }: { contact: Contact }) {
       body: JSON.stringify({
         nom,
         email,
+        telephone,
         siret,
         adresse,
         tvaIntracommunautaire,
@@ -141,6 +143,13 @@ export default function ContactForm({ contact }: { contact: Contact }) {
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+        />
+      </label>
+      <label>
+        T?l?phone
+        <input
+          value={telephone}
+          onChange={(e) => setTelephone(e.target.value)}
         />
       </label>
       <label>

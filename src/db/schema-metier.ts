@@ -658,3 +658,58 @@ export const preferencesNotifications = pgTable("preferences_notifications", {
   financier: boolean("financier").notNull().default(true),
   billetterie: boolean("billetterie").notNull().default(true),
 });
+
+// Chatter (collaboration façon Odoo, choix D-CHAT1 : posé sur les 5 fiches
+// métier principales dès cette version). entiteType + entiteId forment une
+// clé polymorphe vers la fiche commentée (voir src/lib/chatter.ts pour
+// l'association entiteType -> table et le droit de lecture requis) plutôt
+// qu'une colonne de clé étrangère par fiche, pour que l'ajout d'une future
+// fiche n'exige pas de nouvelle table de messages.
+export const chatterEntiteEnum = pgEnum("chatter_entite", [
+  "contact",
+  "adherent",
+  "artiste",
+  "evenement",
+  "paiement",
+]);
+
+export const chatterMessages = pgTable("chatter_messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  entiteType: chatterEntiteEnum("entite_type").notNull(),
+  entiteId: uuid("entite_id").notNull(),
+  auteurId: uuid("auteur_id")
+    .notNull()
+    .references(() => utilisateurs.id),
+  corps: text("corps").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Pièces jointes d'un message du chatter, stockage dédié distinct de la GED
+// (src/lib/chatter-stockage.ts) : pas soumis aux plafonds ni à l'activation
+// du module GED, c'est une fonctionnalité de base du chatter.
+export const chatterPiecesJointes = pgTable("chatter_pieces_jointes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  messageId: uuid("message_id")
+    .notNull()
+    .references(() => chatterMessages.id),
+  nomOriginal: text("nom_original").notNull(),
+  cheminFichier: text("chemin_fichier").notNull(),
+  typeMime: text("type_mime").notNull(),
+  tailleOctets: integer("taille_octets").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Mentions @utilisateur extraites d'un message (voir extraireMentions dans
+// src/lib/chatter.ts). luLe alimente à la fois le centre de notifications
+// in-app et, s'il est configuré, l'envoi push (choix D-CHAT2).
+export const chatterMentions = pgTable("chatter_mentions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  messageId: uuid("message_id")
+    .notNull()
+    .references(() => chatterMessages.id),
+  utilisateurId: uuid("utilisateur_id")
+    .notNull()
+    .references(() => utilisateurs.id),
+  luLe: timestamp("lu_le"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});

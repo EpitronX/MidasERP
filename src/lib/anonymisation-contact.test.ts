@@ -7,6 +7,7 @@ describe("anonymiserContact", () => {
       nom: NOM_CONTACT_ANONYMISE,
       email: null,
       telephone: null,
+      adresse: null,
       accepteEmails: false,
     });
   });

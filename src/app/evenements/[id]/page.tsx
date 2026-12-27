@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
 import EvenementForm from "./evenement-form";
 import DiffusionChecklist from "./diffusion-checklist";
+import Chatter from "@/components/chatter/chatter";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,7 @@ export default async function EvenementPage({
         evenementId={evenement.id}
         communicationForcee={evenement.communicationForcee}
       />
+      <Chatter entiteType="evenement" entiteId={evenement.id} />
     </main>
   );
 }

@@ -20,3 +20,4 @@ ADR qui la référence. Les décisions produit (D12 à D25) restent dans le
 - [0001 - Monolithe modulaire et couches par domaine](0001-monolithe-modulaire.md)
 - [0002 - Deux déploiements, isolation par infrastructure](0002-deux-deploiements.md)
 - [0003 - Multi-tenant hybride, réplicas et bus asynchrone](0003-multi-tenant-hybride.md)
+- [0004 - Journal d'audit immuable et verrouillage optimiste](0004-audit-log-immuable.md)

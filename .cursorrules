@@ -1,28 +1,49 @@
-# .cursorrules - MidasERP
+# Engineering Principles for MidasERP
 
-## Stack (réelle)
-- Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict.
-- Drizzle ORM + PostgreSQL (`postgres.js`), Zod v4, Vitest.
-- UI: CSS existant (`globals.css` / composants maison). Tailwind/shadcn/Lucide non présents: ne pas les introduire sans GO explicite.
-- Déploiements: registre central + conteneur dédié par client (isolation par infra, jamais de filtre `client_id` applicatif sur tables métier).
+## SOLID
+- **Single Responsibility**: Chaque module / fonction ne doit avoir qu'une raison de changer. Les composants React, les utilitaires Drizzle et les routes API doivent être séparés par souci de responsabilité unique.
+- **Open/Closed**: Les entités (schémas Drizzle, fonctions utilitaires) doivent être ouvertes à l'extension mais fermées à la modification. Ajoutez de nouvelles capacités via des interfaces ou des paramètres optionnels, plutôt que de modifier le code existant.
+- **Liskov Substitution**: Les sous-types doivent être substituables par leurs types de base sans altérer le comportement. Dans la pratique : les implémentations de services doivent respecter le contrat défini par les interfaces (`verifierDroit`, `validerCorps`, etc.).
+- **Interface Segregation**: Les interfaces doivent être fines et spécifiques plutôt qu'une seule interface massive. Par exemple, `verifierDroit(request, "<table>", "lecture" | "ecriture" | "suppression")` sépare les droits par action.
+- **Dependency Inversion**: Dépendre des abstractions (interfaces, schemas Zod) plutôt que de détails concrets. Les routes API dépendent de `verifierDroit` et de schémas de validation, pas de la logique métier directement.
 
-## Règles impératives
-- **Avant tout changement métier**: audit/lecture d'abord; ne modifier qu'après GO explicite.
-- **Préservation stricte**: conserver bascule Vitrine publique / Espace interne, thèmes Sombre/Clair, accent `#ff2e63`, 4 onglets de base (Événements, Réservations, Trésorerie, Membres). Pas de refonte visuelle non demandée.
-- **Additif uniquement**: migrations additives; ne jamais modifier une migration déjà appliquée (`drizzle/NNNN_*.sql` + `drizzle/meta/`). Pas de suppression de données.
-- **Taille/qualité**: tout nouveau fichier < 200 lignes; complexité cyclomatique < 10/fonction. Les fichiers legacy > 200 lignes sont gelés (ne pas les faire grossir; extraire un module dédié).
-- **TypeScript strict**: zéro `any`, zéro `as` forcé dans le code nouveau. Validation aux frontières (env, corps API, entrées externes).
-- **Zod obligatoire**: toute Server Action / Route API valide ses entrées avec Zod (`validerCorps`/schéma explicite). Pas de mutation sans validation.
-- **Argent**: arithmétique en entiers de centimes (ou decimal) pour tout nouveau calcul financier/fiscal; jamais de `float` JS pour l'argent. Colonnes `numeric` existantes: ne pas convertir en float.
-- **API/RBAC**: chaque route API commence par `verifierDroit(request, "<table>", "<droit>")` (MATRICE deny-by-default); toute nouvelle table déclarée dans la matrice. Erreurs JSON `{ error: string }`. Suppression via helper sûr.
-- **Sécurité**: pas de secret en dur; nouvelles vars dans `.env.example` (+ compose/provisioning si conteneur client). Intégrations optionnelles = dégradation silencieuse si var absente. Échapper tout contenu public (`texte-riche.ts`). Respecter `X-Frame-Options`/CSP existants.
-- **Pas de dépendance en douce**: vérifier `package.json` avant ajout; pas d'ajout sans justification/GO.
-- **Langue**: code/commentaires/UI/noms métier en français, vouvoiement, dire “événement” (jamais “soirée”).
+## DRY (Don't Repeat Yourself)
+- **Types partagés**: Définissez les types communs (notamment les mappages camelCase ⇆ snake_case) dans `/src/types` ou `/src/lib` et réutilisez-les.
+- **Schémas de validation**: Les schemas Zod sont définis une seule fois et réutilisés via `validerCorps(schema, await request.json())`.
+- **Helpers centralisés**: Les fonctions pures (`supprimerParId`, formatage de dates, calculs de quotas) vivent dans `src/lib/` et sont importées partout où c'est nécessaire.
+- **Configuration unique**: Les quotas par palier, les seuils connus et les mappings de rôle sont centralisés (cf. README D12–D25) et non dispersés.
 
-## Vérification (avant livraison)
-- `npm run lint` puis `npm test` puis `npm run build` (ou `npx tsc --noEmit`).
-- `npm run build` et `npm test` doivent rester exécutables sans base ni `.env`.
-- Tests unitaires colocalisés `src/**/*.test.ts` (Vitest node), logique pure dans `src/lib/`, pas de DB/HTTP réel.
+## KISS (Keep It Simple, Stupid)
+- **Pas d'ingénierie excessive**: Privilégiez la solution la plus directe. Si une fonction peut être écrite en 5 lignes, n'en écrivez pas 15 avec une architecture abstraite.
+- **Routes API propres**: Chaque route commence par `const refus = verifierDroit(request, "<table>", "lecture" | "ecriture" | "suppression")` ; ne ajoutez pas de vérifications de rôle ad hoc.
+- ** erreurs explicites**: Retours 204, 404, 409 via `supprimerParId` ; pas de codes d'état cachés.
 
-## Coordination
-- Max 2 sous-agents en parallèle, jamais deux sur le même fichier. Validation finale confiée à `qa-tests`.
+## Fail-Fast
+- **Validation immédiate**: Utilisez `validerCorps(schema, await request.json())` qui retourne 400 `{ error }` en cas d'entrée invalide. Les dates respectent le format `AAAA-MM-JJ` via `dateSchema`.
+- **Typage strict**: TypeScript strict, pas de `any`. Les types de retour sont explicites.
+- **Gestion d'erreurs attendue**: Les routes API retournent `refus` tel quel (401/403) si le droit manque, sans essayer de continuer dans un état incohérent.
+- **Défauts par défaut côté client**: Si le registre n'est pas configuré, les appels non bloquent et tombent sur des valeurs par défaut ou 404/403 (D13).
+
+## Functional Core
+- **Logique pure vs effets de bords**: Isoliez la logique métier dans des fonctions pures de `src/lib/` (sans dépendance `request`, `db` direct). Testez ces fonctions avec `vi.stubEnv` et des stubs d'environnement.
+- **Composants Server Components**: Par défaut dans `src/app/<module>/page.tsx`, la UI reste déclarative ; les effets de bord (fetch, abonnement) sont placés dans des hooks ou des effets clients ciblés.
+- **Immuabilité des données**: Les mises à jour via Drizzle utilisent des expressions de mise à jour atomiques ; évitez les lectures-modifications-écritures en boucle.
+
+## Langage Ubiquitaire
+- **Terminologie métier française**: Noms de fonctions, variables, commentaires et UI sont en français. Tables/colonnes SQL en `snake_case`, champs TypeScript en `camelCase` avec mapping explicite Drizzle.
+- **Termes domain-driven**: Utilisez les mêmes noms que dans le cahier des charges (ex. "palier", "quotas", "facturation", "billet", "événement", "artiste", "pilotage").
+- **Documentation vivante**: Le `README.md` référence les décisions (D12–D25) ; gardez-le à jour lors d'ajouts de nouvelles tables ou champs.
+
+## Outillage Biome / Husky / Knip
+- **Formatage & lint**: `Biome` pour le formatage cohérent, configuration `eslint.config.mjs` avec `js.configs.recommended` + `typescript-eslint` recommandé. Ignorer `.next`, `node_modules`, `drizzle`, `public/sw.js`.
+- **Git hooks**: `Husky` pour lancer le lint et les tests pré-commit, afin de ne jamais commettre de code non formaté ou non testé.
+- **Détection de dépendances inutilisées**: `Knip` pour scanner et supprimer imports inutilisés, dépendances orphelines. Intégré dans la CI (`npm audit --audit-level=high` avant lint).
+- **Scripts npm**:
+  - `npm ci` pour installer via le lockfile.
+  - `npm run lint` → `npm test` → `npm run build` (ordre de la CI).
+  - `npm run db:generate`, `db:migrate`, `db:seed`, `db:studio` pour la base.
+  - `docker compose up` (services `db`, `migrate`, `app`, `cron`) pour le développement complet.
+
+---
+
+*Ces principes guident le développement MidasERP. Ils s'alignent sur les conventions décrites dans AGENTS.md et le Cahier des charges complet.*

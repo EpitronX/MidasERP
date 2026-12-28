@@ -1,22 +1,30 @@
-node_modules/
-.next/
-out/
-build/
-.env
-.env.*
+# Dependencies
+node_modules
+
+# Environment variables (Ne pas versionner)
+.env*
 !.env.example
-*.pem
-npm-debug.log*
-.DS_Store
-*.tsbuildinfo
-next-env.d.ts
 
-# Playwright (npm run test:e2e)
-/test-results/
-/playwright-report/
-/blob-report/
+# Next.js build output
+.next
+out
 
-# Binaires WASM des modules du store, déposés par l'administrateur après
-# revue (src/app/api/modules/[id]/wasm) : jamais dans le dépôt, uniquement
-# sur le disque du conteneur.
-/wasm-modules/
+# Drizzle ORM metadata temporaires
+drizzle/meta
+
+# Build artifacts
+*.local
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Package manager
+yarn.lock
+package-lock.json
+
+# Production build (si applicable)
+dist

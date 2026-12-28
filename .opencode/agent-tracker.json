@@ -1,0 +1,6 @@
+{
+  "updatedAt": "2026-12-28",
+  "timeoutMs": 240000,
+  "rule": "Max 5 agents simultanés. Ne pas interrompre un thread qui réfléchit. Marquer done/error au retour. Relancer slots libres.",
+  "sessions": {}
+}

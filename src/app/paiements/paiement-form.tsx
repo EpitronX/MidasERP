@@ -60,7 +60,7 @@ export default function PaiementForm({
     });
 
     if (!response.ok) {
-      const corps: unknown = await response.json().catch(() => null);
+      const corps = await response.json().catch(() => ({} as { error?: string }));
       setErreur(corps?.error ?? "Impossible d'enregistrer le paiement." as string | null);
       return;
     }

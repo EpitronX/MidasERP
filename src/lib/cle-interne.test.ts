@@ -1,13 +1,13 @@
 import { describe, it, expect, vi } from "vitest";
 import { refuserSiCleInterneInvalide } from "./cle-interne";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 
 function requestAvecEnTete(enTete?: string): NextRequest {
   const headers = new Headers();
   if (enTete) {
     headers.set("x-cle-interne", enTete);
   }
-  return new Request("http://localhost/api", { headers });
+  return new NextRequest("http://localhost/api/test", { headers });
 }
 
 describe("refuserSiCleInterneInvalide", () => {

@@ -45,6 +45,10 @@ Points vérifiés explicitement :
 4. **Données de référence injectées par migration** : `0029_mise_en_marche_onboarding_devises_i18n.sql:77-82` insère 4 devises (`EUR`, `USD`, `CHF`, `GBP`) dans `devises`. Donnée non décrite dans les schémas TS (comportement normal) ; à garder en tête pour l'idempotence/les environnements neufs.
 5. **Colonnes tableau avec défaut `[]`** : `cles_api.scopes` (`schema.ts:239`), `modules_versions.capacites_demandees` (`schema.ts:334`) et `capacites_approuvees` (`schema.ts:335`) utilisent `.default([])` côté TS ; le SQL généré correspondant est `DEFAULT '{}'` (`0021_ajoute_api_publique.sql:8`, `0017_ajoute_store_modules.sql`). Sémantiquement équivalent.
 
+## Note trigger audit
+
+Mise en garde : la migration **0031** (`0031_ajoute_audit_log_et_versions.sql:41-49`) crée la fonction PostgreSQL `interdire_modification_audit_log()` et le trigger `audit_log_immuable` (`BEFORE UPDATE OR DELETE ON audit_log`). Ces deux objets ne sont pas modélisables via Drizzle (ils n'apparaissent pas dans `src/db/schema-audit.ts`). Ils doivent être **préservés** en cas d'exécution d'un `drizzle-kit push` ; dans le cas contraire, le trigger serait recréé à partir du schéma TS ou supprimé, ce qui briserait le mécanisme d'immuabilité de la table d'audit.
+
 ## Conclusion
 
 Aucun écart de schéma concret (table, colonne, index, FK, unique, enum) détecté entre les 4 définitions Drizzle et les 32 migrations SQL + journal/snapshots. Seuls points d'attention : métadonnées de journal (32 entrées, horodatages non monotones), trigger d'immuabilité et insert de seed dans les migrations.

@@ -31,6 +31,7 @@ services:
       VITRINE_PORTFOLIO_ACTIVE: ${VITRINE_PORTFOLIO_ACTIVE:-false}
       REGISTRE_URL: ${REGISTRE_URL:-}
       CLIENT_ID: ${CLIENT_ID:-}
+      CLES_API_CLE_INTERNE: ${CLES_API_CLE_INTERNE:-}
       # Feature flags (Unleash) : instance unique partagée par l'éditeur,
       # joignable sur le réseau "web" par son nom de service Docker (voir
       # infra/docker-compose.yml). UNLEASH_API_TOKEN : même valeur que

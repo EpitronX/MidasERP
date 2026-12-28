@@ -11,11 +11,16 @@ export type CleApi = {
   createdAt: string;
 };
 
-function configuration(): { urlRegistre: string; clientId: string } | undefined {
+function configuration(): { urlRegistre: string; clientId: string; cleInterne: string } | undefined {
   const urlRegistre = process.env.REGISTRE_URL;
   const clientId = process.env.CLIENT_ID;
-  if (!urlRegistre || !clientId) return undefined;
-  return { urlRegistre, clientId };
+  const cleInterne = process.env.CLES_API_CLE_INTERNE;
+  if (!urlRegistre || !clientId || !cleInterne) return undefined;
+  return { urlRegistre, clientId, cleInterne };
+}
+
+function enTetesRegistre(cleInterne: string): Record<string, string> {
+  return { "x-cle-interne": cleInterne };
 }
 
 async function appelRegistre<T>(
@@ -28,6 +33,7 @@ async function appelRegistre<T>(
   try {
     const reponse = await fetch(`${config.urlRegistre}${chemin}`, {
       ...options,
+      headers: { ...enTetesRegistre(config.cleInterne), ...options?.headers },
       signal: AbortSignal.timeout(5000),
     });
     if (!reponse.ok) return undefined;
@@ -65,7 +71,7 @@ export async function revoquerMaCleApi(id: string): Promise<boolean> {
   try {
     const reponse = await fetch(`${config.urlRegistre}/api/cles-api/${id}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...enTetesRegistre(config.cleInterne) },
       body: JSON.stringify({ clientId: config.clientId }),
       signal: AbortSignal.timeout(5000),
     });

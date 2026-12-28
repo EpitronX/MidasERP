@@ -23,32 +23,39 @@ export default async function PaiementsPage() {
     <main>
       <h1>Paiements</h1>
       <Link href="/paiements/nouveau">Nouveau paiement</Link>
-      <table>
-        <thead>
-          <tr>
-            <th>Événement</th>
-            <th>Artiste</th>
-            <th>Montant saisi</th>
-            <th>Montant calculé</th>
-            <th>Facture reçue</th>
-          </tr>
-        </thead>
-        <tbody>
-          {liste.map((paiement) => (
-            <tr key={paiement.id}>
-              <td>
-                <Link href={`/paiements/${paiement.id}`}>
-                  {paiement.evenementNom ?? "—"}
-                </Link>
-              </td>
-              <td>{paiement.artisteNom ?? "—"}</td>
-              <td data-openreplay-obscured>{paiement.montantSaisi} €</td>
-              <td data-openreplay-obscured>{paiement.montantCalcule} €</td>
-              <td>{paiement.factureRecue ? "Oui" : "Non"}</td>
+      {liste.length === 0 ? (
+        <p>
+          Aucun paiement enregistré.{" "}
+          <Link href="/paiements/nouveau">Créer un paiement</Link>
+        </p>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th>Événement</th>
+              <th>Artiste</th>
+              <th>Montant saisi</th>
+              <th>Montant calculé</th>
+              <th>Facture reçue</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {liste.map((paiement) => (
+              <tr key={paiement.id}>
+                <td>
+                  <Link href={`/paiements/${paiement.id}`}>
+                    {paiement.evenementNom ?? "—"}
+                  </Link>
+                </td>
+                <td>{paiement.artisteNom ?? "—"}</td>
+                <td data-openreplay-obscured>{paiement.montantSaisi} €</td>
+                <td data-openreplay-obscured>{paiement.montantCalcule} €</td>
+                <td>{paiement.factureRecue ? "Oui" : "Non"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </main>
   );
 }

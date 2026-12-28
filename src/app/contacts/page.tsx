@@ -20,15 +20,21 @@ export default async function ContactsPage() {
           </tr>
         </thead>
         <tbody>
-          {liste.map((contact) => (
-            <tr key={contact.id}>
-              <td>
-                <Link href={`/contacts/${contact.id}`}>{contact.nom}</Link>
-              </td>
-              <td data-openreplay-hidden>{contact.email}</td>
-              <td>{contact.accepteEmails ? "Oui" : "Non"}</td>
+          {liste.length === 0 ? (
+            <tr>
+              <td colSpan={3}>Aucun contact pour le moment.</td>
             </tr>
-          ))}
+          ) : (
+            liste.map((contact) => (
+              <tr key={contact.id}>
+                <td>
+                  <Link href={`/contacts/${contact.id}`}>{contact.nom}</Link>
+                </td>
+                <td data-openreplay-hidden>{contact.email}</td>
+                <td>{contact.accepteEmails ? "Oui" : "Non"}</td>
+              </tr>
+            ))
+          )}
         </tbody>
       </table>
     </main>

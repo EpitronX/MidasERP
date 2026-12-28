@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { clesApi } from "@/db/schema";
 import { validerCorps } from "@/lib/validation";
+import { refuserSiCleInterneInvalide } from "@/lib/cle-interne";
 
 const revocationSchema = z.object({
   clientId: z.string().uuid("Client requis"),
@@ -17,6 +18,9 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const refus = refuserSiCleInterneInvalide(request, "CLES_API_CLE_INTERNE");
+  if (refus) return refus;
+
   const { id } = await params;
   const validation = validerCorps(revocationSchema, await request.json());
   if (!validation.succes) {

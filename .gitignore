@@ -3,7 +3,8 @@ node_modules/
 out/
 build/
 .env
-.env.local
+.env.*
+!.env.example
 *.pem
 npm-debug.log*
 .DS_Store
@@ -15,7 +16,7 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 
-# Binaires WASM des modules du store, dÃ©posÃ©s par l'administrateur aprÃ¨s
-# revue (src/app/api/modules/[id]/wasm) : jamais dans le dÃ©pÃ´t, uniquement
+# Binaires WASM des modules du store, déposés par l'administrateur après
+# revue (src/app/api/modules/[id]/wasm) : jamais dans le dépôt, uniquement
 # sur le disque du conteneur.
 /wasm-modules/

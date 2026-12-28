@@ -8,6 +8,7 @@ export default function NouveauContactPage() {
   const router = useRouter();
   const [nom, setNom] = useState("");
   const [email, setEmail] = useState("");
+  const [telephone, setTelephone] = useState("");
   const [siret, setSiret] = useState("");
   const [adresse, setAdresse] = useState("");
   const [tvaIntracommunautaire, setTvaIntracommunautaire] = useState("");
@@ -55,7 +56,14 @@ export default function NouveauContactPage() {
     const response = await fetch("/api/contacts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nom, email, siret, adresse, tvaIntracommunautaire }),
+      body: JSON.stringify({
+        nom,
+        email,
+        telephone,
+        siret,
+        adresse,
+        tvaIntracommunautaire,
+      }),
     });
 
     if (!response.ok) {
@@ -103,6 +111,13 @@ export default function NouveauContactPage() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+          />
+        </label>
+        <label>
+          Téléphone
+          <input
+            value={telephone}
+            onChange={(e) => setTelephone(e.target.value)}
           />
         </label>
         <label>

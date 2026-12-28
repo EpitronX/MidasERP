@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   LIBELLES_ETAT_DIFFUSION,
@@ -31,38 +31,89 @@ export default function DiffusionChecklist({
   const [avancement, setAvancement] = useState<AvancementDiffusion | null>(
     null,
   );
+  const [erreur, setErreur] = useState<string | null>(null);
+  const urlsEnregistrees = useRef<Record<string, string>>({});
 
-  async function charger() {
-    const reponse = await fetch(`/api/evenements/${evenementId}/diffusion`);
-    if (!reponse.ok) return;
-    const donnees = await reponse.json();
-    setLignes(donnees.lignes);
-    setAvancement(donnees.avancement);
-  }
+  const charger = useCallback(async () => {
+    setErreur(null);
+    try {
+      const reponse = await fetch(`/api/evenements/${evenementId}/diffusion`);
+      if (!reponse.ok) {
+        setErreur("Impossible de charger la diffusion.");
+        return;
+      }
+      const donnees = await reponse.json();
+      urlsEnregistrees.current = Object.fromEntries(
+        donnees.lignes.map((l: LigneDiffusionApi) => [l.id, l.url ?? ""]),
+      );
+      setLignes(donnees.lignes);
+      setAvancement(donnees.avancement);
+    } catch {
+      setErreur("Impossible de charger la diffusion.");
+    }
+  }, [evenementId]);
 
   useEffect(() => {
     charger();
-  }, [evenementId]);
+  }, [charger]);
+
+  async function patcher(
+    ligne: LigneDiffusionApi,
+    corps: { statut: "a_faire" | "fait"; url: string },
+  ): Promise<boolean> {
+    try {
+      const reponse = await fetch(`/api/diffusion/${ligne.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(corps),
+      });
+      if (!reponse.ok) {
+        setErreur("Impossible d'enregistrer la modification de diffusion.");
+        return false;
+      }
+      setErreur(null);
+      return true;
+    } catch {
+      setErreur("Impossible d'enregistrer la modification de diffusion.");
+      return false;
+    }
+  }
 
   async function basculer(ligne: LigneDiffusionApi) {
     const statut = ligne.statut === "fait" ? "a_faire" : "fait";
-    await fetch(`/api/diffusion/${ligne.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ statut, url: ligne.url ?? "" }),
-    });
+    const ok = await patcher(ligne, { statut, url: ligne.url ?? "" });
+    if (!ok) return;
     await charger();
     router.refresh();
   }
 
-  async function changerUrl(ligne: LigneDiffusionApi, url: string) {
-    await fetch(`/api/diffusion/${ligne.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ statut: ligne.statut, url }),
-    });
-    setLignes((precedent) =>
-      precedent?.map((l) => (l.id === ligne.id ? { ...l, url } : l)) ?? null,
+  function modifierUrl(ligne: LigneDiffusionApi, url: string) {
+    setLignes(
+      (precedent) =>
+        precedent?.map((l) => (l.id === ligne.id ? { ...l, url } : l)) ?? null,
+    );
+  }
+
+  async function enregistrerUrl(ligne: LigneDiffusionApi, url: string) {
+    const precedente = urlsEnregistrees.current[ligne.id] ?? "";
+    if (url === precedente) return;
+    const ok = await patcher(ligne, { statut: ligne.statut, url });
+    if (ok) {
+      urlsEnregistrees.current[ligne.id] = url;
+      return;
+    }
+    modifierUrl(ligne, precedente);
+  }
+
+  if (erreur && (!lignes || !avancement)) {
+    return (
+      <section>
+        <h2>Diffusion</h2>
+        <p role="alert">{erreur}</p>
+        <button type="button" onClick={() => charger()}>
+          Réessayer
+        </button>
+      </section>
     );
   }
 
@@ -73,6 +124,7 @@ export default function DiffusionChecklist({
   return (
     <section>
       <h2>Diffusion</h2>
+      {erreur && <p role="alert">{erreur}</p>}
       <p>
         <strong>
           {communicationForcee ? "N/A (forcée)" : LIBELLES_ETAT_DIFFUSION[avancement.etat]}
@@ -95,28 +147,34 @@ export default function DiffusionChecklist({
           </tr>
         </thead>
         <tbody>
-          {lignes.map((ligne) => (
-            <tr key={ligne.id}>
-              <td>{ligne.plateforme}</td>
-              <td>{ligne.obligatoire ? "Oui" : "Non"}</td>
-              <td>
-                <input
-                  type="checkbox"
-                  checked={ligne.statut === "fait"}
-                  onChange={() => basculer(ligne)}
-                />
-              </td>
-              <td>
-                <input
-                  type="url"
-                  value={ligne.url ?? ""}
-                  placeholder="https://..."
-                  onChange={(e) => changerUrl(ligne, e.target.value)}
-                  onBlur={(e) => changerUrl(ligne, e.target.value)}
-                />
-              </td>
+          {lignes.length === 0 ? (
+            <tr>
+              <td colSpan={4}>Aucune plateforme de diffusion configurée.</td>
             </tr>
-          ))}
+          ) : (
+            lignes.map((ligne) => (
+              <tr key={ligne.id}>
+                <td>{ligne.plateforme}</td>
+                <td>{ligne.obligatoire ? "Oui" : "Non"}</td>
+                <td>
+                  <input
+                    type="checkbox"
+                    checked={ligne.statut === "fait"}
+                    onChange={() => basculer(ligne)}
+                  />
+                </td>
+                <td>
+                  <input
+                    type="url"
+                    value={ligne.url ?? ""}
+                    placeholder="https://..."
+                    onChange={(e) => modifierUrl(ligne, e.target.value)}
+                    onBlur={(e) => enregistrerUrl(ligne, e.target.value)}
+                  />
+                </td>
+              </tr>
+            ))
+          )}
         </tbody>
       </table>
     </section>

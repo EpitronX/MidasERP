@@ -21,7 +21,8 @@ export default function NouvelEvenementPage() {
     });
 
     if (!response.ok) {
-      setErreur("Impossible de créer l'événement.");
+      const corps = await response.json().catch(() => null);
+      setErreur(corps?.error ?? "Impossible de créer l'événement.");
       return;
     }
 

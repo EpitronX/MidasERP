@@ -1,11 +1,21 @@
 import { randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/db";
 import { documents } from "@/db/schema-metier";
 import { ecrireDocument, supprimerDocument } from "@/lib/documents-stockage";
 import { telechargerDocumentSigne, obtenirStatutTransaction } from "@/lib/universign";
 import { verifierWebhookUniversign } from "@/lib/universign-webhook";
+
+const webhookUniversignSchema = z.object({
+  payload: z
+    .object({
+      id: z.string().min(1).optional(),
+      state: z.string().min(1).optional(),
+    })
+    .optional(),
+});
 
 // Appelé par Universign (serveur à serveur, cf. CHEMINS_PUBLICS),
 // authentifié par la signature JWS de l'en-tête x-jws-signature plutôt que
@@ -26,15 +36,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Signature webhook invalide" }, { status: 400 });
   }
 
-  let evenement: { payload?: { id?: string; state?: string } };
+  let evenementBrut: unknown;
   try {
-    evenement = JSON.parse(corpsBrut);
+    evenementBrut = JSON.parse(corpsBrut);
   } catch {
     return NextResponse.json({ error: "Corps JSON invalide" }, { status: 400 });
   }
 
-  const transactionId = evenement.payload?.id;
-  if (!transactionId || evenement.payload?.state !== "completed") {
+  const validation = webhookUniversignSchema.safeParse(evenementBrut);
+  if (!validation.success) {
+    return NextResponse.json({ error: "Payload webhook invalide" }, { status: 400 });
+  }
+
+  const transactionId = validation.data.payload?.id;
+  if (!transactionId || validation.data.payload?.state !== "completed") {
     return NextResponse.json({ received: true });
   }
 

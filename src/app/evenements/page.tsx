@@ -34,18 +34,35 @@ export default async function EvenementsPage({
     ? liste.filter((e) => avancements[e.id]?.enRetard)
     : liste;
 
+  function hrefFiltres(archives: boolean, retard: boolean) {
+    const params = new URLSearchParams();
+    if (archives) params.set("archives", "1");
+    if (retard) params.set("diffusion", "retard");
+    const query = params.toString();
+    return query ? `/evenements?${query}` : "/evenements";
+  }
+
+  const messageVide =
+    voirRetardsSeulement && afficherArchives
+      ? "Aucun événement archivé en retard de diffusion."
+      : voirRetardsSeulement
+        ? "Aucun événement en retard de diffusion."
+        : afficherArchives
+          ? "Aucun événement archivé."
+          : "Aucun événement pour le moment.";
+
   return (
     <main>
       <h1>Événements</h1>
       <Link href="/evenements/nouveau">Nouvel événement</Link>
       {" · "}
-      <Link href={afficherArchives ? "/evenements" : "/evenements?archives=1"}>
+      <Link href={hrefFiltres(!afficherArchives, voirRetardsSeulement)}>
         {afficherArchives
           ? "Masquer les événements archivés"
           : "Voir aussi les événements archivés"}
       </Link>
       {" · "}
-      <Link href={voirRetardsSeulement ? "/evenements" : "/evenements?diffusion=retard"}>
+      <Link href={hrefFiltres(afficherArchives, !voirRetardsSeulement)}>
         {voirRetardsSeulement
           ? "Voir tous les événements"
           : "Voir les retards de diffusion"}
@@ -60,6 +77,11 @@ export default async function EvenementsPage({
           </tr>
         </thead>
         <tbody>
+          {listeAffichee.length === 0 && (
+            <tr>
+              <td colSpan={4}>{messageVide}</td>
+            </tr>
+          )}
           {listeAffichee.map((evenement) => {
             const avancement = avancements[evenement.id];
             return (

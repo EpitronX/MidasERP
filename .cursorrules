@@ -1,39 +1,28 @@
-# .cursorrules - MIDAS ERP
+# .cursorrules - MidasERP
 
-## Contexte produit
+## Stack (réelle)
+- Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict.
+- Drizzle ORM + PostgreSQL (`postgres.js`), Zod v4, Vitest.
+- UI: CSS existant (`globals.css` / composants maison). Tailwind/shadcn/Lucide non présents: ne pas les introduire sans GO explicite.
+- Déploiements: registre central + conteneur dédié par client (isolation par infra, jamais de filtre `client_id` applicatif sur tables métier).
 
-- ERP open-source, auto-hebergeable, souverain : hebergement UE, zero tracking publicitaire tiers.
-- Profils couverts : Auto-entrepreneur, Association (Loi 1901 et Droit local Alsace-Moselle), PME, Tiers-lieu (coworking, FabLab, lieu culturel hybride).
-- Deux deploiements sur un seul codebase : le registre central (VPS, Traefik) et un conteneur + Postgres dedie par client. Isolation par infrastructure : jamais de filtre `client_id` applicatif sur les tables metier.
-- Langue du code, des commentaires, de l'UI et des noms metier : francais. Dans l'application : vouvoiement, et toujours « evenement » (jamais « soiree »).
+## Règles impératives
+- **Avant tout changement métier**: audit/lecture d'abord; ne modifier qu'après GO explicite.
+- **Préservation stricte**: conserver bascule Vitrine publique / Espace interne, thèmes Sombre/Clair, accent `#ff2e63`, 4 onglets de base (Événements, Réservations, Trésorerie, Membres). Pas de refonte visuelle non demandée.
+- **Additif uniquement**: migrations additives; ne jamais modifier une migration déjà appliquée (`drizzle/NNNN_*.sql` + `drizzle/meta/`). Pas de suppression de données.
+- **Taille/qualité**: tout nouveau fichier < 200 lignes; complexité cyclomatique < 10/fonction. Les fichiers legacy > 200 lignes sont gelés (ne pas les faire grossir; extraire un module dédié).
+- **TypeScript strict**: zéro `any`, zéro `as` forcé dans le code nouveau. Validation aux frontières (env, corps API, entrées externes).
+- **Zod obligatoire**: toute Server Action / Route API valide ses entrées avec Zod (`validerCorps`/schéma explicite). Pas de mutation sans validation.
+- **Argent**: arithmétique en entiers de centimes (ou decimal) pour tout nouveau calcul financier/fiscal; jamais de `float` JS pour l'argent. Colonnes `numeric` existantes: ne pas convertir en float.
+- **API/RBAC**: chaque route API commence par `verifierDroit(request, "<table>", "<droit>")` (MATRICE deny-by-default); toute nouvelle table déclarée dans la matrice. Erreurs JSON `{ error: string }`. Suppression via helper sûr.
+- **Sécurité**: pas de secret en dur; nouvelles vars dans `.env.example` (+ compose/provisioning si conteneur client). Intégrations optionnelles = dégradation silencieuse si var absente. Échapper tout contenu public (`texte-riche.ts`). Respecter `X-Frame-Options`/CSP existants.
+- **Pas de dépendance en douce**: vérifier `package.json` avant ajout; pas d'ajout sans justification/GO.
+- **Langue**: code/commentaires/UI/noms métier en français, vouvoiement, dire “événement” (jamais “soirée”).
 
-## Regles d'execution (imperatives)
+## Vérification (avant livraison)
+- `npm run lint` puis `npm test` puis `npm run build` (ou `npx tsc --noEmit`).
+- `npm run build` et `npm test` doivent rester exécutables sans base ni `.env`.
+- Tests unitaires colocalisés `src/**/*.test.ts` (Vitest node), logique pure dans `src/lib/`, pas de DB/HTTP réel.
 
-1. **Phases strictes** : traiter une phase ou une sous-tache a la fois. Ne jamais tout coder d'un coup. Presenter le resultat et attendre le GO explicite avant l'etape suivante.
-2. **Preservation de l'existant** : conserver la bascule Vitrine publique / Espace interne, les themes Sombre / Clair, la couleur d'accent `#ff2e63` et les 4 onglets de base (Evenements, Reservations, Tresorerie, Membres). Aucune refonte visuelle non demandee.
-3. **Additif d'abord** : migrations additives, jamais de suppression de donnees. Une migration deja appliquee ne se modifie jamais (`drizzle/NNNN_*.sql` + `drizzle/meta/`).
-4. **Pas de dependance en douce** : verifier `package.json` avant d'en ajouter une ; toute nouvelle variable d'environnement va dans `.env.example` (et dans `docker-compose*.yml` / `scripts/provisionner-client.sh` si utile au conteneur client). Les integrations optionnelles degradent silencieusement si leur variable manque.
-5. **Vert avant de livrer** : `npm run lint`, `npm test`, `npm run build` (ou `npx tsc --noEmit`) doivent passer. Ne jamais livrer rouge. `npm run build` et `npm test` doivent rester executables sans base ni `.env`.
-
-## Principes d'ingenierie
-
-1. **SOLID (SRP) et Separation of Concerns** : chaque domaine metier est isole en 4 couches.
-   - `schema/` : contrat de donnees Zod.
-   - `repository/` : acces SQL Drizzle isole (aucun SQL hors de cette couche).
-   - `service/` : logique metier pure, sans I/O.
-   - `ui/` : composants d'affichage.
-   Plafond : 200 lignes par fichier, complexite cyclomatique inferieure a 10 par fonction. Etat de depart : 12 fichiers existants depassent 200 lignes (notamment `src/db/schema-metier.ts`, `src/lib/validation.ts`, `src/db/schema.ts`, `src/app/pilotage/page.tsx`, `src/lib/autorisation.ts`). Ils sont geles : interdiction de les faire grossir, extraire un module dedie a chaque modification substantielle. Tout nouveau fichier respecte le plafond.
-2. **DRY et Single Source of Truth** : un contrat de donnees est defini une seule fois en Zod (aujourd'hui principalement `src/lib/validation.ts`, a terme un module `schema/` par domaine). Le type TypeScript en est deduit, OpenAPI 3.1 aussi (`z.toJSONSchema`). Pas de regle dupliquee entre front et back.
-3. **KISS, YAGNI, Boy Scout Rule** : zero code speculatif, nettoyage systematique du code mort et des imports inutilises a chaque edition.
-4. **Fail-Fast et typage strict** : `strict: true` deja actif. Zero `any`, zero `as` force dans le code nouveau. Valider aux frontieres (corps de requete, variables d'environnement, reponses externes).
-5. **Functional Core, Imperative Shell** : calculs financiers et fiscaux en fonctions pures, testables sans base. Les colonnes existantes sont en `numeric` PostgreSQL : ne jamais les convertir en `float` JavaScript. Tout nouveau calcul d'argent passe par des entiers en centimes (ou une librairie decimale) et des tests de proprietes (fast-check) des que la dependance est ajoutee.
-6. **Langage ubiquitaire (DDD) et Loi de Demeter** : nommage metier explicite (`Facture`, `RecuFiscal`, `Adherent`, `Reservation`, `Mouvement`). Aucun acces SQL direct inter-modules : passer par `src/db` et les helpers.
-7. **Outillage qualite automatise** : cible Biome (lint/format), Husky (pre-commit) et Knip (fichiers/exports orphelins). L'existant utilise ESLint flat (`eslint.config.mjs`), Vitest et la CI `.github/workflows/ci.yml`. Ne pas retirer ESLint avant une etape dediee de bascule Biome validee (parite de regles, lint + tests + build verts). Husky et Knip s'ajoutent dans cette meme etape d'outillage, pas au milieu d'une fonctionnalite.
-
-## Garde-fous du depot
-
-- Routes API : commencer par `verifierDroit(request, "<table>", "<droit>")` (`src/lib/autorisation.ts`, `MATRICE` deny-by-default, toute nouvelle table doit y etre declaree), valider le corps avec `validerCorps(schema, await request.json())`, erreurs JSON `{ error: string }`.
-- Ajouter une table ou une colonne : modifier `src/db/schema-metier.ts` (ou `schema.ts` pour le registre), puis `npm run db:generate`, verifier le SQL genere.
-- Securite : `X-Frame-Options: DENY` partout sauf `/widget` ; camera autorisee uniquement sur `/billets/scan` ; echapper tout contenu public (`src/lib/texte-riche.ts`).
-- Tests : unitaires uniquement, colocalises `src/**/*.test.ts`, environnement Vitest `node`, pas de base Postgres ni de HTTP reel. Mettre la logique testable dans `src/lib/` et tester avec des stubs (`vi.stubEnv`).
-- Coordination : maximum 2 sous-agents en parallele, jamais deux sur le meme fichier, validation finale (`lint`, typecheck, `npm test`, build) confiee a `qa-tests`.
+## Coordination
+- Max 2 sous-agents en parallèle, jamais deux sur le même fichier. Validation finale confiée à `qa-tests`.

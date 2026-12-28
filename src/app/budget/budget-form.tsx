@@ -55,6 +55,8 @@ export default function BudgetForm({ ligne }: { ligne?: Budget }) {
           type="number"
           value={annee}
           onChange={(e) => setAnnee(e.target.value)}
+          min={2000}
+          max={2100}
           required
         />
       </label>
@@ -64,7 +66,14 @@ export default function BudgetForm({ ligne }: { ligne?: Budget }) {
       </label>
       <label>
         Sens
-        <input value={sens} onChange={(e) => setSens(e.target.value)} required />
+        <select value={sens} onChange={(e) => setSens(e.target.value)} required>
+          <option value="">Choisir</option>
+          {sens !== "" && sens !== "entree" && sens !== "sortie" && (
+            <option value={sens}>{sens}</option>
+          )}
+          <option value="entree">Recette</option>
+          <option value="sortie">Dépense</option>
+        </select>
       </label>
       <label>
         Montant prévu (€)

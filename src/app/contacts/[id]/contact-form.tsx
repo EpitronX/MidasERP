@@ -141,7 +141,7 @@ export default function ContactForm({ contact }: { contact: Contact }) {
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       </label>
       <label>
-        T?l?phone
+        Téléphone
         <input value={telephone} onChange={(e) => setTelephone(e.target.value)} />
       </label>
       <label>

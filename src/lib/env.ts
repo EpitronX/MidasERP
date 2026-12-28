@@ -31,6 +31,7 @@ export const schemaEnv = z.looseObject({
   SESSION_SECRET: texte,
 
   // Registre central et conteneur client.
+  CLES_API_CLE_INTERNE: texte,
   REGISTRE_URL: urlHttp,
   CLIENT_ID: texte,
   API_PUBLIQUE_CLE_PRIVEE: texte,

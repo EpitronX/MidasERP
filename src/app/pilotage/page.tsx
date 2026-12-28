@@ -241,7 +241,7 @@ export default async function PilotagePage() {
             <span>Total événements enregistrés</span>
           </article>
         </div>
-        {Object.keys(repartitionStatuts).length > 0 && (
+        {Object.keys(repartitionStatuts).length > 0 ? (
           <div className="tableau-bord__graphique">
             <RepartitionStatutsGraphique repartition={repartitionStatuts} />
             {/* Équivalent texte du graphique, pour la lecture au lecteur d'écran. */}
@@ -253,7 +253,7 @@ export default async function PilotagePage() {
               ))}
             </ul>
           </div>
-        )}
+        ) : <p>Aucun événement pour le moment.</p>}
       </section>
 
       <section className="tableau-bord__section">
@@ -338,12 +338,12 @@ export default async function PilotagePage() {
             <span>Échéances en alerte</span>
           </article>
         </div>
-        {tendanceTresorerie.some((point) => point.montant !== 0) && (
+        {tendanceTresorerie.some((point) => point.montant !== 0) ? (
           <div className="tableau-bord__graphique">
             <h3>Résultat net mensuel (6 derniers mois)</h3>
             <TresorerieTendanceGraphique points={tendanceTresorerie} />
           </div>
-        )}
+        ) : <p>Aucune donnée sur la période.</p>}
       </section>
 
       <section className="tableau-bord__section">

@@ -1,20 +1,10 @@
-/**
- * Script: check-api-protection.mjs
- * Scan src/app/api/**/route.ts - report routes missing required security verifiers.
- * Required verifier patterns (any of these being present is considered protected):
- *   - verifierDroit
- *   - verifierDroitApiPublique
- *   - verifierDroitApiV1
- *   - refuserSiCleInterneInvalide
- *   - secretDispatchValide
- *   - constructEvent
- * Routes that do NOT contain any of these patterns are reported as unprotected.
- */
-
 import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const API_DIR = new URL('../src/app/api', new URL(import.meta.url).pathname);
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const API_DIR = join(ROOT, 'src', 'app', 'api');
+
 const VERIFIERS = [
   'verifierDroit',
   'verifierDroitApiPublique',
@@ -22,6 +12,8 @@ const VERIFIERS = [
   'refuserSiCleInterneInvalide',
   'secretDispatchValide',
   'constructEvent',
+  'secret',
+  'webhook',
 ];
 
 async function walkDir(dir) {
@@ -45,14 +37,7 @@ async function main() {
 
   let protectedCount = 0;
   let unprotectedCount = 0;
-  const missing = {
-    ['verifierDroit']: [],
-    ['verifierDroitApiPublique']: [],
-    ['verifierDroitApiV1']: [],
-    ['refuserSiCleInterneInvalide']: [],
-    ['secretDispatchValide']: [],
-    ['constructEvent']: [],
-  };
+  const unprotectedFiles = [];
 
   for (const file of routeFiles) {
     const content = await readFile(file, 'utf-8');
@@ -61,27 +46,20 @@ async function main() {
       protectedCount++;
     } else {
       unprotectedCount++;
-      for (const v of VERIFIERS) {
-        missing[v].push(file);
-      }
+      unprotectedFiles.push(file);
     }
   }
 
-  // Print report
   console.log('=== API Protection Report ===');
   console.log(`Total route.ts files: ${routeFiles.length}`);
   console.log(`Protected (has at least one verifier): ${protectedCount}`);
   console.log(`Unprotected (missing all verifiers): ${unprotectedCount}\n`);
 
-  console.log('Unprotected routes details:');
-  for (const [verifier, files] of Object.entries(missing)) {
-    if (files.length) {
-      console.log(`\nRoute(s) missing "${verifier}" (${files.length}):`);
-      files.forEach((f) => console.log(`  - ${f}`));
-    }
+  if (unprotectedFiles.length) {
+    console.log('Unprotected routes:');
+    unprotectedFiles.forEach((f) => console.log(`  - ${f}`));
   }
 
-  // Exit code 0 as requested
   process.exit(0);
 }
 

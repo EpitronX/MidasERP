@@ -6,7 +6,7 @@
  */
 
 import { spawn } from 'node:child_process';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -24,7 +24,7 @@ let skipped = 0;
  * @param {object} options - Options d'exécution
  * @returns {Promise<{success: boolean, output: string, error: string}>}
  */
-async function runCommand(packageName, scriptName, options = {}) {
+async function runCommand(packageName, scriptName) {
   const startTime = Date.now();
   let output = '';
   let error = '';
@@ -70,7 +70,6 @@ async function runCommand(packageName, scriptName, options = {}) {
     });
 
     child.on('error', (err) => {
-      const duration = Date.now() - startTime;
       console.log(`✗ Erreur d'exécution: ${err.message}`);
       
       // Méthode 2: Fallback vers node_modules/.bin si npm échoue
@@ -94,16 +93,11 @@ async function runCommand(packageName, scriptName, options = {}) {
         env: process.env
       });
 
-      let fallbackOutput = '';
-      let fallbackError = '';
-
       fallbackChild.stdout.on('data', (data) => {
-        fallbackOutput += data.toString();
         output += data.toString();
       });
 
       fallbackChild.stderr.on('data', (data) => {
-        fallbackError += data.toString();
         error += data.toString();
       });
 

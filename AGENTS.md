@@ -1,0 +1,48 @@
+# AGENTS.md - MidasERP
+
+Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Drizzle ORM + Postgres (`postgres.js`), Vitest, Docker, Node 22. Code, commentaires, UI et noms métier sont en **français** : garder ce style (tables/colonnes SQL en snake_case, champs TS en camelCase avec mapping explicite Drizzle). `README.md` est la référence produit (décisions D12–D25, quotas par palier, limites connues) mais certains chiffres y sont datés (ex. nombre de tests) : préférer le code et les scripts.
+
+## Commandes
+
+- Installer : `npm ci` (lockfile npm uniquement, pas de pnpm/yarn).
+- Vérification complète, dans cet ordre (celui de la CI) : `npm run lint` → `npm test` → `npm run build`.
+  - Il n'y a **pas** de script `typecheck` : `npm run build` typecheck le projet ; sinon `npx tsc --noEmit`.
+  - La CI exécute aussi `npm audit --audit-level=high` avant lint.
+  - `npm run build` et `npm test` n'ont besoin ni de base ni de `.env` (env lues paresseusement, cf. `src/db/index.ts`, `src/lib/auth.ts`).
+- Test ciblé : `npx vitest run src/lib/auth.test.ts -t "nom du test"`.
+- Dev complet : copier `.env.example` en `.env` puis `docker compose up` (services `db`, `migrate`, `app`, `cron`). `migrate` applique les migrations puis s'arrête ; `app` attend sa réussite.
+- `npm run dev` hors Docker exige un Postgres accessible via `DATABASE_URL` et `npm run db:migrate` appliqué à la main.
+- Base : `npm run db:generate` (après modification du schéma), `db:migrate`, `db:seed` (grille `paliers_tarifs` + compte Brevo Essentiel), `db:studio`.
+- Bootstrap : aucune inscription publique. Premier admin via `ADMIN_EMAIL=... ADMIN_MOT_DE_PASSE=... DATABASE_URL=... npm run db:creer-admin` (mot de passe ≥ 12 caractères ; rejouer met à jour le mot de passe). Rôle `editeur` créé uniquement hors UI via `npm run db:creer-editeur` (`EDITEUR_EMAIL`, `EDITEUR_MOT_DE_PASSE`).
+
+## Architecture (non évident)
+
+- Un seul codebase pour **deux déploiements** : le registre central (un VPS, Traefik dans `infra/`) et un conteneur + Postgres **dédié par client** (isolation par infrastructure ; ne jamais ajouter de filtre `client_id` applicatif aux tables métier).
+- Tables du registre central : `src/db/schema.ts` (clients, abonnements, tarifs, clés API, tickets, store, communauté…). Tables métier client : `src/db/schema-metier.ts` (utilisateurs, événements, billets, paiements…). `drizzle.config.ts` couvre les deux ; `db` (`src/db/index.ts`) est un proxy paresseux.
+- Un conteneur client joint le registre via `REGISTRE_URL` + `CLIENT_ID` (`src/lib/*-registre.ts`, `registre-cache.ts`, `modules-client.ts`, `vitrine-portfolio.ts`, routes proxy `/api/parametres-api/*`, `/api/support/*`). D13 : ces appels sont **non bloquants** et doivent se replier proprement (cache, valeur par défaut, 404/403) si le registre est absent ou non configuré.
+- Routes plutôt propres au registre : `/api/licence/verifier`, `/api/brevo/reserver-envoi`, `/api/cles-api/*`. L'API publique (`/api/public/*`, jetons Bearer) tourne sur les conteneurs clients.
+- Secrets central-only : `BREVO_QUOTA_CLE_INTERNE`, `API_PUBLIQUE_CLE_PRIVEE`, `STRIPE_WEBHOOK_SECRET`. Ils ne sont pas tous déclarés dans `docker-compose*.yml` (lacune connue, cf. README) : ne pas supposer qu'ils sont injectés par compose. `API_PUBLIQUE_CLE_PUBLIQUE` existe sur le registre et chaque conteneur client.
+- Migrations : fichiers `drizzle/NNNN_*.sql` + `drizzle/meta/` versionnés, appliqués par `drizzle-kit migrate`. Une migration appliquée ne se modifie jamais ; uniquement des évolutions additives (pas de suppression de données). Modifier les schémas puis `npm run db:generate` et vérifier le SQL généré.
+- Intégrations optionnelles (Stripe, DeepL, Brevo, VAPID web-push, UniversalSign, WhatsApp, Extism/WASM, registre) : **dégradation silencieuse** si les variables manquent (ex. le `cron` de traduction sort sans rien faire). Ne pas lever d'erreur sur une variable optionnelle absente ; toute nouvelle variable va dans `.env.example`, et si utile au conteneur client aussi dans `docker-compose.prod.yml` + `scripts/provisionner-client.sh`.
+- Docker multi-target : `deps`, `builder`, `migrator`, `cron` (crond, `src/scripts/traduire-vitrine.ts` à 3h), `runner` standalone. Volumes : `uploads_data` → `public/uploads`, `wasm_modules_data` → `/wasm-modules` (jamais servi en statique).
+- En-têtes de sécurité dans `next.config.ts` : `X-Frame-Options: DENY` partout sauf `/widget` (iframe cliente, seule exception) ; caméra autorisée uniquement sur `/billets/scan`. Ajuster ce fichier si une page doit être embarquée ou utiliser la caméra.
+
+## Conventions API / autorisation
+
+- Chaque route API commence par `const refus = verifierDroit(request, "<table>", "lecture" | "ecriture" | "suppression")` (`src/lib/autorisation.ts`) et retourne `refus` tel quel (401/403). La `MATRICE` est deny-by-default (rôle × table × droit) : toute nouvelle table doit y être ajoutée explicitement ; ne pas coder de vérification de rôle ad hoc.
+- Valider le corps avec un schéma zod de `src/lib/validation.ts` via `validerCorps(schema, await request.json())` → 400 `{ error }`. Dates au format `AAAA-MM-JJ` (`dateSchema`). Erreurs JSON : `{ error: string }`.
+- Suppression : helper `supprimerParId` (`src/lib/api.ts`) → 204, 404 si absent, 409 si contrainte FK.
+- Rôles : `administrateur`, `gestionnaire`, `mc`, `artiste`, `pilotage`, `editeur`. `artiste` n'a aucun droit table-wide : accès scopé par ligne via `/api/moi/*` (jointure `utilisateurs.artiste_id`). `pilotage` = lecture seule (KPI + stats questionnaires). `editeur` = équipe MIDAS, non assignable via l'UI (`utilisateurSchema` l'exclut volontairement).
+- API publique (`/api/public/*`) : auth Bearer sans session (`verifierDroitApiPublique`, scopes fermés `table:droit` dans `src/lib/api-publique-scopes.ts`), jeton Ed25519 vérifié localement avec contrôle `clientId === CLIENT_ID`. OpenAPI servi par `/api/public/docs`, généré depuis zod v4 (`z.toJSONSchema`).
+- UI : Server Components par défaut dans `src/app/<module>/page.tsx`. Session lue depuis le cookie `session` (HMAC, 12 h) dans `src/app/layout.tsx` ; navigation filtrée par rôle dans `src/components/barre-navigation.tsx`. Pages non authentifiées : `/login`, `/vitrine*`, `/widget`, `/repondre/[id]`, `/confidentialite`, `/mentions-legales` ; tout contenu public doit être échappé avant rendu (cf. `src/lib/texte-riche.ts`).
+
+## Tests & qualité
+
+- Tests **unitaires uniquement**, colocalisés `src/**/*.test.ts` (26 fichiers, ~154 tests), environnement Vitest `node`, alias `@` → `src` ; pas de jsdom, pas de tests React, pas de base Postgres ni de tests HTTP réels.
+- Pattern attendu : mettre la logique testable dans des fonctions pures de `src/lib/` et les tester avec des stubs d'env (`vi.stubEnv`), plutôt que d'improviser des tests d'intégration DB.
+- ESLint flat (`eslint.config.mjs`) : `js.configs.recommended` + `typescript-eslint` recommended, ignore `.next`, `node_modules`, `drizzle`, `public/sw.js`.
+
+## Sous-agents OpenCode
+
+- `.opencode/agents/` définit les agents projet : `coordinator` (primaire, délègue), `db-api` (schémas/migrations/routes API), `ui-next` (pages/composants), `qa-tests` (lint, typecheck, tests, build), sur modèles Ollama locaux (`opencode.json`).
+- Règles de coordination : max 2 sous-agents en parallèle, jamais deux sur le même fichier, et validation finale (`lint`, typecheck, `npm test`, build) confiée à `qa-tests`.

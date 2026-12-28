@@ -28,3 +28,10 @@ package-lock.json
 
 # Production build (si applicable)
 dist
+
+# Section locale
+tsconfig.tsbuildinfo
+stderr.txt
+stdout.txt
+null
+scripts/*.diff

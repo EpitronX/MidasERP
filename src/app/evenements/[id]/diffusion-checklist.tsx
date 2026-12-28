@@ -57,55 +57,45 @@ export default function DiffusionChecklist({
     charger();
   }, [charger]);
 
-  async function patcher(
-    ligne: LigneDiffusionApi,
-    corps: { statut: "a_faire" | "fait"; url: string },
-  ): Promise<boolean> {
+  async function basculer(ligne: LigneDiffusionApi) {
+    const statut = ligne.statut === "fait" ? "a_faire" : "fait";
     try {
       const reponse = await fetch(`/api/diffusion/${ligne.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(corps),
+        body: JSON.stringify({ statut, url: ligne.url ?? "" }),
       });
       if (!reponse.ok) {
         setErreur("Impossible d'enregistrer la modification de diffusion.");
-        return false;
+        return;
       }
-      setErreur(null);
-      return true;
+      await charger();
+      router.refresh();
     } catch {
       setErreur("Impossible d'enregistrer la modification de diffusion.");
-      return false;
     }
-  }
-
-  async function basculer(ligne: LigneDiffusionApi) {
-    const statut = ligne.statut === "fait" ? "a_faire" : "fait";
-    const ok = await patcher(ligne, { statut, url: ligne.url ?? "" });
-    if (!ok) return;
-    await charger();
-    router.refresh();
-  }
-
-  function modifierUrl(ligne: LigneDiffusionApi, url: string) {
-    setLignes(
-      (precedent) =>
-        precedent?.map((l) => (l.id === ligne.id ? { ...l, url } : l)) ?? null,
-    );
   }
 
   async function enregistrerUrl(ligne: LigneDiffusionApi, url: string) {
     const precedente = urlsEnregistrees.current[ligne.id] ?? "";
     if (url === precedente) return;
-    const ok = await patcher(ligne, { statut: ligne.statut, url });
-    if (ok) {
+    try {
+      const reponse = await fetch(`/api/diffusion/${ligne.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ statut: ligne.statut, url }),
+      });
+      if (!reponse.ok) {
+        setErreur("Impossible d'enregistrer l'URL.");
+        return;
+      }
       urlsEnregistrees.current[ligne.id] = url;
-      return;
+    } catch {
+      setErreur("Impossible d'enregistrer l'URL.");
     }
-    modifierUrl(ligne, precedente);
   }
 
-  if (erreur && (!lignes || !avancement)) {
+  if (erreur) {
     return (
       <section>
         <h2>Diffusion</h2>
@@ -124,7 +114,6 @@ export default function DiffusionChecklist({
   return (
     <section>
       <h2>Diffusion</h2>
-      {erreur && <p role="alert">{erreur}</p>}
       <p>
         <strong>
           {communicationForcee ? "N/A (forcée)" : LIBELLES_ETAT_DIFFUSION[avancement.etat]}
@@ -168,7 +157,6 @@ export default function DiffusionChecklist({
                     type="url"
                     value={ligne.url ?? ""}
                     placeholder="https://..."
-                    onChange={(e) => modifierUrl(ligne, e.target.value)}
                     onBlur={(e) => enregistrerUrl(ligne, e.target.value)}
                   />
                 </td>

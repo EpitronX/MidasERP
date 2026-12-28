@@ -22,7 +22,7 @@ export default async function ContactsPage() {
         <tbody>
           {liste.length === 0 ? (
             <tr>
-              <td colSpan={3}>Aucun contact pour le moment.</td>
+              <td colSpan={3}>« Aucun contact pour le moment »</td>
             </tr>
           ) : (
             liste.map((contact) => (

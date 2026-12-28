@@ -18,6 +18,9 @@ export default async function EvenementsPage({
   const { archives, diffusion: filtreDiffusion } = await searchParams;
   const afficherArchives = archives === "1";
   const voirRetardsSeulement = filtreDiffusion === "retard";
+  const currentSearchParams = new URLSearchParams();
+  if (archives) currentSearchParams.set("archives", archives);
+  if (filtreDiffusion) currentSearchParams.set("diffusion", filtreDiffusion);
 
   const liste = await db
     .select()
@@ -34,10 +37,16 @@ export default async function EvenementsPage({
     ? liste.filter((e) => avancements[e.id]?.enRetard)
     : liste;
 
-  function hrefFiltres(archives: boolean, retard: boolean) {
-    const params = new URLSearchParams();
+  function hrefFiltres(
+    archives: boolean,
+    retard: boolean,
+    currentSearch: URLSearchParams,
+  ) {
+    const params = new URLSearchParams(currentSearch);
     if (archives) params.set("archives", "1");
+    else params.delete("archives");
     if (retard) params.set("diffusion", "retard");
+    else params.delete("diffusion");
     const query = params.toString();
     return query ? `/evenements?${query}` : "/evenements";
   }
@@ -56,13 +65,13 @@ export default async function EvenementsPage({
       <h1>Événements</h1>
       <Link href="/evenements/nouveau">Nouvel événement</Link>
       {" · "}
-      <Link href={hrefFiltres(!afficherArchives, voirRetardsSeulement)}>
+      <Link href={hrefFiltres(!afficherArchives, voirRetardsSeulement, currentSearchParams)}>
         {afficherArchives
           ? "Masquer les événements archivés"
           : "Voir aussi les événements archivés"}
       </Link>
       {" · "}
-      <Link href={hrefFiltres(afficherArchives, !voirRetardsSeulement)}>
+      <Link href={hrefFiltres(afficherArchives, !voirRetardsSeulement, currentSearchParams)}>
         {voirRetardsSeulement
           ? "Voir tous les événements"
           : "Voir les retards de diffusion"}

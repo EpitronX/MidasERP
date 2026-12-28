@@ -13,7 +13,7 @@ export default async function BudgetPage() {
       <Link href="/budget/nouveau">Nouvelle ligne</Link>
       {liste.length === 0 ? (
         <p>
-          Aucune ligne de budget enregistrée.{" "}
+          Aucun budget pour le moment{" "}
           <Link href="/budget/nouveau">Créer une ligne</Link>
         </p>
       ) : (

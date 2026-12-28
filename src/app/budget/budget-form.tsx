@@ -67,10 +67,6 @@ export default function BudgetForm({ ligne }: { ligne?: Budget }) {
       <label>
         Sens
         <select value={sens} onChange={(e) => setSens(e.target.value)} required>
-          <option value="">Choisir</option>
-          {sens !== "" && sens !== "entree" && sens !== "sortie" && (
-            <option value={sens}>{sens}</option>
-          )}
           <option value="entree">Recette</option>
           <option value="sortie">Dépense</option>
         </select>

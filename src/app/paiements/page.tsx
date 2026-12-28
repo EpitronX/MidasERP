@@ -25,7 +25,7 @@ export default async function PaiementsPage() {
       <Link href="/paiements/nouveau">Nouveau paiement</Link>
       {liste.length === 0 ? (
         <p>
-          Aucun paiement enregistré.{" "}
+          Aucun paiement pour le moment{" "}
           <Link href="/paiements/nouveau">Créer un paiement</Link>
         </p>
       ) : (

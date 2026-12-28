@@ -1,6 +1,9 @@
 {
-  "updatedAt": "2026-12-28",
+  "updatedAt": "2026-12-28T14:53:00Z",
   "timeoutMs": 240000,
-  "rule": "Max 5 agents simultanés. Ne pas interrompre un thread qui réfléchit. Marquer done/error au retour. Relancer slots libres.",
-  "sessions": {}
+  "maxConcurrentAgents": 15,
+  "providerRule": "iceman-free/opencode ok si quota; nvidia max 3-5 (40 RPM compte). Ne jamais interrompre un thread qui réfléchit.",
+  "cadenceCheck": "Avant batch: vérifier mémoire (node os.freemem) si local Ollama; pour cloud vérifier 429/quota. Relancer slots au retour background-result.",
+  "status": "actif",
+  "notes": "Build PASS. Lint/tests/typecheck PASS. Audits routes en cours par lots."
 }

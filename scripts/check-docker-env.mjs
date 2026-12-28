@@ -52,9 +52,9 @@ async function parseComposeEnv(filePath) {
         if (workingLine.startsWith("- ")) {
           workingLine = workingLine.slice(2);
         }
-        // Match KEY=VALUE, KEY: or KEY: VALUE patterns
+        // Match KEY=VALUE, KEY: or KEY: VALUE patterns (env vars only: UPPER_SNAKE_CASE)
         const match = workingLine.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)(?::|=)/);
-        if (match) {
+        if (match && /^[A-Z][A-Z0-9_]+$/.test(match[1])) {
           vars.add(match[1]);
         }
         // stop if we hit a new top-level key (no leading whitespace, not a hyphen list, not a comment)

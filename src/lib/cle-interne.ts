@@ -13,7 +13,7 @@ export function refuserSiCleInterneInvalide(
   const attendu = process.env[nomVariable];
   if (!attendu) {
     return NextResponse.json(
-      { error: `${nomVariable} n'est pas configuré sur le registre` },
+      { error: "Erreur de configuration serveur" },
       { status: 503 },
     );
   }

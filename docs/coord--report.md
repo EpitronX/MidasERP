@@ -79,3 +79,24 @@ contacts, documents, prospection, support, webhooks, vitrine : aucune modificati
 - Hash : 9f381435e5556b071a74ba1e3da2c9971c6483c3 (9f38143)
 - Branche : phase-2-conception-design
 - Message : docs(coord): consigne audits P1 vague 2 coord-20261229-234500-x9k2 (ecriture-auditee, rls, cle-interne, limiteur)
+
+## Audits P1 lecture seule — vague 3 (continuité)
+
+### 8. src/lib/audit.ts — risque MODÉRÉ
+- Constats : avant/apres complets non filtrés dans le journal immuable (risque de secrets/données personnelles) ; atomicité non forcée (l'appelant doit passer tx) ; table/entiteId/avant/apres/action non validés runtime ; role api_publique sans identité jeton/clientId/scopes ; IP via x-forwarded-for falsifiable ; actions anonymes acceptées (utilisateurId null) ; immuabilité non garantie par ce fichier ; pas de chaîne de hachage ni contrôle d'insertion.
+- Zones interdites : aucune (helper générique).
+
+### 9. src/lib/env.ts — risque FAIBLE
+- Positif : pas de secret en dur, lecture paresseuse, erreur liste seulement les noms de variables, aucun secret NEXT_PUBLIC_, dégradation silencieuse conforme.
+- Vigilance : z.looseObject laisse passer les variables inconnues dans data ; pas d'exigence de robustesse sur les secrets (SESSION_SECRET etc.) ; DATABASE_URL/SESSION_SECRET manquants = console.warn seulement ; NODE_ENV=test saute la validation au démarrage ; urlHttp accepte http:// ; entierPositif sans borne ; regex $ accepte \n ; valeurs non trim.
+- Zones interdites : aucune.
+
+### 10. src/lib/erreurs-postgres.ts — risque FAIBLE
+- Détection stricte des codes PG 23503/23505 via comparaison === sur erreur.code, aucun accès message/detail/stack (pas de fuite). Fonctions pures sans effet de bord.
+- Réserve de nommage : estViolationUniciteEmail couvre en réalité toute violation 23505.
+- Zones interdites : aucune.
+
+### 11. src/lib/modules-sandbox.ts — risque MODÉRÉ
+- Positif : allowlist fermée CAPACITES_DISPONIBLES (fail-closed), useWasi false, allowedHosts [], allowedPaths {}, memory.maxPages 16, timeoutMs 2000, instance éphémère (close en finally), minimise données (identité client uniquement via capacité dédiée).
+- Vigilance : fonctionExportee non validée par allowlist (seulement functionExists) ; createPlugin hors try/catch (rejet non géré) ; hang possible à l'instanciation ; erreur.message renvoyé brut ; sortie resultat.json() non validée (taille non bornée, clés arbitraires) ; pas d'audit/log ; intégrité wasm à vérifier en amont.
+- Zones interdites : aucune.

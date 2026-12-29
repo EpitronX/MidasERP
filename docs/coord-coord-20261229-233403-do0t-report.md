@@ -1,10 +1,10 @@
 # Rapport coordinateur enfant — coord-20261229-233403-do0t
 
-- **Date** : 2026-12-29 (heure locale, début) — clôture 2026-12-30 00:15
+- **Date** : 2026-12-29 (heure locale, début) — clôture 2026-12-30 00:48
 - **ID** : coord-20261229-233403-do0t
 - **Statut** : libre / terminé
 - **Branche** : phase-2-conception-design
-- **Dernier update** : 2026-12-30 00:15
+- **Dernier update** : 2026-12-30 00:48
 
 ## ACK initial et communication
 - Enregistrement : heartbeat créé, ligne ajoutée dans docs/coord-registry.md, ligne CONNECT ajoutée dans docs/coord-log.md le 2026-12-29 23:34:51, rapport ACK créé.
@@ -85,6 +85,37 @@ Total cumulé coord do0t (vague 1 store/commandes + vague 2) : 10 P1, 33 P2, 34 
 ### Incidents outils (vague 2)
 - db-api (Ollama qwen) : 2 échecs en sortie invalide (appels d'outil JSON bruts) → bascule @architect.
 - @architect : 2 erreurs "Free usage limit reached" → bascule @general. Tous les audits ont finalement été produits par @general. Aucun audit perdu.
+
+## Vague 3 — audits P1 lecture seule (2026-12-30, 00:48)
+RAM 6934812 Ko ; ACK COORD1 : ABSENT ; 4 audits livrés (1 lock par périmètre).
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/utilisateurs/route.ts | 0 | 2 | 4 | 5 |
+| src/app/api/configuration-initiale/ (4 routes) | 0 | 3 | 8 | 9 |
+| src/app/api/modules/route.ts (+ contexte store/modules) | 0 | 5 | 11 | 5 |
+| src/app/api/push/preferences/route.ts | 0 | 2 | 2 | 6 |
+| TOTAL vague 3 | 0 | 12 | 25 | 25 |
+
+Cumulé do0t (vague 1 + 2 + 3) : 10 P1, 45 P2, 59 P3, 76 Info.
+
+### Points clés vague 3 (0 P1)
+- utilisateurs/route.ts : pas d'escalade (MATRICE admin seul, enum zod sans editeur, scrypt, projection sans hash) ; P2 = création de comptes non journalisée (attention : creerAvecAudit tel quel copierait motDePasseHash dans audit_log.apres → projeter COLONNES_PUBLIQUES) + révocation actif/role différée 12 h.
+- configuration-initiale : verifierDroit/MATRICE/zod/transaction conformes (12 handlers) ; P2 = singleton parametres_entite non contraint (doublons), import comptable non idempotent, pas d'audit/verrou optimiste ; mass assignment et IDOR infirmés ; lock lot23 référencé par les directives est ABSENT du dépôt.
+- modules/route.ts : protégé (administrateur seul, double barrière RBAC) ; P2 = machine à états suspendre défaillante (brouillon → suspendu → approuve en 2 appels), soumission publique sans rate-limit ni vérification email (squatting de slug + impersonation d'auteur), table modulesSignalements absente de la MATRICE (route morte 403), achat panier sans test statut=approuve (paiement sans contrepartie).
+- push/preferences : scoping session correct (pas d'IDOR), pas de fuite VAPID ; P2 = pas de verifierDroit (table absente MATRICE) + request.json() non gardé (défaut partagé avec push/abonnement).
+
+### Incidents outils vague 3
+- db-api (qwen) : 3e échec (sortie invalide appel d'outil JSON) → bascule @general immédiate. @architect toujours en limite d'usage. Aucun audit perdu.
+
+## QA avant commit vague 3
+- lint : OK (exit 0)
+- test : OK (exit 0 — 61 fichiers, 340 tests passés)
+- tsc --noEmit : OK (exit 0)
+- build : OK (exit 0) — Next.js 16.5.3, 113 pages générées, 2 warnings Turbopack préexistants non bloquants (import crypto Node dans src/lib/auth.ts Edge Runtime ; path.join dynamique dans chatter/[id]/pieces-jointes)
+- Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement).
+
+## Commit vague 3 : (remplis à l'étape 5)
 
 ## QA (avant commit)
 - lint : OK (exit 0)

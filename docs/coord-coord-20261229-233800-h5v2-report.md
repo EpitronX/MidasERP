@@ -3,15 +3,15 @@
 - ID: coord-20261229-233800-h5v2
 - Heure: 2026-12-29 23:38:30
 - Statut: actif
-- Mission: audit P1 lecture seule autorisation.ts (fallback, aucune tâche A_FAIRE)
+- Mission: audits P1 lecture seule autorisation.ts + auth.ts (fallback, aucune tâche A_FAIRE) ; ACK COORD1 absent
 - Interdictions confirmées: pas de question utilisateur ; aucun canal utilisateur ; pas d'utilisation de l'outil `question` ; interlocuteur unique COORD1 ; jamais `main` ; jamais force push ; pas de code métier sans GO COORD1 ; QA avant commit code.
 
 ## ACK bootstrap
 - Heartbeat créé: `docs/heartbeat-coord-20261229-233800-h5v2.md`
 - Registry mis à jour: `docs/coord-registry.md`
-- Rapport créé: `docs/coord-coord-20261229-233800-h5v2-report.md`
+- Rapport créé/mis à jour: `docs/coord-coord-20261229-233800-h5v2-report.md`
 - Log CONNECT ajouté: `docs/coord-log.md` (2026-12-29 23:38:40)
-- ACK COORD1: absent au moment du bootstrap et au check log (CONNECT ajouté; ACK COORD1=absent). Pas de blocage, poursuite tâche sûre.
+- ACK COORD1: absent au moment du bootstrap, au check log, et au heartbeat de suite. Pas de blocage, poursuite tâche sûre.
 
 ## Contexte / contrôle mémoire
 - `FreePhysicalMemory=2275824` KB (~2.22 Go) => mode SÉQUENTIEL (pas de nouveau thread parallèle).
@@ -20,52 +20,74 @@
 ## Tâches
 - Lecture `docs/coord-tasks.md`: aucune tâche `A_FAIRE` non verrouillée.
 - T-004 BLOQUÉ (coord3, zone RGPD/GED) ; T-005 BLOQUÉ (lot30, webhooks/prospection/support/vitrine) ; T-007/T-010 EN_COURS.
-- Action appliquée (fallback bootstrap): audit P1 lecture seule sur périmètre non locké, hors zones interdites (contacts, documents, prospection, support, webhooks, vitrine).
+- Action appliquée (fallback bootstrap): audits P1 lecture seule sur périmètres non lockés, hors zones interdites (contacts, documents, prospection, support, webhooks, vitrine).
 
 ## Audit P1 (lecture seule) — `src/lib/autorisation.ts`
-Périmètre: fichier unique `src/lib/autorisation.ts` (329 lignes). Aucune modification. Preuves par lecture de `autorisation.ts`, `auth.ts`, `jeton-api-publique.ts`, `api-publique-scopes.ts`, `rbac-middleware.ts`, `api.ts` et échantillon routes `src/app/api/**/route.ts`.
+Périmètre: fichier unique `src/lib/autorisation.ts` (329 lignes). Aucune modification.
 
 ### Synthèse
 - Cœur deny-by-default confirmé. Aucun bypass direct dans le fichier.
-- Risques principaux: secrets manquants -> 500 au lieu de 401, typage faible (clés table `string`, cast `as Role`), couverture MATRICE incomplète sur certaines tables.
+- Risques principaux: secrets manquants -> 500 au lieu de 401, typage faible, couverture MATRICE incomplète.
 
-### Constats (preuves)
-- **C1 (OK, P3 info)** Deny-by-default effectif: `estAutorise` (l.255-257) retourne `MATRICE[table]?.[role]?.includes(droit) ?? false`; `verifierDroit` (l.264-280) => 401 si session absente/invalide (l.271-273), 403 si droit refusé (l.275-277), `null` si autorisé.
-- **C2 (OK)** Cohérence 6 rôles (`administrateur, gestionnaire, mc, artiste, pilotage, editeur`, l.5-6) alignée avec `rbac-middleware.ts`. `artiste` sans lecture table-wide (écriture limitée `erreursApplication`/`demandesAmelioration` l.158,223). `pilotage` lecture seule. `editeur` limité erreurs/demandes.
-- **C3 (OK)** Tables sensibles protégées: `clesApi` admin seul (l.187-189), `webhooksAbonnements` admin seul (l.192-194), `utilisateurs` admin seul (l.119-121), `paiements`/`mouvements` admin+gestionnaire écriture, pilotage lecture (l.54-63). Export FEC s'appuie sur `mouvements:lecture`.
-- **C4 (P2)** Tables absentes de MATRICE: `abonnements` (registre), `devises`, `tauxChange`, `traductionsInterface`, `abonnementsPush`, `chatterMessages`, `chatterPiecesJointes`, `pagesPubliquesTraductions`, `vitrineInformationsTraductions`, tables de jointure (`diffusion`, `evenementsArtistes`, `questionsQuestionnaire`, `reponsesQuestionnaire`, `reponsesValeurs`). Impact sécurité faible (deny-by-default si appelé), mais risque de régression/403 silencieux ou oubli de contrôle.
-- **C5.1 (P2)** Cast rôle non gardé: `session.role as Role` (l.275). `verifierJetonSession` ne valide pas le rôle contre les 6 rôles; rôle inconnu => 403 (pas de bypass direct) mais fragilité masquée.
-- **C5.2 (P2)** Clés table non typées (`Record<string,...>` l.12): faute de frappe => 403 silencieux/régression fonctionnelle.
-- **C5.3 (P3)** Redondance `rbac-middleware.ts` (PREFIXES_RBAC) pouvant diverger des appels réels.
-- **C5.4 (P3)** Incohérence format erreur API publique (`{error}`) vs API v1 (`problem+json`).
-- **C6.1 (P1)** **Secret manquant => 500 possible**: `obtenirSession()` appelle `verifierJetonSession` -> `secret()` (`auth.ts` l.5-11) qui lève si `SESSION_SECRET` absent; idem `obtenirJetonApiPublique()` -> `clePublique()` (`jeton-api-publique.ts` l.34-40) si `API_PUBLIQUE_CLE_PUBLIQUE` absent. Sur conteneur mal configuré, requête peut planter en 500 au lieu de 401/403 propre (lacune connue AGENTS.md/docker-compose).
-- **C7 (info)** Couverture tables citées: `clesApi` OK, `paiements` OK, `mouvements` OK, `webhooksAbonnements` OK, `utilisateurs` OK, `documents` OK, `abonnements` ABSENT.
+### Constats
+- **C1 (OK)** Deny-by-default: `estAutorise` (l.255-257) `?? false`; `verifierDroit` (l.264-280) => 401/403/null.
+- **C2 (OK)** 6 rôles cohérents; `artiste` sans lecture table-wide; `pilotage` lecture seule; `editeur` limité erreurs/demandes.
+- **C3 (OK)** Tables sensibles protégées: `clesApi`, `webhooksAbonnements`, `utilisateurs` admin seul; `paiements`/`mouvements` admin+gestionnaire écriture, pilotage lecture.
+- **C4 (P2)** Tables absentes MATRICE: `abonnements` (registre), `devises`, `tauxChange`, `traductionsInterface`, `abonnementsPush`, `chatterMessages`, `chatterPiecesJointes`, `pagesPubliquesTraductions`, `vitrineInformationsTraductions`, tables de jointure.
+- **C5.1 (P2)** Cast `session.role as Role` non gardé (l.275).
+- **C5.2 (P2)** Clés table non typées (`Record<string,...>`).
+- **C6.1 (P1)** Secret manquant => 500 possible (`obtenirSession` -> `verifierJetonSession` -> `secret()` lève si `SESSION_SECRET` absent; idem API publique / `clePublique()`).
+- **C7 (info)** `abonnements` absent de MATRICE.
+
+## Audit P1 (lecture seule) — `src/lib/auth.ts`
+Périmètre: fichier unique `src/lib/auth.ts` (69 lignes). Aucune modification. Revue statique.
+
+### Synthèse
+- Cœur crypto globalement sain (HMAC SHA-256, timingSafeEqual, scrypt sel aléatoire). Écarts: P1 secret manquant (500), payload sans validation runtime, pas de révocation/rotation.
+
+### Constats
+- **A1 (P1, confirme P1.1)** `secret()` (l.5-11) lève `Error("SESSION_SECRET n'est pas défini")` si absent/vide; appelé par `creerJetonSession` (l.42) et `verifierJetonSession` (l.50) => exception non maîtrisée => 500 possible côté appelants.
+- **A2 (OK)** Signature HMAC SHA-256 base64url, format `data.signature`, vérification longueur puis `timingSafeEqual` (l.50-58).
+- **A3 (P2)** Parsing JSON sans validation schéma (l.62-64). Champs `id/email/role/nom` non validés runtime; `role` string libre (pas d'allowlist). Si `expiresAt` absent/`undefined`, comparaison `undefined < Date.now()` = false => jeton signé malformé pourrait être accepté comme non expiré.
+- **A4 (OK/P3)** Expiration vérifiée (`expiresAt < Date.now()`, l.66), durée 12h (l.3). Cas égalité négligeable.
+- **A5 (P2/P3)** `verifierMotDePasse` (l.19-27): scryptSync N=16384 r=8 p=1 (défauts Node, non épinglés), sel 16 bytes, dklen 64, timingSafeEqual avec garde longueur. Format invalide peut lever exception (sel/hash manquant, hex invalide) => `false` non garanti sur entrée invalide.
+- **A6 (P2)** Pas de révocation/`jti`/état serveur: jeton stateless valable jusqu'à expiration (déconnexion/compromission/changement rôle non effectifs avant 12h).
+- **A7 (P3)** Secret faible non vérifié (longueur/entropie), pas de rotation/kid/double-secret.
+- **A8 (P3)** Payload non borné (risque atténué car signature vérifiée avant parse JSON).
 
 ### Recommandations
-- **P1.1** Faire dégrader proprement en 401 quand `SESSION_SECRET` / `API_PUBLIQUE_CLE_PUBLIQUE` manquent (attraper erreur dans `obtenirSession`/`obtenirJetonApiPublique` ou dépendances) au lieu de 500.
-- **P2.1** Garde de type rôle (`estRole`) avant usage; rôle inconnu => 403 explicite.
-- **P2.2** Compléter MATRICE pour tables manquantes après audit des routes.
-- **P2.3** Typer les clés MATRICE par union des tables connues.
-- **P2.4** Harmoniser format erreurs API publique/v1.
-- **P3.1** Journaliser refus 403.
-- **P3.2/P3.3** Maintenir doc matrice artiste et synchro PREFIXES_RBAC.
+- **P1.1** Dégrader proprement en 401 quand `SESSION_SECRET` absent (capter dans `obtenirSession`/appelants ou rendre `secret()` géré) + idem `API_PUBLIQUE_CLE_PUBLIQUE`.
+- **P2.1** Valider payload session au runtime (schéma zod: userId/id, email, role allowlist, nom, expiresAt number) et refuser si invalide.
+- **P2.2** Garde de type rôle (`estRole`) avant usage RBAC.
+- **P2.3** Durcir `verifierMotDePasse` pour retourner `false` sur format invalide (try/catch local).
+- **P2.4** Compléter MATRICE pour tables manquantes après audit routes.
+- **P2.5** Étudier révocation/jti ou version de session (GO requis).
+- **P3.1** Épingler paramètres scrypt explicitement.
+- **P3.2** Exiger secret fort + rotation planifiée.
+- **P3.3** Borne taille jeton/payload.
 
 ## Faits / preuves
 - Aucune modification code métier.
 - Éditions limitées aux fichiers coordination: heartbeat, registry, rapport, log.
-- Audit réalisé par `@architect` (lecture seule) après échec retour outil du local (`@devops-sec`).
+- Audits réalisés en lecture seule (`@architect` puis fallback `@general` après rate-limit architect).
+
+## QA
+- `npm.cmd run lint` : PASS
+- `npm.cmd test` : PASS (61 fichiers, 348 tests)
+- `npx.cmd tsc --noEmit` : PASS
+- `npm.cmd run build` : PASS (retry après lock `.next` stale; aucun changement code)
 
 ## Risques
 - ACK COORD1 absent: continuer tâche sûre uniquement.
-- C6.1 (P1) identifié mais aucun correctif appliqué (pas de GO code).
-- Fichiers coordination partagés: risque conflit d'édition.
+- P1.1 confirmé sur auth.ts/autorisation.ts mais aucun correctif appliqué (pas de GO code).
+- Fichiers coordination partagés modifiés localement (registry/log) non commités pour éviter mélange avec autres coords.
 
 ## Prochaine action sûre
-1. Mettre à jour heartbeat (dernier update) et registre (dernière vue).
-2. Vérifier branche courante = `phase-2-conception-design` (pas de commit sur main).
-3. Si commit demandé pour artefacts coordination: exécuter QA `lint→test→tsc→build` puis commit atomique docs uniquement; sinon laisser état propre sans commit bruit.
-4. Attendre instruction COORD1 pour éventuel GO correctif P1.1.
+1. Mettre à jour heartbeat (dernier update) après consignation audit auth.ts.
+2. Commit atomique docs du rapport mis à jour (si QA jugée valide car aucun changement code depuis dernier PASS).
+3. Continuer audits P1 lecture seule sur autres fichiers non lockés / hors zones interdites (ex: `src/lib/jeton-api-publique.ts`) en séquentiel.
+4. Attendre instruction COORD1 pour GO correctif P1.1.
 
 ## Questions pour COORD1
-- GO requis pour traiter P1.1 (gestion secret manquant => 401 propre) ? Périmètre probable: `src/lib/auth.ts` et/ou `src/lib/jeton-api-publique.ts` (1 fichier par commit).
-- Faut-il créer une tâche `A_FAIRE` formelle pour P1.1/P2.x dans `docs/coord-tasks.md` ?
+- GO requis pour traiter P1.1 (gestion secret manquant => 401 propre) ? Périmètre probable: `src/lib/auth.ts` et/ou `src/lib/jeton-api-publique.ts` (1 fichier par action).
+- Faut-il créer tâches `A_FAIRE` formelles pour P1.1/P2.x ?

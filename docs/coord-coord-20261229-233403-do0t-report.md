@@ -1,10 +1,10 @@
 # Rapport coordinateur enfant — coord-20261229-233403-do0t
 
-- **Date** : 2026-12-29 (heure locale)
+- **Date** : 2026-12-29 (heure locale, début) — clôture 2026-12-30 00:15
 - **ID** : coord-20261229-233403-do0t
 - **Statut** : libre / terminé
 - **Branche** : phase-2-conception-design
-- **Dernier update** : 2026-12-29 23:42:59
+- **Dernier update** : 2026-12-30 00:15
 
 ## ACK initial et communication
 - Enregistrement : heartbeat créé, ligne ajoutée dans docs/coord-registry.md, ligne CONNECT ajoutée dans docs/coord-log.md le 2026-12-29 23:34:51, rapport ACK créé.
@@ -50,6 +50,42 @@
 - **Risques P1 : OUI** — bloquants production (isolation client, auth serveur-à-serveur, 500 non maîtrisé).
 - Aucun fichier de code modifié (audit lecture seule, pas de GO métier).
 
+## Vague 2 — audits P1 lecture seule (2026-12-30, 00:15)
+Aucune tâche A_FAIRE non verrouillée (relecture coord-tasks.md) ; RAM 7042340 Ko (>2500000, parallélisme autorisé) ; ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour coord-20261229-233403-do0t dans docs/coord-log.md, seule ligne do0t = CONNECT 2026-12-29 23:34:51) ; un lock par périmètre ; 9 audits livrés.
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/parametres-financiers/route.ts | 0 | 2 | 3 | 7 |
+| src/app/api/billets/[id]/annuler/route.ts | 1 | 2 | 2 | 5 |
+| src/app/api/chatter/mentions/route.ts | 0 | 5 | 3 | 6 |
+| src/app/api/public/billets/route.ts | 1 | 4 | 3 | 3 |
+| src/app/api/communaute/moderation/route.ts | 0 | 5 | 5 | 3 |
+| src/app/api/store/modules/mes-abonnements/route.ts | 2 | 2 | 3 | 3 |
+| src/app/api/erreurs/route.ts | 0 | 3 | 4 | 6 |
+| src/app/api/communaute/contributions/route.ts | 1 | 2 | 4 | 6 |
+| src/app/api/dons/route.ts | 0 | 2 | 3 | 4 |
+| TOTAL vague 2 | 5 | 27 | 30 | 43 |
+
+Total cumulé coord do0t (vague 1 store/commandes + vague 2) : 10 P1, 33 P2, 34 P3, 51 Info.
+
+### P1 vague 2 (détail)
+1. billets/[id]/annuler — idempotence fausse sous concurrence : lecture du billet AVANT le verrou FOR UPDATE sur evenements (src/lib/billetterie-anti-surreservation.ts:164-176) → double promotion / jauge dépassée. Reco : re-lire le billet après verrou ou UPDATE WHERE statut<>'annule' avec comptage des lignes affectées.
+2. public/billets — P1 CONFIRMÉ : la jauge de capacité n'est JAMAIS appliquée à la création (reserverBilletAvecGestionCapacite sans aucun appelant de production ; les 3 routes POST public / public v1 / interne font un insert direct, statut="confirme" par défaut schema-metier.ts:219) → surréservation, liste d'attente et promotions inopérantes. + P2 : request.json() non gardé (route.ts:22), FK → 500, prix non contrôlé côté serveur, aucun rate limit.
+3-4. store/modules/mes-abonnements — (a) endpoint registre SANS AUCUNE authentification exposé via proxy.ts:47 (/api/store en CHEMINS_PUBLICS) → abonnements de n'importe quel client lisibles ; (b) clientId auto-déclaré jamais lié à l'appelant → mouvement latéral inter-clients. Correctif = chantier atomique multi-fichiers (route + modules-client.ts + docker-compose.prod.yml + provisionner-client.sh + env.ts + .env.example) sous GO COORD1, préférence clé par client.
+5. communaute/contributions — aucun rate limit/quota sur le POST + inscription communautaire ouverte sans vérification + file de modération sans limite (moderation/page.tsx:31-33) → flood sans privilège.
+
+### P2 transverses majeurs (vague 2)
+- request.json() non gardé → 500 au lieu de 400 : parametres-financiers:24, public/billets:22, contributions:49-52, dons:19, erreurs:45, billets/[id]/annuler (PATCH) — motif répété sur 26+ routes.
+- fenêtres de révocation 12 h : communaute role/actif non revalidés (moderation + contributions).
+- absence de trace d'audit sur décisions de modération et sur annulation/promotion de billets.
+- chatter/mentions : GET renvoie le corps des mentions SANS vérifier le droit de lecture sur l'entité (contournement de la MATRICE) ; verifierDroit absent de /non-lues.
+- urlRessource communaute : schémas javascript:/data: acceptés puis rendus en <a href> (XSS stocké atténué par rel="noopener noreferrer").
+- erreurs POST sans limite de taille de corps ni rate limit (rétention 90 j).
+
+### Incidents outils (vague 2)
+- db-api (Ollama qwen) : 2 échecs en sortie invalide (appels d'outil JSON bruts) → bascule @architect.
+- @architect : 2 erreurs "Free usage limit reached" → bascule @general. Tous les audits ont finalement été produits par @general. Aucun audit perdu.
+
 ## QA (avant commit)
 - lint : OK (exit 0)
 - test : OK (61 fichiers, 348 tests passés)
@@ -59,12 +95,24 @@
 
 ## Commit
 - Commit atomique DOCS uniquement sur phase-2-conception-design : "docs: rapport audit P1 store commandes coord-20261229-233403-do0t"
+- Hash commit vague 1 : ea692ae9f0ccbdd42b55e1ab79a067fc16723469 (ea692ae)
 - Fichiers inclus : docs/coord-coord-20261229-233403-do0t-report.md, docs/heartbeat-coord-20261229-233403-do0t.md, docs/lock-audit-store-commandes.md, docs/coord-registry.md, docs/coord-log.md.
 - Aucun push, aucun force push, jamais main.
+
+## QA avant commit vague 2
+- lint/test/tsc/build : OK — lint exit 0 ; test exit 0 (61 fichiers, 348 tests passés) ; tsc --noEmit exit 0 ; build Next.js 16 exit 0 (2 warnings Turbopack préexistants non bloquants : import crypto Node dans src/lib/auth.ts Edge Runtime, path.join dynamique chatter/[id]/pieces-jointes). Commandes via npm.cmd/npx.cmd avec PATH Node/Git préfixé (Windows).
+- Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement).
+
+## Commit vague 2
+- Message : "docs(coord): vague 2 audits P1 (9 routes) coord-20261229-233403-do0t" — branche phase-2-conception-design, commit local unique, aucun push, aucun force push, jamais main.
+- Fichiers inclus (12, chemins explicites, aucun autre) : les 9 locks libérés (parametres-financiers, billets-annuler, chatter-mentions, communaute-moderation, public-billets, store-mes-abonnements, erreurs-route, communaute-contributions, dons-route), docs/coord-coord-20261229-233403-do0t-report.md, docs/heartbeat-coord-20261229-233403-do0t.md, docs/coord-registry.md.
+- Hash du commit de clôture : consigné dans la réponse finale à COORD1 (le hash exact ne peut pas être écrit dans ce fichier sans boucle — vérifier `git log -1`).
 
 ## Questions pour COORD1
 1. **GO correctifs P1 module store/commandes ?** Contexte : 5 P1 (IDOR PATCH/DELETE/GET/POST, rupture auth serveur-à-serveur, 500 JSON). Options : (A) GO patch atomique sécurité (conditionAcces clientId + pattern D13 + try/catch JSON, tests unitaires, QA) ; (B) audit seul, correctifs planifiés plus tard. Recommandation : (A) sur périmètre strict 2 fichiers + tests.
 2. **Modèle d'accès cible pour store/commandes** : appel serveur-à-serveur via jeton scoped/API publique (pattern D13 licence/verifier) ou session utilisateur ? Impacte directement la conception des correctifs IDOR/auth. Défaut sûr en attendant : aucun code modifié.
+3. **GO chantier atomique mes-abonnements (P1 vague 2)** : endpoint registre sans auth exposé via /api/store + clientId auto-déclaré → mouvement latéral inter-clients. Correctif = route + modules-client.ts + docker-compose.prod.yml + provisionner-client.sh + env.ts + .env.example (préférence : clé API par client). À valider avant toute implémentation.
+4. **Priorisation P1 vague 2** : jauge de capacité jamais appliquée à la création de billets (surréservation garantie) et idempotence d'annulation fausse sous concurrence — bloquants production. GO correctifs ciblés ?
 
 ## Prochaine action sûre
 - Lock libéré, statut=libre. Sans GO COORD1 : aucune modification de code. Sinon reprendre un autre module non audité (parametres-financiers ou billets/[id]/annuler) après vérification des locks.

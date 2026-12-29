@@ -612,3 +612,47 @@ contacts, documents, prospection, support, webhooks, vitrine : aucune modificati
 - Conforme : verifierDroit("mouvements","lecture"), Drizzle paramétré gte/lte, lecture seule, 400 {error} conformes, dégradation silencieuse ASSOCIATION_SIREN (sirenConfigure booléen), Content-Type text/plain + attachment.
 - Vigilance : dates validées par regex seule (dates calendaires invalides acceptées, debut > fin non rejeté) ; pas de borne de période (chargement mémoire) ; pas de Cache-Control no-store ; nomFichier (genererFec) à sanitizer ; MATRICE mouvements:lecture à vérifier (rôles financiers uniquement).
 - Zones interdites : aucune.
+
+## Audits P1 lecture seule — vague 16 (continuité)
+
+### 60. src/app/api/diffusion-plateformes/route.ts — risque MODÉRÉ
+- Conforme : verifierDroit ("diffusionPlateformes"), validerCorps diffusionPlateformeSchema → 400, Drizzle paramétré, mapping explicite.
+- Constats : absence de journal d'audit sur la création (db.insert direct sans creerAvecAudit) ; request.json() non protégé (500) ; erreurs DB/contraintes non gérées (500) ; pas de rate limiting ; normalisation nom à confirmer côté schéma.
+- Zones interdites : aucune.
+
+### 61. src/app/api/releves-bancaires/import/route.ts — risque MODÉRÉ
+- Conforme : verifierDroit ("relevesBancaires","ecriture"), limite 5 Mo vérifiée, parsing try/catch → 400, transaction import+lignes atomique.
+- Constats : request.formData() lu AVANT contrôle de taille (mémoire) et sans try/catch ; extension seule (pas de magic bytes/MIME) ; fichier.name stocké brut ; pas de limite au nombre de lignes ; pas d'idempotence/doublons ; String(montant) sans validation ; message d'erreur parser renvoyé brut ; erreurs DB non gérées ; pas de CSRF explicite ; obtenirSession sans null-check (importeParId null possible).
+- Zones interdites : aucune.
+
+### 62. src/app/api/configuration-initiale/entite/route.ts — risque MODÉRÉ
+- Conforme : verifierDroit ("parametresEntite") sur GET/PATCH/POST, validerCorps parametresEntiteSchema sur PATCH → 400, mapping explicite, 409 si entité absente au POST, PATCH préserve onboardingTermineLe.
+- Constats : absence totale d'audit (données juridiques/facturantes : SIRET, TVA) ; request.json() non protégé (500) ; upsert non atomique (select puis insert/update, singleton à garantir) ; GET sans Cache-Control no-store ; PATCH renvoie 200 à la création ; erreurs DB non gérées.
+- Zones interdites : aucune.
+
+### 63. src/app/api/moi/evenements/route.ts — risque FAIBLE
+- Conforme : 401 sans session, 403 si rôle != artiste, artisteId résolu côté serveur via utilisateurs.id=session.userId, filtrage SQL eq(evenementsArtistes.artisteId, …), projection minimale (id/nom/date/statut), lecture seule.
+- Vigilance : pas de try/catch ; pas de pagination ; pas de Cache-Control no-store.
+- Zones interdites : aucune.
+
+## Audits P1 lecture seule — vague 17 (continuité)
+
+### 64. src/app/api/diffusion/[id]/route.ts — risque FAIBLE
+- Conforme : verifierDroit("evenements","ecriture"), validerCorps diffusionMajSchema → 400, dateFaite calculée serveur, 404 propre, pas de mass-assignment.
+- Vigilance : id non validé (UUID → 500 si malformé) ; request.json() non protégé (500) ; url déléguée au schéma (http(s) à confirmer) ; absence de transaction (update + recalcul + sync) ; pas de journal d'audit ; retour ligne complète.
+- Zones interdites : aucune.
+
+### 65. src/app/api/releves-bancaires/lignes/[id]/route.ts — risque MODÉRÉ
+- Conforme : verifierDroit("relevesBancaires","ecriture"), validerCorps rapprochementLigneSchema → 400, 404 si introuvable.
+- Constats : absence de transaction (update ligne + update cotisations.datePaiement séparés → état partiel) ; pas de rollback de datePaiement au dé-rapprochement ; cible cotisation non vérifiée (existence/état, update 0 ligne non détecté) ; règle "exactement un lien" déléguée au schéma ; rapprocheParId/rapprocheLe écrasés sans historique ; pas de contrôle de transition d'état ; pas de verrouillage optimiste ; request.json() non protégé (500) ; id non validé ; obtenirSession sans null-check ; retour ligne complète.
+- Zones interdites : aucune.
+
+### 66. src/app/api/configuration-initiale/taux-tva/route.ts — risque FAIBLE
+- Conforme : verifierDroit("tauxTva") sur GET/POST, validerCorps tauxTvaSchema → 400, Drizzle paramétré, taux.toString().
+- Vigilance : absence de journal d'audit ; request.json() non protégé (500) ; GET sans pagination ; pas de gestion 409 doublon ; erreurs DB non gérées.
+- Zones interdites : aucune.
+
+### 67. src/app/api/moi/paiements/route.ts — risque FAIBLE
+- Conforme : 401 sans session, 403 si rôle != artiste, artisteId résolu côté serveur (utilisateurs), filtrage SQL eq(paiements.artisteId, …), projection minimale (id/montants/facture/date/evenementNom), lecture seule, cas artisteId absent → [].
+- Vigilance : leftJoin evenements expose seulement le nom (intégrité données) ; pas de pagination ; pas de vérification d'utilisateur actif (dépend session) ; pas de try/catch.
+- Zones interdites : aucune.

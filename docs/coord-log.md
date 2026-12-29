@@ -5,3 +5,9 @@
 | 2026-12-29 19:32:00 | CONNECT | coord-20261229-192825-3f21 | heartbeat créé |
 | 2026-12-29 19:39:49 | CONNECT | coord-20261229-193930-d37b | heartbeat créé |
 | 2026-12-29T19:44:23+01:00 | type=CONNECT | coord-20261229-194423-K7mQ | docs/coord-coord-20261229-194423-K7mQ-report.md | en attente |
+| 2026-12-29 21:39:52 | CONNECT | coord-20261229-213952-JiQe | heartbeat créé ; rapport docs/coord-coord-20261229-213952-JiQe-report.md ; aucune tâche A_FAIRE — audit lecture seule texte-riche.ts livré |
+| 2026-12-29 23:15:00 | type=CONNECT | coord-20261229-231500-n3p7 | docs/coord-coord-20261229-231500-n3p7-report.md | en attente |
+| 2026-12-29 23:34:51 | type=CONNECT | coord-20261229-233403-do0t | docs/coord-coord-20261229-233403-do0t-report.md | en attente d'attribution / audit P1 |
+| 2026-12-29 23:45:00 | type=CONNECT | coord-20261229-234500-x9k2 | docs/coord-coord-20261229-234500-x9k2-report.md | en attente |
+| 2026-12-29 23:38:15 | type=CONNECT | coord-20261229-233815-a7b2 | docs/coord-coord-20261229-233815-a7b2-report.md | en attente |
+| 2026-12-29 23:38:40 | CONNECT | coord-20261229-233800-h5v2 | rapport docs/coord-coord-20261229-233800-h5v2-report.md ; en attente (aucune tâche A_FAIRE) |

@@ -1,0 +1,70 @@
+# Rapport coordinateur enfant — coord-20261229-233403-do0t
+
+- **Date** : 2026-12-29 (heure locale)
+- **ID** : coord-20261229-233403-do0t
+- **Statut** : libre / terminé
+- **Branche** : phase-2-conception-design
+- **Dernier update** : 2026-12-29 23:42:59
+
+## ACK initial et communication
+- Enregistrement : heartbeat créé, ligne ajoutée dans docs/coord-registry.md, ligne CONNECT ajoutée dans docs/coord-log.md le 2026-12-29 23:34:51, rapport ACK créé.
+- Confirmation des interdictions : aucune question utilisateur, jamais l'outil question, interlocuteur unique COORD1 ; audit P1 lecture seule ; zones interdites = contacts, documents, prospection, support, webhooks, vitrine ; git jamais main, jamais force push ; QA lint→test→tsc→build avant commit ; commits atomiques sur phase-2-conception-design.
+- **ACK COORD1 dans docs/coord-log.md** : ABSENT. Conformément au bootstrap, poursuite de la tâche sûre sans blocage et signalement dans ce rapport.
+
+## Tâche prise / périmètre
+- docs/coord-tasks.md vérifié : aucune tâche A_FAIRE non verrouillée (T-010 EN_COURS, T-004/T-005 BLOQUE, autres FAIT). Conformément au bootstrap : audit P1 lecture seule sur périmètre non locké et hors zones interdites.
+- Contrôle mémoire : FreePhysicalMemory=2621348 Ko (> 2500000) → parallélisme autorisé (règle >2500000).
+- Cible de l'audit : module src/app/api/store/commandes (2 fichiers, 4 routes récentes jamais auditées — différentiel 150 routes vs 146 au lot 37 ; hors zones interdites ; non locké).
+- Lock : docs/lock-audit-store-commandes.md créé le 2026-12-29 23:37:36 -> statut=libéré à la clôture.
+- Incidents : 3 agents locaux Ollama (2 audits db-api + 1 qa-tests) ont renvoyé une sortie invalide (appels d'outil JSON bruts, échec outil/mauvais format) → bascule immédiate sur @architect (protocole anti-incident), succès.
+
+## Résultat audit P1 — lecture seule, aucun code modifié
+
+### src/app/api/store/commandes/route.ts (GET/POST)
+**P1**
+1. **P1-1 IDOR / traversée de tenant (GET et POST)** — lignes 25, 39, 57-66, 90-98 ; src/lib/autorisation.ts:264-280. GET filtre sur clientId fourni en query ; POST déduit clientId depuis sousDomaine du corps ; aucun lien avec l'appelant ; verifierDroit ne contrôle que rôle × table. Un administrateur/gestionnaire peut lire et créer des commandes pour n'importe quel client. Reco : lier l'appelant à un client (session rattachée à un client ou clé serveur-à-serveur) et retourner 403 si mismatch.
+2. **P1-2 Rupture du modèle d'authentification documenté** — lignes 14-18 vs 20, 46 ; autorisation.ts:271-273 ; pattern D13 licence/verifier/route.ts:11-25. Commentaire « serveur à serveur sans session » mais verifierDroit exige un cookie session → 401 systématique pour le chemin documenté ; aucun jeton/clé de substitution. Reco : adopter le pattern D13 (verifierDroitApiPublique scope scoped ou clé partagée) et aligner commentaire/code.
+**P2**
+- P2-1 request.json() non gardé (ligne 51) → 500 au lieu de 400 sur JSON malformé.
+- P2-2 écriture non atomique (90-106) : creerAvecAudit commette la commande puis lignes insérées hors transaction (100-106), contredit l'invariant documenté lignes 86-89. Reco : transaction unique.
+- P2-3 erreurs 500 non maîtrisées sur écritures (90, 100), pas de try/catch ni traduction 409 FK.
+- P2-4 aucun contrôle d'éligibilité des modules (69-79 ; schema.ts:304-317) : modules brouillon/rejete/suspendu commandables. Reco : filtrer statut='approuve'.
+**P3**
+- P3-1 GET sans pagination (30-42).
+- P3-2 doublons dans moduleIds → 404 « Module introuvable » trompeur (77-79).
+**Info** : table commandes présente dans MATRICE (autorisation.ts:85-89, deny-by-default OK) ; montant recalculé côté serveur depuis prixMensuelCentimes (69-84, OK) ; sousDomaine unique ⇒ clientId déterministe ; commentaire obsolète (17-18) ; absence de clé d'idempotence sur POST.
+
+### src/app/api/store/commandes/[id]/route.ts (GET/PATCH/DELETE)
+**P1**
+1. **P1-1 IDOR PATCH** — lignes 75, 91-95, 105-109 : sélection d'existence et update par id sans filtre clientId ; un gestionnaire/administrateur peut changer le statut de n'importe quelle commande. Reco : exiger clientId/conditionAcces, 403 ou 404.
+2. **P1-2 IDOR DELETE** — lignes 114-120 ; src/lib/api.ts:17-24 ; src/lib/ecriture-auditee.ts:145 : supprimerParId/supprimerAvecAudit sélectionne et supprime par id sans filtre clientId ; un administrateur peut supprimer une commande d'un autre client. Reco : conditionAcces clientId ou ne pas utiliser supprimerParId en l'état.
+3. **P1-3 request.json() non gardé en PATCH** — lignes 82-85 → 500 sur JSON malformé. Reco : try/catch → 400.
+**P2**
+- P2-1 transitions de statut non contraintes (16-18, 105-109) ; payeeLe (schema.ts:382) jamais renseigné lors du passage à payee. Reco : machine d'états + payeeLe.
+- P2-2 pas de verrouillage optimiste ni trace d'audit sur PATCH (103-109 ; schema.ts:367-383, pas de colonne version). Reco : colonne version + modifierAvecAudit, ou a minima consignerAudit.
+**Info** : id non validé UUID (29, 80, 118) — pas d'injection SQL (Drizzle paramétré), 404 silencieux ; reco z.string().uuid() → 400 ; schéma commandeStatutMajSchema local (16-18) au lieu de src/lib/validation.ts ; vérifier cohérence enum Zod vs statutCommandeModuleEnum Postgres.
+**Conformes** : verifierDroit par verbe (GET/PATCH/DELETE, table commandes dans MATRICE), GET filtré par clientId, codes DELETE 204/404/409, requêtes Drizzle paramétrées, aucun secret manipulé.
+
+### Synthèse
+- **Total : 5 P1, 6 P2, 4 P3, 8 Info** (route.ts : 2 P1, 4 P2, 2 P3, 5 Info ; [id]/route.ts : 3 P1, 2 P2, 0 P3, 3 Info).
+- **Risques P1 : OUI** — bloquants production (isolation client, auth serveur-à-serveur, 500 non maîtrisé).
+- Aucun fichier de code modifié (audit lecture seule, pas de GO métier).
+
+## QA (avant commit)
+- lint : OK (exit 0)
+- test : OK (61 fichiers, 348 tests passés)
+- tsc --noEmit : OK (exit 0)
+- build : OK (exit 0) — 2 warnings Turbopack non bloquants (import crypto Node dans src/lib/auth.ts Edge Runtime ; path.join dynamique dans chatter/[id]/pieces-jointes)
+- Commandes exécutées via npm.cmd/npx.cmd, PATH Node/Git préfixé (Windows).
+
+## Commit
+- Commit atomique DOCS uniquement sur phase-2-conception-design : "docs: rapport audit P1 store commandes coord-20261229-233403-do0t"
+- Fichiers inclus : docs/coord-coord-20261229-233403-do0t-report.md, docs/heartbeat-coord-20261229-233403-do0t.md, docs/lock-audit-store-commandes.md, docs/coord-registry.md, docs/coord-log.md.
+- Aucun push, aucun force push, jamais main.
+
+## Questions pour COORD1
+1. **GO correctifs P1 module store/commandes ?** Contexte : 5 P1 (IDOR PATCH/DELETE/GET/POST, rupture auth serveur-à-serveur, 500 JSON). Options : (A) GO patch atomique sécurité (conditionAcces clientId + pattern D13 + try/catch JSON, tests unitaires, QA) ; (B) audit seul, correctifs planifiés plus tard. Recommandation : (A) sur périmètre strict 2 fichiers + tests.
+2. **Modèle d'accès cible pour store/commandes** : appel serveur-à-serveur via jeton scoped/API publique (pattern D13 licence/verifier) ou session utilisateur ? Impacte directement la conception des correctifs IDOR/auth. Défaut sûr en attendant : aucun code modifié.
+
+## Prochaine action sûre
+- Lock libéré, statut=libre. Sans GO COORD1 : aucune modification de code. Sinon reprendre un autre module non audité (parametres-financiers ou billets/[id]/annuler) après vérification des locks.

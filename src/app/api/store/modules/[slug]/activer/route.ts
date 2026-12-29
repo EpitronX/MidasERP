@@ -13,6 +13,18 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> },
 ) {
+  if (!process.env.REGISTRE_SECRET) {
+    return NextResponse.json(
+      { error: "Erreur de configuration serveur" },
+      { status: 503 },
+    );
+  }
+
+  const secret = request.headers.get("x-registre-secret");
+  if (secret !== process.env.REGISTRE_SECRET) {
+    return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+  }
+
   const { slug } = await params;
 
   let corps: unknown;

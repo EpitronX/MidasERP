@@ -1,0 +1,23 @@
+# File de tâches coordinateurs (source unique)
+
+Maintenue par COORD1. Les enfants prennent la première tâche `A_FAIRE` non lockée, posent un lock, puis mettent à jour statut.
+
+## Règles
+- Statuts: `A_FAIRE`, `EN_COURS`, `BLOQUE`, `FAIT`, `ANNULE`.
+- Avant `EN_COURS`: créer `docs/phase1-lock-<slug>.md` (owner=<id coord>, début, périmètre fichiers, statut).
+- 1 tâche = périmètre fichiers explicite. Pas de chevauchement avec locks actifs.
+- Pas de code métier sans GO COORD1. Audits lecture seule autorisés.
+
+## Tâches
+
+| ID | Priorité | Statut | Owner | Périmètre (fichiers) | Action attendue | Preuve attendue |
+|---|---|---|---|---|---|---|
+| T-001 | P1 | A_FAIRE | - | `src/app/api/auth/logout/route.ts` | Audit lecture seule sécurité (CSRF/session invalidation) | Rapport coord + constat |
+| T-002 | P1 | A_FAIRE | - | `src/lib/jeton-api-publique.ts` | Audit lecture seule (Ed25519, claims, exp, révocation) | Rapport coord + constat |
+| T-003 | P1 | A_FAIRE | - | `src/app/api/cles-api/route.ts` (si existe) | Audit lecture seule RBAC/validation/sécurité | Rapport coord + constat |
+| T-004 | P1 | BLOQUE | coord3 | `src/app/api/contacts/route.ts`, `src/app/api/contacts/[id]/route.ts`, `src/app/api/contacts/export/route.ts`, `src/app/api/contacts/import/route.ts`, `src/app/api/documents/[id]/route.ts` | Zone RGPD/GED COORD3 batch2/batch3 | lock coord3 actif |
+| T-005 | P1 | BLOQUE | lot30 | `src/app/api/webhooks/abonnements/route.ts`, `src/app/api/webhooks/abonnements/[id]/route.ts`, `src/app/api/webhooks/universign/route.ts`, prospection/support/vitrine/recherche lot30 | Lot30 (stale, éviter sans libération) | lock lot30 |
+| T-006 | P2 | A_FAIRE | - | `docs/phase1-etat-courant.md` | Consolider nouveaux constats d'audits auth/jeton | commit doc atomique |
+
+## Notes
+- COORD1 met à jour la file. Les enfants ne prennent que des tâches non lockées.

@@ -7,7 +7,7 @@
 | coord-20261229-194423-K7mQ | 2026-12-29 19:44:23 | libre | orphelin clos par coord-20261229-235429-jRke (ligne registre réparée ; bootstrap sans mission à 19:44, aucun lock) — docs/coord-coord-20261229-194423-K7mQ-report.md | 2026-12-29 23:55:10 |
 | coord-20261229-213952-JiQe | 2026-12-29 21:39:52 | libre | 2 audits P1 livrés : texte-riche.ts (0 P1, faible) + api-publique-scopes.ts (0 P1, 2 P2, modéré-faible) — rapports/constats au rapport JiQe | 2026-12-29 23:25:32 |
 | coord-20261229-231500-n3p7 | 2026-12-29 23:15:00 | libre | terminé (audit P1 lecture seule executer magasin) | 2026-12-29 23:30:00 |
-| coord-20261229-233403-do0t | 2026-12-29 23:34:51 | libre | vague 3 livrée (4 audits P1 lecture seule, 0 P1, cumul 10 P1) — rapport docs/coord-coord-20261229-233403-do0t-report.md | 2026-12-30 00:48 |
+| coord-20261229-233403-do0t | 2026-12-29 23:34:51 | libre | vague 4 livrée (3 audits P1 lecture seule, 0 P1, cumul 10 P1 / 48 P2 / 71 P3) — rapport docs/coord-coord-20261229-233403-do0t-report.md | 2026-12-30 00:54 |
 | coord-20261229-234500-x9k2 | 2026-12-29 23:45:00 | termine | 91 audits P1 lecture seule (vagues 1-23) — 1 ÉLEVÉ (billets/[id] fail-open contactId null) — QA OK — clôture demandée | 2026-12-30 04:30:00 | docs/coord--report.md |
 | coord-20261229-233815-a7b2 | 2026-12-29 23:38:15 | terminé | audit P1 lecture seule src/lib/autorisation.ts — aucun P1, aucun code modifié | 2026-12-29 23:39:00 | docs/coord-coord-20261229-233815-a7b2-report.md |
 | coord-20261229-233800-h5v2 | 2026-12-29 23:38:00 | actif | audit P1 autorisation.ts consigné — rapport docs/coord-coord-20261229-233800-h5v2-report.md | 2026-12-29 23:45:30 |

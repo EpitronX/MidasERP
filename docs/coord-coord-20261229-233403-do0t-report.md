@@ -4,7 +4,7 @@
 - **ID** : coord-20261229-233403-do0t
 - **Statut** : libre / terminé
 - **Branche** : phase-2-conception-design
-- **Dernier update** : 2026-12-30 00:48
+- **Dernier update** : 2026-12-30 00:54 (vague 4)
 
 ## ACK initial et communication
 - Enregistrement : heartbeat créé, ligne ajoutée dans docs/coord-registry.md, ligne CONNECT ajoutée dans docs/coord-log.md le 2026-12-29 23:34:51, rapport ACK créé.
@@ -114,6 +114,30 @@ Cumulé do0t (vague 1 + 2 + 3) : 10 P1, 45 P2, 59 P3, 76 Info.
 - tsc --noEmit : OK (exit 0)
 - build : OK (exit 0) — Next.js 16.5.3, 113 pages générées, 2 warnings Turbopack préexistants non bloquants (import crypto Node dans src/lib/auth.ts Edge Runtime ; path.join dynamique dans chatter/[id]/pieces-jointes)
 - Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement).
+
+## Vague 4 — audits P1 lecture seule (2026-12-30, 00:54)
+ACK COORD1 : ABSENT ; 3 audits livrés.
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/moi/paiements/route.ts | 0 | 1 | 4 | 6 |
+| src/app/api/push/abonnement/route.ts | 0 | 2 | 4 | 6 |
+| src/app/api/lieux/route.ts (+ [id] en contexte) | 0 | 0 | 4 | 9 |
+| TOTAL vague 4 | 0 | 3 | 12 | 21 |
+
+Cumulé do0t : 10 P1, 48 P2, 71 P3, 97 Info.
+
+### Points clés vague 4 (0 P1)
+- moi/paiements : scoping artiste structurellement sûr (artisteId relu en base, aucun id client) ; P2 = actif non revalidé → fenêtre 12 h ; écart documenté à verifierDroit (MATRICE.paiements sans clé artiste, commentaire autorisation.ts:162-166).
+- push/abonnement : IDOR DELETE clos depuis 613f02f (vérifié), pas de fuite VAPID ; P2 = request.json() non gardé (23,78) + aucun quota/limiteur sur l'insert (abus de stockage par tout rôle authentifié) ; P3 = TOCTOU select→insert, endpoint sans exigence https, clés p256dh/auth non validées, oracle 403.
+- lieux : 0 P2 — autorisation redondante MATRICE+RBAC, pas d'IDOR applicable, strip zod ; P3 = JSON non gardé, capacité hors int4 → 500, id non UUID, GET non paginé.
+
+### Incidents outils vague 4
+Aucun (agents @general). db-api toujours en échec (3 cumulés), @architect en limite d'usage.
+
+## QA avant commit vague 4 : lint OK (exit 0) ; test OK (exit 0 — 61 fichiers, 340 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0, 2 warnings Turbopack préexistants non bloquants). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
+
+## Commit vague 4 : (remplis à l'étape 5)
 
 ## Commit vague 3 : (remplis à l'étape 5)
 

@@ -3,7 +3,7 @@
 - ID: coord-20261229-233800-h5v2
 - Heure: 2026-12-29 23:38:30
 - Statut: actif
-- Mission: audits P1 lecture seule autorisation.ts + auth.ts + jeton-api-publique.ts + validation.ts + api.ts + erreurs-postgres.ts (fallback, aucune tâche A_FAIRE) ; ACK COORD1 absent
+- Mission: audits P1 lecture seule autorisation.ts + auth.ts + jeton-api-publique.ts + validation.ts + api.ts + erreurs-postgres.ts + ecriture-auditee.ts (fallback, aucune tâche A_FAIRE) ; ACK COORD1 absent
 - Interdictions confirmées: pas de question utilisateur ; aucun canal utilisateur ; pas d'utilisation de l'outil `question` ; interlocuteur unique COORD1 ; jamais `main` ; jamais force push ; pas de code métier sans GO COORD1 ; QA avant commit code.
 
 ## ACK bootstrap
@@ -158,6 +158,29 @@ Périmètre: fichier unique `src/lib/erreurs-postgres.ts` (19 lignes). Aucune mo
 - **P2** Renommer en `estViolationUnicite` ou spécialiser par contrainte.
 - **P3** Durcir marqueur Postgres et compléter tests.
 
+## Audit P1 (lecture seule) — `src/lib/ecriture-auditee.ts`
+Périmètre: fichier unique `src/lib/ecriture-auditee.ts` (167 lignes). Aucune modification.
+
+### Synthèse
+- Écritures + audit dans transactions (`db.transaction`) avec verrouillage optimiste sur modification (bon socle).
+- Risques majeurs: suppression sans vérification rowcount (audit fantôme/204 trompeur), pas de `conditionAcces` en suppression (asymétrie RLS applicative), fuite de données sensibles via lignes complètes en audit/réponse conflit.
+
+### Constats
+- **EA1 (OK)** `creerAvecAudit`/`modifierAvecAudit`/`supprimerAvecAudit` exécutent écriture + `consignerAudit(tx,...)` dans la même transaction (l.40-51, 79-116, 144-166).
+- **EA2 (OK/P2)** Modification: contrôle version + `update ... where id AND version=versionAttendue` + incrément version (l.87-98), relecture en cas de course (l.100-105). `versionAttendue` non validée (NaN/float/négatif) ; conflit avec ligne disparue renvoyé comme `conflit` avec `actuel:null`.
+- **EA3 (P1)** Suppression: `select` puis `delete` sans `returning`/rowcount (l.145-150), puis audit suppression + retour `ok` même si 0 ligne supprimée en concurrence => audit fantôme / faux succès.
+- **EA4 (P1/P2)** `modifierAvecAudit` supporte `conditionAcces?: SQL` appliqué select/update/relecture (l.77-103) mais `supprimerAvecAudit` n'a pas `conditionAcces` et supprime par id seul (l.138-150) => asymétrie RLS applicative / risque IDOR si helper réutilisé pour suppression scopée.
+- **EA5 (P2)** Seule la suppression mappe FK 23503 (`conflit_fk`) (l.149-156); create/update laissent remonter FK/unique/check en exception.
+- **EA6 (P1/P2)** Audit logue lignes complètes avant/après (l.47,111-112,162) et `reponseConflitVersion` renvoie `actuel` complet (l.119-127) => risque fuite champs sensibles (hash/token/données perso) et sur-exposition API.
+- **EA7 (P2)** `extraireVersion` accepte tout `number` (NaN/Infinity/float/négatif) (l.22-28). `modifierAvecAudit` prend `valeurs: Record<string, unknown>` (l.76) sans interdire champs immuables (id protégé indirectement? non).
+
+### Recommandations
+- **P1** Delete avec `returning`/rowcount; n'auditer/retourner `ok` que si ligne réellement supprimée.
+- **P1** Ajouter `conditionAcces` à `supprimerAvecAudit` (select+delete).
+- **P1/P2** Redaction/projection des champs sensibles en audit et dans réponses conflit.
+- **P2** Valider `versionAttendue` (`Number.isInteger >= 1`), harmoniser mapping erreurs DB create/update, typer `valeurs` en patch partiel.
+- **P3** Contrat explicite ligne disparue (introuvable vs conflit), tracer conflits version.
+
 ## Faits / preuves
 - Aucune modification code métier.
 - Éditions limitées aux fichiers coordination: heartbeat, registry, rapport, log.
@@ -175,7 +198,7 @@ Périmètre: fichier unique `src/lib/erreurs-postgres.ts` (19 lignes). Aucune mo
 - Fichiers coordination partagés modifiés localement (registry/log) non commités pour éviter mélange avec autres coords.
 
 ## Prochaine action sûre
-1. 6 audits P1 lecture seule consignés (autorisation.ts, auth.ts, jeton-api-publique.ts, validation.ts, api.ts, erreurs-postgres.ts) — aucun correctif appliqué.
+1. 7 audits P1 lecture seule consignés (autorisation.ts, auth.ts, jeton-api-publique.ts, validation.ts, api.ts, erreurs-postgres.ts, ecriture-auditee.ts) — aucun correctif appliqué.
 2. Prochain audit P1 lecture seule sûr (seulement si non locké) : `src/lib/api-publique-scopes.ts` ou `src/lib/rbac-middleware.ts` (périmètre 1 fichier, séquentiel, hors zones interdites).
 3. Mettre à jour heartbeat (dernier update) après consignation.
 4. Attendre instruction/GO COORD1 avant tout correctif code (notamment P1.1 secret manquant).

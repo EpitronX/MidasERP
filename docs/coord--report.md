@@ -1,3 +1,53 @@
+<!-- DEBUT-BLOC-UNIQUE-coord-20261229-235429-jRke-2 2026-12-30 00:06:33 -->
+# Rapport P1 lecture seule — `src/lib/registre-cache.ts` — slot `coord-20261229-235429-jRke-2` (2026-12-30 00:06:33 +01:00)
+
+> **Rapport canonique complet (fichier propre au slot)** : `docs/coord-20261229-235429-jRke-2-report.md` (miroir identique : `docs/coord-coord-20261229-235429-jRke-2-report.md`).
+> Fusion non destructive : ce bloc daté est préfixé au contenu existant de `docs/coord--report.md` lu juste avant, qui est préservé intégralement en dessous (marqueur de fin en pied de bloc). Ne pas toucher aux slots actifs (`x9k2`, `h5v2`, `RIAT`).
+
+## Contrôles et slot
+- **RAM** : `wmic OS get FreePhysicalMemory /Value` → **`FreePhysicalMemory=8098596` KB** (> 2 500 000 KB). Consigne COORD1 respectée : **séquentiel strict sur ce thread**, aucun sous-agent, aucun Ollama local.
+- **Branche** : `phase-2-conception-design` (jamais `main`, aucun commit, aucune modification sous `src/`, `drizzle/`, `scripts/`, `docker-compose*`, `README.md`, `docs/coord-tasks.md`).
+- **Tâches** : `docs/coord-tasks.md` toujours **sans aucune tâche `A_FAIRE`** (T-007/T-010 encore `EN_COURS` sur owners orphelins) → audit assigné directement par COORD1.
+- **Bootstrap** : slot `coord-20261229-235429-jRke-2` (suffixe `-2` de `coord-20261229-235429-jRke`, l'ancien slot reste clos). Heartbeat `docs/heartbeat-coord-20261229-235429-jRke-2.md` (`actif` puis `terminé`), 1 ligne ajoutée à `docs/coord-registry.md` et `docs/coord-log.md` sans toucher aux autres lignes, lock dédié `docs/lock-audit-registre-cache.md` créé puis `libéré` à la clôture. Aucun heartbeat/lock/rapport d'autres slots touchés. ACK COORD1 absent → non bloquant.
+- **Zones interdites** (`contacts`, `documents`, `prospection`, `support`, `webhooks`, `vitrine`) : aucune lecture en profondeur ni modification ; seuls des greps de symboles (`creerVerificateurRegistre`, `gedActive`, `portfolioActif`, `MODULE_GED_ACTIF`, `VITRINE_PORTFOLIO_ACTIVE`) ont identifié les appelants.
+
+## Consommateurs (par grep uniquement)
+- Exactement **2 instances singletons** de `creerVerificateurRegistre` (fermetures séparées, pas de collision entre elles) :
+  - `src/lib/ged-activation.ts:13-16` → `gedActive` (`extraire` sur `palier` via `PALIERS_GED.has(palier)` ; `repliEnvVar = "MODULE_GED_ACTIF"`). Appelée par **7 fichiers** (5 routes API + 2 pages, ex. `src/app/api/documents/route.ts:32,102`, `src/app/api/documents/[id]/route.ts:18,48,94`, `src/app/documents/page.tsx:21`).
+  - `src/lib/vitrine-portfolio.ts:8-10` → `portfolioActif` (`extraire` : `options?.includes("portfolio_vitrine")` ; `repliEnvVar = "VITRINE_PORTFOLIO_ACTIVE"`). Appelée par **5 fichiers** (1 route API + 4 pages, ex. `src/app/api/vitrine-informations/route.ts:23`, `src/app/vitrine/page.tsx:54`).
+  - Le booléen retourné conditionne directement des gardes d'accès fonctionnel à des droits payants (`if (!(await ...()))`).
+- **Tests** : **aucun test unitaire dédié** à `registre-cache.ts` ni à `ged-activation.ts` ; seul `src/lib/vitrine-portfolio.test.ts` teste indirectement via `portfolioActif` en faisant `vi.resetModules()` à chaque test (l.4), donc ne couvre ni changement de `CLIENT_ID` à chaud, ni concurrence, ni staleness prolongée, ni `MODULE_GED_ACTIF`.
+
+## Constats (1 P1, 4 P2, 4 P3) — aucun correctif appliqué (GO COORD1 requis)
+
+| Réf | Sévérité | Fichier(s) : ligne(s) | Risque / scénario | Correctif proposé (non appliqué) |
+|---|---|---|---|---|
+| **P1-1** | **P1** (fail-open licence illimité ; RIAT l'avait mis P2 — arbitrage COORD1) | `src/lib/registre-cache.ts:32,41-53` (`L47-49` et `L53` clés) | Le TTL de 5 min (`L13,42`) ne borne **pas** le repli : en cas d'échec `dernierResultat` est resservi **à vie du processus**. De plus `if (!reponse.ok)` (`L32`) assimile **404 client supprimé** (renvoyé par `licence/verifier/route.ts:28`), 401 et 403 à une simple panne réseau → un abonnement supprimé/révoqué conserve ses droits payants indéfiniment (des mois). Au redémarrage sans registre, `repliEnvVar=true` réactive même le droit sans contact préalable. | **TTL de grâce borné** (ex. 1–24 h selon produit) sur `dernierSuccesA` ; distinguer `succes` / `refus_definitif` (401/403/404 → invalide le cache, renvoie `false`) / `indisponible` (timeout, 5xx → grâce bornée). **Ordre de déploiement impératif** : ne couper sur 401 qu'après que les conteneurs envoient le header secret (sinon rupture de clients légitimes). |
+| **P2-1** | **P2** (résilience D13 / panne amplifiée — nouveau) | `src/lib/registre-cache.ts:13,30,32,35-53` (`L42,46-50`) | `dernierAppel` n'est mis à jour **que sur succès** (`L47-50`). Après 5 min de cache nominal, si le registre est en panne : **chaque requête utilisateur** lance un `fetch` de jusqu'à **3 s** (`L30`) — aucun cache négatif ni backoff. Et sans **single-flight** (`L42` puis `await` `L46` sans promesse partagée), N requêtes simultanées lancent **N fetchs** (stampede). TTL sans jitter → salves synchronisées de tous les conteneurs après redémarrage groupé. Latence 3 s à chaque clic pendant la panne + registre mort martelé au trafic réel (il ne peut pas récupérer). | **Single-flight** (`let appelEnCours` promesse partagée libérée en `finally`) ; **backoff / cache négatif court** (`dernierEssaiA` + délai 10→30→60 s en échec, repli servi immédiatement sans réseau pendant le backoff) ; **jitter** ±10 % sur le TTL. |
+| **P2-2** | **P2** (provenance/transport réponse — enrichit le P2 fetch de RIAT) | `src/lib/registre-cache.ts:23,28-34` ; `src/lib/env.ts:21,35` | Réponse de licence **sans secret ni signature** acceptée telle quelle (`L28-34`). `REGISTRE_URL` accepte **`http://`** sans erreur (`env.ts:21,35` regex `/^https?:\/\//`) → MITM forge `{"palier":"pro","options":[...]}` (droits activés et rendus persistants par P1-1) et lit `CLIENT_ID` en clair. Redirections suivies **par défaut** (`redirect` non précisé, jusqu'à 20 sauts) : un hôte non allowlisté de destination peut fournir le JSON accepté comme réponse de licence. `reponse.json()` (`L34`) non borné en taille : gros JSON reçu en < 3 s = pic RAM/OOM possible (timeout borne le temps, pas les octets). | `redirect: "error"` (ou `"manual"` refusant tout 3xx) ; imposer `https://` en production (dans `registre-cache.ts` et validation `env.ts`), `http://` seulement en dev ; envoyer l'en-tête secret S2S du chantier commun ; borner le corps lu (`Content-Length` plafond ~64 Ko ou stream compté). *(Note honnête : aucun header secret n'est envoyé aujourd'hui, et `fetch` retire `Authorization`/`Cookie` cross-origin — pas de fuite de header secret ici.)* |
+| **P2-3** | **P2** (désérialisation sans zod / type confusion — nouveau) | `src/lib/registre-cache.ts:16,34-37,47,53` ; `src/lib/vitrine-portfolio.ts:9` ; `src/lib/ged-activation.ts:14-15` | **Pas de crash non géré** (bon point : `reponse.json()` et `extraire` sont dans le `try` → JSON invalide ou `null` → `TypeError` interceptée par `catch` `L35`). **Mais** : (a) **type confusion** sur `options?.includes("portfolio_vitrine")` (`vitrine-portfolio.ts:9`) : si `options` est une **string** (`"prefixe_portfolio_vitrine"`), `String.prototype.includes` renvoie **`true`** ; (b) un corps 200 **incomplet** (`{}`, clé `options`/`palier` absente) fait renvoyer `undefined` par `extraire` → testé par `L47` comme « échec » → **l'ancien cache `true` est conservé** (`L53`) au lieu de couper ou signaler : une réponse corrompue fige les privilèges. | Schéma **zod** de réponse dans `registre-cache.ts` avant `extraire` (`palier` enum, `options` `z.array(z.enum(["portfolio_vitrine"]))`, etc.) ; type de retour interne discriminant (`succes(valeur)` / `refus` / `indisponible`) au lieu de `boolean \| undefined` ambigu. |
+| **P2-4** | **P2** (aveuglement ops — recoupe le « non journalisé » de RIAT) | `src/lib/registre-cache.ts:32,35-37,53` (vs `src/lib/erreurs.ts:57`, `src/instrumentation.ts:26,36-42`) | `catch { return undefined; }` **vide** (`L35-37`) et retours `undefined` muets (`L32`) : toutes les erreurs sont avalées localement → Sentry et `enregistrerErreurServeur` / `onRequestError` ne voient **rien**. Panne de licence/options ou erreur de config invisible pendant des jours. | Log serveur `console.warn` structuré **échantillonné** (1× par transition sain→dégradé, puis 1×/5 min, + 1 info au rétablissement), code technique seul (`timeout`/`http_status`/`json_invalide`) **sans URL ni `clientId`** (D12), jamais d'appel DB dans le repli. |
+| **P3-1** | **P3** (`repliEnvVar` — réponse précise COORD1) | `src/lib/registre-cache.ts:17,53` ; `src/lib/ged-activation.ts:16` ; `src/lib/env.ts:19,40,129-136` ; `src/instrumentation.ts:12` ; `.env.example:107` ; `docker-compose.prod.yml:31` ; `scripts/provisionner-client.sh:35,72` | `process.env[repliEnvVar] === "true"` (`L53`) : **absente (`undefined`) ou vide (`""`) → `false`** (fail-closed, aucun crash). Variantes `"TRUE"`, `"1"`, `"true "` (espace) → `false` silencieusement (pas de trim, sensible à la casse). Paramètre `repliEnvVar: string` non typé (typo possible sans erreur TS). **Spécifique** : `VITRINE_PORTFOLIO_ACTIVE` mal formée (`"oui"`) fait **échouer le démarrage du serveur Node** (`ErreurConfiguration` via `register()` `instrumentation.ts:12` → `lireEnv` `env.ts:129-136`, règle assumée d'`env.ts` mais brutale pour un flag optionnel). `MODULE_GED_ACTIF` (`ged-activation.ts:16`) **absent de `schemaEnv`, `.env.example`, compose et script de provisionnement** → non validé et non exposé au déploiement standard pour le repli manuel GED pourtant documenté (`registre-cache.ts:10-12`). | Typer `repliEnvVar` en union de clés booléennes connues ; `.trim().toLowerCase()` ; déclarer `MODULE_GED_ACTIF: booleen` dans `schemaEnv`, `.env.example` (`false`), `docker-compose.prod.yml` et `provisionner-client.sh` (sous GO COORD1, fichiers de config). |
+| **P3-2** | **P3** (clé de cache / isolation `clientId`) | `src/lib/registre-cache.ts:19-20,23-24,42` | Cache mono-valeur par fermeture **sans clé** `(clientId, urlRegistre)`, alors que `process.env.CLIENT_ID` et `REGISTRE_URL` sont relus dynamiquement (`L23-24`) : si un même processus change `CLIENT_ID` à chaud (script multi-client, test sans `resetModules`, future mutualisation), le cache `true` de A est servi à B jusqu'à 5 min (`L42-43`) sans appel registre. **En déploiement D24/D25 actuel (1 conteneur = 1 `CLIENT_ID` fixe), aucune fuite entre conteneurs réels.** Pas d'API d'invalidation manuelle. | Capturer `clientId`/`urlRegistre` une fois à la création (1 instance = 1 client) **ou** mémoriser la clé `${urlRegistre}::${clientId}` et invalider quand elle change (sans créer de `Map` non bornée). |
+| **P3-3** | **P3** (URL / cache HTTP préventif) | `src/lib/registre-cache.ts:28-30` ; `src/lib/env.ts:21` ; `package.json:44` | Concaténation `${urlRegistre}/api/...` : si `REGISTRE_URL` finit par `/` (accepté par `urlHttp`), URL avec `//api/licence/verifier` → risque de 404 proxy → repli silencieux. `cache: "no-store"` non écrit (préventif seulement : Next **`16.5.3`** a déjà `no-store` par défaut depuis Next 15 — pas de cache HTTP actif ici). `encodeURIComponent(clientId)` protège bien contre l'injection de query. | Normaliser `urlRegistre.replace(/\/+$/, "")` et écrire explicitement `cache: "no-store"`. |
+| **P3-4** | **P3** (ordre d'écriture / rectification TTL RIAT) | `src/lib/registre-cache.ts:13,41,48-49` | Deux requêtes concurrentes résolues dans le désordre : l'appel émis le plus tôt mais revenu le plus tard écrase `dernierResultat` avec une valeur ancienne et réécrit `dernierAppel` à l'ancien horodatage (`L48-49`) (last-write-wins non ordonné). Pas de mutation partielle à mi-affectation (JS single-thread), c'est bien l'ordre des `await` qui crée la course. **Rectification de RIAT** : `maintenant` lu avant `fetch` (`L41`) **raccourcit** (n'allonge pas) le TTL restant de la durée du fetch (effet conservateur, sans risque). | `dernierAppel = Date.now()` après réception ; compteur de génération (`++compteurAppels`) pour ne laisser écrire que la dernière requête émise (ou single-flight P2-1 qui supprime la concurrence d'écriture). |
+
+### Bon points à conserver
+- `try/catch` complet (`L27-37`) incluant `reponse.json()` et `extraire` → aucune exception non gérée ne remonte aux pages/routes (D13 « ne pas planter » tenu).
+- `AbortSignal.timeout(3000)` natif (`L30`), `encodeURIComponent(clientId)` (`L29`), mémoire cache O(1) bornée (2 booléens par fermeture, aucune fuite mémoire de Map), fermetures distinctes pour GED et portfolio.
+
+### Recoupement avec l'audit RIAT de `registre-cache.ts` (éviter double comptage)
+- Communs : fail-open/staleness non bornée + silence (`RIAT` P2-1 → ici éclaté en **P1-1** et **P2-4**), fetch non authentifié (`RIAT` P2-2 → **P2-2**), `MODULE_GED_ACTIF` (`RIAT` P3 → **P3-1**), `cache: "no-store"` (`RIAT` P3 → **P3-3**).
+- Nouveaux ici : **P2-1** (absence de mémorisation d'échec → 3 s par requête après TTL + stampede sans single-flight), **P2-3** (type confusion `string.includes` et `{}` → `undefined` prolongeant le cache), **P3-2** (absence de clé `clientId` dynamique), **P3-4** (écrasement désordonné + correction du sens de l'effet TTL de RIAT).
+
+### Arbitrages demandés à COORD1 (sans blocage)
+1. Valider P1-1 (durée du TTL de grâce bornée, réaction à 401/403/404) **et l'ordre de déploiement** avec l'envoi du secret `x-registre-secret` côté conteneurs (ne pas couper sur 401 avant déploiement de l'en-tête client).
+2. GO pour un lot cohérent sur `src/lib/registre-cache.ts` (zod réponse + single-flight + backoff + grâce bornée + `redirect: "error"` + logs échantillonnés + URL normalisée) **avec création de `src/lib/registre-cache.test.ts`** (tests unitaires absents aujourd'hui), et séparément pour la déclaration de `MODULE_GED_ACTIF` dans `env.ts` / `.env.example` / compose / `provisionner-client.sh`.
+
+<!-- FIN-BLOC-UNIQUE-coord-20261229-235429-jRke-2 -->
+
+---
+
 # Rapport complet — coord-20261229-235429-jRke (audit `/api/licence/verifier` + nettoyage orphelins)
 
 > Rapport demandé également dans `docs/coord--report.md`. Version canonique non partagée (immunisée contre les réécritures de vague d'autres slots) : `docs/coord-coord-20261229-235429-jRke-report.md`.
@@ -655,4 +705,137 @@ contacts, documents, prospection, support, webhooks, vitrine : aucune modificati
 ### 67. src/app/api/moi/paiements/route.ts — risque FAIBLE
 - Conforme : 401 sans session, 403 si rôle != artiste, artisteId résolu côté serveur (utilisateurs), filtrage SQL eq(paiements.artisteId, …), projection minimale (id/montants/facture/date/evenementNom), lecture seule, cas artisteId absent → [].
 - Vigilance : leftJoin evenements expose seulement le nom (intégrité données) ; pas de pagination ; pas de vérification d'utilisateur actif (dépend session) ; pas de try/catch.
+- Zones interdites : aucune.
+
+## Audits P1 lecture seule — vague 18 (continuité)
+
+### 68. src/app/api/configuration-initiale/import/route.ts — risque MODÉRÉ (réserve zone contacts)
+- Conforme : verifierDroit("importsSoldeOuverture","ecriture"), validation zod globale + ligne par ligne, dryRun sans écriture, transaction unique atomique, traçabilité (effectueParId, origineImportId), additif.
+- Constats : écriture multi-tables (contacts, adherents, materiel, mouvements) sous un seul droit → confused deputy si MATRICE trop large ; obtenirSession! non protégé ; request.json() non protégé (500) ; taille de lignes non bornée ici (à confirmer schéma) ; import partiel silencieux (lignes invalides ignorées si au moins une valide) ; ré-exécution sans idempotence (doublons) ; Math.abs(montant).toString() précision flottante ; date par défaut UTC ; CSRF non traité ici.
+- Zones interdites : RÉSERVE — importe et écrit dans la table `contacts` (zone interdite) au niveau données ; aucune autre zone interdite (documents, prospection, support, webhooks, vitrine absents).
+
+### 69. src/app/api/evenements/[id]/diffusion/route.ts — risque FAIBLE
+- Conforme : verifierDroit("evenements","lecture"), Drizzle paramétré, 404 homogène, projection limitée (lignes + avancement).
+- Vigilance : id non validé (UUID → 500) ; effet de bord d'écriture additive déclenché par un GET (creerLignesDiffusionPourEvenement si lignes vides — droit lecture suffit) ; doublons possibles si pas de contrainte unicité (evenement_id, plateforme_id) ou concurrence ; pas de try/catch.
+- Zones interdites : aucune.
+
+### 70. src/app/api/push/abonnement/route.ts — risque MODÉRÉ
+- Conforme : auth session requise (401), scoping utilisateurId=session.userId sur select/update/delete, upsert conditionnel, validation zod endpoint+keys.
+- Constats : pas de verifierDroit (écart convention, modèle self-service) ; endpoint z.string().url() accepté sans restriction HTTPS/hôtes push connus → SSRF stocké potentiel si l'émetteur web-push ne re-vérifie pas l'hôte ; clés p256dh/auth min(1) sans format/taille max ; oracle d'existence via 403 endpoint d'un autre utilisateur ; JSON malformé → 500 ; pas de plafond d'abonnements par utilisateur ni rate limit ; course select/insert (unicité à vérifier) ; CSRF dépend cookie.
+- Zones interdites : aucune.
+
+### 71. src/app/api/erreurs/route.ts — risque FAIBLE
+- Conforme : GET verifierDroit("erreursApplication","lecture") limité au rôle editeur ; POST verifierDroit("erreursApplication","ecriture") ; utilisateurId déduit de la session (jamais du corps) ; type forcé "client" ; validerCorps erreurClientSchema → 400.
+- Vigilance : request.json() non protégé (500) ; bornes de taille message/pile/route à confirmer dans le schéma ; GET expose pile/route/methode/nom/email à l'auditoire editeur (données à traiter comme sensibles) ; limite fixe 500 sans pagination ; pas de Cache-Control.
+- Zones interdites : aucune.
+
+## Audits P1 lecture seule — vague 19 (continuité)
+
+### 72. src/app/api/configuration-initiale/taux-tva/[id]/route.ts — risque FAIBLE
+- Conforme : verifierDroit("tauxTva","ecriture") PATCH et "suppression" DELETE, validerCorps tauxTvaSchema.partial() → 400, Drizzle paramétré, suppression logique (actif=false) qui préserve l'historique, 404 si introuvable.
+- Vigilance : mass assignment possible via ...reste si tauxTvaSchema contient id/createdAt (à confirmer) ; corps vide {} → .set({}) possible 500 ; request.json() non protégé (500) ; id non validé ; absence d'audit ; pas de contrôle d'unicité libellé.
+- Zones interdites : aucune.
+
+### 73. src/app/api/diffusion-plateformes/[id]/route.ts — risque FAIBLE
+- Conforme : PATCH verifierDroit("diffusionPlateformes","ecriture") + validerCorps diffusionPlateformeMajSchema → 400, 404 ; DELETE délégué à supprimerParId (droit suppression + audit, helper déjà audité).
+- Vigilance : absence de journal d'audit sur PATCH ; request.json() non protégé (500) ; id non validé ; réponse ligne complète ; MATRICE à confirmer.
+- Zones interdites : aucune.
+
+### 74. src/app/api/whatsapp-groupes/[id]/route.ts — risque MODÉRÉ
+- Conforme : PATCH verifierDroit("whatsappGroupes","ecriture") + validerCorps whatsappGroupeSchema.partial() → 400, 404 ; DELETE via supprimerParId.
+- Constats : absence d'audit visible (PATCH/DELETE) ; id non validé (500 si uuid malformé) ; corps vide/JSON malformé → 500 ; réponse ligne complète ; comportement DELETE dépend de supprimerParId.
+- Zones interdites : aucune.
+
+### 75. src/app/api/materiel/[id]/route.ts — risque MODÉRÉ
+- Conforme : GET/PATCH verifierDroit("materiel","lecture"/"ecriture"), PATCH validerCorps materielSchema.extend(champVersion) → 400, modifierAvecAudit (audit + verrouillage optimiste, 404/409), version exclue de valeurs, DELETE via supprimerParId (droit suppression, helper audité).
+- Constats : DELETE s'appuie entièrement sur supprimerParId (déjà audité : verifierDroit suppression + supprimerAvecAudit) ; request.json() non protégé (500) ; id non validé ; pas de try/catch DB.
+- Zones interdites : aucune.
+
+## Audits P1 lecture seule — vague 20 (continuité)
+
+### 76. src/app/api/push/preferences/route.ts — risque FAIBLE
+- Conforme : auth session (401), scoping session.userId, validerCorps preferencesSchema (boolean) → 400, upsert atomique onConflictDoUpdate.
+- Vigilance : pas de verifierDroit (écart convention, self-service) ; GET select() complet (projection recommandée) ; request.json() non protégé (500) ; contrainte unique utilisateurId requise ; Cache-Control no-store recommandé ; CSRF dépend cookie.
+- Zones interdites : aucune.
+
+### 77. src/app/api/push/cle-publique/route.ts — risque FAIBLE
+- Route publique minimale (GET) renvoyant { clePublique: process.env.VAPID_PUBLIC_KEY ?? null } ; clé publique non sensible par conception, VAPID_PRIVATE_KEY jamais lue ; dégradation silencieuse (null) conforme.
+- Vigilance : pas de verifierDroit (exception documentée, aucune table) ; pas de Cache-Control (rotation clé) ; pas de validation de format.
+- Zones interdites : aucune.
+
+### 78. src/app/api/health/route.ts — risque FAIBLE
+- Route publique de santé (exemptée de session dans proxy), force-dynamic, SQL statique select 1 (aucune entrée), réponse verifierSante (statut ok/degrade + base), HTTP 200/503, aucun détail interne.
+- Vigilance : endpoint public non rate-limité (sondage DB répété, signal binaire) ; vérifier que verifierSante capture les exceptions et n'expose qu'un statut minimal (sante.ts audité : oui).
+- Zones interdites : aucune.
+
+### 79. src/app/api/utilisateurs/[id]/route.ts — risque MODÉRÉ
+- Conforme : PATCH verifierDroit("utilisateurs","ecriture"), DELETE "suppression" ; validerCorps utilisateurSchema → 400 ; mot de passe haché seulement si fourni ; motDePasseHash jamais renvoyé (COLONNES_PUBLIQUES) ; garde editeur (404) ; self-delete interdit (409) ; garde dernier admin actif (409) ; conflit email → 409.
+- Constats : promotion/attribution du rôle administrateur non gardée localement (repose sur MATRICE admin-only) ; auto-modification non encadrée (changement de son propre rôle/mdp sans mdp actuel) ; TOCTOU sur nombreAdministrateursRestants (hors transaction) ; PATCH = remplacement complet (actif défaut true, artisteId || null) ; request.json() non protégé (500) ; id non validé ; robustesse mot de passe déléguée au schéma (≥12 à confirmer en PATCH).
+- Zones interdites : aucune.
+
+## Audits P1 lecture seule — vague 21 (continuité)
+
+### 80. src/app/api/evenements/[id]/route.ts — risque FAIBLE
+- Conforme : GET verifierDroit("evenements","lecture"), PATCH verifierDroit("evenements","ecriture"), PATCH validerCorps evenementMajSchema.extend(champVersion) → 400, modifierAvecAudit + reponseConflitVersion (404/409), RLS appliquée (accesAutorise en GET avec 404, clauseResponsable en PATCH), mapping explicite des champs, DELETE via supprimerParId (helper déjà audité : droit suppression vérifié).
+- Vigilance : request.json() non protégé (500) ; id non validé ; DELETE sans RLS par ligne visible dans ce fichier (le helper supprimerParId ne reçoit pas de clauseResponsable) ; PATCH permet de modifier responsableId/communicationLancee/communicationForcee (repose sur règles métier/audit).
+- Zones interdites : aucune.
+
+### 81. src/app/api/billets/[id]/route.ts — risque ÉLEVÉ
+- Conforme : GET/PATCH verifierDroit("billets","lecture"/"ecriture"), PATCH validerCorps billetSchema.extend(champVersion) → 400, modifierAvecAudit + 409 ; DELETE via supprimerParId (qui fait verifierDroit suppression — atténue le point 1).
+- Constats ÉLEVÉS : (1) fail-open du contrôle par ligne quand contactId est null : la condition `if (!estAdminOuGestionnaire && billet.contactId)` laisse passer tout utilisateur table-wide (et pour DELETE toute session via supprimerParId) ; devrait refuser si contactId null (403). (2) DELETE ne fait pas de verifierDroit local dans ce fichier (repose sur supprimerParId), mais effectue un contrôle par ligne incomplet avant délégation. (3) PATCH : le contrôle par ligne porte seulement sur l'ancien contactId ; un utilisateur non admin/gestionnaire peut fournir un contactId tiers ou null dans le corps (réaffectation non contrôlée).
+- Vigilance : oracle d'existence 404 vs 403 ; id non validé ; request.json() non protégé (500) ; GET renvoie la ligne complète ; vérification de rôle ad hoc administrateur/gestionnaire hors MATRICE (durcissement légitime mais à garder aligné).
+- Zones interdites : aucune (importe contacts uniquement pour lire responsableId — pas de logique métier contacts).
+
+### 82. src/app/api/billets/[id]/entree/route.ts — risque FAIBLE
+- Conforme : auth session (401), estAutorise(role, "billets","ecriture") → 403, UPDATE atomique anti-double-scan (WHERE id AND scanne_le IS NULL RETURNING), scannePar=session.userId, Drizzle paramétré, 500 générique sans détail, 404/200 idempotent si déjà scanné.
+- Vigilance : n'utilise pas verifierDroit (contrôle manuel estAutorise + cast role as Role) ; id non validé ; scanneLe renvoyé = new Date() distinct de celui écrit (préférer returning) ; 200 plutôt que 409 pour doublon ; catch sans log ; CSRF dépend cookie.
+- Zones interdites : aucune.
+
+### 83. src/app/api/utilisateurs/mentionnables/route.ts — risque MODÉRÉ
+- Conforme : auth session (401), projection minimale (id + nom), filtrage actif=true et role != editeur, Drizzle paramétré, lecture seule.
+- Constats : hors MATRICE volontairement (commentaire) — ouvert à tout rôle authentifié y compris artiste et pilotage → énumération de l'annuaire interne (id+nom) ; pas de pagination ; pas de Cache-Control no-store ; pas de try/catch.
+- Zones interdites : aucune.
+
+## Audits P1 lecture seule — vague 22 (continuité)
+
+### 84. src/app/api/store/modules/route.ts — risque MODÉRÉ
+- Conforme : GET public catalogue filté statut="approuve" + projection 6 colonnes (pas de fuite champs internes) ; POST public valide soumissionModuleSchema → 400, vérifie version charte courante, slug unique 409, statut "soumis" jamais publié directement.
+- Constats : POST public sans authentification ni rate-limit/anti-bot (création massive auteurs/modules/versions → spam/DoS, P1) ; usurpation d'identité auteur si email existant (aucune preuve de possession d'email) ; absence de transaction (auteur→module→version non atomiques, module orphelin possible) ; request.json() non protégé (500) ; cheminPackage/capacitesDemandees stockés sans normalisation (risque différé si consommés sans revalidation) ; returning() complet expose colonnes internes ; validation déléguée à soumissionModuleSchema ; RGPD emails auteurs sans consentement visible.
+- Zones interdites : aucune (tables modules, auteurs_modules, guideline_modules, modules_versions).
+
+### 85. src/app/api/store/guideline/route.ts — risque MODÉRÉ
+- Route publique GET (charte) : lecture seule, orderBy misAJourLe desc limit(1), 404 si non configurée.
+- Constats : pas de verifierDroit (exception assumée « publique », non tracée MATRICE) ; select() sans projection → retourne la ligne complète (colonnes internes) sur endpoint anonyme ; pas de Cache-Control ; pas de try/catch.
+- Zones interdites : aucune (table guidelineModules).
+
+### 86. src/app/api/store/modules/mes-abonnements/route.ts — risque MODÉRÉ
+- Conforme : GET lecture seule, Drizzle paramétré, filtres actif=true et statut="approuve", projection 4 champs.
+- Constats : pas d'authentification — clientId en query string sans session/secret/signature → lecture inter-clients arbitraire (IDOR) ; clientId non validé (format/uuid/longueur, seul cas absent → 400) ; pas de rate limiting ; pas de Cache-Control no-store ; pas de try/catch.
+- Zones interdites : aucune.
+
+### 87. src/app/api/parametres-api/cles/route.ts — risque FAIBLE
+- Conforme : verifierDroit("clesApi","lecture"/"ecriture"), validerCorps cleApiCreationSchema.omit({clientId}) → 400 (anti-usurpation clientId), scopes vérifiés contre scopeValide (liste fermée) → 400, dégradation D13 (503 si registre injoignable), aucun REGISTRE_URL/clientId exposé.
+- Vigilance : request.json() non protégé (500) ; pas de rate limiting sur création de clés ; pas de journal d'audit au niveau route (dépend helper/registre) ; GET sans Cache-Control no-store ; dépendances MATRICE/helpers à confirmer ; pas de CSRF explicite.
+- Zones interdites : aucune.
+
+## Audits P1 lecture seule — vague 23 (continuité)
+
+### 88. src/app/api/cles-api/[id]/route.ts — risque MODÉRÉ
+- Conforme : double contrôle (refuserSiCleInterneInvalide x-cle-interne timing-safe, puis verifierDroit("clesApi","ecriture")), corps JSON try/catch → 400, validerCorps revocationSchema (clientId uuid) → 400, UPDATE paramétré WHERE id AND clientId (404 identique), set limité à revoqueeLe, 204, 500 générique.
+- Constats : clientId non lié à l'appelant (repose sur verifierDroit + clientId fourni — IDOR horizontal si droit trop large) ; révocation non idempotente sur l'horodatage (revoqueeLe réécrit, sans isNull) ; invalidation des jetons Ed25519 déjà émis non visible (TTL à confirmer) ; id de chemin non validé (300/500 au lieu de 400) ; ordre contrôles clé interne avant RBAC (comportement différencié) ; pas d'audit applicatif.
+- Zones interdites : aucune.
+
+### 89. src/app/api/parametres-api/cles/[id]/route.ts — risque FAIBLE
+- Conforme : PATCH verifierDroit("clesApi","suppression") en tête, params Promise await, 204 sans corps, 503 générique si registre injoignable, aucune lecture de corps.
+- Vigilance : IDOR délégué à revoquerMaCleApi(id) (helper déjà audité : id interpolé brut dans l'URL → injection de chemin notée en vague 4) ; id non validé ; pas de try/catch autour du helper ; 503 indifférencié (introuvable vs injoignable) ; PATCH inhabituel pour révocation ; pas d'audit dans la route.
+- Zones interdites : aucune.
+
+### 90. src/app/api/store/modules/[slug]/route.ts — risque FAIBLE
+- Conforme : verifierDroit("modules","lecture") en tête, Drizzle paramétré eq(slug), params Promise await, 404 {error}, lecture seule.
+- Vigilance : select() sans projection (expose toutes colonnes de modules si champs internes) ; pas de filtre de visibilité/publié (énumération brouillons possible) ; slug non validé ; pas de try/catch ; pas de Cache-Control no-store.
+- Zones interdites : aucune.
+
+### 91. src/app/api/store/modules/[slug]/signalements/route.ts — risque MODÉRÉ
+- Conforme : slug résolu via Drizzle paramétré limit(1), moduleId issu de la base, validerCorps signalementModuleSchema → 400.
+- Constats : pas de filtre statut publié (oracle d'existence 404 vs 201/400 sur modules non publiés, P1 potentiel) ; endpoint public en écriture sans rate-limit/anti-spam ; .returning() complet renvoyé (réémet emailSignalant PII + champs internes) ; request.json() non protégé (500) ; bornes/enum/format email délégués au schéma ; description stockée brute (stored XSS si rendu non échappé) ; écart assumé convention verifierDroit (public).
 - Zones interdites : aucune.

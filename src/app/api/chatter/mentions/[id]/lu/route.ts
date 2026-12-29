@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { chatterMentions } from "@/db/schema-metier";
-import { obtenirSession } from "@/lib/autorisation";
+import { obtenirSession, verifierDroit } from "@/lib/autorisation";
 
 export async function POST(
   request: NextRequest,
@@ -12,6 +12,9 @@ export async function POST(
   if (!session) {
     return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
   }
+
+  const refus = verifierDroit(request, "chatterMentions", "ecriture");
+  if (refus) return refus;
 
   const { id } = await params;
 

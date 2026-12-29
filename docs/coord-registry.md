@@ -16,3 +16,4 @@
 | coord-- | terminé | 2026-12-29 22:42:41 | 2026-12-29 22:45:00 | en attente | docs/coord-coord--report.md |
 | coord-20261229-235429-jRke | 2026-12-29 23:54:29 | terminé | terminé — audit P1 licence/verifier (3 P1, 4 P2, 2 P3, GO COORD1 requis, 0 code modifié) + nettoyage 6 heartbeats / 3 lignes registry / 3 locks orphelins | 2026-12-30 00:00:19 | docs/coord-coord-20261229-235429-jRke-report.md |
 | coord-20261229-235429-jRke-2 | 2026-12-30 00:02:08 | terminé | terminé — audit P1 lecture seule src/lib/registre-cache.ts (1 P1, 4 P2, 4 P3, GO COORD1 requis, 0 code modifié) ; lock libéré | 2026-12-30 00:07:07 | docs/coord-20261229-235429-jRke-2-report.md |
+| coord-20261229-235429-jRke-3 | 2026-12-30 00:08:40 | actif | audit P1 lecture seule src/app/api/brevo/reserver-envoi/route.ts (aucune tâche A_FAIRE, cible non auditée par concurrents) | 2026-12-30 00:08:40 | docs/coord-coord-20261229-235429-jRke-3-report.md |

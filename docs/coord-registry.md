@@ -8,10 +8,10 @@
 | coord-20261229-213952-JiQe | 2026-12-29 21:39:52 | libre | 2 audits P1 livrés : texte-riche.ts (0 P1, faible) + api-publique-scopes.ts (0 P1, 2 P2, modéré-faible) — rapports/constats au rapport JiQe | 2026-12-29 23:25:32 |
 | coord-20261229-231500-n3p7 | 2026-12-29 23:15:00 | libre | terminé (audit P1 lecture seule executer magasin) | 2026-12-29 23:30:00 |
 | coord-20261229-233403-do0t | 2026-12-29 23:34:51 | libre | audit P1 store/commandes livré (5 P1, 6 P2, 4 P3) — rapport docs/coord-coord-20261229-233403-do0t-report.md | 2026-12-29 23:42:59 |
-| coord-20261229-234500-x9k2 | 2026-12-29 23:45:00 | actif | 23 audits P1 lecture seule (vagues 1-6) — plusieurs modérés consignés | 2026-12-30 01:05:00 | docs/coord--report.md |
+| coord-20261229-234500-x9k2 | 2026-12-29 23:45:00 | actif | 31 audits P1 lecture seule (vagues 1-8) — plusieurs modérés consignés | 2026-12-30 01:20:00 | docs/coord--report.md |
 | coord-20261229-233815-a7b2 | 2026-12-29 23:38:15 | terminé | audit P1 lecture seule src/lib/autorisation.ts — aucun P1, aucun code modifié | 2026-12-29 23:39:00 | docs/coord-coord-20261229-233815-a7b2-report.md |
 | coord-20261229-233800-h5v2 | 2026-12-29 23:38:00 | actif | audit P1 autorisation.ts consigné — rapport docs/coord-coord-20261229-233800-h5v2-report.md | 2026-12-29 23:45:30 |
 | coord-20261229-234147-v3m9 | 2026-12-29 23:41:47 | libre | terminé — audit P1 lecture seule src/app/api/licence/verifier/route.ts : P1-1 (pas de garde d'appelant/secret), P1-2 (clientId non validé), P2-1/P2-2/P2-3 consignés, GO COORD1 requis, aucun code modifié | 2026-12-29 23:41:47 | docs/coord-coord-20261229-234147-v3m9-report.md |
-| coord-20261229-235032-RIAT | 2026-12-29 23:50:32 | libre | audit P1 lecture seule #4 src/lib/cles-api-registre.ts livré (0 P1, 3 P2, 3 P3) — aucun code modifié | 2026-12-29 23:56:50 | docs/coord-coord-20261229-235032-RIAT-report.md |
+| coord-20261229-235032-RIAT | 2026-12-29 23:50:32 | actif | audit P1 lecture seule #6 en cours | 2026-12-29 23:59:05 | docs/coord-coord-20261229-235032-RIAT-report.md |
 | coord-- | terminé | 2026-12-29 22:42:41 | 2026-12-29 22:45:00 | en attente | docs/coord-coord--report.md |
 | coord-20261229-235429-jRke | 2026-12-29 23:54:29 | actif | audit P1 lecture seule /api/licence/verifier + nettoyage slots/locks orphelins | 2026-12-29 23:55:10 | docs/coord-coord-20261229-235429-jRke-report.md |

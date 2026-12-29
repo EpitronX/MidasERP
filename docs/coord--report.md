@@ -170,3 +170,48 @@ contacts, documents, prospection, support, webhooks, vitrine : aucune modificati
 - Positif : requêtes Drizzle paramétrées (eq/lte/and), logique pure sans montant inventé, garde-fou garde < 500 sur récurrence, échéances inactives/sans montant exclues, repli propre si parametresFinanciers vide, aucun secret.
 - Vigilance : pas de contrôle d'autorisation dans le module (verifierDroit attendu dans les routes : fuite/écriture données financières sinon) ; enregistrerParametresFinanciers upsert non atomique (select puis insert/update) ; taux non bornés dans le module (validation zod attendue côté route) ; récurrence hors énumération → 500 occurrences sur la même date (gonflement ×500) ; calculs en flottants JS (dérive centimes) ; versNombre transforme NaN/invalides en 0 silencieusement.
 - Zones interdites : aucune (tables mouvements, echeances, parametresFinanciers uniquement).
+
+## Audits P1 lecture seule — vague 7 (continuité)
+
+### 24. src/lib/feature-flags.ts — risque MODÉRÉ
+- Positif : aucun secret en dur, pas de log du token, UNLEASH_URL absent → false, repli false explicite, pas d'eval/accès fichier, paramètres sensibles non écrasables par contexte.
+- Constats : P1-1 surcharge possible de clientId par l'appelant (spread contexte.properties après clientId) ; P1-2 token Unleash optionnel et URL non validée (http possible, erreurs masquées) ; P1-3 initialize = true avant initialize() sans try/catch (exception synchrone non gérée) ; P1-4 commentaire inexact (le SDK peut garder un état stale true) + init paresseuse (premiers false puis true) ; P1-5 appName partagé "midaserp", clientId "" si CLIENT_ID absent ; P1-6 nom de flag non validé.
+- Zones interdites : aucune (simple mention documentaire de vitrine-portfolio.ts en commentaire).
+
+### 25. src/lib/i18n-interface.ts — risque FAIBLE
+- Dictionnaire statique CLES_INTERFACE_FR (12 paires clé/valeur), aucune logique, aucune E/S, aucun secret, aucune injection. Réserve mineure : Record<string, string> (typage élargi).
+- Zones interdites : aucune (seuls libellés nav.contacts / nav.documents, purement déclaratifs).
+
+### 26. src/lib/sante.ts — risque FAIBLE
+- Fonction pure verifierSante avec sonde injectée, aucun accès DB direct, exposition minimale (ok/degrade + base), timeout 2s avec clearTimeout dans finally, aucune injection.
+- Vigilance mineure : delaiMs non borné ; promesse sous-jacente continue sans AbortSignal ; pas de journalisation ; en-têtes/mapping HTTP relèvent de la route /api/health.
+- Zones interdites : aucune.
+
+### 27. src/lib/devises.ts — risque FAIBLE
+- Positif : requêtes Drizzle paramétrées (eq/lte/and, orderBy desc), aucun sql brut, filtre lte(dateEffet, date) (pas de taux futur), pas de filtre client_id (architecture).
+- Vigilance : ambiguïté retour null (EUR taux 1:1 implicite vs devise sans taux) ; pas de validation format deviseCode/date ; casse/espaces ("eur" contourne le court-circuit EUR) ; ordre sans id départage ; select() complet dans listerDevisesActives ; taux string numeric à ne pas convertir en flottant côté appelant ; pas d'autorisation dans le module (routes).
+- Zones interdites : aucune (devises, tauxChange).
+
+## Audits P1 lecture seule — vague 8 (continuité)
+
+### 28. src/lib/chatter.ts — risque FAIBLE
+- Positif : mapping CHATTER_ENTITES vers tables de droits (deny-by-default), extraction/segmentation des mentions, regex linéaire (pas de ReDoS significatif), déduplication et minuscules.
+- Vigilance : estEntiteChatterValide utilise `valeur in CHATTER_ENTITES` (clés héritées __proto__/constructor/toString → true → tableDroitPour renvoie Object) — utiliser Object.hasOwn ; jetonMention n'échappe pas nomAffiche (] et ](uuid)@[ permettent d'usurper des mentions) et ne valide pas utilisateurId UUID ; regex [0-9a-f-]{36} permissive ; contrôle d'accès des mentions délégué à l'appelant ; pas de limite de taille du corps ; nomAffiche renvoyé tel quel (React échappe, jamais dangerouslySetInnerHTML).
+- Zones interdites : aucune (référence déclarative contact: "contacts" sans requête).
+
+### 29. src/lib/chatter-tables.ts — risque MODÉRÉ (réserve zone contacts)
+- Mapping statique ChatterEntiteType → table Drizzle (contacts, adherents, artistes, evenements, paiements). Aucune requête/logique.
+- Constats : indexation d'objet littéral vulnérable aux clés héritées si entiteType non validé (constructor/toString/__proto__ truthy) — Object.hasOwn ou Map recommandé ; satisfies compile-time seulement ; pas de freeze ; vérification d'existence ne préjuge pas des droits (verifierDroit côté route) ; oracle d'existence possible via écarts 404/403.
+- Zones interdites : RÉSERVE — le fichier importe et référence la table `contacts` (zone interdite) symboliquement (aucune requête/écriture). Aucune autre zone interdite.
+
+### 30. src/lib/billetterie-anti-surreservation.ts — risque MODÉRÉ (P1 à corriger)
+- Positif : réservation atomique avec SELECT ... FOR UPDATE sur l'événement (jauge), sérialisation des réservations, alerte seuil 85% déclenchée une fois par franchissement, liste d'attente avec rang, pas de suppression physique de billets, requêtes sql paramétrées, déterminerStatutReservation/doitAlerterRemplissage purs.
+- P1-1 : surréservation par double annulation concurrente — le billet est lu avant l'acquisition du verrou événement sans FOR UPDATE sur la ligne billet ; deux annulations concurrentes lisent statut "confirme", la 2e utilise sa lecture périmée et promeut un second billet → surréservation. Correctif : relire/verrouiller le billet sous le verrou événement ou UPDATE conditionnel WHERE statut <> 'annule' RETURNING *.
+- P1-2 : notifier() appelé après commit sans try/catch → échec push remonte alors que l'opération est validée (risque de réessai → doublon).
+- Secondaires : protection dépend de tous les chemins d'insertion passant par cette fonction ; capacite typée number|null mais execute brut peut renvoyer string ; pas de validation prix/source/contactId dans le module ; flottants pour le seuil.
+- Zones interdites : aucune (billets/evenements + push interne ; contactId est une FK stockée, pas de logique contact).
+
+### 31. src/lib/rapprochement-bancaire.ts — risque FAIBLE
+- Positif : fonctions pures sans effet de bord, rien n'est appliqué automatiquement (confirmation explicite requise), includes sans RegExp (pas de ReDoS).
+- Vigilance : nom de contact vide → normaliser("") → includes("") toujours vrai (suggéré pour toutes les opérations) ; filtrage des cotisations impayées délégué à l'appelant ; Number("12,50") → NaN silencieux ; faux positifs de sous-chaîne ; pas de limite de candidats ; pas d'autorisation dans le module.
+- Zones interdites : aucune (ContactCandidate local, matching de chaînes sur liste fournie par l'appelant, sans requête contacts).

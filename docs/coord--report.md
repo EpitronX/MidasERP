@@ -546,3 +546,69 @@ contacts, documents, prospection, support, webhooks, vitrine : aucune modificati
 - Conforme : verifierDroit lecture/ecriture, validerCorps donSchema → 400, Drizzle paramétré.
 - Vigilance : GET db.select().from(dons) intégral sans pagination/projection (données financières) ; aucune journalisation d'audit (ni création ni lecture) ; request.json() non protégé ; donateurId confié au schéma/FK ; montant bornes/précision à confirmer (number → toString) ; dateDon || null ; pas de contrôle rôle financier spécifique (dépend MATRICE).
 - Zones interdites : aucune.
+
+## Audits P1 lecture seule — vague 13 (continuité)
+
+### 48. src/app/api/cotisations/route.ts — risque FAIBLE
+- Conforme : verifierDroit lecture/ecriture, validerCorps cotisationSchema → 400, creerAvecAudit, mapping explicite, Drizzle paramétré.
+- Vigilance : request.json() non protégé (500) ; GET sans pagination ; borne/précision du montant déléguée à cotisationSchema ; unicité adhérent+année à vérifier ; FK adherentId → 500 si non gérée.
+- Zones interdites : aucune.
+
+### 49. src/app/api/mouvements/route.ts — risque FAIBLE
+- Conforme : verifierDroit lecture/ecriture, validerCorps mouvementSchema → 400, creerAvecAudit, mapping explicite, spread conditionnel des champs optionnels.
+- Vigilance : request.json() non protégé (500) ; montant.toString() dépend des bornes fini/positif du schéma ; GET non paginé (grand livre financier) ; erreurs DB non gérées.
+- Zones interdites : aucune.
+
+### 50. src/app/api/budget/route.ts — risque FAIBLE
+- Conforme : verifierDroit lecture/ecriture, validerCorps budgetSchema → 400, creerAvecAudit, mapping explicite, montantPrevu.toString().
+- Vigilance : request.json() non protégé (500) ; GET sans pagination ; unicité annee/poste à confirmer côté schéma.
+- Zones interdites : aucune.
+
+### 51. src/app/api/echeances/route.ts — risque FAIBLE
+- Conforme : verifierDroit lecture/ecriture, validerCorps echeanceSchema → 400, creerAvecAudit, mapping explicite ; notification push interne si alerte (notifier("financier")).
+- Vigilance : request.json() non protégé (500) ; notification après insertion sans try/catch (500 si notifier échoue alors que créé) ; GET non paginé.
+- Zones interdites : aucune.
+
+## Audits P1 lecture seule — vague 14 (continuité)
+
+### 52. src/app/api/lieux/route.ts — risque FAIBLE
+- Conforme : verifierDroit lecture/ecriture, validerCorps lieuSchema → 400, creerAvecAudit.
+- Vigilance : request.json() non protégé (500) ; GET sans pagination ; erreurs DB non gérées.
+- Zones interdites : aucune.
+
+### 53. src/app/api/artistes/route.ts — risque FAIBLE
+- Conforme : verifierDroit lecture/ecriture, validerCorps artisteSchema → 400, creerAvecAudit, clauseResponsable (RLS) en GET.
+- Vigilance : request.json() non protégé (500) ; responsableId acceptable depuis le corps (schéma à vérifier) ; asymétrie lecture scopée / écriture non scopée ; pas de pagination.
+- Zones interdites : aucune.
+
+### 54. src/app/api/financements/route.ts — risque FAIBLE
+- Conforme : verifierDroit lecture/ecriture, validerCorps financementSchema → 400, creerAvecAudit, mapping explicite, défauts statut "demande"/alerte false.
+- Vigilance : request.json() non protégé (500) ; GET sans pagination ; bornes financementSchema à vérifier ; erreurs DB non gérées.
+- Zones interdites : aucune.
+
+### 55. src/app/api/paiements/route.ts — risque FAIBLE
+- Conforme : verifierDroit lecture/ecriture, validerCorps paiementSchema → 400, creerAvecAudit, mapping explicite ; notifierGroupesWhatsapp non bloquant (.catch, pas d'await → dégradation D13).
+- Vigilance : request.json() non protégé (500) ; GET non paginé (données financières) ; role interpolé dans message WhatsApp (si schéma enum risqué faible) ; erreurs DB non gérées.
+- Zones interdites : aucune.
+
+## Audits P1 lecture seule — vague 15 (continuité)
+
+### 56. src/app/api/materiel/route.ts — risque FAIBLE
+- Conforme : verifierDroit lecture/ecriture, validerCorps materielSchema → 400, creerAvecAudit.
+- Vigilance : request.json() non protégé (500) ; GET sans pagination ; erreurs DB non gérées.
+- Zones interdites : aucune.
+
+### 57. src/app/api/questionnaires/route.ts — risque FAIBLE
+- Conforme : verifierDroit lecture/ecriture, validerCorps questionnaireSchema → 400, mapping explicite, createdBy issu de la session (jamais du corps), défauts brouillon/accesPublic false.
+- Vigilance : absence de journal d'audit (insert direct db.insert sans creerAvecAudit) ; request.json() non protégé (500) ; GET sans pagination ; modele opaque à borner côté schéma ; XSS stocké dépend de l'échappement UI.
+- Zones interdites : aucune.
+
+### 58. src/app/api/whatsapp-groupes/route.ts — risque MODÉRÉ
+- Conforme : verifierDroit lecture/ecriture, validerCorps whatsappGroupeSchema → 400, Drizzle paramétré.
+- Constats : absence de journal d'audit sur la création (db.insert direct sans creerAvecAudit) ; request.json() non protégé (500) ; erreurs DB/contraintes non gérées (500) ; GET sans pagination ; pas de rate limiting.
+- Zones interdites : aucune.
+
+### 59. src/app/api/export-fec/route.ts — risque FAIBLE
+- Conforme : verifierDroit("mouvements","lecture"), Drizzle paramétré gte/lte, lecture seule, 400 {error} conformes, dégradation silencieuse ASSOCIATION_SIREN (sirenConfigure booléen), Content-Type text/plain + attachment.
+- Vigilance : dates validées par regex seule (dates calendaires invalides acceptées, debut > fin non rejeté) ; pas de borne de période (chargement mémoire) ; pas de Cache-Control no-store ; nomFichier (genererFec) à sanitizer ; MATRICE mouvements:lecture à vérifier (rôles financiers uniquement).
+- Zones interdites : aucune.

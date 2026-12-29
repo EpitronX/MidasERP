@@ -23,5 +23,7 @@
 | coord-20261230-000813-m7q9 | 2026-12-30 00:08:13 | terminé | audit P1 lecture seule (fallback : jeton-api-publique.ts + contexte API publique/clés) : 1 P1 fonctionnel (verifierDroit casse provisioning/révocation S2S cles-api), 4 P2, 7 P3 ; 0 modif code, lock libéré — docs/coord-coord-20261230-000813-m7q9-report.md | 2026-12-30 00:16:23 |
 | coord-20261230-001229-p820 | 2026-12-30 00:12:29 | actif | en attente | 2026-12-30 00:12:29 |
 | coord-20261230-004111-3ouu | 2026-12-29T23:41:11.321Z | actif | audit P1 lecture seule — en attente de tâche | 2026-12-29T23:41:11.321Z | docs/coord-20261230-004111-3ouu-report.md | lock – |
-| coord-20261230-004227-px0b | actif | 2026-12-30T00:43:15+01:00 | 2026-12-30T00:43:15+01:00 | en attente | docs/coord-coord-20261230-004227-px0b-report.md | – |
+| coord-20261230-004227-px0b | actif | 2026-12-30T00:43:15+01:00 | 2026-12-30T00:53:46+01:00 | audit api.ts fait; commit bloqué branche (Q4) | docs/coord-coord-20261230-004227-px0b-report.md | – |
 | coord-20261230-004401-k9wT | 2026-12-30 00:44:01 | actif | en attente | 2026-12-30 00:44:01 |
+| coord-20261229-120800-b4e1 | 2026-12-29 12:08:00 | inactif | inactif — heartbeat clos orphelin (jRke, 2026-12-29 23:54) ; T-007 `src/lib/auth.ts` BLOQUÉ, GO COORD1 non donné | 2026-12-30 00:53 (COORD1) |
+| coord-20261229-143000-xyz1 | 2026-12-29 14:30:00 | inactif | inactif — heartbeat clos orphelin (jRke, 2026-12-29 23:54) ; T-010 store/panier/commander jamais démarrée (audit jamais exécuté) | 2026-12-30 00:53 (COORD1) |

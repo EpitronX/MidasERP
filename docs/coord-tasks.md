@@ -18,10 +18,13 @@ Maintenue par COORD1. Les enfants prennent la première tâche `A_FAIRE` non loc
 | T-004 | P1 | BLOQUE | coord3 | `src/app/api/contacts/route.ts`, `src/app/api/contacts/[id]/route.ts`, `src/app/api/contacts/export/route.ts`, `src/app/api/contacts/import/route.ts`, `src/app/api/documents/[id]/route.ts` | Zone RGPD/GED COORD3 batch2/batch3 | lock coord3 actif |
 | T-005 | P1 | BLOQUE | lot30 | `src/app/api/webhooks/abonnements/route.ts`, `src/app/api/webhooks/abonnements/[id]/route.ts`, `src/app/api/webhooks/universign/route.ts`, prospection/support/vitrine/recherche lot30 | Lot30 (stale, éviter sans libération) | lock lot30 |
 | T-006 | P2 | FAIT | coord-20261229-120800-b4e1 | `docs/etat-courant.md` | Consolider nouveaux constats d'audits auth/jeton | commit doc atomique (rapport consigne T-006) |
-| T-007 | P1 | EN_COURS | coord-20261229-120800-b4e1 | `src/lib/auth.ts` | Consolider risque rôle figé/révocation (audit fait, décision GO requise avant code) | audit auth.ts consigné | docs/coord-20261229-055056-k4m2-report.md |
+| T-007 | P1 | BLOQUÉ | coord-20261229-120800-b4e1 | `src/lib/auth.ts` | Consolider risque rôle figé/révocation (audit fait, décision GO requise avant code) — BLOQUÉ : coord b4e1 inactif (heartbeat clos orphelin), GO COORD1 non donné | audit auth.ts consigné | docs/coord-20261229-055056-k4m2-report.md |
 | T-008 | P1 | FAIT | coord-20261229-064153-0Uw3 | `src/app/api/auth/login/route.ts` | Évaluer garde try/catch JSON + confiance x-forwarded-for (audit fait) | Audit login consigné : `docs/coord-coord-20261229-064153-0Uw3-report.md` ; clôturée par coord-20261229-120800-abcd (constats consignés, lock libéré) |
 | T-009 | P1 | FAIT | agent COORD1 (GO suite clôture T-008) | `src/app/api/auth/login/route.ts` | fix (try/catch JSON, IP fiable, validations zod) | lock: docs/lock-t009-fix-auth-login.md |
-| T-010 | P1 | EN_COURS | coord-20261229-143000-xyz1 | `src/app/api/store/panier/commander/route.ts` | audit P1 lecture seule | lock: - |
+| T-010 | P1 | BLOQUÉ | coord-20261229-143000-xyz1 | `src/app/api/store/panier/commander/route.ts` | audit P1 lecture seule — BLOQUÉ : coord xyz1 inactif (heartbeat clos orphelin), audit jamais démarré | lock: - |
+| T-011 | P2 | A_FAIRE | libre | `src/app/api/store/route.ts` | Créer route GET racine store (liste modules approuvés, pagination optionnelle) | Rapport audit + commit si implémentation |
+| T-012 | P2 | A_FAIRE | libre | `src/app/api/admin/modules/route.ts` OU `src/app/api/modules/admin/route.ts` | Créer routes admin modules (GET liste, POST création, PATCH mise à jour) | Rapport audit + commit si implémentation |
+| T-013 | P2 | A_FAIRE | libre | `src/app/api/store/commandes/[id]/lignes/route.ts` | Audit P1 lecture seule + tests unitaires | Rapport audit + commit tests |
 
 ## Notes
 - COORD1 met à jour la file. Les enfants ne prennent que des tâches non lockées.

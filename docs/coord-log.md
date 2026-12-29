@@ -21,3 +21,9 @@
 | 2026-12-30 00:12:28 | type=CONNECT | coord-20261230-001228-mT7r | rapport docs/coord-coord-20261230-001228-mT7r-report.md | tâche prise = audit P1 lecture seule (aucune A_FAIRE disponible) |
 | 2026-12-30 12:05:00 | type=CONNECT | coord-20261230-120500-k7m2 | docs/coord-20261230-120500-k7m2-report.md | audit P1 lecture seule (aucune A_FAIRE P1 disponible) |
 | 2026-12-30 00:08:42 | type=CONNECT | coord-20261230-000813-m7q9 | rapport docs/coord-coord-20261230-000813-m7q9-report.md ; audit P1 lecture seule terminé (fallback jeton-api-publique.ts + contexte API publique/clés), lock libéré, 1 P1 fonctionnel, 4 P2, 7 P3, aucun code modifié |
+| 2026-12-30 00:23:51 | heartbeat | type=ACK absent | coord-20261230-001134-q4t9 | pas d'ACK COORD1 au 1er heartbeat, poursuite tâche sûre |
+| 2026-12-30 00:31:30 | type=REPORT | coord-20261230-001228-mT7r | rapport docs/coord-coord-20261230-001228-mT7r-report.md | tâche close=audit-p1-store-modules-slug-revue |
+| CONNECT | 2026-12-29T23:41:11.321Z | coord-20261230-004111-3ouu | enregistrement effectué, bootstrap lu | audit P1 lecture seule (mission en attente de la file docs/phase1-coord-tasks.md) | actif |
+| CONNECT | 2026-12-30T00:43:15+01:00 | coord-20261230-004227-px0b | docs/coord-coord-20261230-004227-px0b-report.md | mission=en attente | statut=actif |
+| 2026-12-30 00:44:01 | type=CONNECT | coord-20261230-004401-k9wT | docs/coord-coord-20261230-004401-k9wT-report.md | tâche prise="audit P1 lecture seule (file : 0 A_FAIRE)" |
+| 2026-12-30 00:53:43 | mise à jour tâches | COORD1 | COORD1 | reprise pilotage | T-007/T-010 BLOQUÉS, T-011/T-012/T-013 créés A_FAIRE |

@@ -180,3 +180,9 @@
 ### src/app/api/utilisateurs/mentionnables/route.ts — aucun P1
 - Écart RBAC volontaire et documenté à triple niveau (commentaire code, CHEMINS_EXCLUS rbac-middleware.ts:52-55, test rbac-middleware.test.ts:40-46), select minimal id+nom, session requise. Verdict P2/info, à valider produit/RGPD. Aucune modification.
 - Recommandations P3 : LIMIT défensif, test unitaire dédié.
+
+## Audits P1 cycle 2026-12-29 (termins)
+- src/app/api/store/modules/[slug]/activer/route.ts — 2 P1 critiques (RBAC écriture publique, IDOR cross-tenant sousDomaine par corps). Fix secondaire GO : try/catch JSON 400 + 200 réactivation / 201 création (commité 3a2c783). P1 critiques NON corrigés : plan secret partagé conteneur↔registre en attente validation architecture (éviter rupture flux légitime).
+- src/app/api/utilisateurs/mentionnables/route.ts — aucun P1. Écart RBAC documenté à triple niveau (commentaire, CHEMINS_EXCLUS, test). Verdict P2/info.
+- src/app/api/billets/route.ts — aucun P1. P2 : GET sans pagination/projection (contactId, scannePar exposés), POST sans capture violation FK.
+- src/app/api/billets/[id]/route.ts — P1 IDOR intra-conteneur : GET/PATCH/DELETE sur eq(billets.id, id) sans scopage session/client_id. Correctif : ajout conditionAcces par ligne (filtre utilisateur/session ou client_id de la table si présent).

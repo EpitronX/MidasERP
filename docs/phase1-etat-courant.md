@@ -80,3 +80,18 @@
 ## MAJ COORD3 — 2026-12-29 (audit lecture seule lot 37)
 - Lot 37 (COORD3): audit lecture seule check:api routes non protégées (`node scripts/check-api-protection.mjs`, exit 0, 146 routes, 107 protégées, 39 non protégées heuristique) + croisement inventaire 146 routes vs constats (3 routes prospection lot30 non couvertes mais lockées; 6 routes config/connecteurs ambigües revendiquées lot23 sans constat dédié mais lock lot23 imposé par master-directives). Constats: `docs/phase1-constats-securite-routes-37-2026-12-29.md`. Aucun changement code métier. Aucun push main.
 - COORD3 lock lot37 créé puis supprimé après commit; lot30 toujours en conflit; lot23 config/connecteurs toujours à respecter malgré absence fichier lock. Prochain: surveillance locks levés / consolidation si demandé.
+
+## MAJ COORD3 — 2026-12-29 (batch1 zones 3-4, lecture+audit+patchs atomiques)
+- Bascule @architect (modèle qwen non trouvé).
+- Périmètre audité (5 fichiers): `consentements/route/[id]`, `contacts/anonymiser`, `contacts/export`, `documents/signature` (2 fichiers).
+- Commits poussés:
+  - `39a9674` — fix: durcit export contact et patch consentement json.
+  - `c976255` — fix: complete anonymisation rgpd contact.
+  - `502adfc` — fix: securise transition signature document.
+- Détail par périmètre:
+  - export contact: contrôle ownership `accesAutorise`.
+  - consentements/[id] PATCH: 400 sur JSON invalide.
+  - anonymisation contact: `verifierDroit` suppression + UUID + `siret`/`tvaIntracommunautaire` anonymisés + réponse minimisée.
+  - signature document: réservation atomique statut + rollback prestataire.
+- QA: lint/test/tsc/build PASS à chaque commit. Aucun changement destructif, pas de migration, pas de push main.
+- Restant batch1 non patché: `consentements/route.ts` (doublon 409 à valider métier), `webhooks/universign` exclu (lot30).

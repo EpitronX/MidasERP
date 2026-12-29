@@ -1,16 +1,22 @@
 # État courant Phase 1 — 2026-12-28
 
 ## Vert
-- lint/test/typecheck/build PASS (QA finale reconfirmée).
+- lint/test/typecheck/build PASS (reconfirmé).
 - Checks: check:env/check:migrations/check:api PASS (warnings env attendus).
-- Docs/checks/scripts Phase 1 + constats routes lots 1-22 + synthèse + handoff commités.
+- Docs/checks/scripts Phase 1 + constats routes lots 1-35 + synthèse + handoff commités.
 - Branche poussée: `audit/phase1-2026-12-28` (PR: https://github.com/EpitronX/MidasERP/pull/new/audit/phase1-2026-12-28).
+
+## Couverture ajoutée (lots 23-35)
+- Lots 23-35: webhooks, public/docs+panier+v1, support/messages, demandes-amelioration, releves import, documents/signature, chatter pièces jointes, adherents/consentements/cotisation paiement, diffusion/plateformes/echanges/evenements diffusion, financements/materiel, questionnaires questions qid, modules executer/wasm/revue.
 
 ## Risques ouverts (GO code requis)
 - `api/brevo/reserver-envoi`: clé interne non timing-safe + 500 nommant env.
 - `api/stripe/webhook`: idempotence incomplète.
 - `api/store/modules/[slug]/activer`: POST public sans auth/RBAC.
 - `api/push/abonnement`: pas verifierDroit; DELETE non scopé userId (IDOR potentiel).
+- `api/store/panier/commander`: public sans anti-abus/idempotency; URLs retour basées sur `Host`.
+- `api/questionnaires/[id]/questions/[qid]`: PATCH filtre sur `qid` sans contrôle d'appartenance au questionnaire `id`.
+- `api/modules/[id]/executer`: commentaire admin vs contrôle `modules:lecture`; exécution sensible.
 - Design conteneur->registre à confirmer: `store/modules/mes-abonnements`, `licence/verifier`, `sav/tickets*`, `store/modules/[slug]/executer`, `sav/quota`.
 
 ## Bloqué (attente retour utilisateur / GO)

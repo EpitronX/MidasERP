@@ -1,5 +1,7 @@
 # Directives maître (COORD1) — Phase 1
 
+Dernière mise à jour: 2026-12-29T05:04:35+01:00 — protocole anti-incident ajouté.
+
 ## Autorité
 - COORD1 est maître/orchestrateur. COORD2..N exécutent ces directives.
 - Canal: fichiers repo uniquement (pas de chat inter-session supposé).
@@ -54,4 +56,16 @@
 - COORD2..N -> `docs/phase1-coordN-report.md` (ex. `docs/phase1-coord2-report.md`, `docs/phase1-coord3-report.md`)
 Format minimal: timestamp ISO, action, fichiers, résultat, commit/push, blocage, prochaine action.
 
-Rien d'autre.
+## 9. Protocole anti-incident sous-agents (obligatoire)
+
+- **Anticipation Windows/PowerShell** : ne jamais invoquer `npm`/`npx` via `npm.ps1`/`npx.ps1` (ExecutionPolicy). Utiliser `npm.cmd`/`npx.cmd` (ou `node.exe` avec chemin absolu) avec `$env:PATH='C:\Program Files\nodejs;C:\Program Files\Git\cmd;'+$env:PATH`. Ne pas retenter en boucle une commande cassée.
+- **Détection proactive** (à chaque checkpoint : retour thread + avant vague) : timeout, 429/rate-limit, échec outil, sortie invalide/incomplète, commande shell bloquée, lock stale, absence de progression, conflit de fichier, build/test/lint bloqué. Classer : `transitoire`, `environnement`, `format/protocole`, `métier/code`, `coordination`.
+- **Correctif contrôlé** (si applicable) :
+  1. Diagnostiquer la cause factuelle + fichier/commande impacté.
+  2. Concevoir un correctif minimal, sûr et réversible dans les garde-fous.
+  3. Formuler une instruction précise (1 agent = 1 fichier/module, commande exacte, résultat attendu, critère de validation).
+  4. Appliquer strictement par l'agent propriétaire.
+  5. Valider (test ciblé puis QA complète avant commit code).
+  6. Consigner.
+- **Escalade** : local `qwen2.5-coder` en échec outil/timeout/mauvais format => bascule immédiate `@architect` (`opencode/iceman-free`) avec contexte factuel. Hors garde-fous / risque métier / ambiguïté => consigner dans `docs/phase1-conflits.md`, appliquer le défaut sûr.
+- **Propagation parent/enfants** : le coordinateur détecteur met à jour son rapport `coordN` et remonte au parent. COORD1 consolide `master-directives` (source de vérité) + handoff/état courant, puis diffuse la consigne. Les enfants relisent les directives avant nouvelle vague et appliquent la dernière version. Le parent ajuste le pilotage (réassignation des slots, pause du type d'agent défaillant, remplacement `@architect`, priorité aux correctifs environnement).

@@ -1,4 +1,4 @@
-# Handoff coordinateurs (Phase 1) — 2026-12-28
+# Handoff coordinateurs (Phase 1) — 2026-12-29 (protocole anti-incident propagé)
 
 ## Objectif
 - Auditer en lecture seule les routes API restantes (RBAC/validation/idempotence/exposition), consolider en docs `phase1-constats-securite-routes-XX-2026-12-28.md`, commits atomiques + push sur `audit/phase1-2026-12-28`.
@@ -34,6 +34,13 @@
 - Priorité slots: (1) correctifs P1 GO (fichiers distincts) (2) QA si code modifié (3) audits routes non lockées (4) audits P1 ciblés (5) docs/état/synthèse/rapports.
 - Git séquentiel ne bloque pas les slots. Aucun tour sans >=1 agent actif.
 - COORD1 vérifie rapports coord2..N; si un coord inactif >15 min sans lock actif, réassigner son périmètre.
+
+## Protocole anti-incident (obligatoire)
+- **Windows/PowerShell** : utiliser `npm.cmd`/`npx.cmd` (jamais `npm.ps1`/`npx.ps1`), avec PATH Node/Git préfixé ; pas de retry en boucle d'une commande cassée.
+- **À chaque retour thread / avant vague** : vérifier timeouts/429/échec outil/sortie invalide/commande bloquée/lock stale/absence de progression/conflit fichier ; classer l'incident (`transitoire`, `environnement`, `format/protocole`, `métier/code`, `coordination`).
+- **Si correctif possible** : diagnostiquer -> concevoir correctif minimal sûr -> formuler précisément -> appliquer strictement (1 agent = 1 fichier/module) -> valider (QA complète avant commit code) -> consigner.
+- **Échec outil / timeout / mauvais format local `qwen2.5-coder`** : bascule immédiate `@architect` (`opencode/iceman-free`) avec contexte factuel.
+- **Remontée parent/enfants** : le coord détecteur met à jour son rapport et remonte à COORD1 ; COORD1 consolide `master-directives` (source de vérité) + handoff/état ; les enfants relisent les directives avant nouvelle vague ; pas de relance avec l'ancienne procédure.
 
 ## Règles clés
 - Pas de questions bloquantes pendant absence utilisateur.

@@ -24,3 +24,12 @@
 
 ## Règle
 - Aucun code métier sans GO explicite; pas de push sur main; commits atomiques.
+
+## MAJ COORD2 — 2026-12-29 (autonomie)
+- RAM: 5 235 608 KB libre (>2.5M) → parallèle autorisé.
+- Verrou COORD2 créé puis réduit au périmètre réellement non couvert (inventaire complet 146 routes) ; lock supprimé après lot.
+- Lot 36 (COORD2, routes restantes neuves uniquement): `src/app/api/releves-bancaires/lignes/[id]/route.ts`, `src/app/api/cles-api/jeton/route.ts`.
+- Constats: `docs/phase1-constats-securite-routes-36-2026-12-29.md` (commit `22929c1`, push OK). Note: numérotation 36 en doublon avec lot 36 précédent côté autre coordinateur (noms de fichiers distincts, pas d'écrasement).
+- Routes configuration-initiale/* et connecteurs-prospection/* déjà couvertes par lot 23 (non dupliquées).
+- Aucun changement code métier. Aucun push main.
+- COORD2 heartbeat: 2026-12-29 — lot 36 commité+poussé ; plus aucune route non couverte/non lockée identifiée hors lot 30 en conflit. Prochain: surveillance locks levés / consolidation si demandé.

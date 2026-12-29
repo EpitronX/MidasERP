@@ -4,7 +4,9 @@ import { CAPACITES_DISPONIBLES } from "./modules-capacites";
 // Format AAAA-MM-JJ (ISO court), utilisé par tous les champs date de
 // l'application : un seul motif, pour éviter qu'une correction ou un
 // assouplissement futur n'oublie l'une des occurrences.
-export const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)");
+export const dateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)");
 
 // Champ à ajouter (via .extend(champVersion)) au schéma de validation de
 // toute route PATCH protégée par verrouillage optimiste (voir
@@ -17,7 +19,10 @@ export const champVersion = {
 // Webhooks sortants (Phase 1, P1.11) : liste fermee des evenements qu'un
 // abonnement peut souscrire. Etendre ici au fur et a mesure que de nouveaux
 // points d'emission sont cables (src/lib/webhooks.ts, declencherWebhook).
-export const EVENEMENTS_WEBHOOK_DISPONIBLES = ["evenements.cree", "billets.cree"] as const;
+export const EVENEMENTS_WEBHOOK_DISPONIBLES = [
+  "evenements.cree",
+  "billets.cree",
+] as const;
 
 export const webhookAbonnementSchema = z.object({
   url: z.string().trim().url("URL invalide"),
@@ -96,7 +101,10 @@ export const contactSchema = z.object({
   tvaIntracommunautaire: z
     .string()
     .trim()
-    .regex(/^[A-Z]{2}[A-Z0-9]{2,13}$/, "Le numéro de TVA intracommunautaire est invalide")
+    .regex(
+      /^[A-Z]{2}[A-Z0-9]{2,13}$/,
+      "Le numéro de TVA intracommunautaire est invalide",
+    )
     .nullable()
     .optional()
     .or(z.literal("")),
@@ -203,11 +211,15 @@ export const rapprochementLigneSchema = z
   .refine(
     (donnees) =>
       donnees.statut === "rapproche"
-        ? [donnees.cotisationId, donnees.donId, donnees.referenceFacture].filter((valeur) => valeur)
-            .length === 1
+        ? [
+            donnees.cotisationId,
+            donnees.donId,
+            donnees.referenceFacture,
+          ].filter((valeur) => valeur).length === 1
         : true,
     {
-      message: "Un rapprochement doit référencer exactement une cotisation, un don ou une facture",
+      message:
+        "Un rapprochement doit référencer exactement une cotisation, un don ou une facture",
     },
   );
 
@@ -267,7 +279,11 @@ export const utilisateurSchema = z.object({
   role: z.enum(["administrateur", "gestionnaire", "mc", "artiste", "pilotage"]),
   actif: z.boolean().optional(),
   // Requis à la création, optionnel à l'édition (laisser vide = inchangé).
-  motDePasse: z.string().min(12, "12 caractères minimum").optional().or(z.literal("")),
+  motDePasse: z
+    .string()
+    .min(12, "12 caractères minimum")
+    .optional()
+    .or(z.literal("")),
   artisteId: z.string().uuid().nullable().optional(),
 });
 
@@ -298,8 +314,17 @@ export const questionQuestionnaireSchema = z.object({
 // Réponse à un questionnaire : { [questionId]: valeur | valeur[] }
 export const reponseQuestionnaireSchema = z.object({
   repondantNom: z.string().trim().max(200).nullable().optional(),
-  repondantEmail: z.string().trim().email().nullable().optional().or(z.literal("")),
-  reponses: z.record(z.string().uuid(), z.union([z.string(), z.array(z.string())])),
+  repondantEmail: z
+    .string()
+    .trim()
+    .email()
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+  reponses: z.record(
+    z.string().uuid(),
+    z.union([z.string(), z.array(z.string())]),
+  ),
 });
 
 export const erreurClientSchema = z.object({
@@ -348,7 +373,9 @@ export const documentMajSchema = z.object({
   artisteId: z.string().uuid().nullable().optional(),
   dateDocument: z.string().trim().nullable().optional(),
   description: z.string().trim().max(1000).nullable().optional(),
-  statutSignature: z.enum(["non_concerne", "brouillon", "envoye_signature", "signe"]).optional(),
+  statutSignature: z
+    .enum(["non_concerne", "brouillon", "envoye_signature", "signe"])
+    .optional(),
   signaturePrestataireId: z.string().trim().max(200).nullable().optional(),
   signatureFichierUrl: z.string().trim().max(1000).nullable().optional(),
 });
@@ -361,7 +388,11 @@ export const demandeSignatureSchema = z.object({
       z.object({
         email: z.string().trim().email("E-mail invalide"),
         nomComplet: z.string().trim().max(200).optional(),
-        ancreChamp: z.string().trim().min(1, "L'ancre du champ est requise").max(200),
+        ancreChamp: z
+          .string()
+          .trim()
+          .min(1, "L'ancre du champ est requise")
+          .max(200),
       }),
     )
     .min(1, "Au moins un signataire est requis")
@@ -430,15 +461,26 @@ export const soumissionModuleSchema = z.object({
   description: z.string().trim().min(1, "La description est requise").max(5000),
   categorie: z.string().trim().max(100).nullable().optional(),
   prixMensuelCentimes: z.number().int().nonnegative().nullable().optional(),
-  numeroVersion: z.string().trim().min(1, "Le numéro de version est requis").max(50),
+  numeroVersion: z
+    .string()
+    .trim()
+    .min(1, "Le numéro de version est requis")
+    .max(50),
   notesVersion: z.string().trim().max(2000).nullable().optional(),
   cheminPackage: z.string().trim().max(500).nullable().optional(),
   // Capacités demandées : uniquement dans la liste fermée et prédéfinie
   // (D3, src/lib/modules-capacites.ts), jamais une valeur libre.
-  capacitesDemandees: z.array(z.enum(CAPACITES_DISPONIBLES)).max(20).optional().default([]),
+  capacitesDemandees: z
+    .array(z.enum(CAPACITES_DISPONIBLES))
+    .max(20)
+    .optional()
+    .default([]),
   // L'auteur doit explicitement accepter la version courante de la
   // charte de publication pour pouvoir soumettre un module.
-  versionGuidelineAcceptee: z.string().trim().min(1, "Acceptation de la charte requise"),
+  versionGuidelineAcceptee: z
+    .string()
+    .trim()
+    .min(1, "Acceptation de la charte requise"),
 });
 
 export const revueModuleSchema = z.object({
@@ -447,11 +489,21 @@ export const revueModuleSchema = z.object({
   // Sous-ensemble des capacités demandées que l'administrateur valide
   // réellement : un module n'obtient jamais plus que ce qui est approuvé
   // ici, quelle que soit sa demande.
-  capacitesApprouvees: z.array(z.enum(CAPACITES_DISPONIBLES)).max(20).optional().default([]),
+  capacitesApprouvees: z
+    .array(z.enum(CAPACITES_DISPONIBLES))
+    .max(20)
+    .optional()
+    .default([]),
 });
 
 export const signalementModuleSchema = z.object({
-  emailSignalant: z.string().trim().email().nullable().optional().or(z.literal("")),
+  emailSignalant: z
+    .string()
+    .trim()
+    .email()
+    .nullable()
+    .optional()
+    .or(z.literal("")),
   motif: z.string().trim().min(1, "Le motif est requis").max(200),
   description: z.string().trim().max(2000).nullable().optional(),
 });
@@ -542,14 +594,22 @@ export const connecteurProspectionSchema = z.object({
 export const campagneProspectionSchema = z.object({
   nom: z.string().trim().min(1, "Le nom est requis").max(200),
   canal: z.enum(["email", "instagram", "whatsapp"]),
-  modeleMessage: z.string().trim().min(1, "Le modèle de message est requis").max(5000),
+  modeleMessage: z
+    .string()
+    .trim()
+    .min(1, "Le modèle de message est requis")
+    .max(5000),
   delaiRelanceJours: z.number().int().min(1).max(90).optional(),
 });
 
 export const messageProspectionSchema = z.object({
   campagneId: z.string().uuid(),
   contactId: z.string().uuid().nullable().optional(),
-  destinataireNom: z.string().trim().min(1, "Le nom du destinataire est requis").max(200),
+  destinataireNom: z
+    .string()
+    .trim()
+    .min(1, "Le nom du destinataire est requis")
+    .max(200),
   destinataireIdentifiant: z
     .string()
     .trim()
@@ -570,7 +630,14 @@ export const parametresEntiteSchema = z.object({
   tvaIntracommunautaire: z.string().trim().max(30).nullable().optional(),
   telephone: z.string().trim().max(50).nullable().optional(),
   email: z.string().trim().email().nullable().optional().or(z.literal("")),
-  siteWeb: z.string().trim().url().max(300).nullable().optional().or(z.literal("")),
+  siteWeb: z
+    .string()
+    .trim()
+    .url()
+    .max(300)
+    .nullable()
+    .optional()
+    .or(z.literal("")),
   deviseReference: z.string().trim().length(3).optional(),
 });
 
@@ -579,6 +646,12 @@ export const tauxTvaSchema = z.object({
   taux: z.number().min(0).max(100),
   parDefaut: z.boolean().optional(),
   actif: z.boolean().optional(),
+});
+
+export const parametresFinanciersSchema = z.object({
+  profilOrganisation: z.enum(["auto_entrepreneur", "association", "pme"]),
+  tauxReserveUrssaf: z.number().min(0).max(1).nullable().optional(),
+  tauxReserveTva: z.number().min(0).max(1).nullable().optional(),
 });
 
 export const tauxChangeSchema = z.object({

@@ -3,7 +3,7 @@
 - ID: coord-20261229-233800-h5v2
 - Heure: 2026-12-29 23:38:30
 - Statut: actif
-- Mission: audits P1 lecture seule autorisation.ts + auth.ts + jeton-api-publique.ts + validation.ts (fallback, aucune tâche A_FAIRE) ; ACK COORD1 absent
+- Mission: audits P1 lecture seule autorisation.ts + auth.ts + jeton-api-publique.ts + validation.ts + api.ts (fallback, aucune tâche A_FAIRE) ; ACK COORD1 absent
 - Interdictions confirmées: pas de question utilisateur ; aucun canal utilisateur ; pas d'utilisation de l'outil `question` ; interlocuteur unique COORD1 ; jamais `main` ; jamais force push ; pas de code métier sans GO COORD1 ; QA avant commit code.
 
 ## ACK bootstrap
@@ -119,6 +119,27 @@ Périmètre: fichier unique `src/lib/validation.ts` (704 lignes). Aucune modific
 - **P2** Date calendaire valide + uniformiser champs date; URL webhook https+max; max sur contenu/secret/photoUrls/scopes/réponses questionnaire.
 - **P3** Exposer paths validation; harmoniser siret/TVA/devise/sens/statut; expliciter politique strict/strip.
 
+## Audit P1 (lecture seule) — `src/lib/api.ts`
+Périmètre: fichier unique `src/lib/api.ts` (41 lignes). Aucune modification.
+
+### Synthèse
+- Helper mince conforme au nominal (verifierDroit suppression d'abord, mapping 404/409/204, pas de fuite SQL). Pas d'injection SQL identifiée (Drizzle paramétré).
+- Écarts: erreurs DB inattendues non normalisées en `{error}` (500 framework), `id` non validé (UUID invalide => 500), robustesse concurrence suppression héritée de `supprimerAvecAudit`.
+
+### Constats
+- **AP1 (OK)** `verifierDroit(request, droitTable, "suppression")` avant action (l.23-24). Refus retourné tel quel.
+- **AP2 (OK)** Mapping statut: `introuvable`->404 `{error:"Introuvable"}` (l.29-30), `conflit_fk`->409 message générique sans détail SQL (l.31-37), `ok`->204 sans corps (l.38-39). Conforme AGENTS.
+- **AP3 (P2)** Pas de garde d'exhaustivité runtime sur le switch (l.28-40).
+- **AP4 (OK/P2)** `table` typée Drizzle (`PgTable & { id: AnyPgColumn }`), pas d'interpolation SQL. `droitTable` constante côté appelants; table inconnue => 403 via deny-by-default.
+- **AP5 (P1)** `id` non validé (UUID attendu). UUID invalide / erreur DB inattendue remonte non capturée (`supprimerAvecAudit` throw hors FK) => 500 non normalisé `{error}` (contrat API rompu).
+- **AP6 (P2)** Robustesse héritée `supprimerAvecAudit`: select-then-delete sans verrou/rowcount; suppression concurrente peut produire audit fantôme + 204 trompeur. Pas de `conditionAcces` comme `modifierAvecAudit`.
+- **AP7 (P3)** `estViolationUniciteEmail` teste `23505` générique (nom trompeur); pas de test unitaire dédié `api.ts`.
+
+### Recommandations
+- **P1** Normaliser erreurs inattendues en `{error: "Erreur interne"}` contrôlé + mapper UUID invalide (400/404) ou intercepter `22P02`.
+- **P2** Suppression atomique via `delete(...).returning()`/rowcount; garde exhaustivité switch; envisager `conditionAcces` si suppression scopée.
+- **P3** Renommer/alias helper unicité; ajouter tests unitaires `supprimerParId` (mocks verifierDroit/supprimerAvecAudit).
+
 ## Faits / preuves
 - Aucune modification code métier.
 - Éditions limitées aux fichiers coordination: heartbeat, registry, rapport, log.
@@ -136,7 +157,7 @@ Périmètre: fichier unique `src/lib/validation.ts` (704 lignes). Aucune modific
 - Fichiers coordination partagés modifiés localement (registry/log) non commités pour éviter mélange avec autres coords.
 
 ## Prochaine action sûre
-1. 4 audits P1 lecture seule consignés (autorisation.ts, auth.ts, jeton-api-publique.ts, validation.ts) — aucun correctif appliqué.
+1. 5 audits P1 lecture seule consignés (autorisation.ts, auth.ts, jeton-api-publique.ts, validation.ts, api.ts) — aucun correctif appliqué.
 2. Prochain audit P1 lecture seule sûr (seulement si non locké) : `src/lib/api-publique-scopes.ts` ou `src/lib/rbac-middleware.ts` (périmètre 1 fichier, séquentiel, hors zones interdites).
 3. Mettre à jour heartbeat (dernier update) après consignation.
 4. Attendre instruction/GO COORD1 avant tout correctif code (notamment P1.1 secret manquant).

@@ -25,3 +25,7 @@ Journal append-only. Le child enregistre sa connexion; COORD1 confirme la prise 
 | 2026-12-29T12:08:00Z | CONNECT | coord-20261229-120800-b4e1 | docs/phase1-coord-20261229-120800-b4e1-report.md | T-006 | |
 | 2026-12-29 06:41:53 | CONNECT | coord-20261229-064153-0Uw3 | docs/phase1-coord-coord-20261229-064153-0Uw3-report.md | en attente | |
 | 2026-12-29 06:41:53 | ACK COORD1 | coord-20261229-064153-0Uw3 | docs/phase1-coord-coord-20261229-064153-0Uw3-report.md | tâche confirmée: - | bootstrap COORD1 enregistré; sélection de tâche à suivre |
+| 2026-12-29T07:52:22.9326777+01:00 | CONNECT | coord-20261229-153000-q7z2 | docs/phase1-coord-20261229-153000-q7z2-report.md | audit lecture seule P1 src/lib/autorisation.ts (aucune A_FAIRE non lockée) | Auto-bootstrap DHCP-like; RAM 9530320 KB; ACK COORD1 attendu |
+ACK COORD1 | 2026-12-29T15:25:00+01:00 | coord-20261229-143000-xyz1 | vu | tâche confirmée: audit P1 lecture seule store/panier/commander | Connexion validée, mission confirmée.
+ACK COORD1 | 2026-12-29T15:25:00+01:00 | coord-20261229-120800-abcd | clôture T-008 validée | GO fix auth/login (1 fichier, QA avant commit) | GO émis.
+REJET | 2026-12-29T15:25:00+01:00 | coord-2026-12-29-060-22-2371 | ID non conforme + fichiers racine hors docs/ | jamais committer | Fichiers bruit à ignorer.

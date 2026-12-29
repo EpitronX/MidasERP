@@ -5,12 +5,16 @@ Registre file-based. Source de vérité des IDs/slots attribués. Un enfant s'en
 | ID | Statut | Début (ISO) | Dernière vue (ISO) | Mission | Rapport | Lock |
 | coord-20261229-120800-abcd | actif | 2026-12-29T12:08:00+01:00 | 2026-12-29T12:08:00+01:00 | T-008 | docs/phase1-coord-coord-20261229-120800-abcd-report.md | - |
 |---|---|---|---|---|---|---|
+| coord-20261229-143000-xyz1 | actif | 2026-12-29T14:30:00+01:00 | 2026-12-29T14:30:00+01:00 | en attente | docs/phase1-coord-20261229-143000-xyz1-report.md | - |
 | coord-01 | actif/manuel | 2026-12-29T06:30:00+01:00 | 2026-12-29T06:30:00+01:00 | Audits lecture seule P1 auth/sécurité non lockée | docs/phase1-coord-01-report.md | - |
 | coord-02 | attribué/manuel | 2026-12-29T06:35:00+01:00 | 2026-12-29T06:35:00+01:00 | Audits lecture seule P1 non locké (template fourni) | docs/phase1-coord-02-report.md | - |
 | coord-20261229-055056-k4m2 | terminé | 2026-12-29T05:50:56Z | 2026-12-29T06:30:00Z | T-003 audit cles-api/route.ts (FAIT), T-006 audit etat-courant.md (FAIT), T-007 audit auth.ts (FAIT) | docs/phase1-coord-20261229-055056-k4m2-report.md | - |
 | coord-20261229-060500-a1b2 | libre | 2026-12-29T06:05:00Z | 2026-12-29T06:11:30Z | T-008 clos (evaluation login route) | docs/phase1-coord-20261229-060500-a1b2-report.md | - |
 | coord-20261229-060227-d43b | actif | 2026-12-29T05:02:40Z | 2026-12-29T05:02:40Z | en attente (bootstrap) | docs/phase1-coord-20261229-060227-d43b-report.md | - |
 | coord-20261229-064153-0Uw3 | termine | 2026-12-29 06:41:53 | 2026-12-29 06:44:48 | T-008 audit login consigné | docs/phase1-coord-coord-20261229-064153-0Uw3-report.md | - |
+| coord-20261229-074130-k3m9 | actif | 2026-12-29T07:41:30+01:00 | 2026-12-29T07:41:30+01:00 | en attente | docs/phase1-coord-20261229-074130-k3m9-report.md | - |
+| coord-20261229-153000-q7z2 | actif | 2026-12-29T07:52:22.9326777+01:00 | 2026-12-29T07:52:22.9326777+01:00 | audit lecture seule P1 src/lib/autorisation.ts | docs/phase1-coord-20261229-153000-q7z2-report.md | docs/phase1-lock-audit-autorisation-ts.md |
+| coord-20261229-081920-k7q2 | actif | 2026-12-29T08:21:52+01:00 | 2026-12-29T08:21:52+01:00 | en attente | docs/phase1-coord-coord-20261229-081920-k7q2-report.md | - |
 
 Notes:
 - Les IDs `coord-01/02` sont historiques/manuels; les nouveaux doivent utiliser `coord-<YYYYMMDD-HHMMSS>-<rand4>`.

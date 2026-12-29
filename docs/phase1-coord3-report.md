@@ -1,8 +1,8 @@
 # Rapport COORD3
 
-- status: batch2 zones 3-4 livré (patches P1) ; lock à supprimer après commit docs
-- last_update: 2026-12-29T05:34:54.1319114+01:00
-- current_lock: docs/phase1-lock-coord3-zones3-4-rgpd-ged-batch2.md (suppression après commit docs)
+- status: batch3 zones 3-4 livré (patches P1) ; lock à supprimer après commit docs
+- last_update: 2026-12-29T05:58:08.3678374+01:00
+- current_lock: docs/phase1-lock-coord3-zones3-4-rgpd-ged-batch3.md (suppression après commit docs)
 - branch: audit/phase1-2026-12-28
 
 ## Journal
@@ -23,10 +23,14 @@
   - 8d16096 fix: durcit patch contact et import csv (src/app/api/contacts/[id]/route.ts JSON invalide, accepteEmails/trace consentement uniquement si champ fourni; src/app/api/contacts/import/route.ts limites 5Mo/1000 lignes)
 - QA PASS lint/test/tsc/build pour les 2 lots. Ambiguïté documentée: import contacts accepteEmails masse sans preuve RGPD (pas de changement règle métier), quota annuaire/import non atomique non traité dans patch minimal.
 - Non patché batch2: contacts route pagination/doublons consentement (déjà vu batch1/risques), réassignation responsableId sur PATCH contact (ambiguïté métier), atomicité/quota/dédoublonnage import CSV (plus large).
+- 2026-12-29: Batch3 zones 3-4 (GO P1 sûr) audits 2 fichiers (documents/route, documents/[id]/fichier) + patch contacts/route déjà audité.
+  - b91e184 fix: durcit contacts et documents batch3 (src/app/api/contacts/route.ts JSON invalide + limit 500 + dateConsentement; src/app/api/documents/route.ts validation type/uuid query + formData/size NaN guards + cleanup FK insert; src/app/api/documents/[id]/fichier/route.ts refus précoce rôles non autorisés + try/catch lecture + headers no-store/nosniff)
+- QA PASS lint/test/tsc/build. Commit initial bloqué par biome (node:crypto/non-null/let typé) corrigé puis QA relancée verte.
+- Note: contacts/route.ts réapparu en status post-commit mais diff vide (faux positif EOL CRLF/LF, hash identique HEAD).
 
 ## Blocages
 - lot30 verrouillé/conflit (iceman-free) => exclu.
 - lot23 config/connecteurs ambigu mais lock imposé par master-directives => exclu.
 
 ## Next action
-- commit docs batch2, supprimer lock, prendre batch3 (documents route + documents/[id]/fichier + contacts/route) si non locké.
+- commit docs batch3, supprimer lock, checkpoint/surveillance (plus de fichiers zones 3-4 évidents hors lot30 webhooks/universign).

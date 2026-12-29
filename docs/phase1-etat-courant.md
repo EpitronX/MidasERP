@@ -98,6 +98,13 @@
 - QA PASS lint/test/tsc/build à chaque commit. Aucun changement destructif, pas de migration, pas de push main.
 - Ambiguïtés non traitées (garde sûre seulement): import CSV consentements masse sans preuve RGPD / quota / atomicité / dédoublonnage; réassignation responsableId sur PATCH contact (décision métier).
 
+## MAJ COORD3 — 2026-12-29 (batch3 zones 3-4 RGPD/GED)
+- Batch3 (COORD3, GO P1 sûr): contacts/route + documents/route + documents/[id]/fichier.
+- Commit poussé: b91e184 `fix: durcit contacts et documents batch3`.
+- Périmètre: contacts/route => JSON invalide, limite 500, dateConsentement; documents/route => validation query type/uuid, formData invalide, fichier vide, garde NaN config taille/plafond, cleanup FK insert; documents/[id]/fichier => refus précoce rôles non autorisés, lecture fichier en try/catch, headers no-store/nosniff/RFC5987.
+- QA PASS lint/test/tsc/build. Commit initial bloqué par hook biome (corrigé: node:crypto, filtre recherche sans non-null assertion, typage cree).
+- Note: `src/app/api/contacts/route.ts` signalé modifié en status après commit mais diff vide (faux positif EOL, contenu identique HEAD).
+
 ### Propagation docs coordination (contexte)
 - `36b53c1` ajoute le protocole anti-incident coordinateurs dans `docs/phase1-master-directives.md` + `docs/phase1-handoff-coordinateurs.md`.
 - Propagation aux coord enfants: **EFFECTIVE** côté repo/source de vérité, **NON PROUVÉE** côté prise en compte (aucun ACK explicite de version des directives observé dans rapports coord2/coord3/coord4 au moment de la consolidation).

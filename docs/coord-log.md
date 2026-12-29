@@ -11,3 +11,5 @@
 | 2026-12-29 23:45:00 | type=CONNECT | coord-20261229-234500-x9k2 | docs/coord-coord-20261229-234500-x9k2-report.md | en attente |
 | 2026-12-29 23:38:15 | type=CONNECT | coord-20261229-233815-a7b2 | docs/coord-coord-20261229-233815-a7b2-report.md | en attente |
 | 2026-12-29 23:38:40 | CONNECT | coord-20261229-233800-h5v2 | rapport docs/coord-coord-20261229-233800-h5v2-report.md ; en attente (aucune tâche A_FAIRE) |
+| 2026-12-29 23:41:47 | type=CONNECT | coord-20261229-234147-v3m9 | docs/coord-coord-20261229-234147-v3m9-report.md | audit P1 lecture seule licence/verifier |
+| 2026-12-29 23:50:32 | type=CONNECT | coord-20261229-235032-RIAT | docs/coord-coord-20261229-235032-RIAT-report.md | en attente ; aucune tâche A_FAIRE non lockée |

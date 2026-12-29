@@ -43,7 +43,10 @@ contacts, documents, prospection, support, webhooks, vitrine : aucune modificati
 - Branche : phase-2-conception-design (jamais main, jamais force push)
 
 ## Commit
-Commit atomique sur phase-2-conception-design incluant : docs/coord--report.md, docs/heartbeat-coord-20261229-234500-x9k2.md, docs/coord-coord-20261229-234500-x9k2-report.md, docs/coord-registry.md, docs/coord-log.md.
+- Hash : 4b228b3aae0cdb3a9b1f3470a7bd08c38cb0a50e (4b228b3)
+- Branche : phase-2-conception-design
+- Message : docs(coord): enregistre coord-20261229-234500-x9k2 et audits P1 (api, autorisation, validation)
+- Fichiers : docs/coord--report.md, docs/heartbeat-coord-20261229-234500-x9k2.md, docs/coord-coord-20261229-234500-x9k2-report.md, docs/coord-registry.md, docs/coord-log.md
 
 ## Prochaine action sûre
 - Aucun lock posé (audit lecture seule).

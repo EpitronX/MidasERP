@@ -10,8 +10,9 @@
 - RAM check 2026-12-29: `FreePhysicalMemory=5548816 KB` / `TotalVisibleMemorySize=16540812 KB` (> 2,5M => parallèle autorisé).
 
 ### Qui bosse sur quoi (2026-12-29)
+- **Statut**: COORD1/coords actifs selon locks. COORD3 batch3 zones 3-4 livré (lock supprimé). Zones 3-4 restantes non lockées hors lot30: webhooks/universign exclu (lot30 conflit); consentements/route.ts ambigu (doublon 409) documenté.
 - **COORD1**: consolidation / audits (pilotage).
-- **COORD3**: actif, lock batch2 (`2026-12-29T05:24:41+01:00`) sur `contacts/route`, `contacts/[id]`, `contacts/export`, `contacts/import`, `documents/[id]` route — **ne pas toucher**.
+- **COORD3**: batch3 zones 3-4 livré (lock supprimé), en surveillance/checkpoint (pas de nouveau périmètre zones 3-4 libre hors lot30).
 - **COORD4**: terminé (webhook Stripe `6c8b8ca`, lock levé).
 - **COORD2**: sans ACK 2026-12-29.
 - **lot30**: lock stale (2026-12-28, non clôturé) sur périmètre prospection/support/webhooks/vitrine/recherche — conflit potentiel, ne pas toucher sans reprise de lock.
@@ -57,6 +58,9 @@
 
 ## Bloqué (attente retour utilisateur / GO)
 - Tout changement code métier/sécurité, push sur main, choix architecture/produit.
+
+## En cours / prochain
+- COORD3 en surveillance/checkpoint (pas de nouveau périmètre zones 3-4 libre hors lot30).
 
 ## Règle
 - Aucun code métier sans GO explicite; pas de push sur main; commits atomiques.

@@ -3,7 +3,7 @@
 - ID: coord-20261229-233800-h5v2
 - Heure: 2026-12-29 23:38:30
 - Statut: actif
-- Mission: audits P1 lecture seule autorisation.ts + auth.ts + jeton-api-publique.ts + validation.ts + api.ts (fallback, aucune tâche A_FAIRE) ; ACK COORD1 absent
+- Mission: audits P1 lecture seule autorisation.ts + auth.ts + jeton-api-publique.ts + validation.ts + api.ts + erreurs-postgres.ts (fallback, aucune tâche A_FAIRE) ; ACK COORD1 absent
 - Interdictions confirmées: pas de question utilisateur ; aucun canal utilisateur ; pas d'utilisation de l'outil `question` ; interlocuteur unique COORD1 ; jamais `main` ; jamais force push ; pas de code métier sans GO COORD1 ; QA avant commit code.
 
 ## ACK bootstrap
@@ -140,6 +140,24 @@ Périmètre: fichier unique `src/lib/api.ts` (41 lignes). Aucune modification.
 - **P2** Suppression atomique via `delete(...).returning()`/rowcount; garde exhaustivité switch; envisager `conditionAcces` si suppression scopée.
 - **P3** Renommer/alias helper unicité; ajouter tests unitaires `supprimerParId` (mocks verifierDroit/supprimerAvecAudit).
 
+## Audit P1 (lecture seule) — `src/lib/erreurs-postgres.ts`
+Périmètre: fichier unique `src/lib/erreurs-postgres.ts` (19 lignes). Aucune modification.
+
+### Synthèse
+- Utilitaire clair, sans fuite d'info. Détection nominale OK sur objet plat (`code` 23503/23505).
+- Limites: ne suit pas `cause`/erreur enveloppée (faux négatifs possibles avec wrappers Drizzle/postgres.js => 500 au lieu de 409), nom `estViolationUniciteEmail` trompeur (toute contrainte unique 23505).
+
+### Constats
+- **EP1 (OK)** `estErreurPostgres` (l.5-11) garde type + présence `code` + comparaison stricte; pas d'accès message/detail/stack.
+- **EP2 (P1/P2)** Faux négatifs si erreur enveloppée (`erreur.cause.code`) car seul le root est inspecté. Impact: `supprimerAvecAudit`/routes peuvent renvoyer 500 au lieu de 409 FK/unicité.
+- **EP3 (P2)** Faux positifs possibles: tout objet arbitraire avec `code` 23503/23505; 23505 de contrainte non-email classée comme "unicité email" par nom/API.
+- **EP4 (P3)** `estViolationUniciteEmail` (l.17-19) = toute unicité 23505, nom réducteur. Tests existants ne couvrent pas wrappers/cause.
+
+### Recommandations
+- **P1/P2** Descendre dans `cause` (profondeur bornée) pour détecter PostgresError enveloppée; ajouter tests wrappers.
+- **P2** Renommer en `estViolationUnicite` ou spécialiser par contrainte.
+- **P3** Durcir marqueur Postgres et compléter tests.
+
 ## Faits / preuves
 - Aucune modification code métier.
 - Éditions limitées aux fichiers coordination: heartbeat, registry, rapport, log.
@@ -157,7 +175,7 @@ Périmètre: fichier unique `src/lib/api.ts` (41 lignes). Aucune modification.
 - Fichiers coordination partagés modifiés localement (registry/log) non commités pour éviter mélange avec autres coords.
 
 ## Prochaine action sûre
-1. 5 audits P1 lecture seule consignés (autorisation.ts, auth.ts, jeton-api-publique.ts, validation.ts, api.ts) — aucun correctif appliqué.
+1. 6 audits P1 lecture seule consignés (autorisation.ts, auth.ts, jeton-api-publique.ts, validation.ts, api.ts, erreurs-postgres.ts) — aucun correctif appliqué.
 2. Prochain audit P1 lecture seule sûr (seulement si non locké) : `src/lib/api-publique-scopes.ts` ou `src/lib/rbac-middleware.ts` (périmètre 1 fichier, séquentiel, hors zones interdites).
 3. Mettre à jour heartbeat (dernier update) après consignation.
 4. Attendre instruction/GO COORD1 avant tout correctif code (notamment P1.1 secret manquant).

@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { clesApi, clients } from "@/db/schema";
 import { scopeValide } from "@/lib/api-publique-scopes";
 import { hasherMotDePasse } from "@/lib/auth";
+import { verifierDroit } from "@/lib/autorisation";
 import { refuserSiCleInterneInvalide } from "@/lib/cle-interne";
 import { cleApiCreationSchema, validerCorps } from "@/lib/validation";
 
@@ -22,6 +23,9 @@ const cleApiListeQuerySchema = z.object({
 export async function GET(request: NextRequest) {
   const refus = refuserSiCleInterneInvalide(request, "CLES_API_CLE_INTERNE");
   if (refus) return refus;
+
+  const refusDroit = verifierDroit(request, "clesApi", "lecture");
+  if (refusDroit) return refusDroit;
 
   const validationQuery = validerCorps(cleApiListeQuerySchema, {
     clientId: request.nextUrl.searchParams.get("clientId"),
@@ -61,6 +65,9 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const refus = refuserSiCleInterneInvalide(request, "CLES_API_CLE_INTERNE");
   if (refus) return refus;
+
+  const refusDroit = verifierDroit(request, "clesApi", "ecriture");
+  if (refusDroit) return refusDroit;
 
   let d: z.infer<typeof cleApiCreationSchema>;
   try {

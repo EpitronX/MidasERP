@@ -19,7 +19,7 @@ export async function POST(
   const { id } = await params;
 
   try {
-    await db
+    const [mise_a_jour] = await db
       .update(chatterMentions)
       .set({ luLe: new Date() })
       .where(
@@ -27,7 +27,12 @@ export async function POST(
           eq(chatterMentions.id, id),
           eq(chatterMentions.utilisateurId, session.userId),
         ),
-      );
+      )
+      .returning();
+
+    if (!mise_a_jour) {
+      return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+    }
   } catch {
     return NextResponse.json(
       { error: "Erreur lors du marquage lu" },

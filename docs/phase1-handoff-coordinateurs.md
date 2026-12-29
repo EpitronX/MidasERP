@@ -1,4 +1,4 @@
-# Handoff coordinateurs (Phase 1) — 2026-12-29 (protocole anti-incident propagé ; règle communication COORD1-enfants ajoutée)
+# Handoff coordinateurs (Phase 1) — 2026-12-29 (protocole anti-incident propagé ; règle communication COORD1-enfants ajoutée ; interdiction question utilisateur renforcée)
 
 ## Objectif
 - Auditer en lecture seule les routes API restantes (RBAC/validation/idempotence/exposition), consolider en docs `phase1-constats-securite-routes-XX-2026-12-28.md`, commits atomiques + push sur `audit/phase1-2026-12-28`.
@@ -43,11 +43,12 @@
 - **Remontée parent/enfants** : le coord détecteur met à jour son rapport et remonte à COORD1 ; COORD1 consolide `master-directives` (source de vérité) + handoff/état ; les enfants relisent les directives avant nouvelle vague ; pas de relance avec l'ancienne procédure.
 
 ## Communication (strict)
-- COORD2..N ne posent JAMAIS de question à l'utilisateur et ne savent pas que l'utilisateur existe.
-- Interlocuteur unique des enfants: COORD1.
-- Toute question/ambiguïté/arbitrage/validation est remontée à COORD1 via rapport coordN/conflits/handoff (contexte factuel + options + recommandation + impact).
-- COORD1 seul dialogue avec l'utilisateur (QCM 1 question à la fois si besoin), tranche, puis retransmet consigne explicite aux enfants.
-- Enfants exécutent consignes COORD1; sans réponse appliquer défaut sûr documenté et continuer.
+- **INTERDICTION ABSOLUE** : COORD2..N ne posent JAMAIS de question à l'utilisateur. Ils ne savent pas que l'utilisateur existe, n'ont aucun canal vers l'utilisateur, et n'utilisent JAMAIS l'outil `question` (ni tout autre moyen de solliciter l'utilisateur).
+- **Interlocuteur unique** : COORD1 est le seul point de contact des coord enfants (COORD2..N).
+- **Questions/blocages** : tout besoin d'arbitrage, ambiguïté ou validation est consigné dans `docs/phase1-coordN-report.md`, section **"Questions pour COORD1"** (contexte factuel + options + recommandation + impact). Après consignation, le coord enfant continue les tâches sûres/non bloquées sans attendre.
+- **Relais COORD1** : COORD1 est le seul à dialoguer avec l'utilisateur (QCM, 1 question à la fois si besoin), tranche, puis relaie une consigne explicite aux enfants.
+- **Prompt de lancement obligatoire** : tout prompt de lancement d'un coord enfant doit inclure cette interdiction en tête, de façon explicite et non ambiguë.
+- **Défaut sûr** : sans réponse de COORD1, appliquer le défaut sûr documenté et continuer.
 
 ## Règles clés
 - Pas de questions bloquantes pendant absence utilisateur.

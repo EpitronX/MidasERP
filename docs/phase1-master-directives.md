@@ -1,6 +1,6 @@
 # Directives maître (COORD1) — Phase 1
 
-Dernière mise à jour: 2026-12-29T05:15:39+01:00 — règle communication COORD1-enfants ajoutée.
+Dernière mise à jour: 2026-12-29T06:30:00+01:00 — interdiction question utilisateur renforcée (section 10).
 
 ## Autorité
 - COORD1 est maître/orchestrateur. COORD2..N exécutent ces directives.
@@ -70,10 +70,11 @@ Format minimal: timestamp ISO, action, fichiers, résultat, commit/push, blocage
 - **Escalade** : local `qwen2.5-coder` en échec outil/timeout/mauvais format => bascule immédiate `@architect` (`opencode/iceman-free`) avec contexte factuel. Hors garde-fous / risque métier / ambiguïté => consigner dans `docs/phase1-conflits.md`, appliquer le défaut sûr.
 - **Propagation parent/enfants** : le coordinateur détecteur met à jour son rapport `coordN` et remonte au parent. COORD1 consolide `master-directives` (source de vérité) + handoff/état courant, puis diffuse la consigne. Les enfants relisent les directives avant nouvelle vague et appliquent la dernière version. Le parent ajuste le pilotage (réassignation des slots, pause du type d'agent défaillant, remplacement `@architect`, priorité aux correctifs environnement).
 
-## 10. Chaîne de communication COORD1 <-> COORD enfants (strict)
+## 10. Chaîne de communication COORD1 <-> COORD enfants (strict, non ambigu)
 
-- **COORD2..N ne posent JAMAIS de question à l'utilisateur.** Ils ne savent pas que l'utilisateur existe.
-- **COORD2..N ne connaissent et ne contactent qu'un seul interlocuteur : COORD1.** Aucun canal direct vers l'utilisateur ni vers un autre décideur.
-- **Toute question / ambiguïté / arbitrage / besoin de validation / risque hors garde-fous** est remontée à COORD1 via fichiers repo (`docs/phase1-coordN-report.md`, `docs/phase1-conflits.md`, handoff) avec contexte factuel, options, recommandation et impact.
-- **COORD1 est le seul à dialoguer avec l'utilisateur.** Si nécessaire, COORD1 pose **une seule question QCM à la fois** à l'utilisateur, tranche, puis retransmet la consigne explicite à l'enfant (master-directives / handoff / prompt / rapport).
-- **Les enfants exécutent uniquement les consignes reçues de COORD1.** Sans réponse : appliquer le défaut sûr documenté et continuer sans bloquer.
+- **Canal utilisateur = COORD1 uniquement.** COORD2..N (enfants, interchangeables) n'ont **AUCUN** canal utilisateur, ne savent pas que l'utilisateur existe, et n'ont **AUCUNE** légitimité à s'adresser à lui.
+- **Interdiction absolue (COORD2..N)** : ne jamais utiliser l'outil `question` ni tout autre mécanisme de demande de validation/confirmation/arbitrage utilisateur. Ne jamais formuler une question destinée à l'utilisateur, même indirectement.
+- **Remontée unique vers COORD1** : toute question / ambiguïté / arbitrage / besoin de validation / risque hors garde-fous est remontée **uniquement à COORD1** via fichiers repo, avec contexte factuel, options, recommandation et impact, dans l'un de ces canaux : `docs/phase1-coordN-report.md` (section `Questions pour COORD1`), `docs/phase1-conflits.md`, ou handoff dédié.
+- **Décision** : COORD1 tranche seul. Si un arbitrage utilisateur est indispensable, **COORD1 seul** pose **une seule question QCM à la fois** à l'utilisateur, tranche, puis retransmet la consigne explicite à l'enfant (master-directives / handoff / prompt / mise à jour du rapport).
+- **Exécution enfants** : COORD2..N exécutent uniquement les consignes reçues de COORD1. Sans réponse : appliquer le défaut sûr documenté et continuer sans bloquer.
+- **Contrôle de lancement** : tout prompt de lancement d'un coord enfant DOIT inclure cette interdiction en tête. Tout coord sans ACK des directives récentes est considéré non aligné (à stopper/réaligner avant exécution).

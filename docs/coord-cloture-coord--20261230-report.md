@@ -82,4 +82,40 @@
 
 ## 6. État des commits et du push
 
-- **Commit de clôture principal** : en cours de création puis push sur `origin/phase-2-conception-design` (sans `--force` ni `--force-with-lease`, jamais vers `main`). Résultat final détaillé en section finale ci-dessous.
+- **Commit de clôture principal** : **`39327e41745acdcd4b12dec6fdc2a990fd630616`** (`39327e4`)
+  - Message : `docs(coord): cloture audits P1 coord-- (licence, registre-cache, brevo, clefs/jeton API publique)`
+  - Contenu : 29 fichiers, **exclusivement sous `docs/`** (rapports canoniques `n3p7`, `a7b2`, `jRke`, `jRke-2` ×2 miroirs, `jRke-3`, `m7q9` ; nos 6 heartbeats ; nos 4 locks d'audit ; `docs/coord-log.md` avec CONNECT `m7q9` ; bloc de clôture préfixé dans `docs/coord--report.md` ; ce rapport de clôture ; les 3 locks et 6 heartbeats orphelins clos par `jRke`). `docs/coord-registry.md` contenait déjà notre ligne `m7q9` `terminé` dans le commit local `do0t` (`3c00f16`, qui avait embarqué le journal partagé) — donc aucune diff restante à stager dessus. `0` fichier `src/` inclus.
+- **Fetch + rebase** :
+  - `git fetch origin phase-2-conception-design` → succès (`FETCH_EXIT=0`).
+  - `origin/phase-2-conception-design` valait `a0998a90623d05360225d4967cdbcc9bf0f37872`, **déjà ancêtre strict de `HEAD`** (`git merge-base --is-ancestor origin/phase-2-conception-design HEAD` → `0`).
+  - `git rebase origin/phase-2-conception-design` a refusé de démarrer (`error: cannot rebase: You have unstaged changes. Please commit or stash them.`) **uniquement à cause de fichiers non commités d'autres coordinateurs concurrents** (`docs/heartbeat-coord-20261229-233800-h5v2.md`, `docs/lock-audit-autorisation-ts.md`, etc.). Aucun rebase n'a été entamé (`.git/rebase-merge` et `.git/rebase-apply` inexistants). Conformément à l'interdiction de toucher aux fichiers non commités d'autres sessions, **aucun stash/commit/checkout de leurs fichiers n'a été fait** ; comme le remote était déjà ancêtre de `HEAD` (rebase sans aucun objet à réécrire), le push direct en fast-forward a été effectué sans rebase.
+- **PUSH 1 — SUCCÈS** :
+  - Commande : `git push origin phase-2-conception-design:phase-2-conception-design` (sans `--force` ni `--force-with-lease`, jamais `main`).
+  - Code retour : **`0`**.
+  - Message git : **`a0998a9..39327e4  phase-2-conception-design -> phase-2-conception-design`** (fast-forward propre, incluant nos commits de coordination et les commits locaux déjà présents `31e571a` (`h5v2`) et `3c00f16` (`do0t`)).
+  - Vérification après fetch : `origin/phase-2-conception-design` = **`39327e41745acdcd4b12dec6fdc2a990fd630616`**, identique à `HEAD` → **branche distante synchronisée**.
+- **`git status -sb` après le 1er push** :
+  ```text
+  ## phase-2-conception-design...origin/phase-2-conception-design
+   M docs/coord-coord-20261229-233800-h5v2-report.md
+   M docs/heartbeat-coord-20261229-233800-h5v2.md
+   M docs/lock-audit-autorisation-ts.md
+  ?? docs/coord-20261230-001134-q4t9-report.md
+  ?? docs/coord-20261230-120500-k7m2-report.md
+  ?? docs/coord-architecture-interne.md
+  ?? docs/coord-coord-20261229-213952-JiQe-report.md
+  ?? docs/coord-coord-20261229-234147-v3m9-report.md
+  ?? docs/coord-coord-20261230-001228-mT7r-report.md
+  ?? docs/coord-prompts-sous-agents.md
+  ?? docs/coord-r-si-applique.md
+  ?? docs/heartbeat-coord-20261229-213952-JiQe.md
+  ?? docs/heartbeat-coord-20261229-234147-v3m9.md
+  ?? docs/heartbeat-coord-20261230-001134-q4t9.md
+  ?? docs/heartbeat-coord-20261230-001228-mT7r.md
+  ?? docs/heartbeat-coord-20261230-120500-k7m2.md
+  ?? docs/lock-audit-rls-ts.md
+  ?? docs/phase-3-architecture-decision.md
+  ?? docs/phase-3-architecture-p1-critiques.md
+  ```
+  → Branche locale **ni ahead ni behind** par rapport à `origin/phase-2-conception-design` ; tous les fichiers modifiés/non suivis restants appartiennent à d'autres sessions et ont été **intégralement laissés intacts**.
+- **Ligne finale (mise à jour par le petit 2ᵉ commit docs autorisé par COORD1)** : ce paragraphe est ajouté puis commité seul (`docs/coord-cloture-coord--20261230-report.md` uniquement) et poussé par un second `git push origin phase-2-conception-design:phase-2-conception-design` simple, dont le hash et le résultat figurent dans notre réponse finale à COORD1.

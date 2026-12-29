@@ -1,4 +1,4 @@
-# Handoff coordinateurs (Phase 1) — 2026-12-29 (protocole anti-incident propagé)
+# Handoff coordinateurs (Phase 1) — 2026-12-29 (protocole anti-incident propagé ; règle communication COORD1-enfants ajoutée)
 
 ## Objectif
 - Auditer en lecture seule les routes API restantes (RBAC/validation/idempotence/exposition), consolider en docs `phase1-constats-securite-routes-XX-2026-12-28.md`, commits atomiques + push sur `audit/phase1-2026-12-28`.
@@ -41,6 +41,13 @@
 - **Si correctif possible** : diagnostiquer -> concevoir correctif minimal sûr -> formuler précisément -> appliquer strictement (1 agent = 1 fichier/module) -> valider (QA complète avant commit code) -> consigner.
 - **Échec outil / timeout / mauvais format local `qwen2.5-coder`** : bascule immédiate `@architect` (`opencode/iceman-free`) avec contexte factuel.
 - **Remontée parent/enfants** : le coord détecteur met à jour son rapport et remonte à COORD1 ; COORD1 consolide `master-directives` (source de vérité) + handoff/état ; les enfants relisent les directives avant nouvelle vague ; pas de relance avec l'ancienne procédure.
+
+## Communication (strict)
+- COORD2..N ne posent JAMAIS de question à l'utilisateur et ne savent pas que l'utilisateur existe.
+- Interlocuteur unique des enfants: COORD1.
+- Toute question/ambiguïté/arbitrage/validation est remontée à COORD1 via rapport coordN/conflits/handoff (contexte factuel + options + recommandation + impact).
+- COORD1 seul dialogue avec l'utilisateur (QCM 1 question à la fois si besoin), tranche, puis retransmet consigne explicite aux enfants.
+- Enfants exécutent consignes COORD1; sans réponse appliquer défaut sûr documenté et continuer.
 
 ## Règles clés
 - Pas de questions bloquantes pendant absence utilisateur.

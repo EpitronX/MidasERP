@@ -12,3 +12,4 @@ FIX | 2026-12-29T17:30:00+01:00 | COORD1 | store/activer secondaire | try/catch 
 DONE | 2026-12-29T18:15:00+01:00 | COORD1 | audits P1 cycle 2026-12-29 (activer, mentionnables, billets, billets/[id]) | Constats consignés etat-courant | DONE.
 RELEASE | 2026-12-29T18:15:00+01:00 | COORD1 | lock T-009 (docs/phase1-lock-t009-fix-auth-login.md) | T-009 FAIT : auth/login commité a987d38, QA verte 264/264 | Lock libéré.
 GO | 2026-12-29T18:15:00+01:00 | COORD1 | fix billetes/[id]/route.ts IDOR | ajout conditionAcces par ligne eq(billets.id, id) | GO émis (1 fichier, QA avant commit).
+FIX | 2026-12-29T18:45:00+01:00 | COORD1 | billets/[id]/route.ts IDOR | contrôle d'accès par ligne responsable contact (userId session) | commité

@@ -3,7 +3,7 @@
 - ID: coord-20261229-233800-h5v2
 - Heure: 2026-12-29 23:38:30
 - Statut: actif
-- Mission: audits P1 lecture seule autorisation.ts + auth.ts (fallback, aucune tâche A_FAIRE) ; ACK COORD1 absent
+- Mission: audits P1 lecture seule autorisation.ts + auth.ts + jeton-api-publique.ts (fallback, aucune tâche A_FAIRE) ; ACK COORD1 absent
 - Interdictions confirmées: pas de question utilisateur ; aucun canal utilisateur ; pas d'utilisation de l'outil `question` ; interlocuteur unique COORD1 ; jamais `main` ; jamais force push ; pas de code métier sans GO COORD1 ; QA avant commit code.
 
 ## ACK bootstrap
@@ -66,6 +66,33 @@ Périmètre: fichier unique `src/lib/auth.ts` (69 lignes). Aucune modification. 
 - **P3.2** Exiger secret fort + rotation planifiée.
 - **P3.3** Borne taille jeton/payload.
 
+## Audit P1 (lecture seule) — `src/lib/jeton-api-publique.ts`
+Périmètre: fichier unique `src/lib/jeton-api-publique.ts` (86 lignes). Aucune modification.
+
+### Synthèse
+- Point fort: verify-then-parse (signature vérifiée avant JSON.parse). Ed25519 utilisé correctement.
+- Faiblesses: clé publique absente/invalide masquée en `null` (401 implicite, pas 500), payload sans validation runtime, expiration fail-open sur type invalide, pas de révocation/jti/claims contexte.
+
+### Constats
+- **J1 (P1 obs/fiabilité)** `clePublique()` (l.34-40) lève si `API_PUBLIQUE_CLE_PUBLIQUE` absente/invalide, mais l'exception est capturée par `try/catch` de `verifierJetonApiPublique()` (l.64-73) => retour `null` (401 implicite) au lieu d'erreur serveur explicite. Misconfig masquée. Asymétrie avec `signerJetonApiPublique()` (throw propagé).
+- **J2 (P2)** Clé recréée à chaque appel (pas de cache). Pas de contrainte `asymmetricKeyType === "ed25519"`. `split(".")` tolère segments supplémentaires.
+- **J3 (OK/P1)** Verify-then-parse confirmé (verify l.65-74 puis JSON.parse l.76-82). Mais validation runtime payload quasi absente: cast TS seulement.
+- **J4 (P1)** `expiresAt` seul contrôle `payload.expiresAt < Date.now()` (l.83). Si `undefined/NaN/non numérique`, comparaison false => jeton signé accepté (fail-open). `clientId`/`scopes` non validés (type/forme/allowlist). Pas de `iss/aud/sub/nbf/iat/role/jti`.
+- **J5 (P2/P1 selon exigence)** Pas de `jti`, pas de révocation, pas de `kid`/rotation multi-clés. Jeton volé valide jusqu'à expiration.
+- **J6 (P2)** `dureeMs` non bornée à l'émission (l.45,50): `NaN/Infinity/très grand` possibles => jetons incohérents ou quasi permanents.
+- **J7 (P2)** Erreurs indistinguables (`null` pour format/signature/clé/config/JSON/expiration). Pas de journalisation.
+- **J8 (P3)** Pas de borne taille jeton; horloge non injectable (`Date.now()` l.50,83).
+
+### Recommandations
+- **P1** Distinguer misconfig clé publique (erreur serveur/log) du jeton invalide (401); ou fail-fast au démarrage.
+- **P1** Validation runtime stricte du payload (clientId string non vide, scopes array de strings, expiresAt number fini) + fail-closed.
+- **P1** Corriger fail-open expiration (`typeof expiresAt === 'number' && Number.isFinite(...) && expiresAt > Date.now()`).
+- **P1/P2** Borner `dureeMs` (min/max).
+- **P2** Ajouter/valider claims contexte (`iss`,`aud`,`iat`,`nbf`,`jti`,`kid`) + révocation/rotation.
+- **P2** Cache clé publique + vérifier type Ed25519.
+- **P2** Journaliser raisons internes (sans secret).
+- **P3** Exiger 2 segments exacts, borner taille jeton, horloge injectable.
+
 ## Faits / preuves
 - Aucune modification code métier.
 - Éditions limitées aux fichiers coordination: heartbeat, registry, rapport, log.
@@ -83,10 +110,11 @@ Périmètre: fichier unique `src/lib/auth.ts` (69 lignes). Aucune modification. 
 - Fichiers coordination partagés modifiés localement (registry/log) non commités pour éviter mélange avec autres coords.
 
 ## Prochaine action sûre
-1. Mettre à jour heartbeat (dernier update) après consignation audit auth.ts.
-2. Commit atomique docs du rapport mis à jour (si QA jugée valide car aucun changement code depuis dernier PASS).
-3. Continuer audits P1 lecture seule sur autres fichiers non lockés / hors zones interdites (ex: `src/lib/jeton-api-publique.ts`) en séquentiel.
-4. Attendre instruction COORD1 pour GO correctif P1.1.
+1. 3 audits P1 lecture seule consignés (autorisation.ts, auth.ts, jeton-api-publique.ts) — aucun correctif appliqué.
+2. Mettre à jour heartbeat (dernier update) après consignation.
+3. Commit atomique docs du rapport mis à jour (si QA jugée valide car aucun changement code depuis dernier PASS).
+4. Proposer audit P1 lecture seule suivant sûr (ex: `src/lib/rbac-middleware.ts`) en séquentiel, hors zones interdites, ou attendre instruction COORD1.
+5. Attendre instruction COORD1 pour GO correctif P1.1.
 
 ## Questions pour COORD1
 - GO requis pour traiter P1.1 (gestion secret manquant => 401 propre) ? Périmètre probable: `src/lib/auth.ts` et/ou `src/lib/jeton-api-publique.ts` (1 fichier par action).

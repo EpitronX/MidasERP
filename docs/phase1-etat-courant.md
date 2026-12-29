@@ -49,7 +49,25 @@
 - `api/questionnaires/[id]/questions/[qid]`: PATCH filtre sur `qid` sans contrôle d'appartenance au questionnaire `id`.
 - `api/modules/[id]/executer`: commentaire admin vs contrôle `modules:lecture`; exécution sensible.
 - Design conteneur->registre à confirmer: `store/modules/mes-abonnements`, `licence/verifier`, `sav/tickets*`, `store/modules/[slug]/executer`, `sav/quota`.
-- T-006 (coord-20261229-120800-b4e1) : consolidation constats auth/jeton - état courant mis à jour (doc uniquement, pas de code métier). lock: docs/phase1-lock-T006-consolidation-constats-auth-jeton.md statut=verrouillé. ACK bootstrap confirmé. Prochaine action: libération lock après clôture.
+
+## T-006 — Consolidation constats auth/jeton (coord-20261229-120800-b4e1)
+- **Date**: 2026-12-29
+- **Responsable**: coord-20261229-120800-b4e1
+- **Source**: `docs/phase1-coord-bootstrap.md` + rapports lus (début bootstrap, T-006 première A_FAIRE non lockée)
+- **Constats synthétisés**:
+ * Aucun constat code métier (audit lecture seule uniquement). Verrouillage lock docs/phase1-lock-t006-etat-courant.md en cours.
+ * Consolider l'état actuel des constats auth/jeton dans docs/phase1-etat-courant.md
+- **Action**: consolidation doc seulement, pas de code métier sans GO explicite.
+- **Statut**: en cours (T-006/A_FAIRE pris, lock actif)
+- **Prochaine action**: compléter consolidation, libérer lock après clôture
+
+## T-006 — Nouveaux constats auth/jeton (coord-20261229-120800-b4e1)
+- **ID coordinateur**: coord-20261229-120800-b4e1
+- **Tâche**: T-006 (consolider nouveaux constats d'audits auth/jeton)
+- **Périmètre**: docs/phase1-etat-courant.md
+- **Action**: consolidation constats auth/jeton
+- **Statut**: en cours (verrouillé via lock docs/phase1-lock-t006-etat-courant.md)
+- **Date**: 2026-12-29
 
 ## Risques traités par commits (preuve commit/rapport)
 - `api/push/abonnement`: DELETE non scopé userId (IDOR potentiel) — corrigé `613f02f` (QA PASS avant commit).

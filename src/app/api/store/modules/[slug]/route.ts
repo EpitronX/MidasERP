@@ -1,5 +1,5 @@
-import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
+import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { modules } from "@/db/schema";
 
@@ -12,11 +12,19 @@ export async function GET(
 ) {
   const { slug } = await params;
 
-  const [module_] = await db
-    .select()
-    .from(modules)
-    .where(eq(modules.slug, slug))
-    .limit(1);
+  let module_: typeof modules.$inferSelect | undefined;
+  try {
+    [module_] = await db
+      .select()
+      .from(modules)
+      .where(eq(modules.slug, slug))
+      .limit(1);
+  } catch {
+    return NextResponse.json(
+      { error: "Erreur lors de la lecture du module" },
+      { status: 500 },
+    );
+  }
 
   if (!module_ || module_.statut !== "approuve") {
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });

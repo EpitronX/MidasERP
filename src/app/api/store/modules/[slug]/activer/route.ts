@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { abonnementsModules, deploiements, modules } from "@/db/schema";
 import { activationModuleGratuitSchema, validerCorps } from "@/lib/validation";
@@ -15,13 +15,23 @@ export async function POST(
 ) {
   const { slug } = await params;
 
-  const validation = validerCorps(activationModuleGratuitSchema, await request.json());
+  let corps: unknown;
+  try {
+    corps = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Corps JSON invalide" }, { status: 400 });
+  }
+
+  const validation = validerCorps(activationModuleGratuitSchema, corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
   const [module_] = await db
-    .select({ id: modules.id, prixMensuelCentimes: modules.prixMensuelCentimes })
+    .select({
+      id: modules.id,
+      prixMensuelCentimes: modules.prixMensuelCentimes,
+    })
     .from(modules)
     .where(eq(modules.slug, slug))
     .limit(1);
@@ -38,8 +48,25 @@ export async function POST(
     .where(eq(deploiements.sousDomaine, validation.donnees.sousDomaine))
     .limit(1);
   if (!deploiement) {
-    return NextResponse.json({ error: "Sous-domaine inconnu" }, { status: 404 });
+    return NextResponse.json(
+      { error: "Sous-domaine inconnu" },
+      { status: 404 },
+    );
   }
+
+  // Ligne déjà présente : réactivation (200) et non création (201). On
+  // détecte l'existence avant le upsert, car le retour de
+  // onConflictDoUpdate ne permet pas de distinguer les deux cas.
+  const [existant] = await db
+    .select({ id: abonnementsModules.id })
+    .from(abonnementsModules)
+    .where(
+      and(
+        eq(abonnementsModules.clientId, deploiement.clientId),
+        eq(abonnementsModules.moduleId, module_.id),
+      ),
+    )
+    .limit(1);
 
   const [abonnement] = await db
     .insert(abonnementsModules)
@@ -54,5 +81,5 @@ export async function POST(
     })
     .returning();
 
-  return NextResponse.json(abonnement, { status: 201 });
+  return NextResponse.json(abonnement, { status: existant ? 200 : 201 });
 }

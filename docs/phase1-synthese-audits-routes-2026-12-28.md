@@ -24,3 +24,45 @@
 ## Limites
 - Audit statique lecture seule; pas de tests d'exploitation.
 - Plusieurs chemins audités inexistants (inventaire opportuniste).
+
+## Lots 23-36 (2026-12-28)
+
+### Lots 23-27
+- Webhooks: `api/webhooks/abonnements`, `api/webhooks/universign`.
+- Imports: `api/releves/import`.
+- Public: `api/public/contacts`, `api/public/billets`, `api/public/evenements`, `api/public/lieux`, `api/public/docs`.
+- Panier/commande: `api/panier/commander`.
+- Store: `api/store/signalements`.
+- Vitrine: `api/vitrine-informations`.
+- Recherche: `api/recherche-entreprises`.
+
+### Lots 28-31
+- Documents: `api/documents/[id]/signature`.
+- Chatter: pièces jointes (`api/chatter/.../pieces-jointes`).
+- Adhérents: `api/adherents`, `api/adherents/[id]/consentements`, `api/adherents/[id]/cotisation/paiement`.
+- Diffusion: `api/diffusion/plateformes`, `api/diffusion/echanges`, `api/diffusion/[id]`.
+- Événements: `api/evenements/[id]/diffusion`.
+- Finance/ressources: `api/financements`, `api/materiel`.
+
+### Lots 32-36
+- Public: `api/public/docs` + `api/public/panier` (audit complémentaire), `api/public/v1/billets`, `api/public/v1/contacts`, `api/public/v1/evenements`, `api/public/v1/lieux`.
+- Support: `api/support/tickets/[id]/messages`.
+- Améliorations: `api/demandes-amelioration`.
+- Modules: `api/modules`, `api/modules/[id]/executer`, `api/modules/wasm`, `api/modules/[id]/revue`.
+- Questionnaires: `api/questionnaires/[id]/questions/[qid]`.
+- Contacts: `api/contacts/export`.
+- Pages publiques: `api/pages-publiques/[id]/renouveler`.
+
+### Risques notables ajoutés
+- `api/panier/commander` (public): absence d'anti-abus/idempotence; construction d'URLs dépendante de l'en-tête `Host`.
+- `api/public/docs`: absence de handler d'authentification (exposition à confirmer selon design attendu).
+- `api/documents/[id]/signature`: race possible sur le statut + retour prestataire en erreur 502 à traiter côté robustesse.
+- Chatter (pièces jointes): vérification d'existence avant contrôle RBAC (ordre à sécuriser).
+- `api/adherents/[id]/cotisation/paiement`: URLs construites à partir de `Host`.
+- `api/questionnaires/[id]/questions/[qid]`: pas de contrôle d'appartenance explicite entre `id` (questionnaire) et `qid` (question).
+- `api/modules/[id]/executer`: écart entre commentaire ("admin") et contrôle effectif (lecture) à clarifier.
+- `api/demandes-amelioration`: pattern d'autorisation ad hoc (hors `verifierDroit` standard).
+- `api/pages-publiques/[id]/renouveler`: absence d'idempotence.
+
+### Coordination / locks
+- Locks actifs à respecter (ne pas modifier ces périmètres en parallèle): `COORD2` et autres lots actifs `22`, `23`, `25`, `30`.

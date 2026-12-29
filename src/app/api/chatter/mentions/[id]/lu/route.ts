@@ -15,20 +15,22 @@ export async function POST(
 
   const { id } = await params;
 
-  const [mise_a_jour] = await db
-    .update(chatterMentions)
-    .set({ luLe: new Date() })
-    .where(
-      and(
-        eq(chatterMentions.id, id),
-        eq(chatterMentions.utilisateurId, session.userId),
-      ),
-    )
-    .returning();
-
-  if (!mise_a_jour) {
-    return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+  try {
+    await db
+      .update(chatterMentions)
+      .set({ luLe: new Date() })
+      .where(
+        and(
+          eq(chatterMentions.id, id),
+          eq(chatterMentions.utilisateurId, session.userId),
+        ),
+      );
+  } catch {
+    return NextResponse.json(
+      { error: "Erreur lors du marquage lu" },
+      { status: 500 },
+    );
   }
 
-  return NextResponse.json(mise_a_jour);
+  return new NextResponse(null, { status: 204 });
 }

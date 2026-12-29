@@ -1,0 +1,7 @@
+import { NextRequest, NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { questionsQuestionnaire } from "@/db/schema-metier";
+import { verifierDroit } from "@/lib/autorisation";
+import { questionQuestionnaireSchema, validerCorps } from "@/lib/validation";
+import { estViolationContrainteFk, supprimerParId } from "@/lib/api";

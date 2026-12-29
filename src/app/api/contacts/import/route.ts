@@ -13,6 +13,9 @@ type LigneContact = {
   accepteEmails: boolean;
 };
 
+const TAILLE_MAX_OCTETS = 5 * 1024 * 1024;
+const MAX_LIGNES = 1000;
+
 /**
  * Import CSV des contacts (entêtes attendues : nom, email, telephone,
  * accepteEmails). Deux passes :
@@ -26,23 +29,52 @@ export async function POST(request: NextRequest) {
   const refus = verifierDroit(request, "contacts", "ecriture");
   if (refus) return refus;
 
+  const contentLength = request.headers.get("content-length");
+  if (contentLength && Number(contentLength) > TAILLE_MAX_OCTETS) {
+    return NextResponse.json(
+      {
+        error: `Fichier trop volumineux (${TAILLE_MAX_OCTETS / (1024 * 1024)} Mo maximum)`,
+      },
+      { status: 413 },
+    );
+  }
+
   const texte = await request.text();
+  if (new TextEncoder().encode(texte).byteLength > TAILLE_MAX_OCTETS) {
+    return NextResponse.json(
+      {
+        error: `Fichier trop volumineux (${TAILLE_MAX_OCTETS / (1024 * 1024)} Mo maximum)`,
+      },
+      { status: 413 },
+    );
+  }
   if (!texte.trim()) {
     return NextResponse.json({ error: "Fichier CSV vide" }, { status: 400 });
   }
 
-  const rapport = validerLignesCsv<LigneContact>(parserCsv(texte), (ligne) => {
+  const lignes = parserCsv(texte);
+  if (lignes.length - 1 > MAX_LIGNES) {
+    return NextResponse.json(
+      { error: `Import limité à ${MAX_LIGNES} lignes` },
+      { status: 400 },
+    );
+  }
+  const rapport = validerLignesCsv<LigneContact>(lignes, (ligne) => {
     const validation = contactSchema.safeParse({
       nom: ligne.nom,
       email: ligne.email || null,
       telephone: ligne.telephone || null,
-      accepteEmails: ["oui", "true", "1"].includes(ligne.accepteemails?.toLowerCase() ?? ""),
+      accepteEmails: ["oui", "true", "1"].includes(
+        ligne.accepteemails?.toLowerCase() ?? "",
+      ),
     });
 
     if (!validation.success) {
       return {
         objet: null,
-        erreur: validation.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join(" ; "),
+        erreur: validation.error.issues
+          .map((i) => `${i.path.join(".")}: ${i.message}`)
+          .join(" ; "),
       };
     }
 

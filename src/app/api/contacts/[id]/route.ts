@@ -3,17 +3,30 @@ import { contacts } from "@/db/schema-metier";
 import { supprimerParId } from "@/lib/api";
 import { obtenirSession, verifierDroit } from "@/lib/autorisation";
 import { enregistrerConsentementEmail } from "@/lib/consentement-email";
-import { modifierAvecAudit, reponseConflitVersion } from "@/lib/ecriture-auditee";
+import {
+  modifierAvecAudit,
+  reponseConflitVersion,
+} from "@/lib/ecriture-auditee";
 import { clauseResponsable } from "@/lib/rls";
 import { champVersion, contactSchema, validerCorps } from "@/lib/validation";
 
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
   const refus = verifierDroit(request, "contacts", "ecriture");
   if (refus) return refus;
 
   const { id } = await params;
 
-  const validation = validerCorps(contactSchema.extend(champVersion), await request.json());
+  let corps: unknown;
+  try {
+    corps = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Corps JSON invalide" }, { status: 400 });
+  }
+
+  const validation = validerCorps(contactSchema.extend(champVersion), corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
@@ -34,7 +47,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       siret: d.siret || null,
       adresse: d.adresse ?? null,
       tvaIntracommunautaire: d.tvaIntracommunautaire || null,
-      accepteEmails: d.accepteEmails,
+      ...(d.accepteEmails !== undefined
+        ? { accepteEmails: d.accepteEmails }
+        : {}),
       responsableId: d.responsableId,
     },
     clauseResponsable(session, contacts.responsableId),
@@ -47,7 +62,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return reponseConflitVersion(resultat.actuel);
   }
 
-  await enregistrerConsentementEmail(id, d.accepteEmails ?? false);
+  if (d.accepteEmails !== undefined) {
+    await enregistrerConsentementEmail(id, d.accepteEmails);
+  }
 
   return NextResponse.json(resultat.donnee);
 }

@@ -5,21 +5,24 @@ export type ChampsAnonymises = {
   email: null;
   telephone: null;
   adresse: null;
+  siret: null;
+  tvaIntracommunautaire: null;
   accepteEmails: false;
 };
 
-// Pure, testable : anonymise plutôt que supprime physiquement (cohérent
-// avec le principe de traçabilité déjà retenu ailleurs dans le projet),
-// l'id et les liens vers adhérents/billets/paiements restent intacts, ce
-// qui préserve l'intégrité des écritures comptables liées (conservation
-// légale de 10 ans) : ces tables ne stockent déjà aucune donnée
-// personnelle du contact, seulement sa clé.
+/**
+ * Champs à appliquer pour anonymiser un contact.
+ * L'id et les références FK (adhérents, cotisations, dons, billets, échanges)
+ * sont conservés pour la traçabilité comptable/RGPD.
+ */
 export function anonymiserContact(): ChampsAnonymises {
   return {
     nom: NOM_CONTACT_ANONYMISE,
     email: null,
     telephone: null,
     adresse: null,
+    siret: null,
+    tvaIntracommunautaire: null,
     accepteEmails: false,
   };
 }

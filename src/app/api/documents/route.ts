@@ -1,20 +1,26 @@
-import { randomUUID } from "crypto";
-import { NextRequest, NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { and, count, desc, eq, ilike, isNull, or } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { db } from "@/db";
 import { documents } from "@/db/schema-metier";
-import { verifierDroit, obtenirSession } from "@/lib/autorisation";
-import { documentMetaSchema, validerCorps } from "@/lib/validation";
+import { obtenirSession, verifierDroit } from "@/lib/autorisation";
 import {
   EXTENSIONS_PAR_MIME,
   ecrireDocument,
   plafondNombreDocuments,
+  supprimerDocument,
   tailleMaxOctets,
 } from "@/lib/documents-stockage";
+import { estViolationContrainteFk } from "@/lib/erreurs-postgres";
 import { gedActive } from "@/lib/ged-activation";
+import { documentMetaSchema, validerCorps } from "@/lib/validation";
 
 const MESSAGE_NON_ACTIVE =
   "La GED (gestion électronique de documents) est réservée aux paliers Pro et Custom.";
+
+const TYPES_DOCUMENT = new Set<string>(documents.typeDocument.enumValues);
+const uuidSchema = z.string().uuid();
 
 // Liste filtrable (type, événement, artiste, recherche texte sur le nom et
 // la description) : pas d'arborescence de dossiers, le classement passe par
@@ -38,6 +44,12 @@ export async function GET(request: NextRequest) {
 
   const conditions = [isNull(documents.retireLe)];
   if (type) {
+    if (!TYPES_DOCUMENT.has(type)) {
+      return NextResponse.json(
+        { error: "Type de document invalide" },
+        { status: 400 },
+      );
+    }
     conditions.push(
       eq(
         documents.typeDocument,
@@ -45,12 +57,30 @@ export async function GET(request: NextRequest) {
       ),
     );
   }
-  if (evenementId) conditions.push(eq(documents.evenementId, evenementId));
-  if (artisteId) conditions.push(eq(documents.artisteId, artisteId));
+  if (evenementId) {
+    if (!uuidSchema.safeParse(evenementId).success) {
+      return NextResponse.json(
+        { error: "Identifiant d'événement invalide" },
+        { status: 400 },
+      );
+    }
+    conditions.push(eq(documents.evenementId, evenementId));
+  }
+  if (artisteId) {
+    if (!uuidSchema.safeParse(artisteId).success) {
+      return NextResponse.json(
+        { error: "Identifiant d'artiste invalide" },
+        { status: 400 },
+      );
+    }
+    conditions.push(eq(documents.artisteId, artisteId));
+  }
   if (q) {
-    conditions.push(
-      or(ilike(documents.nom, `%${q}%`), ilike(documents.description, `%${q}%`))!,
+    const filtreRecherche = or(
+      ilike(documents.nom, `%${q}%`),
+      ilike(documents.description, `%${q}%`),
     );
+    if (filtreRecherche) conditions.push(filtreRecherche);
   }
 
   const liste = await db
@@ -77,7 +107,15 @@ export async function POST(request: NextRequest) {
   }
   const session = obtenirSession(request);
 
-  const formulaire = await request.formData();
+  let formulaire: FormData;
+  try {
+    formulaire = await request.formData();
+  } catch {
+    return NextResponse.json(
+      { error: "Corps multipart invalide" },
+      { status: 400 },
+    );
+  }
   const fichier = formulaire.get("fichier");
   if (!(fichier instanceof File)) {
     return NextResponse.json({ error: "Aucun fichier reçu" }, { status: 400 });
@@ -91,10 +129,22 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  if (fichier.size === 0) {
+    return NextResponse.json({ error: "Fichier vide" }, { status: 400 });
+  }
+
   const maxOctets = tailleMaxOctets();
+  if (!Number.isFinite(maxOctets) || maxOctets <= 0) {
+    return NextResponse.json(
+      { error: "Configuration de taille maximale invalide" },
+      { status: 500 },
+    );
+  }
   if (fichier.size > maxOctets) {
     return NextResponse.json(
-      { error: `Fichier trop volumineux (${maxOctets / (1024 * 1024)} Mo maximum)` },
+      {
+        error: `Fichier trop volumineux (${maxOctets / (1024 * 1024)} Mo maximum)`,
+      },
       { status: 400 },
     );
   }
@@ -112,6 +162,12 @@ export async function POST(request: NextRequest) {
   }
 
   const plafond = plafondNombreDocuments();
+  if (plafond !== null && (!Number.isFinite(plafond) || plafond < 0)) {
+    return NextResponse.json(
+      { error: "Configuration du plafond de documents invalide" },
+      { status: 500 },
+    );
+  }
   if (plafond !== null) {
     const [{ valeur: nombreActuel }] = await db
       .select({ valeur: count() })
@@ -132,22 +188,42 @@ export async function POST(request: NextRequest) {
   const nomFichier = `${randomUUID()}.${extension}`;
   await ecrireDocument(nomFichier, Buffer.from(await fichier.arrayBuffer()));
 
-  const [cree] = await db
-    .insert(documents)
-    .values({
-      nom: validation.donnees.nom,
-      nomOriginal: fichier.name,
-      typeDocument: validation.donnees.typeDocument,
-      evenementId: validation.donnees.evenementId || null,
-      artisteId: validation.donnees.artisteId || null,
-      dateDocument: validation.donnees.dateDocument || null,
-      description: validation.donnees.description || null,
-      cheminFichier: nomFichier,
-      typeMime: fichier.type,
-      tailleOctets: fichier.size,
-      creeParId: session?.userId ?? null,
-    })
-    .returning();
+  let cree: typeof documents.$inferSelect | undefined;
+  try {
+    [cree] = await db
+      .insert(documents)
+      .values({
+        nom: validation.donnees.nom,
+        nomOriginal: fichier.name,
+        typeDocument: validation.donnees.typeDocument,
+        evenementId: validation.donnees.evenementId || null,
+        artisteId: validation.donnees.artisteId || null,
+        dateDocument: validation.donnees.dateDocument || null,
+        description: validation.donnees.description || null,
+        cheminFichier: nomFichier,
+        typeMime: fichier.type,
+        tailleOctets: fichier.size,
+        creeParId: session?.userId ?? null,
+      })
+      .returning();
+  } catch (erreur) {
+    await supprimerDocument(nomFichier).catch(() => {});
+    if (estViolationContrainteFk(erreur)) {
+      return NextResponse.json(
+        { error: "Événement ou artiste lié introuvable" },
+        { status: 400 },
+      );
+    }
+    throw erreur;
+  }
+
+  if (!cree) {
+    await supprimerDocument(nomFichier).catch(() => {});
+    return NextResponse.json(
+      { error: "Erreur lors de l'enregistrement du document" },
+      { status: 500 },
+    );
+  }
 
   return NextResponse.json(cree, { status: 201 });
 }

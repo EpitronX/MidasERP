@@ -4,10 +4,20 @@ import { db } from "@/db";
 import { consentements } from "@/db/schema-metier";
 import { supprimerParId } from "@/lib/api";
 import { verifierDroit } from "@/lib/autorisation";
-import { modifierAvecAudit, reponseConflitVersion } from "@/lib/ecriture-auditee";
-import { champVersion, consentementSchema, validerCorps } from "@/lib/validation";
+import {
+  modifierAvecAudit,
+  reponseConflitVersion,
+} from "@/lib/ecriture-auditee";
+import {
+  champVersion,
+  consentementSchema,
+  validerCorps,
+} from "@/lib/validation";
 
-export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
   const refus = verifierDroit(request, "consentements", "lecture");
   if (refus) return refus;
 
@@ -25,13 +35,29 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   return NextResponse.json(consentement);
 }
 
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
   const refus = verifierDroit(request, "consentements", "ecriture");
   if (refus) return refus;
 
   const { id } = await params;
 
-  const validation = validerCorps(consentementSchema.extend(champVersion), await request.json());
+  let corps: unknown;
+  try {
+    corps = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: "Corps de requête invalide (JSON attendu)." },
+      { status: 400 },
+    );
+  }
+
+  const validation = validerCorps(
+    consentementSchema.extend(champVersion),
+    corps,
+  );
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

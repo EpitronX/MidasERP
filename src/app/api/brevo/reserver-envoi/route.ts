@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { reserverEnvoiBrevo } from "@/lib/brevo-quota";
 import { validerCorps } from "@/lib/validation";
@@ -16,13 +17,19 @@ export async function POST(request: NextRequest) {
   const cle = process.env.BREVO_QUOTA_CLE_INTERNE;
   if (!cle) {
     return NextResponse.json(
-      { error: "BREVO_QUOTA_CLE_INTERNE n'est pas configuré sur le registre" },
+      { error: "Configuration serveur incomplète" },
       { status: 500 },
     );
   }
 
   const cleRecue = request.headers.get("x-cle-interne");
-  if (cleRecue !== cle) {
+  if (!cleRecue) {
+    return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
+  }
+
+  const tamponCleRecue = Buffer.from(cleRecue);
+  const tamponCle = Buffer.from(cle);
+  if (tamponCleRecue.length !== tamponCle.length || !timingSafeEqual(tamponCleRecue, tamponCle)) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
   }
 

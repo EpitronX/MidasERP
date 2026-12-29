@@ -1,42 +1,33 @@
 ﻿# État courant Phase 1 — consolidé 2026-12-29
 
-## MAJ consolidation — 2026-12-29 (factuel)
+## MAJ consolidation — 2026-12-29 (HEAD vérifié)
 
-### Contexte branche / environnement
+### Contexte branche / HEAD
 - Branche: `audit/phase1-2026-12-28` (pas de push sur `main`).
+- HEAD (audit/phase1-2026-12-28): `1967449`.
+- Commits récents pertinents (docs/coordination): `657dfe5` (interdiction questions utilisateur coord enfants renforcée), `8d16096` (durcit patch contact et import csv), `1967449` (prompt coord enfant générique sans identité figée).
+- Commits P1 antérieurs (code/sécurité): `613f02f` (push/abonnement anti-IDOR), `86f1f11` (scan billet atomique), `d8c2a7b` (auth interne Brevo timing-safe + 500 générique), `6c8b8ca` (webhook Stripe idempotence).
 - RAM check 2026-12-29: `FreePhysicalMemory=5548816 KB` / `TotalVisibleMemorySize=16540812 KB` (> 2,5M => parallèle autorisé).
 
-### Commits P1 poussés (code)
-- `613f02f` — fix `push/abonnement` scopé utilisateur (anti-IDOR).
-- `86f1f11` — fix scan billet atomique (contrôle entrée).
-- `d8c2a7b` — fix auth interne réservation Brevo (comparaison timing-safe + 500 générique).
-- QA complète PASS avant commits code.
+### Qui bosse sur quoi (2026-12-29)
+- **COORD1**: consolidation / audits (pilotage).
+- **COORD3**: actif, lock batch2 (`2026-12-29T05:24:41+01:00`) sur `contacts/route`, `contacts/[id]`, `contacts/export`, `contacts/import`, `documents/[id]` route — **ne pas toucher**.
+- **COORD4**: terminé (webhook Stripe `6c8b8ca`, lock levé).
+- **COORD2**: sans ACK 2026-12-29.
+- **lot30**: lock stale (2026-12-28, non clôturé) sur périmètre prospection/support/webhooks/vitrine/recherche — conflit potentiel, ne pas toucher sans reprise de lock.
 
-### COORD4 / webhook Stripe
-- Rapport `docs/phase1-coord4-report.md` indique: webhook Stripe idempotence commité/poussé `6c8b8ca`, QA verte, lock levé.
-- Fichier lock COORD4 absent (preuve cohérente avec rapport).
-- Directive: ne pas retoucher le webhook Stripe sans nouveau besoin.
+### Règles appliquées (coordination)
+- Enfants interchangeables; aucun canal utilisateur; interlocuteur unique = COORD1.
+- Pas d'outil `question` côté enfant; ACK obligatoire.
+- Prompt générique de référence: `docs/phase1-coord-enfant-prompt.md`.
 
-### Propagation docs coordination
-- `36b53c1` ajoute le protocole anti-incident coordinateurs dans `docs/phase1-master-directives.md` + `docs/phase1-handoff-coordinateurs.md`.
-- Propagation aux coord enfants: **EFFECTIVE** côté repo/source de vérité, **NON PROUVÉE** côté prise en compte (aucun ACK explicite de version des directives observé dans rapports coord2/coord3/coord4 au moment de la consolidation).
-- Limite structurelle: pas de canal inter-session direct; preuve = ACK repo/heartbeat/rapport.
+### Incident pilotage
+- Boucle noop par COORD1 (erreur, corrigée): ne lancer un agent que si action concrète + fichier cible + résultat attendu.
 
-### Scheduler (constat)
-- Constat: 15 slots cible non tenus en continu (git séquentiel, locks/conflits, dépendances QA, rate-limit `iceman-free`, pas de registre de slots mécanique).
-- Action demandée: appliquer scheduler par vagues (3-5), remplacement à chaque retour, RAM gate, pools A/B/C, ACK coord.
-
-### Audits lecture seule supplémentaires récents (faits)
-- Public v1 `lieux`/`evenements`/`billets`: conformes au pattern `verifierDroitApiV1` + validation/whitelist helpers.
-- `billets` route interne: conforme `verifierDroit` / `validerCorps` / `creerAvecAudit`.
-- `materiel`: conforme.
-- Audits lib (`text-rich`, `csv`, `cle-interne`, `brevo-quota`, `erreurs-postgres`, etc.) réalisés (lecture seule).
-
-### Fichiers sensibles / hors périmètre de commit (constat local)
-- `src/app/api/stripe/webhook/route.ts`: ne plus supposer modifié sans recheck.
-- `docs/phase1-coord3-report.md`: modifié localement.
-- Locks `coord3` présents.
-- `FIX_REPORT.md` / `next-env.d.ts`: bruit.
+### Fichiers non suivis (bruit / locks) — ne pas commiter
+- `FIX_REPORT.md`, `next-env.d.ts`.
+- `docs/phase1-lock-coord3-zones3-4-rgpd-ged-batch2.md`.
+- `docs/phase1-lock-lot30-prospection-support-webhooks-vitrine-recherche.md`.
 
 ## Vert
 - lint/test/typecheck/build PASS (reconfirmé lors des lots P1).
@@ -45,7 +36,7 @@
 - Branche poussée: `audit/phase1-2026-12-28` (PR: https://github.com/EpitronX/MidasERP/pull/new/audit/phase1-2026-12-28).
 - Correctifs P1 poussés: `613f02f` (push/abonnement anti-IDOR), `86f1f11` (scan billet atomique), `d8c2a7b` (auth interne Brevo timing-safe + 500 générique), `6c8b8ca` (webhook Stripe idempotence, rapport COORD4).
 
-## Couverture ajoutée (lots 23-35)
+## Couverture ajoutée (lots 23-35 + compléments)
 - Lots 23-35: webhooks, public/docs+panier+v1, support/messages, demandes-amelioration, releves import, documents/signature, chatter pièces jointes, adherents/consentements/cotisation paiement, diffusion/plateformes/echanges/evenements diffusion, financements/materiel, questionnaires questions qid, modules executer/wasm/revue.
 - Lots 36-37 (2026-12-29, lecture seule): voir sections COORD2/COORD3 ci-dessous.
 
@@ -68,7 +59,9 @@
 ## Règle
 - Aucun code métier sans GO explicite; pas de push sur main; commits atomiques.
 
-## MAJ COORD2 — 2026-12-29 (autonomie)
+## Historique (conservé)
+
+### MAJ COORD2 — 2026-12-29 (autonomie)
 - RAM: 5 235 608 KB libre (>2.5M) → parallèle autorisé.
 - Verrou COORD2 créé puis réduit au périmètre réellement non couvert (inventaire complet 146 routes) ; lock supprimé après lot.
 - Lot 36 (COORD2, routes restantes neuves uniquement): `src/app/api/releves-bancaires/lignes/[id]/route.ts`, `src/app/api/cles-api/jeton/route.ts`.
@@ -77,11 +70,11 @@
 - Aucun changement code métier. Aucun push main.
 - COORD2 heartbeat: 2026-12-29 — lot 36 commité+poussé ; plus aucune route non couverte/non lockée identifiée hors lot 30 en conflit. Prochain: surveillance locks levés / consolidation si demandé.
 
-## MAJ COORD3 — 2026-12-29 (audit lecture seule lot 37)
+### MAJ COORD3 — 2026-12-29 (audit lecture seule lot 37)
 - Lot 37 (COORD3): audit lecture seule check:api routes non protégées (`node scripts/check-api-protection.mjs`, exit 0, 146 routes, 107 protégées, 39 non protégées heuristique) + croisement inventaire 146 routes vs constats (3 routes prospection lot30 non couvertes mais lockées; 6 routes config/connecteurs ambigües revendiquées lot23 sans constat dédié mais lock lot23 imposé par master-directives). Constats: `docs/phase1-constats-securite-routes-37-2026-12-29.md`. Aucun changement code métier. Aucun push main.
 - COORD3 lock lot37 créé puis supprimé après commit; lot30 toujours en conflit; lot23 config/connecteurs toujours à respecter malgré absence fichier lock. Prochain: surveillance locks levés / consolidation si demandé.
 
-## MAJ COORD3 — 2026-12-29 (batch1 zones 3-4, lecture+audit+patchs atomiques)
+### MAJ COORD3 — 2026-12-29 (batch1 zones 3-4, lecture+audit+patchs atomiques)
 - Bascule @architect (modèle qwen non trouvé).
 - Périmètre audité (5 fichiers): `consentements/route/[id]`, `contacts/anonymiser`, `contacts/export`, `documents/signature` (2 fichiers).
 - Commits poussés:
@@ -96,9 +89,18 @@
 - QA: lint/test/tsc/build PASS à chaque commit. Aucun changement destructif, pas de migration, pas de push main.
 - Restant batch1 non patché: `consentements/route.ts` (doublon 409 à valider métier), `webhooks/universign` exclu (lot30).
 
-## MAJ COORD3 — 2026-12-29 (batch2 zones 3-4 RGPD/GED)
+### MAJ COORD3 — 2026-12-29 (batch2 zones 3-4 RGPD/GED)
 - Batch2 (COORD3, GO P1 sûr, @general fallback): audits 5 fichiers `contacts/route`, `contacts/[id]`, `contacts/export` (liste), `contacts/import`, `documents/[id]`.
-- Commits poussés: b0e1b78 `fix: durcit export contacts et retrait document`; 8d16096 `fix: durcit patch contact et import csv`.
+- Commits poussés: `b0e1b78` `fix: durcit export contacts et retrait document`; `8d16096` `fix: durcit patch contact et import csv`.
 - Périmètre: export liste contacts => projection minimale + cache-control no-store + session RLS unique; documents/[id] => garde gedActive DELETE + PATCH/DELETE excluent retirés + JSON invalide/corps vide; contacts/[id] => JSON invalide + accepteEmails/trace consentement seulement si fourni; contacts/import => limites 5Mo/1000 lignes (garde DoS).
 - QA PASS lint/test/tsc/build à chaque commit. Aucun changement destructif, pas de migration, pas de push main.
 - Ambiguïtés non traitées (garde sûre seulement): import CSV consentements masse sans preuve RGPD / quota / atomicité / dédoublonnage; réassignation responsableId sur PATCH contact (décision métier).
+
+### Propagation docs coordination (contexte)
+- `36b53c1` ajoute le protocole anti-incident coordinateurs dans `docs/phase1-master-directives.md` + `docs/phase1-handoff-coordinateurs.md`.
+- Propagation aux coord enfants: **EFFECTIVE** côté repo/source de vérité, **NON PROUVÉE** côté prise en compte (aucun ACK explicite de version des directives observé dans rapports coord2/coord3/coord4 au moment de la consolidation).
+- Limite structurelle: pas de canal inter-session direct; preuve = ACK repo/heartbeat/rapport.
+
+### Scheduler (constat)
+- 15 slots cible non tenus en continu (git séquentiel, locks/conflits, dépendances QA, rate-limit `iceman-free`, pas de registre de slots mécanique).
+- Action demandée: appliquer scheduler par vagues (3-5), remplacement à chaque retour, RAM gate, pools A/B/C, ACK coord.

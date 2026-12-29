@@ -49,6 +49,7 @@
 - `api/questionnaires/[id]/questions/[qid]`: PATCH filtre sur `qid` sans contrôle d'appartenance au questionnaire `id`.
 - `api/modules/[id]/executer`: commentaire admin vs contrôle `modules:lecture`; exécution sensible.
 - Design conteneur->registre à confirmer: `store/modules/mes-abonnements`, `licence/verifier`, `sav/tickets*`, `store/modules/[slug]/executer`, `sav/quota`.
+- T-006 (coord-20261229-120800-b4e1) : consolidation constats auth/jeton - état courant mis à jour (doc uniquement, pas de code métier). lock: docs/phase1-lock-T006-consolidation-constats-auth-jeton.md statut=verrouillé. ACK bootstrap confirmé. Prochaine action: libération lock après clôture.
 
 ## Risques traités par commits (preuve commit/rapport)
 - `api/push/abonnement`: DELETE non scopé userId (IDOR potentiel) — corrigé `613f02f` (QA PASS avant commit).
@@ -61,6 +62,37 @@
 
 ## En cours / prochain
 - COORD3 en surveillance/checkpoint (pas de nouveau périmètre zones 3-4 libre hors lot30).
+
+### T-006 — Consolidation constats auth/jeton (coord-20261229-060500-a1b2)
+- **Date**: 2026-12-29T06:06:30Z
+- **Responsable**: coord-20261229-060500-a1b2 (bootstrap DHCP-like)
+- **Source**: `docs/phase1-coord-bootstrap.md` + rapports lus (k4m2: audit cles-api lecture seule; coord-01: fichier absent, constat noté)
+- **Constats synthétisés**:
+  * Module `src/app/api/cles-api/`: 3 routes (GET/POST création, PATCH révocation, POST jeton). Auth par `CLES_API_CLE_INTERNE` en en-tête + garde `timingSafeEqual`. Pas de `verifierDroit` session/RBAC sur ces routes (design registre central par conteneur client). Secret non stocké en clair, révocation efficace scopée clientId+id. Zods validation sur mutations/jeton, scopes fermés. GET: `clientId` query requis mais non validé UUID format.
+  * Points d'attention P2 relevés (sans code métier, GO requis): JSON invalide non gardé avant `request.json()` (peut produire 500 au lieu 400); GET sans validation UUID `clientId`; endpoint public `/api/cles-api/jeton` sans anti-abus/rate-limit applicatif visible; `PATCH [id]` ne valide pas `id` UUID (DB => 404, message imprécis).
+  * Conclusion T-003 (référence k4m2): pas de bypass évident du garde interne, pas d'IDOR cross-client sur révocation, secret pas en clair, révocation effective, validation zod présente. Aucune correction code appliquée (audit lecture seule).
+  * Constat coord-01 absent du registre (fichier introuvable), signalé tel quel.
+- **Action**: consolidation doc seulement, pas de code métier sans GO explicite.
+- **Statut**: fermé (T-006/A_FAIRE -> FAIT par consolidation lecture seule).
+
+### T-006 — Consolidation constats auth/jeton (coord-20261229-060227-d43b)
+- **Date**: 2026-12-29T05:02:40Z
+- **Responsable**: coord-20261229-060227-d43b (bootstrap DHCP-like)
+- **Source**: `docs/phase1-coord-bootstrap.md` + rapports lus (début bootstrap, T-006 première A_FAIRE non lockée)
+- **Constats synthétisés**:
+  * Aucun constat code métier (audit lecture seule uniquement). Verrouillage lock docs/phase1-lock-t006-etat-courant.md en cours.
+  * Consolider l'état actuel des constats auth/jeton dans docs/phase1-etat-courant.md
+- **Action**: consolidation doc seulement, pas de code métier sans GO explicite.
+- **Statut**: en cours (T-006/A_FAIRE pris, lock actif)
+- **Prochaine action**: compléter consolidation, libérer lock après clôture
+
+### T-006 — Nouveaux constats auth/jeton (coord-20261229-060227-d43b)
+- **ID coordinateur**: coord-20261229-060227-d43b
+- **Tâche**: T-006 (consolider nouveaux constats d'audits auth/jeton)
+- **Périmètre**: docs/phase1-etat-courant.md
+- **Action**: consolidation constats auth/jeton
+- **Statut**: en cours (verrouillé via lock docs/phase1-lock-t006-etat-courant.md)
+- **Date**: 2026-12-29T05:02:40Z
 
 ## Règle
 - Aucun code métier sans GO explicite; pas de push sur main; commits atomiques.

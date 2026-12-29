@@ -13,21 +13,28 @@ const executionSchema = z.object({
   entree: z.unknown().optional(),
 });
 
-// Exécution d'essai d'un module approuvé (administrateur uniquement, pour
-// vérifier son comportement avant une utilisation réelle côté client) :
-// même sandbox, mêmes capacités approuvées, qu'une exécution en
-// production — sert aussi de première validation bout en bout du
-// runtime avant toute intégration côté conteneur client.
+// Exécution d'essai d'un module approuvé (réservé aux rôles autorisés en
+// écriture sur modules, voir MATRICE), pour vérifier son comportement avant
+// une utilisation réelle côté client : même sandbox, mêmes capacités
+// approuvées, qu'une exécution en production — sert aussi de première
+// validation bout en bout du runtime avant toute intégration côté conteneur client.
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const refus = verifierDroit(request, "modules", "lecture");
+  const refus = verifierDroit(request, "modules", "ecriture");
   if (refus) return refus;
 
   const { id } = await params;
 
-  const validation = validerCorps(executionSchema, await request.json());
+  let corps: unknown;
+  try {
+    corps = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 });
+  }
+
+  const validation = validerCorps(executionSchema, corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

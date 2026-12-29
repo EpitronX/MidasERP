@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { questionsQuestionnaire } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { questionQuestionnaireSchema, validerCorps } from "@/lib/validation";
-import { estViolationContrainteFk } from "@/lib/api";
+import { estViolationContrainteFk, supprimerParId } from "@/lib/api";
 
 export async function PATCH(
   request: NextRequest,
@@ -56,32 +56,16 @@ export async function DELETE(
 
   const { id, qid } = await params;
 
-  try {
-    const [supprime] = await db
-      .delete(questionsQuestionnaire)
-      .where(
-        and(
-          eq(questionsQuestionnaire.id, qid),
-          eq(questionsQuestionnaire.questionnaireId, id),
-        ),
-      )
-      .returning({ id: questionsQuestionnaire.id });
+  // Contrôle IDOR : s'assurer que la question appartient bien au questionnaire
+  const [question] = await db
+    .select({ id: questionsQuestionnaire.id })
+    .from(questionsQuestionnaire)
+    .where(and(eq(questionsQuestionnaire.id, qid), eq(questionsQuestionnaire.questionnaireId, id)));
 
-    if (!supprime) {
-      return NextResponse.json({ error: "Introuvable" }, { status: 404 });
-    }
-
-    return new NextResponse(null, { status: 204 });
-  } catch (erreur) {
-    if (estViolationContrainteFk(erreur)) {
-      return NextResponse.json(
-        {
-          error:
-            "Suppression impossible : cet élément est lié à d'autres données.",
-        },
-        { status: 409 },
-      );
-    }
-    throw erreur;
+  if (!question) {
+    return NextResponse.json({ error: "Introuvable" }, { status: 404 });
   }
+
+  // Suppression via helper (droits RBAC + gestion des contraintes FK)
+  return supprimerParId(request, "questionnaires", questionsQuestionnaire, qid);
 }

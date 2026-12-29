@@ -1,0 +1,4 @@
+- Tâche prise: T-006
+- Périmètre: docs/phase1-etat-courant.md
+- Action: Consolider nouveaux constats d'audits auth/jeton
+- Preuve: commit doc atomique

@@ -1,23 +1,66 @@
-# État courant Phase 1 — 2026-12-28
+# État courant Phase 1 — consolidé 2026-12-29
+
+## MAJ consolidation — 2026-12-29 (factuel)
+
+### Contexte branche / environnement
+- Branche: `audit/phase1-2026-12-28` (pas de push sur `main`).
+- RAM check 2026-12-29: `FreePhysicalMemory=5548816 KB` / `TotalVisibleMemorySize=16540812 KB` (> 2,5M => parallèle autorisé).
+
+### Commits P1 poussés (code)
+- `613f02f` — fix `push/abonnement` scopé utilisateur (anti-IDOR).
+- `86f1f11` — fix scan billet atomique (contrôle entrée).
+- `d8c2a7b` — fix auth interne réservation Brevo (comparaison timing-safe + 500 générique).
+- QA complète PASS avant commits code.
+
+### COORD4 / webhook Stripe
+- Rapport `docs/phase1-coord4-report.md` indique: webhook Stripe idempotence commité/poussé `6c8b8ca`, QA verte, lock levé.
+- Fichier lock COORD4 absent (preuve cohérente avec rapport).
+- Directive: ne pas retoucher le webhook Stripe sans nouveau besoin.
+
+### Propagation docs coordination
+- `36b53c1` ajoute le protocole anti-incident coordinateurs dans `docs/phase1-master-directives.md` + `docs/phase1-handoff-coordinateurs.md`.
+- Propagation aux coord enfants: **EFFECTIVE** côté repo/source de vérité, **NON PROUVÉE** côté prise en compte (aucun ACK explicite de version des directives observé dans rapports coord2/coord3/coord4 au moment de la consolidation).
+- Limite structurelle: pas de canal inter-session direct; preuve = ACK repo/heartbeat/rapport.
+
+### Scheduler (constat)
+- Constat: 15 slots cible non tenus en continu (git séquentiel, locks/conflits, dépendances QA, rate-limit `iceman-free`, pas de registre de slots mécanique).
+- Action demandée: appliquer scheduler par vagues (3-5), remplacement à chaque retour, RAM gate, pools A/B/C, ACK coord.
+
+### Audits lecture seule supplémentaires récents (faits)
+- Public v1 `lieux`/`evenements`/`billets`: conformes au pattern `verifierDroitApiV1` + validation/whitelist helpers.
+- `billets` route interne: conforme `verifierDroit` / `validerCorps` / `creerAvecAudit`.
+- `materiel`: conforme.
+- Audits lib (`text-rich`, `csv`, `cle-interne`, `brevo-quota`, `erreurs-postgres`, etc.) réalisés (lecture seule).
+
+### Fichiers sensibles / hors périmètre de commit (constat local)
+- `src/app/api/stripe/webhook/route.ts`: ne plus supposer modifié sans recheck.
+- `docs/phase1-coord3-report.md`: modifié localement.
+- Locks `coord3` présents.
+- `FIX_REPORT.md` / `next-env.d.ts`: bruit.
 
 ## Vert
-- lint/test/typecheck/build PASS (reconfirmé).
+- lint/test/typecheck/build PASS (reconfirmé lors des lots P1).
 - Checks: check:env/check:migrations/check:api PASS (warnings env attendus).
 - Docs/checks/scripts Phase 1 + constats routes lots 1-35 + synthèse + handoff commités.
 - Branche poussée: `audit/phase1-2026-12-28` (PR: https://github.com/EpitronX/MidasERP/pull/new/audit/phase1-2026-12-28).
+- Correctifs P1 poussés: `613f02f` (push/abonnement anti-IDOR), `86f1f11` (scan billet atomique), `d8c2a7b` (auth interne Brevo timing-safe + 500 générique), `6c8b8ca` (webhook Stripe idempotence, rapport COORD4).
 
 ## Couverture ajoutée (lots 23-35)
 - Lots 23-35: webhooks, public/docs+panier+v1, support/messages, demandes-amelioration, releves import, documents/signature, chatter pièces jointes, adherents/consentements/cotisation paiement, diffusion/plateformes/echanges/evenements diffusion, financements/materiel, questionnaires questions qid, modules executer/wasm/revue.
+- Lots 36-37 (2026-12-29, lecture seule): voir sections COORD2/COORD3 ci-dessous.
 
-## Risques ouverts (GO code requis)
-- `api/brevo/reserver-envoi`: clé interne non timing-safe + 500 nommant env.
-- `api/stripe/webhook`: idempotence incomplète.
+## Risques ouverts (GO code requis / à confirmer)
 - `api/store/modules/[slug]/activer`: POST public sans auth/RBAC.
-- `api/push/abonnement`: pas verifierDroit; DELETE non scopé userId (IDOR potentiel).
 - `api/store/panier/commander`: public sans anti-abus/idempotency; URLs retour basées sur `Host`.
 - `api/questionnaires/[id]/questions/[qid]`: PATCH filtre sur `qid` sans contrôle d'appartenance au questionnaire `id`.
 - `api/modules/[id]/executer`: commentaire admin vs contrôle `modules:lecture`; exécution sensible.
 - Design conteneur->registre à confirmer: `store/modules/mes-abonnements`, `licence/verifier`, `sav/tickets*`, `store/modules/[slug]/executer`, `sav/quota`.
+
+## Risques traités par commits (preuve commit/rapport)
+- `api/push/abonnement`: DELETE non scopé userId (IDOR potentiel) — corrigé `613f02f` (QA PASS avant commit).
+- Scan billet atomique (contrôle entrée) — corrigé `86f1f11` (QA PASS avant commit).
+- `api/brevo/reserver-envoi`: clé interne non timing-safe + 500 nommant env — corrigé `d8c2a7b` (QA PASS avant commit).
+- `api/stripe/webhook`: idempotence incomplète — commité/poussé `6c8b8ca` (rapport COORD4, QA verte). Ne pas retoucher sans nouveau besoin.
 
 ## Bloqué (attente retour utilisateur / GO)
 - Tout changement code métier/sécurité, push sur main, choix architecture/produit.

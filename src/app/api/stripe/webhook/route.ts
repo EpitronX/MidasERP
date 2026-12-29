@@ -1,8 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull, ne } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { db } from "@/db";
-import { cotisations, pagesPubliques } from "@/db/schema-metier";
 import {
   abonnementsModules,
   commandesModules,
@@ -10,6 +9,7 @@ import {
   modules,
   revenusAuteursModules,
 } from "@/db/schema";
+import { cotisations, pagesPubliques } from "@/db/schema-metier";
 import { calculerExpiration } from "@/lib/expiration-pages";
 import { obtenirStripe } from "@/lib/stripe";
 
@@ -22,13 +22,30 @@ const PART_AUTEUR_POURCENT_DEFAUT = 70;
 // revenu ici (voir enregistrerRevenuFacture, appelé séparément pour
 // chaque facture payée, y compris la toute première — évite de compter
 // deux fois le premier mois).
-async function demarrerAbonnementsModule(commandeId: string, stripeSubscriptionId: string) {
+async function demarrerAbonnementsModule(
+  commandeId: string,
+  stripeSubscriptionId: string,
+) {
   const [commande] = await db
     .select()
     .from(commandesModules)
     .where(eq(commandesModules.id, commandeId))
     .limit(1);
-  if (!commande || commande.statut === "payee") return;
+  if (!commande) return;
+
+  // Transition atomique : on ne démarre les abonnements que si la commande
+  // passe effectivement à "payee" (idempotence webhook / anti double-traitement).
+  const [commandePayee] = await db
+    .update(commandesModules)
+    .set({ statut: "payee", payeeLe: new Date(), stripeSubscriptionId })
+    .where(
+      and(
+        eq(commandesModules.id, commandeId),
+        ne(commandesModules.statut, "payee"),
+      ),
+    )
+    .returning({ id: commandesModules.id });
+  if (!commandePayee) return;
 
   const lignes = await db
     .select({
@@ -57,11 +74,6 @@ async function demarrerAbonnementsModule(commandeId: string, stripeSubscriptionI
         },
       });
   }
-
-  await db
-    .update(commandesModules)
-    .set({ statut: "payee", payeeLe: new Date(), stripeSubscriptionId })
-    .where(eq(commandesModules.id, commandeId));
 }
 
 // Constate le revenu d'une facture payée (création de l'abonnement ou
@@ -130,12 +142,31 @@ export async function POST(request: NextRequest) {
 
   const signature = request.headers.get("stripe-signature");
   const corps = await request.text();
+  if (!signature) {
+    return NextResponse.json(
+      { error: "Signature Stripe manquante" },
+      { status: 400 },
+    );
+  }
 
   let evenement: Stripe.Event;
   try {
-    evenement = obtenirStripe().webhooks.constructEvent(corps, signature ?? "", cleWebhook);
-  } catch {
-    return NextResponse.json({ error: "Signature invalide" }, { status: 400 });
+    evenement = obtenirStripe().webhooks.constructEvent(
+      corps,
+      signature,
+      cleWebhook,
+    );
+  } catch (err) {
+    if (err instanceof Stripe.errors.StripeSignatureVerificationError) {
+      return NextResponse.json(
+        { error: "Signature invalide" },
+        { status: 400 },
+      );
+    }
+    return NextResponse.json(
+      { error: "Erreur webhook Stripe" },
+      { status: 500 },
+    );
   }
 
   if (evenement.type === "checkout.session.completed") {
@@ -153,16 +184,26 @@ export async function POST(request: NextRequest) {
     // POST /api/cotisations/[id]/paiement) : seule cette confirmation
     // signée par Stripe fait passer la cotisation à "payée", jamais la
     // création du lien elle-même.
-    if (session.metadata?.type === "cotisation" && session.metadata?.cotisationId) {
+    if (
+      session.metadata?.type === "cotisation" &&
+      session.metadata?.cotisationId
+    ) {
       await db
         .update(cotisations)
         .set({ datePaiement: new Date().toISOString().slice(0, 10) })
-        .where(eq(cotisations.id, session.metadata.cotisationId));
+        .where(
+          and(
+            eq(cotisations.id, session.metadata.cotisationId),
+            isNull(cotisations.datePaiement),
+          ),
+        );
     }
 
     const commandeModuleId = session.metadata?.commandeModuleId;
     const stripeSubscriptionId =
-      typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
+      typeof session.subscription === "string"
+        ? session.subscription
+        : session.subscription?.id;
     if (commandeModuleId && stripeSubscriptionId) {
       await demarrerAbonnementsModule(commandeModuleId, stripeSubscriptionId);
     }

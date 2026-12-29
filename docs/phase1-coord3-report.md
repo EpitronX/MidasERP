@@ -1,8 +1,8 @@
 # Rapport COORD3
 
-- status: batch1 zones 3-4 livré (patches P1) ; lock à supprimer après commit docs
-- last_update: 2026-12-29T05:22:14.3295966+01:00
-- current_lock: docs/phase1-lock-coord3-zones3-4-rgpd-ged-batch1.md (suppression après commit docs)
+- status: batch2 zones 3-4 livré (patches P1) ; lock à supprimer après commit docs
+- last_update: 2026-12-29T05:34:54.1319114+01:00
+- current_lock: docs/phase1-lock-coord3-zones3-4-rgpd-ged-batch2.md (suppression après commit docs)
 - branch: audit/phase1-2026-12-28
 
 ## Journal
@@ -18,10 +18,15 @@
   - 502adfc fix: securise transition signature document (src/app/api/documents/[id]/signature/route.ts: réservation atomique brouillon->envoye_signature, rollback si Universign échoue, gestion fichier manquant; fix TS and() appliqué)
 - QA: lint/test/tsc/build PASS à chaque lot (warnings préexistants auth.ts edge crypto + chatter pièces jointes).
 - Aucun patch appliqué sur consentements/route.ts (risque comportement 409 doublon à valider métier) ni webhooks/universign (lot30 lock).
+- 2026-12-29: Batch2 zones 3-4 (GO P1 sûr) audits 5 fichiers via @general (architect limite usage). Patches/QA/commits:
+  - b0e1b78 fix: durcit export contacts et retrait document (src/app/api/contacts/export/route.ts projection minimale + cache-control no-store + session unique RLS; src/app/api/documents/[id]/route.ts garde gedActive DELETE, PATCH/DELETE filtrent retireLe, JSON invalide + corps vide)
+  - 8d16096 fix: durcit patch contact et import csv (src/app/api/contacts/[id]/route.ts JSON invalide, accepteEmails/trace consentement uniquement si champ fourni; src/app/api/contacts/import/route.ts limites 5Mo/1000 lignes)
+- QA PASS lint/test/tsc/build pour les 2 lots. Ambiguïté documentée: import contacts accepteEmails masse sans preuve RGPD (pas de changement règle métier), quota annuaire/import non atomique non traité dans patch minimal.
+- Non patché batch2: contacts route pagination/doublons consentement (déjà vu batch1/risques), réassignation responsableId sur PATCH contact (ambiguïté métier), atomicité/quota/dédoublonnage import CSV (plus large).
 
 ## Blocages
 - lot30 verrouillé/conflit (iceman-free) => exclu.
 - lot23 config/connecteurs ambigu mais lock imposé par master-directives => exclu.
 
 ## Next action
-- MAJ etat-courant (faite), supprimer lock local (docs/phase1-lock-coord3-zones3-4-rgpd-ged-batch1.md), commit docs, puis prochain batch zones 3-4 (contacts route/import/export liste, documents route/[id]) si non locké.
+- commit docs batch2, supprimer lock, prendre batch3 (documents route + documents/[id]/fichier + contacts/route) si non locké.

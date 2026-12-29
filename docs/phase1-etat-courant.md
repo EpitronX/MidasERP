@@ -1,4 +1,4 @@
-# État courant Phase 1 — consolidé 2026-12-29
+﻿# État courant Phase 1 — consolidé 2026-12-29
 
 ## MAJ consolidation — 2026-12-29 (factuel)
 
@@ -95,3 +95,10 @@
   - signature document: réservation atomique statut + rollback prestataire.
 - QA: lint/test/tsc/build PASS à chaque commit. Aucun changement destructif, pas de migration, pas de push main.
 - Restant batch1 non patché: `consentements/route.ts` (doublon 409 à valider métier), `webhooks/universign` exclu (lot30).
+
+## MAJ COORD3 — 2026-12-29 (batch2 zones 3-4 RGPD/GED)
+- Batch2 (COORD3, GO P1 sûr, @general fallback): audits 5 fichiers `contacts/route`, `contacts/[id]`, `contacts/export` (liste), `contacts/import`, `documents/[id]`.
+- Commits poussés: b0e1b78 `fix: durcit export contacts et retrait document`; 8d16096 `fix: durcit patch contact et import csv`.
+- Périmètre: export liste contacts => projection minimale + cache-control no-store + session RLS unique; documents/[id] => garde gedActive DELETE + PATCH/DELETE excluent retirés + JSON invalide/corps vide; contacts/[id] => JSON invalide + accepteEmails/trace consentement seulement si fourni; contacts/import => limites 5Mo/1000 lignes (garde DoS).
+- QA PASS lint/test/tsc/build à chaque commit. Aucun changement destructif, pas de migration, pas de push main.
+- Ambiguïtés non traitées (garde sûre seulement): import CSV consentements masse sans preuve RGPD / quota / atomicité / dédoublonnage; réassignation responsableId sur PATCH contact (décision métier).

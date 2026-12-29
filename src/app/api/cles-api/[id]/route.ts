@@ -1,10 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { clesApi } from "@/db/schema";
-import { validerCorps } from "@/lib/validation";
 import { refuserSiCleInterneInvalide } from "@/lib/cle-interne";
+import { validerCorps } from "@/lib/validation";
 
 const revocationSchema = z.object({
   clientId: z.string().uuid("Client requis"),
@@ -22,16 +22,35 @@ export async function PATCH(
   if (refus) return refus;
 
   const { id } = await params;
-  const validation = validerCorps(revocationSchema, await request.json());
+  let corps: unknown;
+  try {
+    corps = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Corps JSON invalide" }, { status: 400 });
+  }
+  const validation = validerCorps(revocationSchema, corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
-  const [revoquee] = await db
-    .update(clesApi)
-    .set({ revoqueeLe: new Date() })
-    .where(and(eq(clesApi.id, id), eq(clesApi.clientId, validation.donnees.clientId)))
-    .returning({ id: clesApi.id });
+  let revoquee: { id: string } | undefined;
+  try {
+    [revoquee] = await db
+      .update(clesApi)
+      .set({ revoqueeLe: new Date() })
+      .where(
+        and(
+          eq(clesApi.id, id),
+          eq(clesApi.clientId, validation.donnees.clientId),
+        ),
+      )
+      .returning({ id: clesApi.id });
+  } catch {
+    return NextResponse.json(
+      { error: "Erreur lors de la révocation" },
+      { status: 500 },
+    );
+  }
 
   if (!revoquee) {
     return NextResponse.json({ error: "Clé introuvable" }, { status: 404 });

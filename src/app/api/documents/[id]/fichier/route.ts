@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { documents, utilisateurs } from "@/db/schema-metier";
-import { estAutorise, obtenirSession, type Role } from "@/lib/autorisation";
+import type { Role } from "@/lib/autorisation";
+import { estAutorise, obtenirSession } from "@/lib/autorisation";
 import { lireDocument } from "@/lib/documents-stockage";
 import { gedActive } from "@/lib/ged-activation";
 
@@ -19,6 +20,13 @@ export async function GET(
   if (!session) {
     return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
   }
+
+  const droitTable = estAutorise(session.role as Role, "documents", "lecture");
+  const candidatArtiste = !droitTable && session.role === "artiste";
+  if (!droitTable && !candidatArtiste) {
+    return NextResponse.json({ error: "Non autorisé" }, { status: 403 });
+  }
+
   if (!(await gedActive())) {
     return NextResponse.json(
       {
@@ -40,29 +48,34 @@ export async function GET(
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });
   }
 
-  const autorise = await peutLire(session, document);
-  if (!autorise) {
-    return NextResponse.json({ error: "Non autorisé" }, { status: 403 });
+  if (!droitTable) {
+    const autorise = await peutLireArtiste(session, document);
+    if (!autorise) {
+      return NextResponse.json({ error: "Non autorisé" }, { status: 403 });
+    }
   }
 
-  const contenu = await lireDocument(document.cheminFichier);
+  let contenu: Buffer;
+  try {
+    contenu = await lireDocument(document.cheminFichier);
+  } catch {
+    return NextResponse.json({ error: "Fichier introuvable" }, { status: 404 });
+  }
 
   return new NextResponse(new Uint8Array(contenu), {
     headers: {
       "Content-Type": document.typeMime,
-      "Content-Disposition": `attachment; filename="${encodeURIComponent(document.nomOriginal)}"`,
+      "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(document.nomOriginal)}`,
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, no-store",
     },
   });
 }
 
-async function peutLire(
+async function peutLireArtiste(
   session: { userId: string; role: string },
   document: { typeDocument: string; artisteId: string | null },
 ): Promise<boolean> {
-  if (estAutorise(session.role as Role, "documents", "lecture")) {
-    return true;
-  }
-
   if (session.role !== "artiste") return false;
   if (!["contrat", "attestation"].includes(document.typeDocument)) return false;
   if (!document.artisteId) return false;

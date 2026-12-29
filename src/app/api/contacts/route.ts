@@ -1,4 +1,4 @@
-import { count, isNotNull } from "drizzle-orm";
+import { count, desc, isNotNull } from "drizzle-orm";
 import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { contacts } from "@/db/schema-metier";
@@ -23,7 +23,9 @@ export async function GET(request: NextRequest) {
   const liste = await db
     .select()
     .from(contacts)
-    .where(clauseResponsable(obtenirSession(request), contacts.responsableId));
+    .where(clauseResponsable(obtenirSession(request), contacts.responsableId))
+    .orderBy(desc(contacts.createdAt))
+    .limit(500);
   return NextResponse.json(liste);
 }
 
@@ -31,7 +33,13 @@ export async function POST(request: NextRequest) {
   const refus = verifierDroit(request, "contacts", "ecriture");
   if (refus) return refus;
 
-  const validation = validerCorps(contactSchema, await request.json());
+  let corps: unknown;
+  try {
+    corps = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Corps JSON invalide" }, { status: 400 });
+  }
+  const validation = validerCorps(contactSchema, corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
@@ -63,6 +71,7 @@ export async function POST(request: NextRequest) {
     adresse: validation.donnees.adresse ?? null,
     tvaIntracommunautaire: validation.donnees.tvaIntracommunautaire || null,
     accepteEmails,
+    dateConsentement: accepteEmails ? new Date() : null,
     responsableId: validation.donnees.responsableId ?? null,
   });
 

@@ -43,6 +43,13 @@
 - Git séquentiel.
 - Checkpoint temporel avant chaque vague: lire `docs/phase1-autonomie-state.json`, comparer heure (`Get-Date -Format o`) aux deadlines; appliquer défaut si timeout.
 
+## Scheduler 15 slots (obligatoire)
+- `slots_cible=15` si RAM > 2_500_000 KB, `8` si 1_300_000-2_500_000, `1` si < 1_300_000 (+ `ollama stop qwen2.5-coder:14b-instruct-q3_K_M`).
+- Maintenir `slots_cible` agents actifs en continu. À chaque background-result, relancer immédiatement pour combler.
+- File de priorité des slots: (1) correctifs P1 GO (fichiers distincts) (2) QA si code modifié (3) audits routes non lockées (4) audits P1 ciblés (5) docs/état/synthèse/rapports.
+- Git séquentiel ne bloque pas les slots. Aucun tour sans >=1 agent actif.
+- COORD1 vérifie rapports coord2..N; si un coord inactif >15 min sans lock actif, réassigner son périmètre.
+
 ## Rapports attendus
 - COORD2..N -> `docs/phase1-coordN-report.md` (ex. `docs/phase1-coord2-report.md`, `docs/phase1-coord3-report.md`)
 Format minimal: timestamp ISO, action, fichiers, résultat, commit/push, blocage, prochaine action.

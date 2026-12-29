@@ -28,6 +28,13 @@
 5. Consolider résultats en doc lot, commit atomique, push, mettre à jour `docs/phase1-etat-courant.md`.
 6. En cas de conflit: ne pas forcer; consigner dans `docs/phase1-conflits.md` et passer à un autre lot.
 
+## Scheduler 15 slots (obligatoire)
+- `slots_cible=15` si RAM > 2_500_000 KB, `8` si 1_300_000-2_500_000, `1` si < 1_300_000 (+ `ollama stop qwen2.5-coder:14b-instruct-q3_K_M`).
+- Maintenir `slots_cible` agents actifs en continu; à chaque background-result, relancer immédiatement pour combler.
+- Priorité slots: (1) correctifs P1 GO (fichiers distincts) (2) QA si code modifié (3) audits routes non lockées (4) audits P1 ciblés (5) docs/état/synthèse/rapports.
+- Git séquentiel ne bloque pas les slots. Aucun tour sans >=1 agent actif.
+- COORD1 vérifie rapports coord2..N; si un coord inactif >15 min sans lock actif, réassigner son périmètre.
+
 ## Règles clés
 - Pas de questions bloquantes pendant absence utilisateur.
 - Pas d’arrêt sauf demande explicite STOP.

@@ -1,10 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { questionsQuestionnaire } from "@/db/schema-metier";
+import { supprimerParId } from "@/lib/api";
 import { verifierDroit } from "@/lib/autorisation";
 import { questionQuestionnaireSchema, validerCorps } from "@/lib/validation";
-import { estViolationContrainteFk, supprimerParId } from "@/lib/api";
 
 export async function PATCH(
   request: NextRequest,
@@ -60,7 +60,12 @@ export async function DELETE(
   const [question] = await db
     .select({ id: questionsQuestionnaire.id })
     .from(questionsQuestionnaire)
-    .where(and(eq(questionsQuestionnaire.id, qid), eq(questionsQuestionnaire.questionnaireId, id)));
+    .where(
+      and(
+        eq(questionsQuestionnaire.id, qid),
+        eq(questionsQuestionnaire.questionnaireId, id),
+      ),
+    );
 
   if (!question) {
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });

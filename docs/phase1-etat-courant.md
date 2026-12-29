@@ -33,3 +33,7 @@
 - Routes configuration-initiale/* et connecteurs-prospection/* déjà couvertes par lot 23 (non dupliquées).
 - Aucun changement code métier. Aucun push main.
 - COORD2 heartbeat: 2026-12-29 — lot 36 commité+poussé ; plus aucune route non couverte/non lockée identifiée hors lot 30 en conflit. Prochain: surveillance locks levés / consolidation si demandé.
+
+## MAJ COORD3 — 2026-12-29 (audit lecture seule lot 37)
+- Lot 37 (COORD3): audit lecture seule check:api routes non protégées (`node scripts/check-api-protection.mjs`, exit 0, 146 routes, 107 protégées, 39 non protégées heuristique) + croisement inventaire 146 routes vs constats (3 routes prospection lot30 non couvertes mais lockées; 6 routes config/connecteurs ambigües revendiquées lot23 sans constat dédié mais lock lot23 imposé par master-directives). Constats: `docs/phase1-constats-securite-routes-37-2026-12-29.md`. Aucun changement code métier. Aucun push main.
+- COORD3 lock lot37 créé puis supprimé après commit; lot30 toujours en conflit; lot23 config/connecteurs toujours à respecter malgré absence fichier lock. Prochain: surveillance locks levés / consolidation si demandé.

@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import {
   adherents,
@@ -8,7 +8,8 @@ import {
   contacts,
   echanges,
 } from "@/db/schema-metier";
-import { verifierDroit } from "@/lib/autorisation";
+import { obtenirSession, verifierDroit } from "@/lib/autorisation";
+import { accesAutorise } from "@/lib/rls";
 
 /**
  * Export de portabilité (article 20 RGPD) : toutes les données liées à un
@@ -27,6 +28,11 @@ export async function GET(
   const [contact] = await db.select().from(contacts).where(eq(contacts.id, id));
   if (!contact) {
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+  }
+
+  const session = obtenirSession(request);
+  if (!accesAutorise(session, contact.responsableId)) {
+    return NextResponse.json({ error: "Non autorisé" }, { status: 403 });
   }
 
   const [

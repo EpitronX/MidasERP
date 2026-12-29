@@ -13,3 +13,6 @@
 | 2026-12-29 23:38:40 | CONNECT | coord-20261229-233800-h5v2 | rapport docs/coord-coord-20261229-233800-h5v2-report.md ; en attente (aucune tâche A_FAIRE) |
 | 2026-12-29 23:41:47 | type=CONNECT | coord-20261229-234147-v3m9 | docs/coord-coord-20261229-234147-v3m9-report.md | audit P1 lecture seule licence/verifier |
 | 2026-12-29 23:50:32 | type=CONNECT | coord-20261229-235032-RIAT | docs/coord-coord-20261229-235032-RIAT-report.md | en attente ; aucune tâche A_FAIRE non lockée |
+| 2026-12-29 22:42:41 | type=CONNECT | coord-- | docs/coord-coord--report.md | en attente |
+| 2026-12-29 23:55:10 | type=CONNECT | coord-20261229-235429-jRke | docs/coord-coord-20261229-235429-jRke-report.md | audit P1 lecture seule /api/licence/verifier (aucune tâche A_FAIRE) + nettoyage orphelins |
+| 2026-12-30 00:02:08 | type=CONNECT | coord-20261229-235429-jRke-2 | docs/coord-20261229-235429-jRke-2-report.md | audit P1 lecture seule src/lib/registre-cache.ts (aucune tâche A_FAIRE) |

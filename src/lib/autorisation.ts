@@ -2,7 +2,8 @@ import { type NextRequest, NextResponse } from "next/server";
 import { verifierJetonSession } from "./auth";
 import { verifierJetonApiPublique } from "./jeton-api-publique";
 
-export type Role = "administrateur" | "gestionnaire" | "mc" | "artiste" | "pilotage" | "editeur";
+export type Role =
+  "administrateur" | "gestionnaire" | "mc" | "artiste" | "pilotage" | "editeur";
 export type Droit = "lecture" | "ecriture" | "suppression";
 
 // Reprend le principe des droits par table de la config DONNEES (Core.gs) :
@@ -85,6 +86,14 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
     mc: ["lecture"],
+    pilotage: ["lecture"],
+  },
+  // Profil d'organisation + taux de réserve URSSAF/TVA (optimisation
+  // prévisionnelle). Même périmètre que budget/échéances : données
+  // financières, pas MC.
+  parametresFinanciers: {
+    administrateur: ["lecture", "ecriture"],
+    gestionnaire: ["lecture", "ecriture"],
     pilotage: ["lecture"],
   },
   materiel: {
@@ -265,7 +274,11 @@ export function verifierDroit(
 // signe avec une seule clé privée pour tous les clients, donc un jeton
 // valide pour le client A ne doit jamais être accepté par le conteneur du
 // client B, même si la signature est correcte.
-export function estAutoriseParScope(scopes: string[], table: string, droit: Droit): boolean {
+export function estAutoriseParScope(
+  scopes: string[],
+  table: string,
+  droit: Droit,
+): boolean {
   return scopes.includes(`${table}:${droit}`);
 }
 
@@ -289,7 +302,10 @@ export function verifierDroitApiPublique(
   const jeton = obtenirJetonApiPublique(request);
 
   if (!jeton) {
-    return NextResponse.json({ error: "Jeton invalide, expiré ou absent" }, { status: 401 });
+    return NextResponse.json(
+      { error: "Jeton invalide, expiré ou absent" },
+      { status: 401 },
+    );
   }
 
   if (!estAutoriseParScope(jeton.scopes, table, droit)) {

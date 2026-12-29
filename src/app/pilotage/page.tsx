@@ -1,22 +1,23 @@
-import Link from "next/link";
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import {
+  adherents,
+  budget,
+  cotisations,
+  echeances,
   evenements,
   mouvements,
   paiements,
-  echeances,
-  budget,
-  adherents,
-  cotisations,
 } from "@/db/schema-metier";
 import { verifierJetonSession } from "@/lib/auth";
 import {
-  obtenirAvancementDiffusionPourEvenements,
   classeBadgeDiffusion,
   LIBELLES_ETAT_DIFFUSION,
+  obtenirAvancementDiffusionPourEvenements,
 } from "@/lib/diffusion";
+import { obtenirPrevisionnelTresorerie } from "@/lib/previsionnel-tresorerie";
 import {
   RepartitionStatutsGraphique,
   TresorerieTendanceGraphique,
@@ -45,9 +46,16 @@ function derniersMois(nombre: number) {
   const maintenant = new Date();
   return Array.from({ length: nombre }, (_, indexInverse) => {
     const index = nombre - 1 - indexInverse;
-    const date = new Date(maintenant.getFullYear(), maintenant.getMonth() - index, 1);
+    const date = new Date(
+      maintenant.getFullYear(),
+      maintenant.getMonth() - index,
+      1,
+    );
     const cle = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const libelle = date.toLocaleDateString("fr-FR", { month: "short", year: "2-digit" });
+    const libelle = date.toLocaleDateString("fr-FR", {
+      month: "short",
+      year: "2-digit",
+    });
     return { cle, libelle };
   });
 }
@@ -70,6 +78,8 @@ export default async function PilotagePage() {
 
   const aujourdhui = new Date().toISOString().slice(0, 10);
   const anneeCourante = new Date().getFullYear();
+
+  const previsionnel = await obtenirPrevisionnelTresorerie();
 
   const [
     listeEvenements,
@@ -164,8 +174,13 @@ export default async function PilotagePage() {
       return a.evenement.date.localeCompare(b.evenement.date);
     });
   const diffusionComptes = {
-    completes: lignesDiffusion.filter((l) => l.avancement!.etat === "complete").length,
-    enCours: lignesDiffusion.filter((l) => l.avancement!.etat === "en_cours" || l.avancement!.etat === "a_commencer").length,
+    completes: lignesDiffusion.filter((l) => l.avancement!.etat === "complete")
+      .length,
+    enCours: lignesDiffusion.filter(
+      (l) =>
+        l.avancement!.etat === "en_cours" ||
+        l.avancement!.etat === "a_commencer",
+    ).length,
     enRetard: lignesDiffusion.filter((l) => l.avancement!.enRetard).length,
   };
 
@@ -191,12 +206,15 @@ export default async function PilotagePage() {
     const montant = versNombre(b.montantPrevu);
     return acc + (b.sens === "entree" ? montant : -montant);
   }, 0);
-  const sommesParMois = listeMouvements.reduce<Record<string, number>>((acc, m) => {
-    const cle = m.date.slice(0, 7);
-    const montant = versNombre(m.montant);
-    acc[cle] = (acc[cle] ?? 0) + (m.sens === "entree" ? montant : -montant);
-    return acc;
-  }, {});
+  const sommesParMois = listeMouvements.reduce<Record<string, number>>(
+    (acc, m) => {
+      const cle = m.date.slice(0, 7);
+      const montant = versNombre(m.montant);
+      acc[cle] = (acc[cle] ?? 0) + (m.sens === "entree" ? montant : -montant);
+      return acc;
+    },
+    {},
+  );
   const tendanceTresorerie = derniersMois(6).map(({ cle, libelle }) => ({
     libelle,
     montant: sommesParMois[cle] ?? 0,
@@ -214,15 +232,16 @@ export default async function PilotagePage() {
     (acc, c) => acc + versNombre(c.montant),
     0,
   );
-  const cotisationsEnAttente = cotisationsAnnee.length - cotisationsEncaissees.length;
+  const cotisationsEnAttente =
+    cotisationsAnnee.length - cotisationsEncaissees.length;
 
   return (
     <main>
       <h1>Tableau de bord</h1>
       <p>
-        Indicateurs clés de l&apos;association, calculés à partir des données
-        de l&apos;ERP. Pour le détail, utilisez les écrans Événements,
-        Mouvements, Paiements, Échéances, Budget, Adhérents et Cotisations.
+        Indicateurs clés de l&apos;association, calculés à partir des données de
+        l&apos;ERP. Pour le détail, utilisez les écrans Événements, Mouvements,
+        Paiements, Échéances, Budget, Adhérents et Cotisations.
       </p>
 
       <section className="tableau-bord__section">
@@ -253,7 +272,9 @@ export default async function PilotagePage() {
               ))}
             </ul>
           </div>
-        ) : <p>Aucun événement pour le moment.</p>}
+        ) : (
+          <p>Aucun événement pour le moment.</p>
+        )}
       </section>
 
       <section className="tableau-bord__section">
@@ -291,7 +312,9 @@ export default async function PilotagePage() {
                 <tr key={evenement.id}>
                   <td>{evenement.date}</td>
                   <td>
-                    <Link href={`/evenements/${evenement.id}`}>{evenement.nom}</Link>
+                    <Link href={`/evenements/${evenement.id}`}>
+                      {evenement.nom}
+                    </Link>
                   </td>
                   <td>
                     <Link
@@ -330,7 +353,8 @@ export default async function PilotagePage() {
           <article className="tableau-bord__carte">
             <strong>{paiementsEnAttente.length}</strong>
             <span>
-              Paiements artistes en attente ({formaterEuros(montantPaiementsEnAttente)})
+              Paiements artistes en attente (
+              {formaterEuros(montantPaiementsEnAttente)})
             </span>
           </article>
           <article className="tableau-bord__carte">
@@ -343,7 +367,53 @@ export default async function PilotagePage() {
             <h3>Résultat net mensuel (6 derniers mois)</h3>
             <TresorerieTendanceGraphique points={tendanceTresorerie} />
           </div>
-        ) : <p>Aucune donnée sur la période.</p>}
+        ) : (
+          <p>Aucune donnée sur la période.</p>
+        )}
+      </section>
+
+      <section className="tableau-bord__section">
+        <h2>Prévisionnel de trésorerie</h2>
+        <p>
+          Projeté à partir des échéances actives (voir{" "}
+          <a href="/echeances">Échéances</a>, charges récurrentes incluses).
+          Jauge de réserve réglable dans{" "}
+          <a href="/parametres-financiers">Paramètres financiers</a>.
+        </p>
+        <div className="tableau-bord__grille">
+          <article className="tableau-bord__carte">
+            <strong>{formaterEuros(previsionnel.soldeActuel)}</strong>
+            <span>Solde actuel</span>
+          </article>
+          {previsionnel.points.map((point) => (
+            <article className="tableau-bord__carte" key={point.horizonJours}>
+              <strong>{formaterEuros(point.soldeProjete)}</strong>
+              <span>
+                Solde projeté à {point.horizonJours} jours (au{" "}
+                {new Date(point.dateLimite).toLocaleDateString("fr-FR")}) :{" "}
+                {formaterEuros(point.entrees)} entrées,{" "}
+                {formaterEuros(point.sorties)} sorties
+              </span>
+            </article>
+          ))}
+          <article className="tableau-bord__carte">
+            <strong>
+              {formaterEuros(previsionnel.jaugeReserve.reserveTotale)}
+            </strong>
+            <span>
+              Réserve URSSAF/TVA à provisionner (profil{" "}
+              {previsionnel.jaugeReserve.profilOrganisation.replace("_", "-")})
+            </span>
+          </article>
+        </div>
+        {previsionnel.jaugeReserve.tauxReserveUrssaf === null &&
+          previsionnel.jaugeReserve.tauxReserveTva === null && (
+            <p role="alert">
+              Taux de réserve non configurés : la jauge reste à 0 € tant
+              qu&apos;ils ne sont pas saisis dans{" "}
+              <a href="/parametres-financiers">Paramètres financiers</a>.
+            </p>
+          )}
       </section>
 
       <section className="tableau-bord__section">

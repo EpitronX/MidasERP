@@ -16,6 +16,9 @@ export default function EcheanceForm({ echeance }: { echeance?: Echeance }) {
   );
   const [montant, setMontant] = useState(echeance?.montant ?? "");
   const [alerte, setAlerte] = useState(echeance?.alerte ?? false);
+  const [sens, setSens] = useState(echeance?.sens ?? "sortie");
+  const [recurrence, setRecurrence] = useState(echeance?.recurrence ?? "");
+  const [actif, setActif] = useState(echeance?.actif ?? true);
   const [erreur, setErreur] = useState<string | null>(null);
 
   async function soumettre(event: React.FormEvent) {
@@ -33,6 +36,9 @@ export default function EcheanceForm({ echeance }: { echeance?: Echeance }) {
         dateEcheance,
         montant: montant ? Number(montant) : null,
         alerte,
+        sens,
+        recurrence: recurrence || null,
+        actif,
       }),
     });
 
@@ -81,6 +87,32 @@ export default function EcheanceForm({ echeance }: { echeance?: Echeance }) {
         />
         Alerte
       </label>
+      <label>
+        Sens (prévisionnel de trésorerie)
+        <select value={sens} onChange={(e) => setSens(e.target.value)}>
+          <option value="sortie">Sortie (charge à régler)</option>
+          <option value="entree">Entrée (facture émise)</option>
+        </select>
+      </label>
+      <label>
+        Récurrence (charge récurrente, optionnel)
+        <select value={recurrence ?? ""} onChange={(e) => setRecurrence(e.target.value)}>
+          <option value="">Aucune (échéance ponctuelle)</option>
+          <option value="mensuelle">Mensuelle</option>
+          <option value="trimestrielle">Trimestrielle</option>
+          <option value="annuelle">Annuelle</option>
+        </select>
+      </label>
+      {recurrence && (
+        <label>
+          <input
+            type="checkbox"
+            checked={actif}
+            onChange={(e) => setActif(e.target.checked)}
+          />
+          Charge récurrente active
+        </label>
+      )}
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
       {echeance && (

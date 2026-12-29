@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
-import type { billets, evenements, contacts } from "@/db/schema-metier";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import BoutonSuppression from "@/components/bouton-suppression";
+import type { billets, contacts, evenements } from "@/db/schema-metier";
 import { suivreEvenementMetier } from "@/lib/openreplay";
 
 type Billet = InferSelectModel<typeof billets>;
@@ -26,6 +26,26 @@ export default function BilletForm({
   const [prix, setPrix] = useState(billet?.prix ?? "");
   const [source, setSource] = useState(billet?.source ?? "");
   const [erreur, setErreur] = useState<string | null>(null);
+  const [annulationEnCours, setAnnulationEnCours] = useState(false);
+
+  async function annuler() {
+    if (!billet) return;
+    if (!window.confirm("Confirmez-vous l'annulation de ce billet ?")) return;
+
+    setErreur(null);
+    setAnnulationEnCours(true);
+    const response = await fetch(`/api/billets/${billet.id}/annuler`, {
+      method: "POST",
+    });
+    setAnnulationEnCours(false);
+
+    if (!response.ok) {
+      setErreur("Impossible d'annuler ce billet.");
+      return;
+    }
+
+    router.refresh();
+  }
 
   async function soumettre(event: React.FormEvent) {
     event.preventDefault();
@@ -78,7 +98,10 @@ export default function BilletForm({
       </label>
       <label>
         Contact
-        <select value={contactId} onChange={(e) => setContactId(e.target.value)}>
+        <select
+          value={contactId}
+          onChange={(e) => setContactId(e.target.value)}
+        >
           <option value="">Aucun</option>
           {contactsDisponibles.map((contact) => (
             <option key={contact.id} value={contact.id}>
@@ -100,10 +123,28 @@ export default function BilletForm({
       </label>
       <label>
         Source
-        <input value={source ?? ""} onChange={(e) => setSource(e.target.value)} />
+        <input
+          value={source ?? ""}
+          onChange={(e) => setSource(e.target.value)}
+        />
       </label>
+      {billet && (
+        <p>
+          Statut :{" "}
+          {billet.statut === "liste_attente"
+            ? `Liste d'attente (rang ${billet.rangListeAttente ?? "?"})`
+            : billet.statut === "annule"
+              ? "Annulé"
+              : "Confirmé"}
+        </p>
+      )}
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
+      {billet && billet.statut !== "annule" && (
+        <button type="button" onClick={annuler} disabled={annulationEnCours}>
+          Annuler ce billet
+        </button>
+      )}
       {billet && (
         <BoutonSuppression
           url={`/api/billets/${billet.id}`}

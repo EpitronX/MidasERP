@@ -1,7 +1,9 @@
 import Link from "next/link";
 import BadgeMentions from "@/components/badge-mentions";
 import BoutonDeconnexion from "@/components/bouton-deconnexion";
-import PaletteCommande, { type ItemPaletteCommande } from "@/components/palette-commande";
+import PaletteCommande, {
+  type ItemPaletteCommande,
+} from "@/components/palette-commande";
 import { estAutorise, type Role } from "@/lib/autorisation";
 
 const SECTIONS: { href: string; libelle: string; table: string }[] = [
@@ -25,24 +27,41 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
     table: "relevesBancaires",
   },
   { href: "/budget", libelle: "Budget", table: "budget" },
+  {
+    href: "/parametres-financiers",
+    libelle: "Paramètres financiers",
+    table: "parametresFinanciers",
+  },
   { href: "/materiel", libelle: "Matériel", table: "materiel" },
   { href: "/echanges", libelle: "Échanges", table: "echanges" },
   { href: "/consentements", libelle: "Consentements", table: "consentements" },
   { href: "/utilisateurs", libelle: "Utilisateurs", table: "utilisateurs" },
-  { href: "/pages-publiques", libelle: "Pages publiques", table: "pagesPubliques" },
+  {
+    href: "/pages-publiques",
+    libelle: "Pages publiques",
+    table: "pagesPubliques",
+  },
   {
     href: "/parametres-vitrine",
     libelle: "Paramètres vitrine",
     table: "vitrineInformations",
   },
-  { href: "/questionnaires", libelle: "Questionnaires", table: "questionnaires" },
+  {
+    href: "/questionnaires",
+    libelle: "Questionnaires",
+    table: "questionnaires",
+  },
   { href: "/documents", libelle: "Documents", table: "documents" },
   {
     href: "/whatsapp-groupes",
     libelle: "Groupes WhatsApp",
     table: "whatsappGroupes",
   },
-  { href: "/prospection", libelle: "Prospection", table: "campagnesProspection" },
+  {
+    href: "/prospection",
+    libelle: "Prospection",
+    table: "campagnesProspection",
+  },
   {
     href: "/parametres-prospection",
     libelle: "Comptes de prospection",
@@ -106,20 +125,27 @@ export default function BarreNavigation({ role }: { role: string }) {
   const peutScannerBillets = estAutorise(role as Role, "billets", "ecriture");
   const sections =
     role === "artiste"
-      ? [...SECTIONS_ARTISTE, ...(estConteneurClient ? [SECTION_MODULES_ACTIFS] : [])]
+      ? [
+          ...SECTIONS_ARTISTE,
+          ...(estConteneurClient ? [SECTION_MODULES_ACTIFS] : []),
+        ]
       : [
           ...[
             ...SECTIONS,
             SECTION_SAV(estConteneurClient),
             ...(estConteneurClient ? [SECTION_PARAMETRES_API] : []),
             ...(estConteneurClient ? [] : [SECTION_MODERATION_MODULES]),
-          ].filter((section) => estAutorise(role as Role, section.table, "lecture")),
+          ].filter((section) =>
+            estAutorise(role as Role, section.table, "lecture"),
+          ),
           ...(estConteneurClient ? [SECTION_MODULES_ACTIFS] : []),
         ];
 
   const itemsPalette: ItemPaletteCommande[] = [
     ...sections.map(({ href, libelle }) => ({ href, libelle })),
-    ...(peutScannerBillets ? [{ href: "/billets/scan", libelle: "Scan billets" }] : []),
+    ...(peutScannerBillets
+      ? [{ href: "/billets/scan", libelle: "Scan billets" }]
+      : []),
     { href: "/notifications", libelle: "Notifications" },
   ];
 

@@ -15,11 +15,13 @@
 - **COORD4**: terminé (webhook Stripe `6c8b8ca`, lock levé).
 - **COORD2**: sans ACK 2026-12-29.
 - **lot30**: lock stale (2026-12-28, non clôturé) sur périmètre prospection/support/webhooks/vitrine/recherche — conflit potentiel, ne pas toucher sans reprise de lock.
+- **Note**: Nouveau coord. enfant: auto-ID via bootstrap + ligne CONNECT dans log; COORD1 confirme par ACK COORD1.
 
 ### Règles appliquées (coordination)
 - Enfants interchangeables; aucun canal utilisateur; interlocuteur unique = COORD1.
 - Pas d'outil `question` côté enfant; ACK obligatoire.
-- Prompt générique de référence: `docs/phase1-coord-enfant-prompt.md`.
+- Bootstrap générique (DHCP-like, source unique): `docs/phase1-coord-bootstrap.md`. Registre: `docs/phase1-coord-registry.md`. File tâches: `docs/phase1-coord-tasks.md`. Log connexions: `docs/phase1-coord-log.md`.
+- Docs obsolètes (à supprimer): `docs/phase1-coord3-prompt.md`, `docs/phase1-coord-enfant-prompt.md`.
 
 ### Incident pilotage
 - Boucle noop par COORD1 (erreur, corrigée): ne lancer un agent que si action concrète + fichier cible + résultat attendu.

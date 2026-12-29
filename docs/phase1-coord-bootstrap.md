@@ -15,6 +15,11 @@ Protocole file-based "DHCP-like" pour coordinateurs enfants interchangeables. Ch
 4. **Enregistrement registre** — Ajoute une ligne dans `docs/phase1-coord-registry.md` (table) : `ID | statut | début | dernière vue | mission | rapport`. Si le registre n'existe pas, crée-le avec l'en-tête de table puis ta ligne. En cas de conflit d'édition (contenu modifié entre lecture et écriture), relis le fichier et réessaie une fois.
 5. **ACK rapport** — Écris ton rapport `docs/phase1-coord-<id>-report.md` avec un ACK (ID, heure, statut=actif, mission=en attente, confirmation des interdictions).
 
+## Preuve de connexion (log)
+- Après création heartbeat/registre/rapport (étapes 3 à 5), le child ajoute une ligne `CONNECT` dans `docs/phase1-coord-log.md` (table) : `horodatage | type=CONNECT | id | rapport | tâche prise`. Si le fichier n'existe pas, crée-le avec l'en-tête de table puis la ligne.
+- COORD1 confirme par une ligne `ACK COORD1` dans le même fichier quand il voit la connexion : `horodatage | type=ACK COORD1 | id cible | note`.
+- À son prochain heartbeat, le child vérifie la présence de l'`ACK COORD1` le concernant. S'il n'y en a pas, il continue sa tâche sûre et le signale dans son rapport (pas de blocage).
+
 ## Où prendre les tâches (source unique)
 - Lis dans cet ordre : `docs/phase1-master-directives.md`, `docs/phase1-handoff-coordinateurs.md`, `docs/phase1-coord-tasks.md`, `docs/phase1-etat-courant.md`.
 - Prends la première tâche `A_FAIRE` non lockée dans `docs/phase1-coord-tasks.md` compatible avec ton slot.

@@ -1,28 +1,36 @@
 {
-  "version": 1,
-  "updated_at": "2026-12-29T04:35:59.4916944+01:00",
+  "version": 2,
+  "updated_at": "2026-12-29T04:45:29.7473782+01:00",
   "signal_depart": {
     "received": true,
-    "signal": "Absent 8h, continuer en autonomie (Recommandé)",
-    "received_at": "2026-12-29T04:35:59.4916944+01:00",
+    "signal": "Absent 8h, continuer en autonomie (Recommandé) + GO métier explicite",
+    "received_at": "2026-12-29T04:45:29.7473782+01:00",
     "absence_duration_minutes": 480,
-    "absence_deadline_iso": "2026-12-29T12:35:59.4916944+01:00"
+    "absence_deadline_iso": "2026-12-29T12:45:29.7473782+01:00"
+  },
+  "go_metier": {
+    "status": "approved_with_guardrails",
+    "approved_at_iso": "2026-12-29T04:45:29.7473782+01:00",
+    "scope": ["billetterie_scan","cotisations_paiements_stripe","contacts_consentements_rgpd","ged_signature"],
+    "mode": "P1_surs_patchs_atomiques_tests_QA_docs",
+    "forbidden": ["push_main","force_push","migration_destructive","suppression_donnees","secrets_en_code","refonte_large"],
+    "reference": "docs/phase1-business-go-matrix.md"
   },
   "current_question": {
-    "question_id": "qcm-absence-2026-12-29-01",
-    "asked_at_iso": "2026-12-29T00:00:00+00:00",
+    "question_id": "qcm-go-metier-2026-12-29-01",
+    "asked_at_iso": "2026-12-29T04:45:29.7473782+01:00",
     "timeout_minutes": 2,
-    "deadline_iso": "2026-12-29T04:37:59.4916944+01:00",
+    "deadline_iso": "2026-12-29T04:45:29.7473782+01:00",
     "status": "answered",
-    "answer": "Absent 8h, continuer en autonomie (Recommandé)",
-    "default_option": "Absent 8h, continuer en autonomie (Recommandé)",
-    "note": "Timeout évalué aux checkpoints (pas de scheduler interne). Si pending au checkpoint et now>=deadline => timeout_default_applied."
+    "answer": "GO limité validé pour les 4 zones (autorisation totale sous garde-fous)",
+    "default_option": "PAS de GO code metier (specs/docs seulement)",
+    "note": "Utilisateur a répondu explicitement avant départ. Sans réponse future: appliquer defaults sûrs."
   },
   "defaults": {
     "absence_duration_minutes": 480,
-    "priority": "audits routes restantes non lockees + docs lots + commits/push sequentiels",
-    "code_metier": "interdit sans GO",
+    "priority": "GO metier P1 sur 4 zones + audits non lockes + docs/commits/push",
+    "code_metier": "autorise uniquement sous garde-fous matrice GO",
     "branch": "audit/phase1-2026-12-28"
   },
-  "checkpoint_rule": "A chaque retour d'agent/fin de lot/avant nouvelle vague: lire heure courante, comparer deadline, appliquer default si timeout."
+  "checkpoint_rule": "A chaque retour d'agent/fin de lot/avant nouvelle vague: lire heure courante, comparer deadlines, appliquer default si timeout; verifier QA avant commit code."
 }

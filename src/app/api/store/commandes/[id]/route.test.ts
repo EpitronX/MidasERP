@@ -1,12 +1,9 @@
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { type NextRequest, NextResponse } from "next/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // --- Stubs d'environnement : aucun secret ni connexion Postgres requis -------
 // (les modules @/db et @/lib/autorisation sont mockees ci-dessous).
-vi.stubEnv(
-  "DATABASE_URL",
-  "postgres://midaserp:changeme@localhost:5432/midaserp",
-);
+vi.stubEnv("DATABASE_URL", "postgres://midaserp:changeme@localhost:5432/midaserp");
 vi.stubEnv("SESSION_SECRET", "cle-de-test-pour-les-unitaires");
 
 // --- Mocks : pas de base de donnees, pas de verification de session reelle ---
@@ -28,11 +25,9 @@ vi.mock("@/db", () => ({
     transaction: mocks.transaction,
   },
 }));
-vi.mock("@/lib/ecriture-auditee", () => ({
-  supprimerAvecAudit: mocks.supprimerAvecAudit,
-}));
+vi.mock("@/lib/ecriture-auditee", () => ({ supprimerAvecAudit: mocks.supprimerAvecAudit }));
 
-import { DELETE, GET, PATCH } from "./route";
+import { GET, PATCH, DELETE } from "./route";
 
 // --- Helpers -----------------------------------------------------------------
 const CLIENT_ID = "11111111-1111-1111-1111-111111111111";
@@ -40,8 +35,9 @@ const COMMANDE_ID = "22222222-2222-2222-2222-222222222222";
 
 // Rend un objet chaineable (from / where / orderBy / ...) resoudant aux
 // donnees passees en argument, sans ouvrir de connexion Postgres.
-// L'objet est une vraie Promise enrichie de methodes de chaine (aucune
-// propriete `then` definie : biome interdit noThenProperty).
+// L'objet est une Promise puis enrichie des methodes de chenage Drizzle,
+// ce qui le rend awaitable sans propriete `then` littérale (interdite par
+// biome lint/suspicious/noThenProperty).
 type MethodesChaine<T> = {
   from: () => Chaine<T>;
   where: () => Chaine<T>;
@@ -76,10 +72,7 @@ function creerRequest(clientId?: string, corps?: unknown): NextRequest {
 }
 
 beforeEach(() => {
-  vi.stubEnv(
-    "DATABASE_URL",
-    "postgres://midaserp:changeme@localhost:5432/midaserp",
-  );
+  vi.stubEnv("DATABASE_URL", "postgres://midaserp:changeme@localhost:5432/midaserp");
   vi.stubEnv("SESSION_SECRET", "cle-de-test-pour-les-unitaires");
   vi.resetAllMocks();
   // Par defaut, la session est autorisee (gestionnaire : lecture + ecriture)

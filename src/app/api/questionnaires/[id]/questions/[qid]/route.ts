@@ -1,19 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { questionsQuestionnaire } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { questionQuestionnaireSchema, validerCorps } from "@/lib/validation";
-import { supprimerParId } from "@/lib/api";
+import { estViolationContrainteFk } from "@/lib/api";
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ qid: string }> },
+  { params }: { params: Promise<{ id: string; qid: string }> },
 ) {
   const refus = verifierDroit(request, "questionnaires", "ecriture");
   if (refus) return refus;
 
-  const { qid } = await params;
+  const { id, qid } = await params;
 
   const validation = validerCorps(
     questionQuestionnaireSchema,
@@ -32,7 +32,12 @@ export async function PATCH(
       ordre: validation.donnees.ordre,
       options: validation.donnees.options || null,
     })
-    .where(eq(questionsQuestionnaire.id, qid))
+    .where(
+      and(
+        eq(questionsQuestionnaire.id, qid),
+        eq(questionsQuestionnaire.questionnaireId, id),
+      ),
+    )
     .returning();
 
   if (!mis_a_jour) {
@@ -44,8 +49,39 @@ export async function PATCH(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: Promise<{ qid: string }> },
+  { params }: { params: Promise<{ id: string; qid: string }> },
 ) {
-  const { qid } = await params;
-  return supprimerParId(request, "questionnaires", questionsQuestionnaire, qid);
+  const refus = await verifierDroit(request, "questionnaires", "suppression");
+  if (refus) return refus;
+
+  const { id, qid } = await params;
+
+  try {
+    const [supprime] = await db
+      .delete(questionsQuestionnaire)
+      .where(
+        and(
+          eq(questionsQuestionnaire.id, qid),
+          eq(questionsQuestionnaire.questionnaireId, id),
+        ),
+      )
+      .returning({ id: questionsQuestionnaire.id });
+
+    if (!supprime) {
+      return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+    }
+
+    return new NextResponse(null, { status: 204 });
+  } catch (erreur) {
+    if (estViolationContrainteFk(erreur)) {
+      return NextResponse.json(
+        {
+          error:
+            "Suppression impossible : cet élément est lié à d'autres données.",
+        },
+        { status: 409 },
+      );
+    }
+    throw erreur;
+  }
 }

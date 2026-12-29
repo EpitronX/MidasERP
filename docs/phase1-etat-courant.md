@@ -167,3 +167,16 @@
 ### Scheduler (constat)
 - 15 slots cible non tenus en continu (git séquentiel, locks/conflits, dépendances QA, rate-limit `iceman-free`, pas de registre de slots mécanique).
 - Action demandée: appliquer scheduler par vagues (3-5), remplacement à chaque retour, RAM gate, pools A/B/C, ACK coord.
+
+## Audits P1 du 2026-12-29 (COORD1)
+
+### src/app/api/store/modules/[slug]/activer/route.ts — 2 P1 CRITIQUES
+- P1 RBAC : aucune auth/droit, INSERT public dans abonnements_modules (route registre).
+- P1 IDOR cross-tenant : sousDomaine fournie par l'appelant sans preuve de possession; fuite clientId en 201.
+- Secondaires : request.json() non protégé (500 au lieu de 400), pas de try/catch INSERT, 201 sur réactivation (200 attendu), 404 permettant l'énumération de sous-domaines.
+- Décision COORD1 : fix secondaire GO (try/catch + 200 réactivation, 1 fichier). P1 critiques : PAS de fix immédiat — correctif correct = secret partagé conteneur↔registre (variable env + header + routes proxy + .env.example + docker-compose) : chantier transversal à valider en architecture avant implémentation, sinon rupture du flux légitime d'activation.
+- Audit produit en parallèle par coord-20261229-074130-k3m9 (fallback, lecture seule).
+
+### src/app/api/utilisateurs/mentionnables/route.ts — aucun P1
+- Écart RBAC volontaire et documenté à triple niveau (commentaire code, CHEMINS_EXCLUS rbac-middleware.ts:52-55, test rbac-middleware.test.ts:40-46), select minimal id+nom, session requise. Verdict P2/info, à valider produit/RGPD. Aucune modification.
+- Recommandations P3 : LIMIT défensif, test unitaire dédié.

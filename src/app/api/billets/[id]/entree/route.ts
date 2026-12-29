@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { billets } from "@/db/schema-metier";
 import { obtenirSession, estAutorise, type Role } from "@/lib/autorisation";
@@ -20,7 +20,24 @@ export async function POST(
 
   const { id } = await params;
 
-  const [billet] = await db.select().from(billets).where(eq(billets.id, id)).limit(1);
+  // Marquage atomique : seule la première requête (scanne_le encore NULL) gagne.
+  const [maj] = await db
+    .update(billets)
+    .set({ scanneLe: new Date(), scannePar: session.userId })
+    .where(and(eq(billets.id, id), isNull(billets.scanneLe)))
+    .returning();
+
+  if (maj) {
+    return NextResponse.json({ dejaScanne: false, scanneLe: maj.scanneLe });
+  }
+
+  // Aucun update : soit le billet n'existe pas, soit il a déjà été scanné.
+  const [billet] = await db
+    .select()
+    .from(billets)
+    .where(eq(billets.id, id))
+    .limit(1);
+
   if (!billet) {
     return NextResponse.json({ error: "Billet introuvable" }, { status: 404 });
   }
@@ -32,11 +49,6 @@ export async function POST(
     );
   }
 
-  const [maj] = await db
-    .update(billets)
-    .set({ scanneLe: new Date(), scannePar: session.userId })
-    .where(eq(billets.id, id))
-    .returning();
-
-  return NextResponse.json({ dejaScanne: false, scanneLe: maj.scanneLe });
+  // Cas de bord (état inattendu) : pas scanné mais l'update n'a rien retourné.
+  return NextResponse.json({ error: "Billet introuvable" }, { status: 404 });
 }

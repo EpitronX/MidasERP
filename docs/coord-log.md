@@ -28,3 +28,4 @@
 | 2026-12-30 00:44:01 | type=CONNECT | coord-20261230-004401-k9wT | docs/coord-coord-20261230-004401-k9wT-report.md | tâche prise="audit P1 lecture seule (file : 0 A_FAIRE)" |
 | 2026-12-30 00:53:43 | mise à jour tâches | COORD1 | COORD1 | reprise pilotage | T-007/T-010 BLOQUÉS, T-011/T-012/T-013 créés A_FAIRE |
 | 2026-12-30 15:00:00 | type=FIX | COORD1 | T-012 | src/app/api/admin/modules/route.ts | commit ea86e59 |
+| 2026-12-30 15:45:00 | type=FIX | COORD1 | T-013 | src/app/api/store/commandes/[id]/lignes/route.test.ts | commit 57528a4 |

@@ -3,7 +3,7 @@
 - ID: coord-20261229-233800-h5v2
 - Heure: 2026-12-29 23:38:30
 - Statut: actif
-- Mission: audits P1 lecture seule autorisation.ts + auth.ts + jeton-api-publique.ts (fallback, aucune tâche A_FAIRE) ; ACK COORD1 absent
+- Mission: audits P1 lecture seule autorisation.ts + auth.ts + jeton-api-publique.ts + validation.ts (fallback, aucune tâche A_FAIRE) ; ACK COORD1 absent
 - Interdictions confirmées: pas de question utilisateur ; aucun canal utilisateur ; pas d'utilisation de l'outil `question` ; interlocuteur unique COORD1 ; jamais `main` ; jamais force push ; pas de code métier sans GO COORD1 ; QA avant commit code.
 
 ## ACK bootstrap
@@ -93,6 +93,32 @@ Périmètre: fichier unique `src/lib/jeton-api-publique.ts` (86 lignes). Aucune 
 - **P2** Journaliser raisons internes (sans secret).
 - **P3** Exiger 2 segments exacts, borner taille jeton, horloge injectable.
 
+
+## Audit P1 (lecture seule) — `src/lib/validation.ts`
+Périmètre: fichier unique `src/lib/validation.ts` (704 lignes). Aucune modification.
+
+### Synthèse
+- Points positifs: pas de `passthrough`/`catchall`/`z.any` (2 `z.unknown()` seulement), pas de `z.coerce.*`, UUIDs/enums majoritairement bons, `validerCorps` ne fuit pas stack/valeurs/issues brutes.
+- Risques: mots de passe sans max, `entree` WASM et import lignes non bornées structurellement, montants sans `finite()`/bornes max, dates non validées calendairement, quelques champs libres sans max.
+
+### Constats
+- **V1 (P1)** Mots de passe sans borne max: `identifiantsSchema.motDePasse` (min 1), `inscriptionCommunauteSchema.motDePasse` (min 12), `utilisateurSchema.motDePasse` (min 12) => risque DoS hash CPU sur endpoints auth. Reco: `.max(128/256)`.
+- **V2 (P1)** `executionModuleClientSchema.entree` = `z.unknown().optional()` (l.533) sans limite taille/profondeur => DoS payload vers exécution module.
+- **V3 (P1)** `importSoldeOuvertureRequestSchema.lignes` = `z.array(z.record(z.string(), z.unknown())).max(5000)` (l.689) borne le nombre mais pas taille/profondeur/nb clés par objet; validation forte déléguée aux routes alors que schémas ligne existent.
+- **V4 (P1/P2)** Montants sans `.finite()`/borne max (et parfois min): `paiementSchema.montantSaisi/montantCalcule` (nullable, sans bornes), `mouvementSchema.montant`, `echeanceSchema.montant`, `financementSchema.montantDemande/montantObtenu`, `budgetSchema.montantPrevu`, `importSoldeTresorerieSchema.montant`, `donSchema.montant`/`cotisationSchema.montant`/`billetSchema.prix`/`tauxChangeSchema.taux` (positive/nonnegative mais pas finite/max).
+- **V5 (P2)** `dateSchema` (l.7-9) regex format seulement => accepte dates calendaires invalides (`2026-02-31`). Champs date texte libres non alignés: `pagePubliqueSchema.date`, `documentMetaSchema.dateDocument`, `documentMajSchema.dateDocument`.
+- **V6 (P2)** `webhookAbonnementSchema.url` (l.28) `.url()` sans max ni restriction protocole https.
+- **V7 (P2)** Champs sans max: `pagePubliqueSchema.contenu` (min 1), `connecteurProspectionSchema.secret`, `cleApiJetonSchema.secret`, `pagePubliqueSchema.photoUrls[]` (items/URLs non bornés).
+- **V8 (P2)** `cleApiCreationSchema.scopes` non borné en nb/longueur/format côté schéma (défense en profondeur insuffisante).
+- **V9 (P2)** `reponseQuestionnaireSchema.reponses` non borné (nb clés, taille strings, taille arrays).
+- **V10 (P3)** `validerCorps` (l.692-704) ignore `path` des issues (DX), mapping interne `{succes,erreur}` à aligner avec contrat route `{error}`.
+- **V11 (P3)** Incohérences: `parametresEntiteSchema.siret/tvaIntracommunautaire` moins stricts que `contactSchema`; `mouvement/budget.sens` et `financement.statut` libres; devises non `[A-Z]{3}`; pas de politique `.strict()` explicite.
+
+### Recommandations
+- **P1** Max sur mots de passe; borner/structurer entrée WASM; valider import par type avec schémas ligne; ajouter `.finite()`+bornes max sur montants.
+- **P2** Date calendaire valide + uniformiser champs date; URL webhook https+max; max sur contenu/secret/photoUrls/scopes/réponses questionnaire.
+- **P3** Exposer paths validation; harmoniser siret/TVA/devise/sens/statut; expliciter politique strict/strip.
+
 ## Faits / preuves
 - Aucune modification code métier.
 - Éditions limitées aux fichiers coordination: heartbeat, registry, rapport, log.
@@ -110,11 +136,10 @@ Périmètre: fichier unique `src/lib/jeton-api-publique.ts` (86 lignes). Aucune 
 - Fichiers coordination partagés modifiés localement (registry/log) non commités pour éviter mélange avec autres coords.
 
 ## Prochaine action sûre
-1. 3 audits P1 lecture seule consignés (autorisation.ts, auth.ts, jeton-api-publique.ts) — aucun correctif appliqué.
-2. Mettre à jour heartbeat (dernier update) après consignation.
-3. Commit atomique docs du rapport mis à jour (si QA jugée valide car aucun changement code depuis dernier PASS).
-4. Proposer audit P1 lecture seule suivant sûr (ex: `src/lib/rbac-middleware.ts`) en séquentiel, hors zones interdites, ou attendre instruction COORD1.
-5. Attendre instruction COORD1 pour GO correctif P1.1.
+1. 4 audits P1 lecture seule consignés (autorisation.ts, auth.ts, jeton-api-publique.ts, validation.ts) — aucun correctif appliqué.
+2. Prochain audit P1 lecture seule sûr (seulement si non locké) : `src/lib/api-publique-scopes.ts` ou `src/lib/rbac-middleware.ts` (périmètre 1 fichier, séquentiel, hors zones interdites).
+3. Mettre à jour heartbeat (dernier update) après consignation.
+4. Attendre instruction/GO COORD1 avant tout correctif code (notamment P1.1 secret manquant).
 
 ## Questions pour COORD1
 - GO requis pour traiter P1.1 (gestion secret manquant => 401 propre) ? Périmètre probable: `src/lib/auth.ts` et/ou `src/lib/jeton-api-publique.ts` (1 fichier par action).

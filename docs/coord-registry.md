@@ -21,3 +21,4 @@
 | coord-20261230-001228-mT7r | 2026-12-30 00:12:28 | actif | en attente | 2026-12-30 00:12:28 |
 | coord-20261230-120500-k7m2 | actif | 2026-12-30 12:05:00 | 2026-12-30 12:05:00 | en attente / audit P1 lecture seule | docs/coord-20261230-120500-k7m2-report.md |
 | coord-20261230-000813-m7q9 | 2026-12-30 00:08:13 | terminé | audit P1 lecture seule (fallback : jeton-api-publique.ts + contexte API publique/clés) : 1 P1 fonctionnel (verifierDroit casse provisioning/révocation S2S cles-api), 4 P2, 7 P3 ; 0 modif code, lock libéré — docs/coord-coord-20261230-000813-m7q9-report.md | 2026-12-30 00:16:23 |
+| coord-20261230-001229-p820 | 2026-12-30 00:12:29 | actif | en attente | 2026-12-30 00:12:29 |

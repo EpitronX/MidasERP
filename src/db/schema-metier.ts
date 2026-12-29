@@ -82,7 +82,9 @@ export const artistes = pgTable("artistes", {
   // seulement par ce gestionnaire (et les rôles à vue globale, voir
   // src/lib/rls.ts). N'affecte pas administrateur/pilotage/editeur, qui
   // gardent une vue d'ensemble.
-  responsableId: uuid("responsable_id").references((): AnyPgColumn => utilisateurs.id),
+  responsableId: uuid("responsable_id").references(
+    (): AnyPgColumn => utilisateurs.id,
+  ),
   // Langue préférée pour les PDF qui lui sont adressés (contrats,
   // attestations) et les e-mails. NULL = français (comportement actuel,
   // inchangé). Valeurs possibles : celles de VITRINE_LANGUES_CIBLES/
@@ -110,7 +112,9 @@ export const contacts = pgTable("contacts", {
   accepteEmails: boolean("accepte_emails").notNull().default(false),
   dateConsentement: timestamp("date_consentement"),
   // Sécurité granulaire (RLS), voir artistes.responsableId ci-dessus.
-  responsableId: uuid("responsable_id").references((): AnyPgColumn => utilisateurs.id),
+  responsableId: uuid("responsable_id").references(
+    (): AnyPgColumn => utilisateurs.id,
+  ),
   // Langue préférée (factures, attestations, e-mails) ; NULL = français.
   langue: text("langue"),
   // Reprise de données (Setup Wizard) : identifie le lot d'import initial
@@ -128,7 +132,9 @@ export const evenements = pgTable("evenements", {
   statut: text("statut").notNull().default("prevu"),
   archive: boolean("archive").notNull().default(false),
   // Sécurité granulaire (RLS), voir artistes.responsableId ci-dessus.
-  responsableId: uuid("responsable_id").references((): AnyPgColumn => utilisateurs.id),
+  responsableId: uuid("responsable_id").references(
+    (): AnyPgColumn => utilisateurs.id,
+  ),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   // Communication lancée : case manuelle existante (reprise de l'ancien
   // classeur Sheets). communicationForcee, posée par un gestionnaire (date
@@ -156,7 +162,10 @@ export const diffusionPlateformes = pgTable("diffusion_plateformes", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
-export const diffusionStatutEnum = pgEnum("diffusion_statut", ["a_faire", "fait"]);
+export const diffusionStatutEnum = pgEnum("diffusion_statut", [
+  "a_faire",
+  "fait",
+]);
 
 // Une ligne par (Événement × Plateforme active au moment de la création de
 // l'événement) (D2). "obligatoire" est une copie figée de
@@ -207,6 +216,8 @@ export const billets = pgTable("billets", {
   scanneLe: timestamp("scanne_le"),
   scannePar: uuid("scanne_par").references(() => utilisateurs.id),
   version: integer("version").notNull().default(1),
+  statut: text("statut").notNull().default("confirme"),
+  rangListeAttente: integer("rang_liste_attente"),
 });
 
 // Multi-devises (D3) : une devise ISO (EUR par défaut) et une table de
@@ -268,8 +279,12 @@ export const mouvements = pgTable("mouvements", {
   rapproche: boolean("rapproche").notNull().default(false),
   compteNum: text("compte_num"),
   compteLib: text("compte_lib"),
-  compteTresorerieNum: text("compte_tresorerie_num").notNull().default("512000"),
-  compteTresorerieLib: text("compte_tresorerie_lib").notNull().default("Banque"),
+  compteTresorerieNum: text("compte_tresorerie_num")
+    .notNull()
+    .default("512000"),
+  compteTresorerieLib: text("compte_tresorerie_lib")
+    .notNull()
+    .default("Banque"),
   journalCode: text("journal_code").notNull().default("BQ"),
   journalLib: text("journal_lib").notNull().default("Banque"),
   pieceDate: date("piece_date"),
@@ -292,6 +307,9 @@ export const echeances = pgTable("echeances", {
   dateEcheance: date("date_echeance").notNull(),
   montant: numeric("montant"),
   alerte: boolean("alerte").notNull().default(false),
+  sens: text("sens").notNull().default("sortie"),
+  recurrence: text("recurrence"),
+  actif: boolean("actif").notNull().default(true),
   rangAlerte: integer("rang_alerte"),
   version: integer("version").notNull().default(1),
 });
@@ -593,7 +611,9 @@ export const documents = pgTable("documents", {
   cheminFichier: text("chemin_fichier").notNull(),
   typeMime: text("type_mime").notNull(),
   tailleOctets: integer("taille_octets").notNull(),
-  statutSignature: statutSignatureEnum("statut_signature").notNull().default("non_concerne"),
+  statutSignature: statutSignatureEnum("statut_signature")
+    .notNull()
+    .default("non_concerne"),
   signaturePrestataireId: text("signature_prestataire_id"),
   signatureFichierUrl: text("signature_fichier_url"),
   creeParId: uuid("cree_par_id").references(() => utilisateurs.id),
@@ -638,12 +658,10 @@ export const erreursApplication = pgTable("erreurs_application", {
 // au rôle "editeur"). origine identifie l'appelant pour le tri : "interne"
 // (utilisateurId renseigné) ou "api:<id clé>" (utilisateurId NULL, la clé
 // API n'est pas liée à un compte utilisateurs de ce conteneur).
-export const statutDemandeAmeliorationEnum = pgEnum("statut_demande_amelioration", [
-  "nouvelle",
-  "en_cours",
-  "traitee",
-  "refusee",
-]);
+export const statutDemandeAmeliorationEnum = pgEnum(
+  "statut_demande_amelioration",
+  ["nouvelle", "en_cours", "traitee", "refusee"],
+);
 
 export const demandesAmelioration = pgTable("demandes_amelioration", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -678,13 +696,19 @@ export const whatsappGroupes = pgTable("whatsapp_groupes", {
   // un paiement enregistré sans facture reçue, ou un nouveau ticket
   // support ouvert par l'équipe. Additif : un futur déclencheur s'ajoute
   // en colonne plutôt qu'en remplaçant ce schéma.
-  notifiePaiementSansFacture: boolean("notifie_paiement_sans_facture").notNull().default(true),
-  notifieTicketSupportOuvert: boolean("notifie_ticket_support_ouvert").notNull().default(true),
+  notifiePaiementSansFacture: boolean("notifie_paiement_sans_facture")
+    .notNull()
+    .default(true),
+  notifieTicketSupportOuvert: boolean("notifie_ticket_support_ouvert")
+    .notNull()
+    .default(true),
   // D5 (thread "Connecter mail/Insta/WhatsApp pour prospection",
   // 27/12/2026) : prévient qu'une relance de prospection automatique a été
   // bloquée (plateforme qui interdit de re-écrire tant que le contact n'a
   // pas répondu), pour une décision manuelle en zone de pilotage.
-  notifieRelanceProspectionBloquee: boolean("notifie_relance_prospection_bloquee")
+  notifieRelanceProspectionBloquee: boolean(
+    "notifie_relance_prospection_bloquee",
+  )
     .notNull()
     .default(true),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -716,16 +740,23 @@ export const whatsappGroupes = pgTable("whatsapp_groupes", {
 // envoyée automatiquement : messagesProspection.statut passe à
 // "relance_bloquee" et une notification part vers le groupe WhatsApp
 // d'équipe (voir D5, notifierGroupesWhatsapp).
-export const prospectionCanalEnum = pgEnum("prospection_canal", ["email", "instagram", "whatsapp"]);
-
-export const prospectionStatutMessageEnum = pgEnum("prospection_statut_message", [
-  "envoye",
-  "repondu",
-  "relance_programmee",
-  "relance_bloquee",
-  "relance_envoyee_manuellement",
-  "annule",
+export const prospectionCanalEnum = pgEnum("prospection_canal", [
+  "email",
+  "instagram",
+  "whatsapp",
 ]);
+
+export const prospectionStatutMessageEnum = pgEnum(
+  "prospection_statut_message",
+  [
+    "envoye",
+    "repondu",
+    "relance_programmee",
+    "relance_bloquee",
+    "relance_envoyee_manuellement",
+    "annule",
+  ],
+);
 
 // Une ligne par canal (comme vitrineInformations) : le compte personnel
 // connecté pour ce canal. Le jeton/secret n'est jamais stocké en clair
@@ -901,6 +932,20 @@ export const tauxTva = pgTable("taux_tva", {
   taux: numeric("taux").notNull(),
   parDefaut: boolean("par_defaut").notNull().default(false),
   actif: boolean("actif").notNull().default(true),
+});
+
+export const parametresFinanciers = pgTable("parametres_financiers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  profilOrganisation: pgEnum("profil_organisation", [
+    "auto_entrepreneur",
+    "association",
+    "pme",
+  ])("profil_organisation")
+    .notNull()
+    .default("association"),
+  tauxReserveUrssaf: numeric("taux_reserve_urssaf"),
+  tauxReserveTva: numeric("taux_reserve_tva"),
+  updatedAt: timestamp("mis_a_jour_le").notNull().defaultNow(),
 });
 
 export const typeImportSoldeEnum = pgEnum("type_import_solde", [

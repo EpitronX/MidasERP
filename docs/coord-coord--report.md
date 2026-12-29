@@ -53,6 +53,8 @@ Attendre la consigne COORD1 sur P1-1/P1-2 ; sans réponse, continuer sur un autr
 
 ## Commit
 - Commits atomiques sur la branche `phase-2-conception-design`. Fichiers de l'enregistrement : `docs/heartbeat-coord--.md`, `docs/coord-registry.md`, `docs/coord-log.md`, `docs/coord-coord--report.md`. Le code n'est pas modifié par cet audit.
+- Hash `64f6c37` — message : docs(coord): enregistre coord-- (heartbeat, registre, log, rapport)
+- Hash `1185139` — message : docs(coord): enregistre coord-- (registre, log CONNECT)
 
 ## Risques
 - ACK COORD1 absent dans `docs/coord-log.md` à l'horodatage du rapport → pas de blocage, suite sûre appliquée (procédure bootstrap).

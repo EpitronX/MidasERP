@@ -1013,3 +1013,31 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 39 : 5 P1 / 7 P2 / 20 P3 / 19 Info.**
 **Total cumulé (109 audits livrés) : 101 P1 / 274 P2 / 424 P3 / 527 Info.**
+
+---
+
+## Constats — vague 40 (audits lecture seule — pages « nouveau »)
+
+### Audit 116 — `src/app/echanges/nouveau/page.tsx` : 1 P1 / 1 P2 / 3 P3 / 6 Info
+
+- **N1 (P1)** — aucun contrôle avant `db.select({id,nom}).from(contacts)` → annuaire PII chargé pour tout rôle connecté (MATRICE `contacts`/`echanges:ecriture` = admin+gestionnaire) — famille E06 confirmée ; ff3b avait déjà noté, confirmé à date.
+- N2 (P2) — aucun `clauseResponsable` (grep dans les pages = **0 usage au projet**) → gestionnaire voit tout l'annuaire (Q40 ouverte).
+- P3 — select non trié, non borné, état vide absent (nouveau).
+- Info : échappement OK, `force-dynamic` OK, projection `{id,nom}` minimale, écriture bloquée côté serveur ✓, patron de garde `pilotage` existant, lock `champversion-echange-form` à double statut (nettoyage).
+
+### Audit 117 — `src/app/adherents/nouveau/page.tsx` : 1 P1 (déjà compté E06, non recompté) / 2 P2 / 3 P3 / 5 Info
+
+- P1-1 confirmé — annuaire `contacts` chargé sans session ni garde (`ecriture adherents` requise) ; **dédup** 4b17/eaa3/ff3b → lot E06, pas de re-comptage.
+- P2-1 confirmé 3ouu — aucun anti-join des déjà-adhérents + pas d'état `enCours` → double-clic = double adhésion (relance d'impayé à tort). P2-2 nouveau — pas de filtre portefeuille (Q-C1/Q40).
+- P3 — annuaire non borné/non trié (nouveau), état vide absent (ff3b), 401/403/409/400 avalés en message générique.
+- Info : anonyme exclu par proxy (DF3 non applicable), échappement OK, `contactId` nullable = choix métier à clarifier, requête contacts copiée mot pour mot = helper à extraire.
+
+### Audit 118 — `src/app/artistes/nouveau/page.tsx` : 0 P1 / 5 P2 / 3 P3 / 6 Info
+
+- **0 P1** : page sans aucune donnée (pas de select, pas de fetch de lecture) → critère E06 non rempli, déni d'écriture serveur OK — lock 23VR libéré, doublon assumé (23VR : 0 P1/4 P2) confirmé.
+- P2 — fetch sans try/catch, corps d'erreur ignoré (400/401/403/500 = même message), validation client déconnectée d'`artisteSchema`, **double-clic = 2 artistes créés** (aucune unicité `nom`), garde rôle absente côté page (classée P2, pas E06).
+- P3 — accessibilité (autoComplete/focus/aria-busy), `maxLength`/`inputMode` absents, pas de confirmation avant navigation.
+- Info : `version` non requise sur ce POST (correct), échappement OK, `email` optionnel = volontaire, question 37 de 23VR ouverte (fusionner avec `lieux/nouveau`).
+
+**Total vague 40 : 1 P1 neuf (+1 dédup E06 non recompté) / 8 P2 / 9 P3 / 17 Info.**
+**Total cumulé (112 audits livrés) : 102 P1 / 282 P2 / 433 P3 / 544 Info.**

@@ -154,7 +154,7 @@
 - Commit 1 : `8679baf` (tour 1, T-037).
 - Commit 2 : `1b7a0fb` (tour 2, creer-administrateur).
 - Commit 3 (tour 3) : à renseigner après exécution.
-- Commit 3 : à renseigner — `docs(coord): audit P1 src/sentry.server.config.ts + clôture tour 3 (23VR)`.
+- Commit 3 : `979fd32` — `docs(coord): audit P1 src/sentry.server.config.ts + clôture tour 3 (23VR)`.
 
 ## Questions pour COORD1 (suite)
 8. GO pour ajouter `beforeSend`/`beforeSendTransaction` (réutilisant `masquerSecrets`) + `sendDefaultPii: false` explicite sur `src/sentry.server.config.ts` ? Même correctif à porter sur `src/instrumentation-client.ts` et `src/app/global-error.tsx` (hors périmètre de ce tour).

@@ -93,7 +93,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const debit = verifierDebitProbleme(
     request,
-    "public:v1:evenements:ecriture",
+    "public:evenements:ecriture",
     DEFAUT_ECRITURE,
   );
   if (debit) return debit;

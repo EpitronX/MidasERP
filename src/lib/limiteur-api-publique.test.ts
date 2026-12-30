@@ -3,12 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type ConfigDebit,
   consommer,
+  DEFAUT_ECRITURE,
   DEFAUT_LECTURE,
   MAX_CLES_DEBIT,
   nombreClesDebit,
   reinitialiserDebit,
   TAILLE_JETON_MAX,
   verifierDebit,
+  verifierDebitProbleme,
 } from "@/lib/limiteur-api-publique";
 
 // Une `Request` HTTP suffit : `verifierDebit` ne lit que les en-têtes,
@@ -397,6 +399,87 @@ describe("limiteur de l'API publique", () => {
     it("exporte un plafond de clés strictement positif", () => {
       expect(Number.isInteger(MAX_CLES_DEBIT)).toBe(true);
       expect(MAX_CLES_DEBIT).toBeGreaterThan(0);
+    });
+  });
+
+  describe("DEFAUT_ECRITURE (quota des POST)", () => {
+    it("plafond d'écriture strictement plus strict que la lecture", () => {
+      expect(DEFAUT_ECRITURE.maxRequetes).toBe(30);
+      expect(DEFAUT_ECRITURE.fenetreMs).toBe(60_000);
+      expect(DEFAUT_ECRITURE.maxRequetes).toBeLessThan(
+        DEFAUT_LECTURE.maxRequetes,
+      );
+    });
+
+    it("partage la même clé entre versions v0 et v1 (cumul quotas)", () => {
+      // La clé canonique `"public:billets:ecriture"` est le compteur unique
+      // consommé quel que soit le chemin d'appel : les 30 unités de la
+      // fenêtre d'écriture partagées, puis refus.
+      reinitialiserDebit();
+      const cle = "public:billets:ecriture";
+      for (let i = 0; i < DEFAUT_ECRITURE.maxRequetes; i += 1) {
+        expect(consommer(cle, DEFAUT_ECRITURE)).toBe(true);
+      }
+      // 31e appel : fenêtre pleine, le compteur unique est bien épuisé.
+      expect(consommer(cle, DEFAUT_ECRITURE)).toBe(false);
+      // Un seul compteur ouvert pour cette clé : pas de double décompte.
+      expect(nombreClesDebit()).toBe(1);
+    });
+  });
+
+  describe("verifierDebitProbleme (RFC 7807)", () => {
+    it("renvoie null sous le quota", () => {
+      expect(
+        verifierDebitProbleme(
+          requete({ "x-forwarded-for": "10.3.3.1" }),
+          "public:test:probleme:sous-quota",
+          RAPIDE,
+        ),
+      ).toBeNull();
+    });
+
+    it("convertit le 429 en application/problem+json au-delà du quota", async () => {
+      const cle = "public:test:probleme:429";
+      for (let i = 0; i < RAPIDE.maxRequetes; i += 1) {
+        expect(
+          verifierDebitProbleme(
+            requete({ "x-forwarded-for": "10.3.3.2" }),
+            cle,
+            RAPIDE,
+          ),
+        ).toBeNull();
+      }
+
+      const refus = verifierDebitProbleme(
+        requete({ "x-forwarded-for": "10.3.3.2" }),
+        cle,
+        RAPIDE,
+      );
+      expect(refus).not.toBeNull();
+      expect(refus?.status).toBe(429);
+      expect(refus?.headers.get("content-type")).toContain(
+        "application/problem+json",
+      );
+      // `retry-after` de `verifierDebit` conservé par la conversion.
+      expect(refus?.headers.get("retry-after")).toBe("60");
+      expect(await refus?.json()).toEqual({
+        type: "about:blank",
+        title: "Trop de requêtes",
+        status: 429,
+        detail: "Quota de requêtes dépassé, réessayez plus tard.",
+      });
+    });
+
+    it("laisse passer le 431 Authorization sans le convertir", () => {
+      const refus = verifierDebitProbleme(
+        requete({ authorization: `Bearer ${"a".repeat(TAILLE_JETON_MAX)}` }),
+        "public:test:probleme:431",
+        RAPIDE,
+      );
+      expect(refus?.status).toBe(431);
+      expect(refus?.headers.get("content-type")).toContain(
+        "application/json",
+      );
     });
   });
 });

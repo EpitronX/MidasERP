@@ -16,7 +16,7 @@ import { demandeAmeliorationSchema, validerCorps } from "@/lib/validation";
 export async function POST(request: NextRequest) {
   const debit = verifierDebitProbleme(
     request,
-    "public:v1:demandes-amelioration:ecriture",
+    "public:demandes-amelioration:ecriture",
     DEFAUT_ECRITURE,
   );
   if (debit) return debit;

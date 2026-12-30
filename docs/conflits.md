@@ -599,29 +599,33 @@ U1 secret S2S conteneur↔registre, U2 import CSV consentements, U3 responsableI
 - U1 bloque le fix P1 de store/modules/[slug]/activer (fail-closed 503 maintenue).
 
 <!-- polling:alertes-debut -->
-## Alertes polling — 2026-12-30T21:13:47.647Z
+## Alertes polling — 2026-12-30T22:05:17.878Z
 
 > Généré par `scripts/coord-polling.ts` (observation seule — aucun arbitrage).
 
 | Type | Cible | Détail |
 |---|---|---|
-| `heartbeats-stale` | coord-20261229-192825-3f21, coord-20261229-194423-K7mQ, coord-20261229-233800-h5v2, coord-20261230-001134-q4t9, coord-20261230-013042-0zyw, coord-20261230-153132-hdz4, coord-20261230-160415-eaa3, coord-20261230-160427-ff3b, coord-20261230-160428-7k2m, coord-20261230-160429-4b17, coord-20261230-160431-c411, coord-20261230-161304-23VR, coord-20261230-201521-4950, coord-vague1-cloture, phase1-heartbeat-20261230-140512-a1b2, coord-20261230-002801-v8pj, coord-20261230-003650-6135, coord-20261230-004111-3ouu, coord-20261230-004816-k7f2, coord-20261230-004853-y9ra, coord-20261230-005219-77u4, coord-20261230-010210-cvc4, coord-20261230-010218-f7e6, coord-20261230-010236-bng9, coord-20261230-011719-310d, coord-20261230-012939-z4a4, coord-20261230-013042-0zyw, coord-20261230-013608-gqef, coord-20261230-013902-nluo, coord-20261230-013937-LxHq, coord-20261230-014315-Wdr6, coord-20261230-014651-r3x9, coord-20261230-014840-s52k, coord-20261230-014900-w4n7, coord-20261230-014917-e9ad, coord-20261230-014927-l79q, coord-20261230-014953-22s8, coord-20261230-014953-g2xx, coord-20261230-015111-2qh2, coord-20261230-015200-h4d9, coord-20261230-015321-2983, coord-20261230-015455-v0hf, coord-20261230-015524-dkfe, coord-20261230-020354-r9en, coord-20261230-024925-m3r9, coord-20261230-025001-9hol, coord-20261230-025006-m3d7, coord-20261230-025258-k9t4, coord-20261230-125747-k3m9, coord-20261230-130003-4035, coord-20261230-133014-az2a, coord-20261230-135708-9swh, coord-20261230-140008-m7wq, coord-20261230-144137-efje, coord-coord-20261230-154130-2783 | 55/56 heartbeat(s) sans MAJ depuis 120 s |
-| `lock-orphelin` | lock-audit-4b17-page-evenements-id.md | owner coord-20261230-160429-4b17 sans heartbeat actif |
-| `lock-orphelin` | lock-coord-git.md | owner COORD1-fusion sans heartbeat actif |
+| `heartbeats-stale` | coord-20261229-192825-3f21, coord-20261229-194423-K7mQ, coord-20261229-233800-h5v2, coord-20261230-001134-q4t9, coord-20261230-013042-0zyw, coord-20261230-025001-9hol, coord-20261230-153132-hdz4, coord-20261230-160415-eaa3, coord-20261230-160427-ff3b, coord-20261230-160428-7k2m, coord-20261230-160429-4b17, coord-20261230-160431-c411, coord-20261230-161304-23VR, coord-20261230-201521-4950, coord-vague1-cloture, phase1-heartbeat-20261230-140512-a1b2, coord-20261230-002801-v8pj, coord-20261230-003650-6135, coord-20261230-004111-3ouu, coord-20261230-004816-k7f2, coord-20261230-004853-y9ra, coord-20261230-005219-77u4, coord-20261230-010210-cvc4, coord-20261230-010218-f7e6, coord-20261230-010236-bng9, coord-20261230-011719-310d, coord-20261230-012939-z4a4, coord-20261230-013042-0zyw, coord-20261230-013608-gqef, coord-20261230-013902-nluo, coord-20261230-013937-LxHq, coord-20261230-014315-Wdr6, coord-20261230-014651-r3x9, coord-20261230-014840-s52k, coord-20261230-014900-w4n7, coord-20261230-014917-e9ad, coord-20261230-014927-l79q, coord-20261230-014953-22s8, coord-20261230-014953-g2xx, coord-20261230-015111-2qh2, coord-20261230-015200-h4d9, coord-20261230-015321-2983, coord-20261230-015455-v0hf, coord-20261230-015524-dkfe, coord-20261230-020354-r9en, coord-20261230-024925-m3r9, coord-20261230-025001-9hol, coord-20261230-025006-m3d7, coord-20261230-025258-k9t4, coord-20261230-125747-k3m9, coord-20261230-130003-4035, coord-20261230-133014-az2a, coord-20261230-135708-9swh, coord-20261230-140008-m7wq, coord-20261230-144137-efje, coord-coord-20261230-154130-2783 | 56/56 heartbeat(s) sans MAJ depuis 120 s |
+| `lock-orphelin` | lock-audit-23vr-bouton-revocation-cle.md | owner absent du lock |
+| `lock-orphelin` | lock-audit-ff3b-pages-publiques.md | owner absent du lock |
+| `lock-orphelin` | lock-audit-hdz4-ecriture-auditee.md | owner coord-20261230-153132-hdz4 sans heartbeat actif |
+| `lock-orphelin` | lock-audit-hdz4-prospection-lib.md | owner absent du lock |
+| `lock-orphelin` | lock-coord-git.md | owner COORD1-commits sans heartbeat actif |
 | `lock-orphelin` | lock-t024-limiteur-multi-instance.md | owner k3m9 sans heartbeat actif |
 | `lock-orphelin` | lock-t025-migration-doublon-0022.md | owner T-025 sans heartbeat actif |
-| `lock-orphelin` | lock-t048g-openreplay-r3x9.md | owner coord-20261230-014651-r3x9 sans heartbeat actif |
-| `lock-orphelin` | lock-t053.md | owner coord-20261230-135708-9swh sans heartbeat actif |
+| `lock-orphelin` | lock-t054-clean-locks-exemption-efje.md | tâche T-054 = FAIT |
+| `lock-orphelin` | lock-t055-erreurs-route.md | owner coord-20261230-160431-c411 sans heartbeat actif |
+| `lock-orphelin` | lock-t056.md | owner coord-20261230-135708-9swh sans heartbeat actif |
 | `ack-manquant` | phase1-coord-log.md | 1 CONNECT sans ACK : coord-20261230-014651-r3x9 |
-| `parallelisme` | phase1-coord-registry.md | 44 agents actifs > slots_cible 10 (RAM 8272 MB) |
-| `horodatage` | phase1-coord-log.md | 21 horodatage(s) non-UTC (ex. T18:56:00+01:00) |
+| `parallelisme` | phase1-coord-registry.md | 44 agents actifs > slots_cible 10 (RAM 8545 MB) |
+| `horodatage` | phase1-coord-log.md | 17 horodatage(s) non-UTC (ex. T19:46:00+01:00) |
 | `horodatage` | phase1-coord-registry.md | 1 horodatage(s) non-UTC (ex. T21:59:11+01:00) |
 | `horodatage` | lock-audit-3ouu-mouvements-route.md | 2 horodatage(s) non-UTC (ex. T19:30:00+01:00) |
-| `horodatage` | lock-audit-c411-adherents-route.md | 2 horodatage(s) non-UTC (ex. T18:10:00+01:00) |
+| `horodatage` | lock-audit-c411-adherents-route.md | 3 horodatage(s) non-UTC (ex. T18:10:00+01:00) |
 | `horodatage` | lock-audit-c411-api-docs.md | 2 horodatage(s) non-UTC (ex. T19:10:00+01:00) |
-| `horodatage` | lock-audit-c411-artistes-route.md | 2 horodatage(s) non-UTC (ex. T18:10:00+01:00) |
+| `horodatage` | lock-audit-c411-artistes-route.md | 3 horodatage(s) non-UTC (ex. T18:10:00+01:00) |
 | `horodatage` | lock-audit-c411-badge-mentions.md | 2 horodatage(s) non-UTC (ex. T22:00:00+01:00) |
-| `horodatage` | lock-audit-c411-badge-midaserp.md | 2 horodatage(s) non-UTC (ex. T22:00:00+01:00) |
+| `horodatage` | lock-audit-c411-badge-midaserp.md | 3 horodatage(s) non-UTC (ex. T22:00:00+01:00) |
 | `horodatage` | lock-audit-c411-barre-navigation.md | 3 horodatage(s) non-UTC (ex. T19:55:00+01:00) |
 | `horodatage` | lock-audit-c411-bouton-feedback.md | 2 horodatage(s) non-UTC (ex. T21:20:00+01:00) |
 | `horodatage` | lock-audit-c411-bouton-suppression.md | 2 horodatage(s) non-UTC (ex. T21:20:00+01:00) |
@@ -636,21 +640,22 @@ U1 secret S2S conteneur↔registre, U2 import CSV consentements, U3 responsableI
 | `horodatage` | lock-audit-c411-modeles-questionnaires.md | 2 horodatage(s) non-UTC (ex. T16:55:00+01:00) |
 | `horodatage` | lock-audit-c411-modules-capacites.md | 2 horodatage(s) non-UTC (ex. T16:55:00+01:00) |
 | `horodatage` | lock-audit-c411-modules-sandbox.md | 2 horodatage(s) non-UTC (ex. T17:30:00+01:00) |
-| `horodatage` | lock-audit-c411-mouvements-route.md | 2 horodatage(s) non-UTC (ex. T18:10:00+01:00) |
+| `horodatage` | lock-audit-c411-mouvements-route.md | 3 horodatage(s) non-UTC (ex. T18:10:00+01:00) |
 | `horodatage` | lock-audit-c411-pages-gardes.md | 2 horodatage(s) non-UTC (ex. T18:45:00+01:00) |
 | `horodatage` | lock-audit-c411-palette-commande.md | 2 horodatage(s) non-UTC (ex. T21:20:00+01:00) |
-| `horodatage` | lock-audit-c411-pied-page-legal.md | 2 horodatage(s) non-UTC (ex. T22:00:00+01:00) |
+| `horodatage` | lock-audit-c411-pied-page-legal.md | 3 horodatage(s) non-UTC (ex. T22:00:00+01:00) |
 | `horodatage` | lock-audit-c411-sante.md | 2 horodatage(s) non-UTC (ex. T16:40:00+01:00) |
-| `horodatage` | lock-audit-c411-schema-webhooks.md | 3 horodatage(s) non-UTC (ex. T19:55:00+01:00) |
+| `horodatage` | lock-audit-c411-schema-webhooks.md | 4 horodatage(s) non-UTC (ex. T19:55:00+01:00) |
 | `horodatage` | lock-audit-c411-scripts-coord.md | 2 horodatage(s) non-UTC (ex. T19:10:00+01:00) |
-| `horodatage` | lock-audit-c411-seed-demo.md | 3 horodatage(s) non-UTC (ex. T19:55:00+01:00) |
+| `horodatage` | lock-audit-c411-seed-demo.md | 4 horodatage(s) non-UTC (ex. T19:55:00+01:00) |
 | `horodatage` | lock-audit-c411-selecteur-langue.md | 2 horodatage(s) non-UTC (ex. T21:20:00+01:00) |
 | `horodatage` | lock-audit-c411-selecteur-photos.md | 2 horodatage(s) non-UTC (ex. T20:40:00+01:00) |
 | `horodatage` | lock-audit-c411-suivi-erreurs-client.md | 2 horodatage(s) non-UTC (ex. T20:40:00+01:00) |
 | `horodatage` | lock-audit-c411-suivi-ux-client.md | 2 horodatage(s) non-UTC (ex. T20:40:00+01:00) |
-| `horodatage` | lock-audit-c411-sweep-fetch-timeout.md | 2 horodatage(s) non-UTC (ex. T22:00:00+01:00) |
+| `horodatage` | lock-audit-c411-sweep-fetch-timeout.md | 3 horodatage(s) non-UTC (ex. T22:00:00+01:00) |
 | `horodatage` | lock-audit-c411-traduction.md | 2 horodatage(s) non-UTC (ex. T17:30:00+01:00) |
 | `horodatage` | lock-audit-env-postfix.md | 1 horodatage(s) non-UTC (ex. T18:40:00+01:00) |
+| `horodatage` | lock-audit-ff3b-pages-publiques.md | 1 horodatage(s) non-UTC (ex. T22:59:00+01:00) |
 | `horodatage` | lock-audit-hdz4-admin-modules.md | 2 horodatage(s) non-UTC (ex. T15:31:32+01:00) |
 | `horodatage` | lock-audit-hdz4-billets-entree.md | 1 horodatage(s) non-UTC (ex. T20:37:33+01:00) |
 | `horodatage` | lock-audit-hdz4-budget-racine.md | 2 horodatage(s) non-UTC (ex. T21:04:05+01:00) |
@@ -667,7 +672,7 @@ U1 secret S2S conteneur↔registre, U2 import CSV consentements, U3 responsableI
 | `horodatage` | lock-audit-hdz4-sav-quota.md | 2 horodatage(s) non-UTC (ex. T18:53:59+01:00) |
 | `horodatage` | lock-audit-m3d7-public-lieux-route.md | 2 horodatage(s) non-UTC (ex. T16:10:34+01:00) |
 | `horodatage` | lock-audit-v0hf-budget-id.md | 1 horodatage(s) non-UTC (ex. T16:14:19+01:00) |
-| `horodatage` | lock-audit-v0hf-materiel-id-route.md | 2 horodatage(s) non-UTC (ex. T21:00:19+01:00) |
+| `horodatage` | lock-audit-v0hf-materiel-id-route.md | 3 horodatage(s) non-UTC (ex. T21:00:19+01:00) |
 | `horodatage` | lock-audit-v0hf-store-route.md | 3 horodatage(s) non-UTC (ex. T16:10:00+01:00) |
 | `horodatage` | lock-audit-validation-postfix.md | 1 horodatage(s) non-UTC (ex. T18:40:00+01:00) |
 | `horodatage` | lock-rapport-bus-horodatages-20261230.md | 1 horodatage(s) non-UTC (ex. T20:40:00+01:00) |
@@ -696,6 +701,8 @@ U1 secret S2S conteneur↔registre, U2 import CSV consentements, U3 responsableI
 | `horodatage` | lock-t052-plafond-ecriture-api-publique.md | 3 horodatage(s) non-UTC (ex. T23:40:00+01:00) |
 | `horodatage` | lock-t053b-notification-feedback-timeout.md | 1 horodatage(s) non-UTC (ex. T21:20:24+01:00) |
 | `horodatage` | lock-t054-clean-locks-exemption.md | 1 horodatage(s) non-UTC (ex. T21:14:36+01:00) |
+| `horodatage` | lock-t055-erreurs-route.md | 3 horodatage(s) non-UTC (ex. T00:05:00+01:00) |
+| `horodatage` | lock-t056.md | 1 horodatage(s) non-UTC (ex. T22:33:05+01:00) |
 | `horodatage` | lock-t058-lint-staged.md | 1 horodatage(s) non-UTC (ex. T21:58:51+01:00) |
 
 <!-- polling:alertes-fin -->
@@ -780,7 +787,7 @@ En plus des Questions 1 et 2 ci-dessus (toujours en attente) :
 
 Cause : `.lintstagedrc.json` tracké supprimé sans `git rm` + `lint-staged.config.js` créé sans `git add` (agent T-042, 18:15) → lint-staged lit un fichier fantôme (ENOENT non fatal) et bascule sur la config untracked. Biome + `vitest related` (QA du commit c6ffdfb) ne tournent PLUS au commit ; hook dépend de 2 fichiers non versionnés (absent en CI).
 
-- Option A (minimal, réversible) : `git restore --source=HEAD -- .lintstagedrc.json` + retirer `lint-staged.config.js` du disque → rétablit biome+eslint+vitest, perd prettier/tsc-staged.
+- Option A (minimal, réversible) : `git restore --source=HEAD -- .lintstagedrc.json` + retirer `lint-staged.config.js` du disque → rétablit biome+eslint+vitest, perd prettier/tsc-staged. [OBSOLÈTE depuis T-058 (54e0918)]
 - Option B (recommandée par le diagnostic) : config unique fusionnée dans `.lintstagedrc.json` (biome + eslint + node scripts/tsc-staged.mjs + prettier) + versionner `scripts/tsc-staged.mjs` + devDep `prettier` (nécessite npm install).
 - Défaut sûr en attendant : Rien appliqué (aucune modification d'outil).
 

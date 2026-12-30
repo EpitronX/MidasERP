@@ -13,7 +13,7 @@
 | coord-20261229-194423-K7mQ | 2026-12-29 19:44:23 | inactif | orphelin clos par coord-20261229-235429-jRke (bootstrap sans mission à 19:44, aucun lock) | 2026-12-29 23:55:10 |
 | coord-20261229-213952-JiQe | 2026-12-29 21:39:52 | terminé | 2 audits P1 livrés : texte-riche.ts (0 P1, faible) + api-publique-scopes.ts (0 P1, 2 P2, modéré-faible) | 2026-12-29 23:25:32 |
 | coord-20261229-231500-n3p7 | 2026-12-29 23:15:00 | terminé | audit P1 lecture seule executer magasin | 2026-12-29 23:30:00 |
-| coord-20261229-233403-do0t | 2026-12-29 23:34:51 | libre | vague 12-13 livrée (4 audits P1 lecture seule, 2 P1 billetterie surréservation / push notifierMention sans contrôle de droit, cumul 24 P1 / 112 P2 / 160 P3 / 213 Info) | 2026-12-30 02:11 |
+| coord-20261229-233403-do0t | 2026-12-29 23:34:51 | libre | vague 14-15 livrée (4 audits P1 lecture seule sur 4 libs, 3 P1 previsionnel-tresorerie / diffusion, cumul 27 P1 / 121 P2 / 185 P3 / 238 Info) | 2026-12-30 02:50 |
 | coord-20261229-233800-h5v2 | 2026-12-29 23:38:00 | actif | consignes audits P1 (autorisation.ts, audit.ts, api-publique-v1.ts) — commits en cours | 2026-12-30 01:28 |
 | coord-20261229-233815-a7b2 | 2026-12-29 23:38:15 | terminé | audit P1 lecture seule src/lib/autorisation.ts — aucun P1, aucun code modifié | 2026-12-29 23:39:00 |
 | coord-20261229-234147-v3m9 | 2026-12-29 23:41:47 | terminé | audit P1 lecture seule src/app/api/licence/verifier/route.ts : P1-1 (pas de garde d'appelant/secret), P1-2 (clientId non validé), P2-1/P2-2/P2-3 consignés, GO COORD1 requis | 2026-12-29 23:41:47 |

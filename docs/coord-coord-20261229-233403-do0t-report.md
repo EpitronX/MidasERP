@@ -4,7 +4,7 @@
 - **ID** : coord-20261229-233403-do0t
 - **Statut** : libre / terminé
 - **Branche** : phase-2-conception-design
-- **Dernier update** : 2026-12-30 02:11 (vague 12-13)
+- **Dernier update** : 2026-12-30 02:50 (vague 14-15)
 
 ## ACK initial et communication
 - Enregistrement : heartbeat créé, ligne ajoutée dans docs/coord-registry.md, ligne CONNECT ajoutée dans docs/coord-log.md le 2026-12-29 23:34:51, rapport ACK créé.
@@ -303,6 +303,32 @@ Cumulé do0t : 24 P1, 112 P2, 160 P3, 213 Info.
 
 ## QA avant commit : lint ÉCHEC (exit 1 — 5 erreurs no-unused-vars / no-explicit-any / no-useless-escape dans src/scripts/ack-monitor.ts, fichier d'un autre agent, hors de mes chemins) ; test ÉCHEC (exit 1 — 1/360 : src/app/api/store/modules/[slug]/activer/route.test.ts, fichier d'un autre agent) ; tsc --noEmit ÉCHEC (exit 2 — src/scripts/ack-monitor.ts(6,26) : module 'winreg' introuvable) ; build ÉCHEC (exit 1 — compilation Next.js 16.5.3 OK, typecheck bloqué par src/scripts/ack-monitor.ts ; 2 warnings Turbopack préexistants non bloquants). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement) : les 4 échecs sont hors de mes chemins de commit.
 ## Commit : 983ab4e « docs(coord): vague 12-13 audits P1 (4 perimetres, 2 P1 billetterie/push) coord-20261229-233403-do0t » — branche phase-2-conception-design, commit local unique, 7 fichiers docs (4 locks libérés + rapport + heartbeat + registry, ligne do0t uniquement), 124 insertions / 8 suppressions, aucun push, aucun force push, jamais main, aucun incident index.lock. + commit de complément (cette ligne) sur le seul rapport. Mojibake : 0 dans le diff commité.
+
+## Vague 14-15 — audits P1 lecture seule (2026-12-30, 02:50)
+ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour do0t dans docs/coord-log.md à 02:50, défaut sûr appliqué) ; 4 audits livrés (4 libs).
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/lib/notification-feedback.ts | 0 | 2 | 3 | 4 |
+| src/lib/whatsapp.ts | 0 | 1 | 6 | 7 |
+| src/lib/previsionnel-tresorerie.ts | 2 | 2 | 7 | 8 |
+| src/lib/diffusion.ts (+ routes diffusion/evenements/[id]/diffusion) | 1 | 4 | 9 | 6 |
+| TOTAL vague 14-15 | 3 | 9 | 25 | 25 |
+
+Cumulé do0t : 27 P1, 121 P2, 185 P3, 238 Info.
+
+### P1 vague 14-15 (détail)
+1. previsionnel-tresorerie — (a) sens = texte libre comparé strictement à "entree" → signe INVERSÉ du solde actuel/projeté et de la base de la jauge URSSAF/TVA (normaliserSens existe dans export-fec.ts mais n'est pas réutilisé) ; (b) echeanceSchema ignore sens/recurrence/actif (strip zod, jamais persistés) → le prévisionnel ne projette ni entrées ni charges récurrentes + perte silencieuse de la saisie.
+2. diffusion — PATCH src/app/api/diffusion/[id]/route.ts : verifierDroit(evenements:ecriture) mais JAMAIS accesAutorise/clauseResponsable (contrairement à evenements/[id]) → un gestionnaire filtré coche/décoche les lignes de diffusion et force communicationLancee=true sur les événements d'un AUTRE responsable (contournement RLS en écriture).
+
+### Points clés vague 14-15
+- diffusion : P2 = GET evenements/[id]/diffusion sans accesAutorise (lecture hors portefeuille), écriture dans un GET sous droit "lecture" seule (mc/pilotage déclenchent un insert ; 500 si course sur unicité), chaîne post-commit non protégée (500 + doublon d'événement), push sans timeout (D13) ; P3 = dateFaite réinitialisée, fuseau UTC, synchroniserCommunicationLancee sans audit/verrou, URL javascript: acceptée (pas de sink actuel), indicateur "Complète" sur liste vide.
+- previsionnel : P2 = recurrence inconnue → jusqu'à 500 doublons (latent), montant non borné ; injection SQL conforme, cohérence cents/euros OK.
+- notification-feedback : 0 P1 — appel Brevo await sans timeout, envoi HORS QUOTA pour n'importe quelle clé API ; 4xx/5xx jamais vérifiés.
+- whatsapp : 0 P1 — jeton jamais journalisé, dégradation silencieuse testée ; P2 = fetch sans timeout + boucle séquentielle ; P3 = WHATSAPP_* absentes du déploiement conteneur.
+
+## QA avant commit : lint ÉCHEC (exit 1 — 5 erreurs no-unused-vars / no-explicit-any / no-useless-escape dans src/scripts/ack-monitor.ts, fichier d'un autre agent, hors de mes chemins) ; test OK (exit 0 — 64 fichiers, 360 tests passés) ; tsc --noEmit ÉCHEC (exit 2 — src/scripts/ack-monitor.ts(6,26) : module 'winreg' introuvable) ; build ÉCHEC (exit 1 — typecheck bloqué par la même erreur src/scripts/ack-monitor.ts, warnings Turbopack préexistants non bloquants). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement) : les 3 échecs sont hors de mes chemins de commit.
+## Commit : (remplis à l'étape 5)
 
 ## QA (avant commit)
 - lint : OK (exit 0)

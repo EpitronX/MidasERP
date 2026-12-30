@@ -114,3 +114,33 @@ Compteur : **1 P1 / 5 P2 / 7 P3 / 8 INFO**.
 
 ## 14. Prochaine action sûre
 Attente ACK/arbitrage ; à défaut, poursuite des audits P1 en lecture seule sur périmètre non locké. Aucun code sans GO.
+
+## 15. Vague 4 — audit repli `notification-feedback.ts` (2026-12-30 ~16:05)
+- **ACK COORD1 : toujours ABSENT.**
+- Mémoire : 4 792 940 KB → OK (15 slots).
+- **Cible initiale `src/lib/brevo.ts` INEXISTANTE** (jamais trackée dans git) → périmètre de substitution appliqué : `src/lib/notification-feedback.ts` + déclarations `env.ts` associées. `brevo-quota.ts` (lock T-032) et route `reserver-envoi` (lock T-029) exclus (verrouillés).
+- Aucun lock actif ne couvre la cible → audit poursuivi, lecture seule.
+
+### 15.1 Compteur : **0 P1 / 2 P2 / 4 P3 / 4 INFO** (10 constats)
+- **P2** : `fetch` sans `signal`/timeout dans `notifierNouveauFeedback()` (L61-74), `await` dans le chemin de réponse des 2 routes API publiques → requête bloquée jusqu'au timeout undici (~300 s), amplification de charge.
+- **P2** : réponse HTTP de Brevo **jamais inspectée** (`res.ok` non testé) → fail-open silencieux : 401 (clé révoquée)/429 (quota)/400 (sender) indistinguables d'un succès, aucune observabilité.
+- **P3** : notification n'incrémente pas `brevo_usage_*` (quota partagé 300/jour sous-estimé) ; vars e-mail non validées (`texte`, `" "` passe la garde) ; `console.error` sans contexte métier ni statut HTTP ; routes `demandes-amelioration` sans rate-limit.
+- **INFO** : ✅ lecture paresseuse conforme D13 (vars absentes → return silencieux), URL constante + en-têtes statiques (pas d'injection CRLF), secret jamais logué, zéro TODO/FIXME, helper pur testé, français/strict.
+- **Point à confirmer (COORD1)** : `src/lib/brevo.ts` est fantôme — nom erroné ou fichier à venir ?
+
+### 15.2 Synthèse — 6 audits P1 livrés par ce coordinateur
+| Fichier | Compteur |
+|---|---|
+| store/panier/commander/route.ts | 1 P1 / 5 P2 / 9 P3 / 8 INFO |
+| src/proxy.ts | 1 P1 / 4 P2 / 5 P3 / 9 INFO |
+| src/lib/limiteur.ts | 2 P1 / 4 P2 / 5 P3 / 5 INFO |
+| src/lib/jeton-api-publique.ts (T-023) | 0 P1 / 3 P2 / 6 P3 / 4 INFO |
+| src/lib/stripe.ts | 1 P1 / 5 P2 / 7 P3 / 8 INFO |
+| src/lib/notification-feedback.ts | 0 P1 / 2 P2 / 4 P3 / 4 INFO |
+
+## 16. Questions pour COORD1 (suite)
+11. **`src/lib/brevo.ts` fantôme** : fichier absent du dépôt. Recommandation : confirmer le nom réel ou marquer la cible inexistante. Impact : audit de repli redirigé sur `notification-feedback.ts`.
+12. **Fail-open Brevo** : réponse HTTP non validée + pas de timeout sur un `await` synchrone dans le chemin 201. Recommandation : lot séparé (pas de lock couvrant ce fichier). Impact : intégration email silencieusement cassée possible.
+
+## 17. Prochaine action sûre
+Attente ACK ; poursuite des audits P1 en lecture seule sur périmètre non locké. Aucun code sans GO.

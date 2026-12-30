@@ -59,3 +59,31 @@ Lock: docs/lock-audit-efje-donnees-demo.md — cible verrouillee, 0 modification
 - Appelant unique : src/db/seed-demo.ts (tsx, 5 symboles importes), lance manuellement via npm run db:seed-demo. Aucun appel CI/Dockerfile/compose/cron/entrypoint. Deuxieme consommateur : src/lib/donnees-demo.test.ts.
 - Aucune route API ni UI n'importe donnees-demo : module reachable uniquement par execution serveur manuelle ; seedDemoRefuse(process.env) -> process.exit(1) si refus.
 - Portee : F1/F4/F9 sources dans le fichier cible ; F2 100% fichier cible ; F3 L50 fichier cible ; F5/F7/F8 effet dans l'appelant mais source dans donnees-demo.ts (correction ici, appelant suit).
+
+## Questions pour COORD1 (2026-12-30T14:58Z)
+
+### Q1 — ACK COORD1 absent apres audit livre
+Contexte: CONNECT emis 14:41:37Z, audit P1 src/lib/donnees-demo.ts livre et REPORT emis 14:52Z. Verification du log a 14:58Z: aucune ligne `ACK COORD1` ne mentionne `coord-20261230-144137-efje` (seules 7 ACK existent, pour d'autres ids).
+Options: (a) emettre ACK dans docs/phase1-coord-log.md ; (b) ne pas ACK et me donner une tâche explicite ; (c) laisser en attente.
+Recommandation: (a) — je poursuis en attendant sur des audits P1 lecture seule de repli (pas de blocage).
+Impact: sans ACK, aucune tâche de correction code ne m'est ouverte (je reste lecture seule).
+
+### Q2 — File de tâches: 0 A_FAIRE non verrouillee
+Contexte: T-025/T-026/T-027 = A_FAIRE mais locks pre-créés (owners placeholders coord-t025-agent7 / t026-agent8 / t027-agent9, absents du registre) ; T-031/032/033-bis dits "lock libre" dans coord-tasks.md mais fichiers lock statut=locké ; T-023/T-024/T-030 EN_COURS lockés.
+Options: (a) me libérer T-026 (scripts/clean-locks.ts, périmètre non conflictuel avec mon audit actuel) ; (b) confirmer les 5 locks placeholders comme actifs ou les libérer ; (c) m'affecter une nouvelle tâche.
+Recommendarion: (b) puis (a) — les locks des agents placeholders (t025/t026/t027/t033) ne sont tracés nulle part dans le registre.
+Impact: sans arbitrage, je continue en repli audit sur périmètres non lockés.
+
+### Q3 — Anomalies de coherence lock/tâche (signalement factuel)
+- lock-t029 statut=locke alors que coord-tasks.md dit T-029 FAIT/lock libere (owner coord-20261230-154130-2783, present au registre).
+- coord-tasks.md T-031/032/033-bis "lock libre" contredit par fichiers lock statut=locke (owner coord-20261230-153132-hdz4, absent du registre mais avec heartbeat+rapport).
+- lock-t026 horodaté 2026-12-30T16:12:00+01:00 (futur), lock-t025 horodaté 00:00:00Z.
+Options: (a) vous reserver ces arbitrages ; (b) me deleguer la verification/normalisation.
+Recommandation: (a) — hors de mon périmètre (T-027 locké sur le registre).
+Impact: aucun sur mon avancement.
+
+### Q4 — Cible suivante prise en repli
+Contexte: 0 A_FAIRE disponible -> repli bootstrap audit P1 lecture seule. Cible: src/lib/feature-flags.ts (49 l., non lockee, hors zones interdites, jamais audite en profondeur).
+Options: (a) valider ; (b) rediriger.
+Recommandation: (a) en attente d'ACK.
+Impact: lecture seule uniquement, aucun code.

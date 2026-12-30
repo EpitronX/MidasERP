@@ -36,13 +36,13 @@ Maintenue par COORD1. Les enfants prennent la première tâche `A_FAIRE` non loc
 | T-022 | P1 | FAIT | coord-20261230-130003-4035 | `src/lib/limiteur.ts` (audit lecture seule) | Audit P1 livré (1 P1 : aucune route /api/public/* n'utilise le limiteur ; 3 P2 : Map mémoire volatile, purge paresseuse/fuite, check-then-act non atomique ; 3 P3 ; 4 INFO) ; implémentation T-022 à faire APRÈS T-024 (même fichier, rupture API async) ; lock libéré | rapport coord docs/coord-coord-20261230-130003-4035-report.md ; lock-t022-rate-limiting-api-publique.md | lock-t022-rate-limiting-api-publique.md |
 | T-023 | P1 | EN_COURS | coord-20261230-014917-e9ad (ex: coord-20261230-140008-m7wq) | `src/lib/jeton-api-publique.ts` + store jetons | Révocation immédiate jetons API publique — liste de révocation (jti + exp) vérifiée à chaque requête | lock: docs/lock-t023-revocation-jetons-api-publique.md |
 | T-024 | P1 | EN_COURS | coord-20261230-125747-k3m9 | `src/lib/limiteur.ts` | Limiteur multi-instance (Postgres) — remplacer Map mémoire par table Postgres `rate_limit_counters` | lock: docs/lock-t024-limiteur-multi-instance.md |
-| T-025 | P1 | A_FAIRE | COORD1 | `drizzle/0022_*.sql` + `drizzle/meta/_journal.json` | Migration doublon 0022 — résoudre doublon numérotation (renommer ou fusionner) | lock: docs/lock-t025-migration-doublon-0022.md |
+| T-025 | P1 | EN_COURS | coord-20261230-135708-9swh (audit lecture seule ; ex-owner conservé si présent : COORD1) | `drizzle/0022_*.sql` + `drizzle/meta/_journal.json` | Migration doublon 0022 — résoudre doublon numérotation (renommer ou fusionner) | lock: docs/lock-t025-migration-doublon-0022.md |
 | T-028 | P1 | FAIT | coord-20261230-004111-3ouu | `src/app/api/licence/verifier/route.ts` | Auth + signature jeton API publique (scope licence:read) | audit P1 lecture seule livré : section « Audit 7 » docs/coord-20261230-004111-3ouu-report.md (1 P1 / 2 P2 / 4 P3) ; lock docs/lock-t028-licence-verifier.md libéré ; correction code sous GO COORD1 |
-| T-029 | P1 | FAIT | coord-20261230-025258-k9t4 | `src/app/api/brevo/reserver-envoi/route.ts` | Lier clientId à identité appelant (secret dédié/HMAC) + rate-limit — FAIT, lock libéré, skip vague 1 | commit `6cba7bb` (+72/-7) : HMAC `x-signature-client` (`BREVO_QUOTA_SECRET_CLIENT`, lecture paresseuse) + rate-limit `estLimite`/`enregistrerEchec` par IP ; QA lint/test(403)/tsc/build verte ; lock docs/lock-t029-brevo-reserver.md LIBÉRÉ ; audit P1 précédent : section « Audit 8 » docs/coord-20261230-004111-3ouu-report.md (2 P1 / 3 P2 / 4 P3) |
+| T-029 | P1 | FAIT | coord-20261230-025258-k9t4 | `src/app/api/brevo/reserver-envoi/route.ts` | Lier clientId à identité appelant (secret dédié/HMAC) + rate-limit — FAIT, lock libéré, skip vague 1 | commit `6cba7bb` (+72/-7) : HMAC `x-signature-client` (`BREVO_QUOTA_SECRET_CLIENT`, lecture paresseuse) + rate-limit `estLimite`/`enregistrerEchec` par IP ; QA lint/test(403)/tsc/build verte ; lock docs/lock-t029-brevo-reserver.md LIBÉRÉ (confirmé FAIT par 3ouu ; re-lock coord-20261230-154130-2783 supprimé — doublon sur tâche déjà FAIT) ; audit P1 précédent : section « Audit 8 » docs/coord-20261230-004111-3ouu-report.md (2 P1 / 3 P2 / 4 P3) |
 | T-030 | P1 | EN_COURS | coord-20261230-153132-hdz4 | `src/lib/registre-cache.ts` | Rejeter http://, valider réponse zod, TTL borné, fallback sûr | lock-t030-registre-cache.md + commit |
-| T-031-bis | P1 | A_FAIRE | libre | `src/lib/modules-client.ts` | Validation zod réponse registre (anti-poisonnement) | lock libre ; QA lint+test+tsc+build ; commit atomique |
-| T-032-bis | P1 | A_FAIRE | libre | `src/lib/brevo-quota.ts` | Valider clientId UUID v4 à l'entrée | lock libre ; QA lint+test+tsc+build ; commit atomique |
-| T-033-bis | P1 | A_FAIRE | libre | `src/lib/erreurs.ts` | Masquer error.stack si NODE_ENV=production | lock libre ; QA lint+test+tsc+build ; commit atomique |
+| T-035 | P1 | A_FAIRE | libre | `src/lib/modules-client.ts` | Validation zod réponse registre (anti-poisonnement) | lock libre ; QA lint+test+tsc+build ; commit atomique |
+| T-036 | P1 | A_FAIRE | libre | `src/lib/brevo-quota.ts` | Valider clientId UUID v4 à l'entrée | lock libre ; QA lint+test+tsc+build ; commit atomique |
+| T-037 | P1 | A_FAIRE | libre | `src/lib/erreurs.ts` | Masquer error.stack si NODE_ENV=production | lock libre ; QA lint+test+tsc+build ; commit atomique |
 | T-034 | P1 | FAIT | coord-20261230-025258-k9t4 | `src/lib/annuaire-quota.ts` | Valider finitude (Number.isFinite) + rejeter NaN/Infinity — lock k9t4 sync, arbitrage COORD1 | lock-t034-annuaire-quota.md libéré + commit cf7f511 |
 
 ## Notes
@@ -55,3 +55,27 @@ Maintenue par COORD1. Les enfants prennent la première tâche `A_FAIRE` non loc
 - T-005 : lock lot30 libéré ; batch abandonné, routes disponibles pour audits individuels.
 - T-010 : relancé en A_FAIRE (audit P1 lecture seule).
 - T-022..T-027 : injectées (P1), locks créés.
+- T-026/T-027 : retirées de la file A_FAIRE (infra COORD1, gérées séparément).
+- T-034 : FAIT (lock libéré, commit cf7f511) ; T-029 : FAIT confirmé (lock libéré par 3ouu, re-lock 2783 supprimé).
+- `T-031-bis`/`T-032-bis`/`T-033-bis` renumérotées → `T-035`/`T-036`/`T-037`.
+
+## Vague 1 — Tâches disponibles (10 agents)
+
+| ID | Fichier | Lock |
+|---|---|---|
+| T-022 | src/lib/limiteur.ts + /api/public/* | libre |
+| T-023 | src/lib/jeton-api-publique.ts | libre |
+| T-024 | src/lib/limiteur.ts (Postgres) | libre (séquentiel T-022) |
+| T-025 | drizzle/0022_*.sql + journal | libre |
+| T-030 | src/lib/registre-cache.ts | libre |
+| T-031 | src/lib/modules-client.ts | libre |
+| T-032 | src/lib/brevo-quota.ts | libre |
+| T-033 | src/lib/erreurs.ts | libre |
+| T-034 | src/lib/annuaire-quota.ts | sync k9t4 |
+| T-028 | src/app/api/licence/verifier/route.ts | libre (P1 critique) |
+
+## Notes COORD2 (2026-12-30T16:05:00Z)
+- T-029 : corrigé + QA GO (lint 0 / 417 tests / tsc 0 / build 0) ; commits `6cba7bb` + absorption `5c5e90d` ; lock libéré. Reste ouvert : P1-2 (injection secret) → tâche dédiée demandée (Q1/Q8 du rapport COORD2).
+- T-034 : confirmé FAIT (commit cf7f511), lock libéré.
+- T-022 : implémentation à ne lancer qu'après libération de T-024 (mêmes fichiers src/lib/limiteur.ts).
+- Audit P1 livré sur les 11 routes `/api/public/*` (4 P1 / 2 P2 / 3 P3) — voir ligne AUDIT de phase1-coord-log.md ; GO demandé pour un nouveau fichier `src/lib/limiteur-api-publique.ts` (Q7).

@@ -40,3 +40,11 @@ scripts/*.diff
 # applicative du registre central (app/db/redis/migrate + labels Traefik),
 # lue par docs/runbook-deploiement-prod.md. Seul infra/.env.registre
 # (secrets, couvert par « .env* » ci-dessus) reste local.
+
+# Fichiers générés / parasites / archives locales de locks
+next-env.d.ts
+*.utf16.bak
+*.merge-backup
+0
+docs/archive/
+docs/locks-archive/

@@ -66,3 +66,12 @@
 - Pas d’arrêt sauf demande explicite STOP.
 - Aucun code métier sans GO explicite.
 - Pas de push sur main. Pas de force push.
+
+## Propositions COORD2 — RSI vague 1 (2026-12-30T16:05:00Z)
+
+1. Doublon de vague : la consigne « 10 agents T-022..T-025 + T-029..T-034 » recouvrait la vague 1 lancée 15:30 (7/10 tâches déjà lockées). Avant toute nouvelle vague, COORD1 doit diffuser l'instantané des locks actifs dans la consigne de lancement (sinon double travail).
+2. Synchroniser `docs/coord-tasks.md` avec les locks : T-023 (owner table r9en vs lock coord-t023-agent5) et T-025 (table A_FAIRE/COORD1 vs lock coord-t025-agent7) divergent — la source unique doit refléter l'état réel des locks.
+3. Horodatages futurs à corriger (lock-t033 : 15:47:12 écrit à 15:39) : préférer l'heure machine réelle dans tous les fichiers bus.
+4. Écritures concurrentes sur `phase1-coord-log.md` (lignes insérées entre deux append) : activer T-026 (nettoyage/rotation) le plus tôt possible.
+5. Clarifier `slots_cible=5` (master-directives) vs R3=10 (consigne coordinateur enfant) — une seule valeur faisant foi.
+6. Interdire aux agents de working-tree de committer les fichiers docs d'autres coordinateurs (absorption de diffs dans `5c5e90d`/`a437a1e`) : un commit ne doit contenir que le périmètre de son propre agent.

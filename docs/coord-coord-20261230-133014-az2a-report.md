@@ -150,3 +150,92 @@ Priorité basse (P3) : pagination export/liste, CSV injection, concurrence docum
 - **Aucun état, aucune I/O, aucune écriture** dans le fichier → aucun risque de concurrence/transaction.
 
 **Sans GO COORD1 : aucune modification appliquée** (constats 1-4 = recommandations uniquement).
+
+---
+
+## Audit P1 — périmètre libre 2
+
+**Périmètre retenu** : `src/lib/validation.ts` (751 lignes, 60+ schémas zod partagés).
+
+**Vérification de lock** : aucun `docs/lock-*` ne cible `src/lib/validation.ts` en tant que périmètre principal. Les 3 mentions trouvés sont **contextuels** : `lock-audit-store-modules-commandes.md:8` (« Contexte de référence »), `lock-audit-public-docs.md:8` (« Périmètre contextuel »), `lock-audit-e9ad-echanges-id-route.md:9` (périmètre = route `echanges/[id]`, validation.ts en contexte). Les locks primaires actifs (`drizzle/0022_*`, `src/lib/{modules-client,brevo-quota,erreurs,limiteur,jeton-api-publique,registre-cache,annuaire-quota}.ts`, `scripts/clean-locks.ts`, `docs/phase1-coord-registry.md`) ne couvrent pas ce fichier → cible éligible, fallback `src/lib/api.ts` non nécessaire.
+
+**Contexte de lecture** : `src/lib/validation.test.ts`, `src/lib/webhooks.ts`, `src/lib/autorisation.ts:212-214`, `src/db/schema-metier.ts`, ~40 routes `src/app/api/**` consommatrices. **Aucun fichier `.ts` modifié, aucun commit.** Méthode : lecture + scans grep/Powershell (portée `src/**`) + 4 vérifications empiriques `node`/zod (cf. « Points conformes »). Aucun `lint`/`test`/`build` exécuté (audit lecture seule).
+
+**Bilan : 0 P1 / 3 P2 / 7 P3.** Le contrat central (`validerCorps` → 400 `{ error }`) est respecté sans exception ; aucun schéma trop permissif au sens `z.any` / `.passthrough()` / `.strict()`.
+
+### Constats numérotés
+
+1. **[P2] `dateSchema` ne contrôle pas le calendrier — format valide, date inexistante acceptée**
+   - Preuve : `src/lib/validation.ts:7-9` —
+     ```ts
+     export const dateSchema = z
+       .string()
+       .regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)");
+     ```
+   - Vérifié empiriquement (zod `^4.6.7`) : `dateSchema.safeParse("2026-02-30").success === true` et `"0000-00-00" === true` (le regex accepte `mois 13`, `jour 32`, `0000-00-00`).
+   - Impact : la valeur passe le 400 puis part en colonne PG `date` → **erreur Postgres en aval** (500 au lieu de 400) ou, sur colonnes libres, date corrompue silencieusement dans les échéances, cotisations, dons, mouvements (`mouvementSchema.date`, `pieceDate`) et **l'export FEC** (`src/lib/export-fec.ts:23` exige `AAAA-MM-JJ`) → rejet comptable.
+   - Recommandation : `.refine((v) => !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v, …)` (round-trip ISO) + 1 test dans `validation.test.ts`. Validation amont : aucune donnée existante à migrer.
+
+2. **[P2] Champs date hors `dateSchema` alors que le commentaire promet l'usage universel → 500 au lieu de 400**
+   - Contrat non tenu : `src/lib/validation.ts:4-6` — « *Format AAAA-MM-JJ … utilisé par **tous** les champs date de l'application : un seul motif…* », mais :
+     - `validation.ts:260` `pagePubliqueSchema.date: z.string().trim().nullable().optional().or(z.literal(""))` ;
+     - `validation.ts:353` `documentMetaSchema.dateDocument: z.string().trim().nullable().optional().or(z.literal(""))` ;
+     - `validation.ts:374` `documentMajSchema.dateDocument: z.string().trim().nullable().optional()` (aucun format).
+   - Or les colonnes sont bien `date` : `src/db/schema-metier.ts:453` `date: date("date")` (pages_publiques), `:605` `dateDocument: date("date_document")` (documents). Insertion non filtrée : `src/app/api/pages-publiques/route.ts:77` `date: validation.donnees.date || null`, `src/app/api/documents/route.ts:201` `dateDocument: validation.donnees.dateDocument || null`.
+   - Impact : `POST /api/pages-publiques` avec `"31/12/2026"` (ou upload `documents`, `route.ts:157` `formulaire.get("dateDocument")`) → `invalid input syntax for type date` → exception Drizzle non interceptée sur ce chemin → **500** alors que la convention AGENTS.md impose **400 `{ error }`**. Correction : 3 champs → `dateSchema.nullable().optional().or(z.literal(""))`.
+   - (Alternative : si ces champs devaient être des dates d'affichage libres, il faut le dire et renommer — le nom du champ + le type de colonne disent aujourd'hui « date ISO ».)
+
+3. **[P2] `webhookAbonnementSchema.url` : URL libre → SSRF serveur (atténué : réservé administrateur)**
+   - Preuve : `validation.ts:27-33` —
+     ```ts
+     export const webhookAbonnementSchema = z.object({
+       url: z.string().trim().url("URL invalide"),
+       ...
+     ```
+     aucun contrôle de schéma (`https` imposé ?) ni d'adresse ; livraison côté serveur : `src/lib/webhooks.ts:134` `const reponse = await fetch(abonnement.url, { … })` (timeout 10 s, aucune résolution/blocage d'IP).
+   - Impact : un administrateur peut enregistrer `http://169.254.169.254/…`, `http://127.0.0.1:5432/`, `http://[fd00::1]/…` → requête serveur-à-serveur vers une cible interne (SSRF ; le code de réponse est même stocké, `webhooks.ts:144-164`).
+   - Atténuant vérifié : écriture **administrateur seul** (`webhooks/abonnements/route.ts:20` `verifierDroit(…, "webhooksAbonnements", "ecriture")`, « reserves a l'administrateur » `route.ts:8-9`, MATRICE `autorisation.ts:212-214`) ; aucun rôle faible exploitable → **P2, pas P1**.
+   - Recommandation : exiger `https:` + bloquer plages privées/loopback/link-local (résolution avant fetch), à la création et à la livraison.
+
+4. **[P3] `validerCorps` perd le chemin du champ → messages agrégés et non localisables**
+   - Preuve : `validation.ts:744-748` — `erreur: resultat.error.issues.map((i) => i.message).join(", ")` : `i.path` (et `i.code`) sont jetés. `"Le nom est requis, Email invalide, Date invalide (AAAA-MM-JJ)"` ne dit pas **quel champ** a échoué ; une erreur sur `reponseQuestionnaireSchema.reponses` (record imbriqué) devient muette.
+   - Impact : formulaire non surligné, impossible de distinguer 1 erreur de 3. Recommandation : `path.map(String).join(".") + " : " + message` — **attention** : 126 appels consomment ce message (tests, réponses API, éventuellement OpenAPI) → changement de format à arbitrer (GO).
+
+5. **[P3] Duplication : 13 `z.object` déclarés en clair dans des routes, enum répété dans le fichier lui-même**
+   - Routes : `src/app/api/modules/[id]/executer/route.ts:11-14` et `src/app/api/modules-actifs/[slug]/executer/route.ts:7-10` définissent **le même** `executionSchema` (`fonctionExportee` + `entree: z.unknown()`) alors que le modèle jumeau `executionModuleClientSchema` vit dans `validation.ts:577-581` ; 11 autres : `webhooks/universign:11`, `brevo/reserver-envoi:20`, `cles-api:13`, `cles-api/[id]:10`, `push/preferences:9`, `push/abonnement:9`, `modules/guideline:8`, `store/commandes/[id]:16`, `prospection/messages/[id]:16`, `contacts/[id]/anonymiser:10`, `documents:23`.
+   - Dans `validation.ts` : l'enum `typeDocument` (9 valeurs) est recopié à `:340-350` (`documentMetaSchema`) et `:359-371` (`documentMajSchema`) ; `moduleAdminMajSchema.statut` (`:517-524`) recopie la liste `statut_module`.
+   - Impact : évolution d'une valeur (nouveau type de document) sans l'autre → 400 asymétriques création/édition. Recommandation : `const TYPES_DOCUMENT = [...] as const` + `z.enum(TYPES_DOCUMENT)` ; déplacer `executionSchema` dans `validation.ts`.
+
+6. **[P3] Approche PATCH hétérogène : `.extend(champVersion)` avec champs requis vs `.partial()`**
+   - « Requis » : `evenementMajSchema` (`validation.ts:44-52`) → `PATCH /api/evenements/[id]` exige `nom` **et** `date` complets (`evenements/[id]/route.ts:36`), idem artistes/contacts/billets/budget/mouvements. « Partiel » : `validation.ts:61` `diffusionPlateformeMajSchema = …partial()`, `taux-tva/[id]/route.ts:15` `tauxTvaSchema.partial()`, `webhooks/abonnements/[id]/route.ts:15` `webhookAbonnementSchema.partial()`.
+   - Impact : comportement d'API variable selon l'endpoint (PATCH « PUT-like » vs vrai PATCH) ; déjà relevé au T-004 #7. Cohérence à trancher (GO), aucune faille.
+
+7. **[P3] Champs de taille non bornés dans des schémas partagés**
+   - Preuve : `validation.ts:261` `pagePubliqueSchema.contenu: z.string().trim().min(1)` (**pas de `.max()`**) ; `:324-327` `reponses: z.record(z.string().uuid(), z.union([z.string(), z.array(z.string())]))` (valeurs sans `max`) ; `:638` `connecteurProspectionSchema.secret: z.string().trim().min(1)` ; `:255` `identifiantsSchema.motDePasse: z.string().min(1)`.
+   - Impact : payload JSON théoriquement illimité accepté (mémoire, colonnes `text`) — à comparer aux voisins bornés (`chatterMessageSchema.corps` max 5000, `erreurClientSchema.pile` max 10000). Recommandation : bornes généreuses (`contenu` 50 000, `reponses` 10 000, `secret` 4 000).
+
+8. **[P3] `z.unknown()` / `z.record(…, z.unknown())` : deux « trous » de validation, justifiés mais non documentés comme tels**
+   - Preuve : `validation.ts:580` `executionModuleClientSchema.entree: z.unknown().optional()` (passe tel quel au sandbox WASM, `modules/[id]/executer/route.ts:61-67`) ; `validation.ts:736` `importSoldeOuvertureRequestSchema.lignes: z.array(z.record(z.string(), z.unknown())).max(5000)`.
+   - Atténuants vérifiés : `lignes` est re-validée **ligne par ligne** (`configuration-initiale/import/route.ts:42-53`, échec = 400 ou rapport d'erreurs) ; `entree` n'atteint qu'un module **approuvé** en sandbox avec capacités approuvées (`executer/route.ts:42-67`).
+   - Recommandation : un commentaire « pourquoi `unknown` est acceptable ici » auprès des deux champs (le fichier par ailleurs très bien commenté).
+
+9. **[P3] Incohérence de format SIRET entre deux schémas partagés**
+   - Preuve : `validation.ts:93-99` `contactSchema.siret` = `regex(/^\d{14}$/)` ; `validation.ts:671` `parametresEntiteSchema.siret: z.string().trim().max(20)` (libre → accepte `FR123` ou `abc`).
+   - Impact : SIRET invalide saisi au Setup Wizard stocké puis affiché/exporté à côté de contacts normalisés. Recommandation : schéma `siretSchema` partagé (assouplissement étranger à confirmer, sinon 400).
+
+10. **[P3] zod v4 (`^4.6.7`) : `.url()` / `.email()` / `.uuid()` dépréciés dans la v4**
+    - Preuve : `package.json:54` `"zod": "^4.6.7"` ; usage répété `z.string().url()` (`validation.ts:28,598,683`), `.email()` (`:78,88,254,278…`), `.uuid()` (`:38,129,188…`) — la v4 recommande `z.url()`, `z.email()`, `z.uuid()` (les anciennes restent fonctionnelles).
+    - Impact : retirées à une future montée majeure ; cohérence avec l'OpenAPI généré par `z.toJSONSchema`. Migration mécanique sans effet fonctionnel (GO + `npm test`).
+
+### Points conformes (vérifiés)
+
+- **`validerCorps` → 400 `{ error }` : 0 violation.** Scan exhaustif `src/**` : **126 appels** `validerCorps(`, **114** `if (!…validation….succes)` ; le delta s'explique entièrement par `validation.test.ts` (12 appels de test) + le helper `validerLigne` de `configuration-initiale/import/route.ts:42-46` (retourne le résultat au lieu de le consommer, traité `route.ts:48-59`). Aucun appel de production non vérifié à ≤12 lignes. **0 route** lit `request.json()` sans passer par `validerCorps` (scan fichier : aucun fichier contenant `request.json()` sans `validerCorps`). Tous les 400 de validation sont `NextResponse.json({ error: validation.erreur }, { status: 400 })` ; **0** variante `{ message }` dans `src/app/**` (170 `status: 400` au total, tous `{ error }`).
+- **`dateSchema` unique et centralisé** (`validation.ts:4-9`, commentaire explicite « un seul motif »), réutilisé aux **11** champs du fichier (`evenementSchema.date`, `paiementSchema.dateVersement`, `mouvementSchema.date/pieceDate`, `echeanceSchema.dateEcheance`, `adherentSchema/cotisationSchema/donSchema`, `tauxChangeSchema.dateEffet`, imports…) — cf. constat 2 pour les 3 hors-norme.
+- **Aucun schéma trop permissif au sens de la consigne** : grep `z\.any\(|\.passthrough\(|\.strict\(` sur `src/**` → **0 occurrence**. `z.object` par défaut *strip* : vérifié empiriquement (`z.object({a:z.string()}).safeParse({a:"x",b:1})` → `success: true, data: {a:"x"}`) → clés inconnues **supprimées**, pas propagées → pas de mass-assignment (`role`, `id`, `createdAt` envoyés en trop sont ignorés). `z.number()` rejette `NaN` **et** `Infinity` (vérifié) → montants non finis impossibles (`mouvementSchema.montant`, `budgetSchema.montantPrevu` sûrs).
+- **Listes fermées** : `EVENEMENTS_WEBHOOK_DISPONIBLES` (`:22-25`, « liste fermee »), `CAPACITES_DISPONIBLES` pour `capacitesDemandees`/`capacitesApprouvees` (`:473-496`, D3), `utilisateurSchema.role` = `["administrateur","gestionnaire","mc","artiste","pilotage"]` (`:279`) — **sans `editeur`**, conforme AGENTS.md ; `webhookAbonnementSchema.evenements` = `z.enum(EVENEMENTS_WEBHOOK_DISPONIBLES)`.
+- **Scopes API publique** : `cleApiCreationSchema.scopes: z.array(z.string()).min(1)` (`:423`) générique volontairement + commenté (`:417-419`) et **vérifié en route** : `cles-api/route.ts:83-89` filtre via `scopeValide` → 400 `Scope(s) inconnu(s)` (voir périmètre libre 1 : non rejoué à l'usage du jeton).
+- **`champVersion`** (`:15-17`) imposé sur les PATCH à verrouillage optimiste (`evenements/[id]:36`, `billets/[id]:51`, `artistes/[id]:15`, `contacts/[id]:29`…), conforme au commentaire `ecriture-auditee.ts`.
+- **Tests** : `src/lib/validation.test.ts` (12 cas : date mal formée rejetée, slug, panier vide, prix négatif, UUID, exécution module) — pattern attendu par AGENTS.md (logique pure testée, aucun accès DB).
+- **Style AGENTS.md** : commentaires et messages d'erreur en français, champs camelCase, aucun code/commentaire EN dans le fichier, schémas exportés (`export const`) réutilisés par les routes plutôt que recopiés (hors constat 5).
+
+**Sans GO COORD1 : aucune modification appliquée** (constats 1-10 = recommandations uniquement).

@@ -9,10 +9,10 @@ Protocole file-based "DHCP-like" pour coordinateurs enfants interchangeables. Ch
 - Interlocuteur unique: COORD1.
 
 ## Auto-attribution (DHCP-like, file-based)
-1. **Découverte** — Lis `docs/coord-registry.md`. Si absent, traite le registre comme vide (tu créeras la table).
+1. **Découverte** — Lis `docs/phase1-coord-registry.md`. Si absent, traite le registre comme vide (tu créeras la table).
 2. **Choix d'adresse (ID)** — Choisis un ID libre `coord-<YYYYMMDD-HHMMSS>-<rand4>` (timestamp local + 4 caractères alphanumériques). C'est ton adresse de session (pas une identité permanente). Vérifie qu'aucun fichier `docs/heartbeat-<id>.md` ni ligne registre n'utilise déjà cet ID.
 3. **Claim atomique (heartbeat)** — Crée ton fichier heartbeat/claim : `docs/heartbeat-<id>.md` contenant : `id`, `horodatage début`, `statut=actif`, `mission=en attente`, `dernier update`. La création du fichier vaut claim. Si le nom existe déjà (collision), regénère un autre ID et recommence l'étape 2.
-4. **Enregistrement registre** — Ajoute une ligne dans `docs/coord-registry.md` (table) : `ID | statut | début | dernière vue | mission | rapport`. Si le registre n'existe pas, crée-le avec l'en-tête de table puis ta ligne. En cas de conflit d'édition (contenu modifié entre lecture et écriture), relis le fichier et réessaie une fois.
+4. **Enregistrement registre** — Ajoute une ligne dans `docs/phase1-coord-registry.md` (table) : `ID | statut | début | dernière vue | mission | rapport`. Si le registre n'existe pas, crée-le avec l'en-tête de table puis ta ligne. En cas de conflit d'édition (contenu modifié entre lecture et écriture), relis le fichier et réessaie une fois.
 5. **ACK rapport** — Écris ton rapport `docs/coord-<id>-report.md` avec un ACK (ID, heure, statut=actif, mission=en attente, confirmation des interdictions).
 
 ## Preuve de connexion (log)

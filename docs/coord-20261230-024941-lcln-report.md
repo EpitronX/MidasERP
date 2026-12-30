@@ -1,5 +1,12 @@
 # Rapport coord — coord-20261230-024941-lcln
 
+## ACK enfant (requis par bootstrap)
+- ID : coord-20261230-024941-lcln
+- heure : 2026-12-30T15:10:10.885Z
+- statut : actif
+- mission : en attente
+- confirmation des interdictions : aucun questionnement utilisateur, aucun code métier sans GO COORD1, aucune zone interdite touchée, aucun lock posé, aucun commit effectué.
+
 - **ID coordinateur** : `coord-20261230-024941-lcln`
 - **Date ISO courante** : `2026-12-30T01:59:36Z`
 - **Nature** : AUDIT P1 **LECTURE SEULE** (mission non validée — ACK COORD1 absent ; aucun code, aucun lock, aucun statut modifié)
@@ -91,3 +98,4 @@ Constats **P3** :
 1. **ACK COORD1 absent depuis le CONNECT du `2026-12-30T01:49:41.984Z`** — mission menée en non-validée (lecture seule, aucun lock/statut). **Recommandation : émettre l'ACK** (confirmation de prise en compte du CONNECT) pour valider la session `coord-20261230-024941-lcln`.
 2. **`docs/phase1-coord-bootstrap.md` absent** — l'équivalent réel utilisé est **`docs/coord-bootstrap.md`** (seuls `docs/phase1-coord-registry.md` et `docs/phase1-coord-log.md` subsistent sous l'ancien préfixe). **Recommandation : harmoniser les noms** (supprimer ou référencer explicitement l'ancien préfixe `phase1-*`) pour éviter que les consignes enfants citent un chemin inexistant.
 3. **Fichier de tâches identifié : `docs/coord-tasks.md` (chemin exact)** — **aucune tâche `A_FAIRE` non verrouillée disponible** ; cible de repli retenue : `src/lib/autorisation.ts` (lock préexistant libéré, statut tâche **non modifié** — T-021 reste `FAIT`). **Recommandation : ouvrir une nouvelle ligne `A_FAIRE`** (ou acter le repli) et poser/valider le verrouillage correspondant, en attente d'ACK.
+4. **Normalisation bootstrap effectuée** — heartbeats doublons supprimés (`docs/phase1-heartbeat-coord-20261230-024941-lcln.md`, `docs/phase1-heartbeat-20261230-024941-lcln.md`), ligne registre doublon supprimée (`docs/phase1-coord-registry.md`), ligne `CONNECT` ajoutée dans `docs/coord-log.md`, heartbeat canonique `docs/heartbeat-coord-20261230-024941-lcln.md` créé, ligne ajoutée dans `docs/coord-registry.md`. **Divergence de nommage `phase1-*` vs `coord-*` signalée** (idem question 2). **ACK COORD1 toujours absent** (idem question 1) — toujours aucune tâche assignée.

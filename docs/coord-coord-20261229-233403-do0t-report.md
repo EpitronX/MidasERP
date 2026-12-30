@@ -4,7 +4,7 @@
 - **ID** : coord-20261229-233403-do0t
 - **Statut** : libre / terminé
 - **Branche** : phase-2-conception-design
-- **Dernier update** : 2026-12-30 01:00 (vague 5)
+- **Dernier update** : 2026-12-30 01:08 (vague 6)
 
 ## ACK initial et communication
 - Enregistrement : heartbeat créé, ligne ajoutée dans docs/coord-registry.md, ligne CONNECT ajoutée dans docs/coord-log.md le 2026-12-29 23:34:51, rapport ACK créé.
@@ -166,6 +166,35 @@ Aucun (@general). db-api 3 échecs cumulés, @architect en limite d'usage.
 ## QA avant commit vague 5 : lint OK (exit 0) ; test OK (exit 0 — 62 fichiers, 345 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0, 2 warnings Turbopack préexistants non bloquants : import crypto Node dans src/lib/auth.ts Edge Runtime, path.join dynamique chatter/[id]/pieces-jointes). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
 
 ## Commit vague 5 : (remplis à l'étape 5)
+
+## Vague 6 — audits P1 lecture seule (2026-12-30, 01:08)
+ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour do0t dans docs/coord-log.md à 01:07, défaut sûr appliqué) ; 3 audits livrés.
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/admin/modules/route.ts (route fraîche ea86e59) | 0 | 2 | 3 | 4 |
+| src/app/api/chatter/[id]/pieces-jointes + pieces-jointes/[id]/fichier | 2 | 3 | 4 | 6 |
+| src/app/api/moi/evenements/route.ts | 0 | 1 | 3 | 8 |
+| TOTAL vague 6 | 2 | 6 | 10 | 18 |
+
+Cumulé do0t : 14 P1, 61 P2, 94 P3, 131 Info.
+
+### P1 vague 6 (détail)
+1. chatter/[id]/pieces-jointes (upload) : accesAutorise/clauseResponsable absents (lignes 34-39) → un gestionnaire écrit (message+fichier) dans le chatter d'une fiche hors portefeuille.
+2. chatter/pieces-jointes/[id]/fichier (téléchargement) : contrôle table-wide seulement (lignes 42-45) → IDOR cross-portefeuille sur toute pièce jointe (justificatifs artistes, contacts, paiements), amplifié par GET /api/chatter non filtré.
+Même famille que le P1 chatter/route.ts de la vague 5 : correction commune = charger la fiche mère via CHATTER_TABLES puis accesAutorise(session, fiche.responsableId) sur GET/POST chatter, upload et téléchargement.
+
+### P2/P3 notable vague 6
+- admin/modules : préfixe /api/admin absent de PREFIXES_RBAC (rbac-middleware.ts) → filet redondant inappliqué sur toute la nouvelle arborescence ; endpoint dupliqué/mort sans consommateur.
+- chatter pièces jointes : aucun quota upload (volume chatter_data jamais purgé), formData/multipart en mémoire avant contrôle 10 Mo, fichiers orphelins si échec insert.
+- moi/evenements : scoping artiste 100% serveur correct (pas d'IDOR, projection minimale) ; P2 = actif/role non révoqués ≤12 h ; note : route non consommée par l'UI et table evenements_artistes jamais alimentée par le code.
+
+### Incidents outils vague 6
+Aucun (@general). db-api 3 échecs cumulés, @architect limite d'usage.
+
+## QA avant commit vague 6 : lint OK (exit 0) ; test OK (exit 0 — 64 fichiers, 357 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
+
+## Commit vague 6 : message « docs(coord): vague 6 audits P1 (3 perimetres, 2 P1 chatter pj) coord-20261229-233403-do0t » — branche phase-2-conception-design, commit local unique, 6 fichiers docs (3 locks libérés + rapport + heartbeat + registry, ligne do0t uniquement), aucun push, aucun force push, jamais main. Hash exact : consigné dans la réponse finale à COORD1 (un commit ne peut pas référencer son propre hash sans boucle — vérifier `git log -1`).
 
 ## Commit vague 3 : (remplis à l'étape 5)
 

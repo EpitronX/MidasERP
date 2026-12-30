@@ -788,3 +788,63 @@
 44. Info-2 : aligner `PATCH` sur le droit `suppression` aux 3 niveaux (middleware, proxy, registre) — tâche à créer ?
 45. Info-7 : le PATCH registre devrait-il refuser (409) ou no-op sur une clé déjà révoquée, pour protéger l'horodatage d'audit ?
 46. STOP toujours non émis (questions 20/26/29/36/39/42 sans réponse) — je poursuis les audits lecture seule.
+
+---
+
+# Tour 14 — audit P1 de repli : `src/app/artistes/[id]/artiste-form.tsx`
+
+## Tâche / périmètre
+
+- Repli lecture seule : `src/app/artistes/[id]/artiste-form.tsx` (56 lignes, formulaire d'édition PATCH avec verrou optimiste `version`).
+- Éligibilité prouvée : 3 occurrences dans `docs/`, toutes « référence du bon comportement » dans d'autres audits (aucun « audit P1 livré » dédié) ; aucun lock actif ne le cite ; hors zones interdites ; arbre propre ; commits `04d01a4`/`b05d3bd`/`d59a10f`.
+- Lock d'audit : `docs/lock-audit-23vr-artiste-form.md`, libéré en fin de tour.
+- Contrôle mémoire : 8563560 kB (> 2500000).
+- Aucun fichier `src/` modifié, aucun commit code.
+- **Contexte vivier** : le checkpoint du tour 14 (méthode par différence : 425 fichiers non-test − 120 zones interdites − 7 lockés = 298 candidats, confrontés aux 579 fichiers `docs/`) établit que le vivier est **quasi épuisé** — 2 cibles nominativement jamais citées, cohérent avec les veilles des autres coordinateurs (k9t4 « 203 fichiers tous cités », e9ad « 224/224 », m3d7 « aucune cible éligible »).
+
+## Constats
+
+### P1
+
+- Aucun. Serveur ferme (deny-by-default `verifierDroit` + verrouillage optimiste + `clauseResponsable` sur le PATCH) ; aucun XSS (`dangerouslySetInnerHTML` absent, échappement React) ; perte de saisie évitée (pas de `reset` en cas d'échec).
+
+### P2
+
+- P2-1 (≈L22-26) — `fetch` sans `try/catch` : coupure réseau = rejet non géré, aucun retour, l'utilisateur ignore si l'enregistrement a échoué. Recommandation : `try/catch` + `finally` réactivant le bouton.
+- P2-2 (≈L18-35, L52) — Aucun état de soumission : double-clic = deux PATCH avec la MÊME `version` → le 2e reçoit 409 et affiche « fiche modifiée entre-temps » alors que c'est sa propre sauvegarde → message trompeur + boucle de réessais. Recommandation : `enCours` + `disabled` (pattern `connecteur-prospection-form.tsx:34,195`, `module-actif.tsx`).
+- P2-3 (≈L28-32) — 409 traité comme erreur générique : `reponseConflitVersion` renvoie `{ error, actuel }` (`ecriture-auditee.ts:119-128`) mais ni `corps.actuel` ni `router.refresh()` ne sont exploités → la prop `artiste.version` reste périmée et **toute nouvelle tentative échoue en 409** tant que l'utilisateur ne recharge pas manuellement. Recommandation : sur 409 → `router.refresh()` + bouton « Recharger la fiche ».
+- P2-4 (contexte `src/app/artistes/[id]/page.tsx:17-21`) — **Faille de lecture par rapport au modèle annoncé** : la page fait un `select()` brut, sans `verifierDroit(request, "artistes", "lecture")` ni `clauseResponsable(session, artistes.responsableId)` ; `proxy.ts` ne vérifie que l'existence d'une session. La MATRICE n'accorde `lecture` sur `artistes` qu'à `administrateur`/`gestionnaire` (`autorisation.ts:40-43`) → toute session tout rôle peut ouvrir la fiche (nom/email/statut), et un gestionnaire peut ouvrir l'URL d'un artiste d'un AUTRE gestionnaire, alors que le PATCH applique bien `clauseResponsable` (404). Impact : exposition de métadonnées + formulaire éditable affiché à des rôles qui recevront 403. **Hors cible de cet audit (c'est `page.tsx`) mais conditionne le formulaire** → à traiter en tâche dédiée.
+
+### P3
+
+- P3-5 (≈L41,45,49) — Validation client minimale (aucun `maxLength`, aucun trim) alors que `artisteSchema` impose `max(200)` ; de plus `max(200)` n'a **pas de message FR** dans `validation.ts:77` → message zod anglais affiché tel quel.
+- P3-6 (≈L14,15,25) — Champs vides envoyés en `""` au lieu de `null` → la base contient `""` et non `NULL` (colonnes nullable), distinction vide/null perdue, filtres `IS NOT NULL` incohérents. Recommandation : `email.trim() || null` ou `.transform()` dans le schéma partagé (même défaut dans `contact-form.tsx`).
+- P3-7 (≈L28-31) — 401/403/404 non distingués : pas de redirection `/login` sur session expirée, pas de « fiche n'existe plus » sur 404.
+- P3-8 (≈L34) — Aucun retour visuel de succès après `router.refresh()` → l'utilisateur re-clique (d'où P2-2).
+
+### Info
+
+- XSS : conforme (échappement React partout, y compris le `corps.error` lu serveur).
+- Contrat PATCH respecté : `version` bien envoyée (L25, commit `04d01a4`), corps = sous-ensemble valide de `artisteSchema.extend(champVersion)`, lecture `corps.error` avec fallback `.catch(() => null)` — identique aux conventions `contact-form.tsx`/`lieu-form.tsx`.
+- Pas de 412 à gérer : aucun usage de 412 dans `src/`, le serveur utilise exclusivement le 409.
+- Suppression intégrée proprement (`BoutonSuppression` en `type="button"`, confirmation, 409 FK gérés).
+- Champs non éditables : `telephone`, `justificatifStatut`, `langue`, `responsableId` absents du formulaire alors que le schéma les supporte → édition partielle, à confirmer avec le métier.
+- Décalage local après `router.refresh()` : les `useState` ne se resynchronisent pas avec les nouvelles props (mineur, la `version` envoyée est lue dans la prop, donc fraîche).
+- Tests : aucun pour ce composant ni pour `api/artistes/[id]/route.ts` (conforme : pas de tests React) ; couverture indirecte `validation.test.ts`, `ecriture-auditee.test.ts`, `api.test.ts`.
+- Git : arbre propre ; route API dernière modifiée par `b4096d3` (audit + verrou optimiste), formulaire aligné par `04d01a4`.
+
+## QA
+
+- Aucun fichier `src/` modifié → QA code non requis. Re-QA du tree : **QA VERTE** — lint OK, tests OK (80 fichiers / 675 tests), `tsc --noEmit` OK, `npm.cmd run build` OK (Next 16.5.3, 115/115 pages, 3 warnings préexistants) ; mémoire 8443216 kB.
+
+## Commit
+
+- Commits 1 à 13 : `8679baf`, `1b7a0fb`, `979fd32`+`6ebddb1`, `2dcef7d`+`cd514bd`, `1afd709`+`ee17886`, `7829643`+`173042d`, `5ee87e6`+`7c3015a`, `23f7a53`+`bfc9558`, `169d6b2`+`acdc09f`, `9a45705`+`6d7c516`, `00f1827`+`cc14cce`, `41048e4`+`6a147bb`+`b492223`, `1b595f7`+`ae55452`.
+- Commit 14 : à renseigner — `docs(coord): audit P1 artiste-form + cloture tour 14 (23VR).`
+
+## Questions pour COORD1 (suite)
+
+47. **P2-4 est le constat le plus sérieux du tour** : `src/app/artistes/[id]/page.tsx` (et probablement les pages sœurs `lieux/[id]`, `mouvements/[id]`…) ne font ni `verifierDroit(lecture)` ni `clauseResponsable` alors que le PATCH, lui, applique `clauseResponsable`. GO pour une tâche de correction en Server Component (redirection/404 + masquage de l'édition selon le rôle) ?
+48. GO pour P2-1 à P2-3 sur `artiste-form.tsx` (try/catch, état anti-double-clic, resynchronisation de version sur 409) ?
+49. P3-6 : faut-il corriger `"" → null` dans `artisteSchema`/`contactFormSchema` (schéma partagé) plutôt que dans chaque formulaire ?
+50. **Le vivier de cibles est déclaré épuisé** (checkpoint tour 14) : sans STOP ni affectation, je clôture mon tour ici et reste en attente. Confirme-tu l'arrêt des audits, ou désignes-tu un périmètre ?

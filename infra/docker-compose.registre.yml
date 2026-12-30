@@ -3,21 +3,26 @@
 # (infra/docker-compose.yml : Traefik + Unleash, déployés une seule fois
 # par serveur par scripts/deploy-registre.sh).
 #
-# Usage (à la racine du dépôt, après scripts/deploy-registre.sh) :
+# Usage (à la racine du dépôt, après scripts/deploy-registre.sh — le
+# projet « registre » est explicite : même nom que le projet infra, mais
+# fichiers compose différents, cf. runbook § 2.3) :
 #
-#   docker compose -f infra/docker-compose.registre.yml \
+#   docker compose -p registre -f infra/docker-compose.registre.yml \
 #     --env-file infra/.env.registre up -d --build
+#
+# Toutes les commandes de suivi/rollback du runbook reprennent exactement
+# « -p registre » : un écart de projet = conteneurs différents.
 #
 # infra/.env.registre : fichier d'environnement de la surcouche, dérivé de
 # infra/.env (écrit par scripts/deploy-registre.sh) puis complété par les
-# variables applicatives du registre (DB_PASSWORD, SESSION_SECRET, secrets
-# central-only, REGISTRE_DOMAINE, …) — modèle dans
-# docs/runbook-deploiement-prod.md, section « Pré-requis ». Ignoré par git
-# (règle .env* de .gitignore) : jamais commité. Ce fichier sert deux fois :
-#   - source d'interpolation pour compose (--env-file ci-dessus) ;
-#   - env_file du service app : toutes les variables y sont injectées
-#     telles quelles (db/redis/migrate reçoivent leur configuration par
-#     l'interpolation ci-dessus).
+# variables applicatives du registre (DB_PASSWORD, POSTGRES_*, DATABASE_URL,
+# SESSION_SECRET, secrets central-only, REGISTRE_DOMAINE, …) — modèle dans
+# docs/runbook-deploiement-prod.md, section 2.2. Ignoré par git (règle
+# .env* de .gitignore) : jamais commité. Ce fichier sert deux fois :
+#   - source d'interpolation pour compose (--env-file ci-dessus) : db, et
+#     les ${…} des build args / libellés Traefik ;
+#   - env_file des services migrate et app : toutes les variables y sont
+#     injectées telles quelles (redis n'a besoin d'aucune).
 #
 # Réseau : le conteneur app rejoint midaserp_web (créé par
 # infra/docker-compose.yml, déclaré externe ici — cette surcouche se lance

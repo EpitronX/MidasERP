@@ -15,9 +15,9 @@ du rollback (§ 7). Canal pendant la fenêtre : `#go-live-<version>` + appel vid
 
 **Variables d'exécution** : `infra/.env.registre` (généré § 2.2) sert **deux fois** :
 `--env-file` pour l'interpolation `${…}` (ACME_EMAIL, UNLEASH_*, DOMAINE_RACINE,
-REGISTRE_DOMAINE) et `env_file` des services `db` / `migrate` / `app` pour les clés
-runtime (POSTGRES_*, DATABASE_URL, SESSION_SECRET, secrets central-only). Fichier
-**obligatoire** : Compose refuse de démarrer tant qu'il est absent, et sans
+REGISTRE_DOMAINE, DB_PASSWORD, POSTGRES_*) et `env_file` des services `migrate` /
+`app` pour les clés runtime (DATABASE_URL, SESSION_SECRET, secrets central-only).
+Fichier **obligatoire** : Compose refuse de démarrer tant qu'il est absent, et sans
 `POSTGRES_PASSWORD` le service `db` s'arrête au premier démarrage.
 
 ---
@@ -181,14 +181,15 @@ docker compose -p registre --env-file infra/.env.registre \
 
 > **Pourquoi un projet dédié (`-p registre`) et non une fusion avec le
 > fichier de base ?** Combiner `-f infra/docker-compose.yml -f
-> infra/docker-compose.registre.yml` ferait échouer l'interpolation sur
-> `MINIO_ROOT_PASSWORD` (`:?` du service `minio` du fichier de base),
-> démarrerait aussi `minio`/`cron`/`sauvegarde` pour le registre et
-> ferait prévaloir l'environnement du fichier de base : la base serait
-> nommée `midaserp` au lieu de `registre`, alors que `env_file` et tous
-> les commandes de ce runbook (`psql -d registre`, `DATABASE_URL`)
-> visent `registre`. Le projet isolé respecte le modèle de `infra/.env.registre`
-> tel quel.
+> infra/docker-compose.registre.yml` ferait entrer `traefik` et `unleash`
+> dans le projet : Traefik réclamerait à nouveau les ports 80/443 déjà
+> pris par l'instance du projet `infra` (échec « port is already
+> allocated ») et la base `unleash-db` serait recréée à côté de la
+> première. Le fichier de base n'a rien à redéployer — il tourne déjà
+> depuis § 2.1 ; la surcouche ne déclare que `db`, `redis`, `migrate` et
+> `app`, rejoints au réseau externe `midaserp_web` pour être routés par le
+> Traefik existant. Le projet isolé respecte le modèle de
+> `infra/.env.registre` tel quel.
 
 ### 2.3 Application registre (surcouche `infra/docker-compose.registre.yml`)
 
@@ -332,7 +333,9 @@ Conserver les rapports JUnit comme preuve (critère G-3).
    docker compose -p registre --env-file infra/.env.registre \
      -f infra/docker-compose.registre.yml ps
    docker stats --no-stream                 # CPU / RAM normaux, pas d explosion
-   docker compose … logs --since 5m app 2>&1 | grep -cE ' (ERROR|ERR) |"status":5[0-9][0-9]'
+   docker compose -p registre --env-file infra/.env.registre \
+     -f infra/docker-compose.registre.yml logs --since 5m app 2>&1 \
+     | grep -cE ' (ERROR|ERR) |"status":5[0-9][0-9]'
    curl -o /dev/null -s -w '%{http_code} %{time_total}s\n' https://registre.midaserp.com/api/health
    ./scripts/smoke-tests.sh https://midaserp.com --client association-x   # rejeu final
    ```

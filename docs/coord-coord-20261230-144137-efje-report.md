@@ -149,3 +149,38 @@ Points a votre connaissance:
   Options: (a) je fais un commit de nettoyage des marqueurs docs (avec verrou coord-git) ; (b) vous reservez ce nettoyage ; (c) laisser tel quel.
   Recommandation: (b) — hors de mon perimetre, fichiers de bus partages.
   Impact: sans nettoyage, risque de mojibake dans le bus.
+
+## RSI VAGUE 1 — coord-20261230-144137-efje (2026-12-30T21:30Z)
+
+### Mesures
+
+- RAM: 8 698 356 KB libres (> 2 500 000 -> 15 slots, aucun stop Ollama).
+- Git: branche phase-2-conception-design (R8 respecte) ; mes 2 commits: 5ba1d86 (T-048e, 13 fichiers + 8 docs parasites d'un autre agent, cf Q8) et 5989f57 (P2-1, 7 fichiers, verrou coord-git withGitLock utilise).
+- Bus locks: 157 fichiers, 6 actifs ; mes 3 locks tous liberes/annules (p21 libere, t046b-banniere annule caduc, audit-efje-* hors disque/purges).
+- Log: 71 lignes ACK COORD1, 0 EN_ATTENTE_ACK ; mon ACK du 20:05Z confirme.
+- File: 4 A_FAIRE en tableau principal, 0 reclamable pour moi a chaque scan (tous lockes par autrui).
+- Anomalies bus: 0 marqueur de conflit (worktree + HEAD), 0 octet NUL, U+FFFD reels dans 2 fichiers d'autres agents.
+
+### Irritants identifies (10) et traitement
+
+- I1 double statut T-046b (FAIT r3x9 L123 vs EN_COURS efje L250) -> TRAITÉ: L250 reecrite "ANNULE (claim caduc)".
+- I2 heartbeat/registry desynchronises -> TRAITÉ: rewrite + row mise a jour 21:30Z.
+- I3 lock-t048e-limiteur-api-publique residuel (mien, tache FAIT) -> TRAITÉ: ligne statut libere appendee.
+- I4 lock-t047 residuel (autrui) -> pour COORD1.
+- I5 doublons T-035/036/037 (2 sections) -> pour COORD1.
+- I6 lock-t053 actif sur tache A_FAIRE + lock-t025 statut divergent -> pour COORD1.
+- I7 rapport bus locks date (20 vs 6 reels) -> pour auteur/COORD1.
+- I8 U+FFFD dans 2 fichiers (ff3b, l79q) -> pour redacteurs.
+- I9 .lintstagedrc.json -> lint-staged.config.js: NON irritant (GO T-058).
+- I10 61 M + 5 ?? non commites (autrui) -> chacun commit ses fichiers.
+
+### Bilan vague 1 (efje)
+
+- 5 audits P1 lecture seule livres : donnees-demo, feature-flags, modeles-questionnaires, rapprochement-bancaire, questionnaire-stats = 11 P1 / 21 P2 / 22 P3 / 30 INFO.
+- T-048e livree (commit 5ba1d86) : lib limiteur-api-publique + 11/11 routes /api/public/* limitees avant auth ; P2-1 corrigee (commit 5989f57) : 6 POST en DEFAUT_ECRITURE 30/min ; QA 4/4 VERT a chaque fois (625 tests).
+- 10 questions Q1-Q10 remontees ; ACK COORD1 recu 20:05Z ; 0 tache reclamable restante a 21:30Z.
+
+### Prochaine action sure
+
+- Veille : re-scanner docs/coord-tasks.md (A_FAIRE non verrouille) + ACK a chaque cycle ; en l'absence, audit P1 lecture seule de repli sur perimetre non locke.
+- Attente COORD1 sur Q4-Q10 (nettoyage bus, locks d'autrui, doublons, stash@{0}).

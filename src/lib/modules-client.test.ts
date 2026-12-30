@@ -126,6 +126,59 @@ describe("listerModulesSouscritsDistant", () => {
     });
   });
 
+  // T-035 (audit P1 #4) : un slug arbitraire renvoyé par le registre est
+  // rejeté — il serait sinon concaténé sans encodage dans
+  // /api/modules-actifs/[slug]/executer côté UI.
+  it("rejette un module dont le slug ne respecte pas le motif du store", async () => {
+    vi.stubEnv("REGISTRE_URL", "https://registre.test");
+    vi.stubEnv("CLIENT_ID", "client-1");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => [
+          {
+            slug: "../admin",
+            nom: "A",
+            description: "Un module",
+            categorie: null,
+          },
+        ],
+      }),
+    );
+
+    const { listerModulesSouscritsDistant } = await charger();
+    expect(await listerModulesSouscritsDistant()).toEqual({
+      disponible: false,
+      raison: "erreur_inconnue",
+    });
+  });
+
+  // T-035 : réponse valide = module au slug conforme au motif du store →
+  // la garde anti-poisonnement ne bloque pas un corps légitime.
+  it("accepte une réponse valide dont le slug respecte le motif du store", async () => {
+    vi.stubEnv("REGISTRE_URL", "https://registre.test");
+    vi.stubEnv("CLIENT_ID", "client-1");
+    const modules = [
+      {
+        slug: "facturation-advanced",
+        nom: "Facturation",
+        description: "Un module",
+        categorie: "comptabilite",
+      },
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: true, json: async () => modules }),
+    );
+
+    const { listerModulesSouscritsDistant } = await charger();
+    expect(await listerModulesSouscritsDistant()).toEqual({
+      disponible: true,
+      modules,
+    });
+  });
+
   it("rejette un corps JSON illisible", async () => {
     vi.stubEnv("REGISTRE_URL", "https://registre.test");
     vi.stubEnv("CLIENT_ID", "client-1");

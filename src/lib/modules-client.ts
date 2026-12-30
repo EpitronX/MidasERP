@@ -39,11 +39,24 @@ export type ResultatListeModulesClient =
 // colonnes exactement sélectionnées par la route. `strictObject` rejette
 // toute clé inattendue ; tout écart invalide la réponse entière plutôt
 // que de retenir à moitié des données douteuses.
+//
+// Anti-poisonnement (T-035, audit P1 #4) : les valeurs elles-mêmes sont
+// bornées, pas seulement leurs types. Le `slug` doit respecter le motif
+// imposé à la soumission (slugRegex de src/lib/validation.ts) car il est
+// concaténé sans encodage dans `/api/modules-actifs/[slug]/executer`
+// (src/app/modules-actifs/module-actif.tsx) : un slug arbitraire
+// (`../`, `?`, `#`, majuscules…) serait rejeté ici plutôt que d'être
+// propagé à l'UI. Les longueurs reprennent celles de
+// `soumissionModuleSchema` : une valeur que le store refuse à l'écriture
+// ne peut pas légitimement revenir à la lecture.
 const moduleSouscritSchema = z.strictObject({
-  slug: z.string(),
-  nom: z.string(),
-  description: z.string(),
-  categorie: z.string().nullable(),
+  slug: z
+    .string()
+    .max(100)
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Slug invalide"),
+  nom: z.string().max(200),
+  description: z.string().max(5000),
+  categorie: z.string().max(100).nullable(),
 });
 const listeModulesSouscritsSchema = z.array(moduleSouscritSchema);
 

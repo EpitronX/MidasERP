@@ -4,7 +4,7 @@
 - **ID** : coord-20261229-233403-do0t
 - **Statut** : libre / terminé
 - **Branche** : phase-2-conception-design
-- **Dernier update** : 2026-12-30 00:54 (vague 4)
+- **Dernier update** : 2026-12-30 01:00 (vague 5)
 
 ## ACK initial et communication
 - Enregistrement : heartbeat créé, ligne ajoutée dans docs/coord-registry.md, ligne CONNECT ajoutée dans docs/coord-log.md le 2026-12-29 23:34:51, rapport ACK créé.
@@ -138,6 +138,34 @@ Aucun (agents @general). db-api toujours en échec (3 cumulés), @architect en l
 ## QA avant commit vague 4 : lint OK (exit 0) ; test OK (exit 0 — 61 fichiers, 340 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0, 2 warnings Turbopack préexistants non bloquants). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
 
 ## Commit vague 4 : (remplis à l'étape 5)
+
+## Vague 5 — audits P1 lecture seule (2026-12-30, 01:00)
+ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour do0t dans docs/coord-log.md, défaut sûr appliqué) ; 3 audits livrés.
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/evenements/route.ts | 0 | 4 | 5 | 6 |
+| src/app/api/billets/[id]/entree/route.ts | 1 | 2 | 4 | 5 |
+| src/app/api/chatter/route.ts | 1 | 1 | 4 | 5 |
+| TOTAL vague 5 | 2 | 7 | 13 | 16 |
+
+Cumulé do0t : 12 P1, 55 P2, 84 P3, 113 Info.
+
+### P1 vague 5 (détail)
+1. billets/[id]/entree — aucun contrôle du statut : un billet "annule" ou "liste_attente" passe le contrôle d'entrée (UPDATE filtre seulement scanneLe IS NULL, route.ts:25-36 ; annulerBilletEtPromouvoir ne remet pas scanneLe à NULL) → entrée physique frauduleuse / sur-jauge. Reco : eq(billets.statut,"confirme") + 409 distincts annule/liste_attente. Anti double-scan lui correct et atomique (UPDATE conditionnel RETURNING).
+2. chatter/route.ts — bypass de la RLS applicative : aucun clauseResponsable/accesAutorise sur GET (24-66) ni POST (68-130) → un gestionnaire lit ET écrit le fil de discussion de fiches hors de son portefeuille (RLS_ROLES_FILTRES gestionnaire/mc, rls.ts:18), idem upload/téléchargement pièces jointes (hors périmètre strict). Reco : accesAutorise(session, fiche.responsableId) avant GET/POST.
+
+### P2 majeurs vague 5
+- chatter : mentions sans contrôle du droit du destinataire sur la fiche (jeton @[Nom](uuid) forgeable) → corps de message divulgé via /api/chatter/mentions et push, y compris vers artiste/mc non autorisés.
+- evenements : effets post-création non atomiques (500 alors que l'événement existe → doublons), date calendaire invalide → 500, JSON non gardé, FK lieuId/responsableId → 500.
+- billets/entree : id non UUID → 500 ; aucune trace audit_log sur l'accès physique.
+
+### Incidents outils vague 5
+Aucun (@general). db-api 3 échecs cumulés, @architect en limite d'usage.
+
+## QA avant commit vague 5 : lint OK (exit 0) ; test OK (exit 0 — 62 fichiers, 345 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0, 2 warnings Turbopack préexistants non bloquants : import crypto Node dans src/lib/auth.ts Edge Runtime, path.join dynamique chatter/[id]/pieces-jointes). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
+
+## Commit vague 5 : (remplis à l'étape 5)
 
 ## Commit vague 3 : (remplis à l'étape 5)
 

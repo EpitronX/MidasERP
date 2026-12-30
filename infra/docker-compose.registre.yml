@@ -1,79 +1,69 @@
-# Surcouche de déploiement du registre central : ajoute l'application
-# Next.js (standalone), sa base Postgres et son Redis au socle
-# infra/docker-compose.yml (Traefik + Unleash + base Unleash), qui reste
-# déployé une seule fois par VPS par scripts/deploy-registre.sh.
+# Surcouche « application » du registre central : Next.js (standalone) +
+# sa base Postgres + Redis, rattachée au réseau partagé midaserp_web pour
+# être routée par Traefik (infra/docker-compose.yml, déployé une fois par
+# VPS par scripts/deploy-registre.sh).
 #
-# Usage (depuis la racine du dépôt, socle + surcouche combinés) :
+# Usage, depuis la racine du dépôt — l'infra partagée (Traefik, réseau
+# midaserp_web, Unleash) doit exister au préalable, sinon Compose refuse
+# le réseau déclaré « external » (étape 1 de
+# docs/runbook-deploiement-prod.md) :
+#
 #   docker compose --env-file infra/.env.registre \
 #     -f infra/docker-compose.yml -f infra/docker-compose.registre.yml \
 #     up -d --build
 #
-# Variables d'environnement : infra/.env.registre (ignoré par git, chmod 600),
-# généré à partir de infra/.env par scripts/deploy-registre.sh — modèle de
-# fichier et procédure complète dans docs/runbook-deploiement-prod.md
-# (étape 1). Deux mécanismes, même fichier :
-#   - `--env-file` alimente l'interpolation ${...} des deux fichiers compose
-#     (labels Traefik, DATABASE_URL, DB_PASSWORD…) ;
-#   - `env_file` ci-dessous injecte les mêmes clés dans les conteneurs.
-# Sans ce fichier, les ${...:?} échouent explicitement au démarrage plutôt
-# que de partir avec des secrets vides.
-#
-# Réseaux :
-#   - `midaserp_web` : créé par le socle (clé « web », service traefik),
-#     déclaré ici en externe pour que Traefik découvre `app` par ses labels ;
-#     `app` doit y être connectée, sinon le routeur n'a pas de backend.
-#   - `default` : relie app/migrate à db, redis et unleash par nom de service
-#     (même projet compose = même réseau par défaut).
-#
-# Prérequis : socle déjà déployé (réseau midaserp_web existant), sinon
-# `docker compose config -q` / `up` échouent sur le réseau externe.
-
+# infra/.env.registre (généré à l'étape 1 du runbook, chmod 600, jamais
+# versionné) sert deux fois :
+#   - `--env-file` : substitution des variables ${…} de CE fichier et de
+#     infra/docker-compose.yml (DB_PASSWORD, ACME_EMAIL, UNLEASH_*,
+#     REGISTRE_DOMAINE…) — il est un sur-ensemble de infra/.env écrit par
+#     scripts/deploy-registre.sh, Compose ne lit que le fichier passé en
+#     --env-file ;
+#   - `env_file` des services app/migrate : variables d'exécution
+#     (SESSION_SECRET, DATABASE_URL, BREVO_QUOTA_CLE_INTERNE,
+#     CLES_API_CLE_INTERNE, API_PUBLIQUE_CLE_PRIVEE/PUBLIQUE,
+#     UNLEASH_URL…). Une valeur PEM multi-lignes s'écrit entre guillemets
+#     doubles (cf. runbook § 2.2).
 services:
   app:
+    # Tag explicite : permet le rollback « image précédente » en
+    # < 5 min sans rebuild (runbook § 7.2), le build restant fait foi
+    # lors d'un déploiement normal (`up -d --build`).
+    image: midaserp-registre:latest
     build:
-      # Racine du dépôt (Dockerfile multi-target unique, cf. AGENTS.md) :
-      # cible `runner` = bundle Next.js standalone (output: "standalone").
       context: ..
       dockerfile: Dockerfile
-      target: runner
-    # Une seule image buildée, partagée avec `migrate` (voir plus bas).
-    image: midaserp-registre:latest
+      # NEXT_PUBLIC_* : figées dans le bundle client au moment du build
+      # (stage builder du Dockerfile), jamais au runtime. Vides par
+      # défaut = intégration inactive, dégradation silencieuse (AGENTS.md).
+      args:
+        NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+        NEXT_PUBLIC_SENTRY_RELEASE: ${NEXT_PUBLIC_SENTRY_RELEASE:-}
+        NEXT_PUBLIC_SENTRY_ENVIRONMENT: ${NEXT_PUBLIC_SENTRY_ENVIRONMENT:-}
+        NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE: ${NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE:-1.0}
+        NEXT_PUBLIC_OPENREPLAY_PROJECT_KEY: ${NEXT_PUBLIC_OPENREPLAY_PROJECT_KEY:-}
+        NEXT_PUBLIC_OPENREPLAY_INGEST_POINT: ${NEXT_PUBLIC_OPENREPLAY_INGEST_POINT:-}
     env_file:
+      # Toutes les variables d'exécution, sans les lister une à une :
+      # le fichier doit contenir DATABASE_URL et SESSION_SECRET (sinon
+      # l'app démarre en erreur au premier accès à la base/session).
       - .env.registre
-    environment:
-      # Requis : base et session du registre central. L'URL pointe vers le
-      # service `db` de ce même projet (nom DNS Docker), pas localhost.
-      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL doit être défini (infra/.env.registre)}
-      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET doit être défini (infra/.env.registre)}
-      # Feature flags : instance Unleash du socle, joignable par nom de
-      # service sur le réseau partagé. Absent = flags désactivés (repli D13,
-      # non bloquant), mais en production on les branche volontairement.
-      UNLEASH_URL: ${UNLEASH_URL:-http://unleash:4242/api/}
-      UNLEASH_API_TOKEN: ${UNLEASH_API_TOKEN:-}
-      # Cache/verrou partagé : le service est provisionné ici, le code
-      # applicatif ne lit pas encore REDIS_URL (aucune occurrence dans src/),
-      # la variable reste donc sans effet tant que le support n'est pas écrit.
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
     networks:
       - default
-      - midaserp_web
-    volumes:
-      # Persistance hors image (survit à un rebuild), même découpage que le
-      # conteneur client : photos de pages publiques, binaire WASM des
-      # modules du store, GED, pièces jointes du chatter.
-      - registre_uploads_data:/app/public/uploads
-      - registre_wasm_modules_data:/app/wasm-modules
-      - registre_documents_data:/app/stockage/documents
-      - registre_chatter_data:/app/stockage/chatter
+      - web
     labels:
       - traefik.enable=true
       - traefik.docker.network=midaserp_web
-      # Routeur unique du registre : registre.<domaine-racine> par défaut,
-      # surchargeable via REGISTRE_DOMAINE (infra/.env.registre).
       - traefik.http.routers.registre.rule=Host(`${REGISTRE_DOMAINE:-registre.${DOMAINE_RACINE:-midaserp.com}}`)
       - traefik.http.routers.registre.entrypoints=websecure
       - traefik.http.routers.registre.tls.certresolver=midaserp
       - traefik.http.services.registre.loadbalancer.server.port=3000
+    volumes:
+      # Fichiers uploadés (images du store, vitrine) et binaires WASM des
+      # modules : persistés hors image, comme sur un conteneur client
+      # (docker-compose.yml racine). Survivent à un rebuild.
+      - uploads_data:/app/public/uploads
+      - wasm_modules_data:/app/wasm-modules
     healthcheck:
       test:
         [
@@ -86,61 +76,51 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
-    # Laisse le temps à l'arrêt propre (src/instrumentation.ts) de fermer le
-    # pool PostgreSQL après la fin des requêtes en cours.
+    # Laisse le temps à l'arrêt propre (src/instrumentation.ts) de fermer
+    # le pool PostgreSQL après la fin des requêtes en cours.
     stop_grace_period: 15s
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
-      # L'app ne démarre qu'après application réussie des migrations.
       migrate:
         condition: service_completed_successfully
     restart: unless-stopped
 
-  # Migrations Drizzle du registre : même image que `app` (une seule build),
-  # commande unique imposée par le runbook. Attention : la cible `runner` est
-  # un bundle standalone qui ne embarque pas drizzle-kit — si le conteneur
-  # sort en code 127 (« drizzle-kit: not found »), appliquer l'alternative
-  # documentée en annexe A de docs/runbook-deploiement-prod.md (cible
-  # `migrator` du même Dockerfile).
-  migrate:
-    image: midaserp-registre:latest
-    build:
-      context: ..
-      dockerfile: Dockerfile
-      target: runner
-    command: npm run db:migrate
-    env_file:
-      - .env.registre
-    environment:
-      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL doit être défini (infra/.env.registre)}
-    depends_on:
-      db:
-        condition: service_healthy
-    restart: "no"
-
+  # Base du registre central (tables clients, abonnements, tarifs, clés
+  # API, tickets SAV — src/db/schema.ts). Distincte de toute base client :
+  # chaque client a son propre conteneur et sa propre base (AGENTS.md).
   db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-midaserp}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini (infra/.env.registre)}
-      POSTGRES_DB: ${POSTGRES_DB:-midaserp}
+      POSTGRES_USER: midaserp
+      # Même identifiant que partout ailleurs, base nommée « registre »
+      # pour la distinguer des bases clients sur ce VPS.
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini (lancer avec --env-file infra/.env.registre, cf. en-tête)}
+      POSTGRES_DB: registre
+    ports:
+      # Accès local uniquement (loopback) : bootstrap admin
+      # (npm run db:creer-admin), seed, psql et sauvegarde/rollback DB
+      # depuis l'hôte. Jamais exposé publiquement ; retirer ce mapping si
+      # 5432 est déjà pris sur l'hôte.
+      - "127.0.0.1:5432:5432"
     volumes:
       - registre_db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-midaserp} -d ${POSTGRES_DB:-midaserp}"]
+      test: ["CMD-SHELL", "pg_isready -U midaserp -d registre"]
       interval: 5s
       timeout: 5s
       retries: 10
     restart: unless-stopped
 
+  # Redis réservé au registre central (cache partagé / rate-limit). Le
+  # code applicatif n'exploite pas Redis à ce jour : le service est
+  # maintenu comme point d'attache pour les évolutions suivantes, et son
+  # arrêt n'a aucun impact sur le fonctionnement actuel.
   redis:
-    # Cache/verrou partagé du registre (voir REDIS_URL ci-dessus) : persistance
-    # AOF activée pour survivre à un redémarrage du conteneur.
     image: redis:7-alpine
-    command: redis-server --appendonly yes
+    command: redis-server --save 60 1 --loglevel warning
     volumes:
       - registre_redis_data:/data
     healthcheck:
@@ -150,20 +130,38 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # Migrations Drizzle, exécutées AVANT le démarrage de app
+  # (depends_on app → migrate, condition service_completed_successfully) :
+  # une migration appliquée ne se modifie jamais, uniquement des
+  # évolutions additives (AGENTS.md).
+  migrate:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      # Même Dockerfile que app, stage « migrator » : le stage « runner »
+      # (image de app) ne contient ni node_modules complets, ni drizzle-kit,
+      # ni les fichiers drizzle/ — « npm run db:migrate » y échouerait.
+      target: migrator
+    command: npm run db:migrate
+    env_file:
+      - .env.registre # DATABASE_URL (host db, base registre)
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
 networks:
-  # Créé par infra/docker-compose.yml (socle) : externe ici pour ne pas le
-  # recréer sous un autre nom de projet. Traefik s'y branche aussi.
-  midaserp_web:
+  # Réseau partagé déjà créé par infra/docker-compose.yml (étape 1) :
+  # Traefik y découvre app grâce à traefik.docker.network=midaserp_web.
+  # external : ne jamais le recréer ici (double déclaration = conflit),
+  # d'où l'ordre imposé dans le runbook (deploy-registre.sh d'abord).
+  web:
     name: midaserp_web
     external: true
-  # Réseau par défaut du projet : db/redis/unleash/app/migrate s'y voient
-  # par nom de service.
-  default:
+  # Réseau interne du projet (db, redis, migrate, app) : nom par défaut
+  # <projet>_default, aucune route exposée hors de Traefik.
+  default: {}
 
 volumes:
   registre_db_data:
   registre_redis_data:
-  registre_uploads_data:
-  registre_wasm_modules_data:
-  registre_documents_data:
-  registre_chatter_data:

@@ -84,3 +84,74 @@ Consolidation de fin de vague (git séquentiel : aucun commit par les sous-agent
 4. **rattachement clé→jti** (permettre la révocation « toutes les clés d'un client »).
 
 Aucune tâche ajoutée au tableau `docs/coord-tasks.md` (création réservée à COORD1). Note de consolidation `coord-tasks.md:89` (`T-023 → FAIT`) laissée telle quelle — décision de ré-qualification de cette note historique réservée à COORD1.
+
+## Synthèse GO — inventaire complet des audits — 2026-12-30T18:37:38+01:00
+
+Agrégation des **36** rapports `docs/coord-audit-*-20261230.md` (lecture seule, aucun code, aucun commit). Chiffres repris tels quels des synthèses finales de chaque rapport.
+
+### a. Tableau récapitulatif
+
+| Famille | Rapport | P1 | P2 | P3 | INFO | Fixs en attente de GO |
+|---|---|---|---|---|---|---|
+| admin | `coord-audit-admin` | 0 | 3 | 9 | 11 | — |
+| api-publique | `coord-audit-api-publique` | 2 | 5 | 14 | 9 | T-023 (`EN_COURS`, sous GO) ; T-022/T-024 rate-limit |
+| auth | `coord-audit-auth` | 1 | 8 | 5 | 8 | F1+F7 révocation sessions (T-001/T-007, GO requis) |
+| billets | `coord-audit-billets` | 1 | 4 | 21 | 13 | — |
+| brevo | `coord-audit-brevo` | 2 | 5 | 15 | 13 | B1/B4 secret `BREVO_QUOTA_SECRET_CLIENT` (GO atomique) ; D1 SSRF `webhooks.ts` |
+| cles-api | `coord-audit-cles-api` | 2 | 5 | 9 | 7 | T1 modèle S2S (arbitrage) ; T-023 ; T-024 |
+| chatter | `coord-audit-chatter` | 0 | 0 | 0 | 0 | STOP : 6/6 routes lockées — audit **non livré** |
+| communaute | `coord-audit-communaute` | 1 | 3 | 10 | 6 | T1 rate-limit (T-024) |
+| connecteurs-prospection | `coord-audit-connecteurs-prospection` | 0 | 4 | 7 | 9 | T1 `rbac-middleware.ts` (GO partagé) ; A5/B2 ajout d'audit |
+| consentements | `coord-audit-consentements` | 6 | 14 | 7 | 14 | Q-C1 scoping portefeuille ; Q-C3 append-only ; D1 gardes pages |
+| contacts | `coord-audit-contacts` | 0 | 10 | 18 | 7 | — |
+| cotisations | `coord-audit-cotisations` | 1 | 3 | 13 | 8 | T1 migration unicité `(adherent_id, annee)` |
+| docs | `coord-audit-docs` | 0 | 10 | 19 | 10 | B4/D3/T4 `entierEnv` ; B6/C6/D5 audit+`version` ; B10/C2 ; T1 ; D2 ; B8/C3 |
+| documents-stockage | `coord-audit-documents-stockage` | 0 | 2 | 12 | 10 | P2-01 quotas `PLAFOND_DOCUMENTS_*` (compose/provisionner) ; P3-12 migration `version` |
+| echanges | `coord-audit-echanges` | 0 | 4 | 4 | 6 | — |
+| echeances | `coord-audit-echeances` | 3 | 6 | 17 | 9 | B2/B3/D2/D3/T3 (formulaires+`validation.ts`) ; T1 (4 `page.tsx`) ; T4 (politique `mc`) |
+| evenements | `coord-audit-evenements` | 2 | 2 | 12 | 13 | D2/T1 lock `t025` (migration 0033/journal) |
+| licence | `coord-audit-licence` | 3 | 3 | 7 | 4 | T-028 (A1/A2/A3 : séquence auth atomique) |
+| lieux | `coord-audit-lieux` | 0 | 2 | 8 | 11 | B2 SAVEPOINT `ecriture-auditee.ts` (~23 routes) |
+| modules | `coord-audit-modules` | 2 | 13 | 23 | 18 | — |
+| moi | `coord-audit-moi` | 0 | 1 | 13 | 13 | T1 relecture `actif`/`role` (sous GO) |
+| paiements | `coord-audit-paiements` | 1 | 2 | 13 | 8 | T1 (3 `page.tsx`) ; D1/B4 (2 routes) ; T3 limiteur (lock `t024`) |
+| parametres-api | `coord-audit-parametres-api` | 0 | 2 | 8 | 6 | — |
+| parametres-financiers | `coord-audit-parametres-financiers` | 1 | 4 | 10 | 14 | Q-C1 colonne `updated_at` ; Q-C4/GO Q11 (`version`+audit) ; T-025 |
+| prospection | `coord-audit-prospection` | 0 | 4 | 13 | 7 | T.1 `rbac-middleware.ts` |
+| questionnaires | `coord-audit-questionnaires` | 1 | 4 | 12 | 8 | T1 rate-limit (T-024) |
+| recherche | `coord-audit-recherche` | 0 | 1 | 4 | 8 | — |
+| sav | `coord-audit-sav` | 4 | 3 | 14 | 8 | T1 modèle auth conteneur↔registre (arbitrage ordre proxy) |
+| statistiques | `coord-audit-statistiques` | 1 | 3 | 13 | 10 | B2 SAVEPOINT `ecriture-auditee.ts` ; T1 (2 `page.tsx` lieux) |
+| store | `coord-audit-store` | 2 | 19 | 33 | 30 | D1 `x-registre-secret` (chantier atomique do0t) |
+| stripe | `coord-audit-stripe` | 1 | 5 | 7 | 7 | Migration additive idempotence revenus (`stripe_invoice_id`) |
+| support | `coord-audit-support` | 0 | 2 | 10 | 9 | clientId non encodé + mapping 403→503 |
+| utilisateurs | `coord-audit-utilisateurs` | 4 | 5 | 12 | 10 | A1/B3 `erreurs-postgres.ts` (`DrizzleQueryError`) ; B2 audit `ecriture-auditee` |
+| vitrine | `coord-audit-vitrine` | 0 | 2 | 2 | 6 | `validation.ts` `.max` + upsert atomique |
+| webhooks-universign | `coord-audit-webhooks-universign` | 1 | 2 | 4 | 3 | rate-limit + texte borné + timeout JWKS |
+| widget | `coord-audit-widget` | 2 | 2 | 12 | 9 | A1-1 rate-limit (`t048e` en cours) ; A1-2 bornes réponses |
+| **TOTAUX** | **36 rapports** | **44** | **167** | **410** | **342** | **963 constats** |
+
+### b. Totaux (addition exacte des colonnes)
+
+- **P1 = 44** · **P2 = 167** · **P3 = 410** · **INFO = 342** → **963 constats** au total (somme des 36 bilans : contrôle croisé 23+30+22+39+35+23+0+20+20+41+35+25+39+24+14+35+29+17+21+56+27+24+16+29+24+25+13+29+27+84+20+21+31+10+10+25 = 963).
+- 1 rapport STOP (`chatter` : 0/0/0/0, 6/6 routes lockées, audit à livrer par le propriétaire du lock) ; 1 rapport sans P1 de fond à traiter hors groupe ci-dessous.
+
+### c. Top chantiers groupés (P1 par racine)
+
+1. **Rate-limit absent** — **5 familles** : `api-publique` T1 (0/16 handlers), `cles-api` T2 (échange de secret), `questionnaires` T1 (soumission publique), `widget` A1-1 (route `reponses`), `communaute` T1 (signalements anonymes) — + `webhooks-universign` et `sav` (P3 rate-limit) en écho. **T-022/T-024 lockés** (`src/lib/limiteur.ts`) ; **`t048e` en cours chez un autre coord** (`docs/lock-t048e-api-publique-ratelimit.md`) — ne pas redoubler.
+2. **Révocation sessions/jetons** — **3 familles** : `auth` F1 (**T-001 logout** = suppression cookie seule, jeton valide 12 h), `api-publique` T2 (**T-023 inopérante** : vérification câblée, 0 appelant, store mémoire non partagé), `cles-api` T3 (PATCH révocation sans appel `revoquerJetonApiPublique`, aucun `jti` persisté) — + `moi` T1 (P2 : rôle/`actif` jamais revérifié 12 h) et `licence` A3 (révocation d'abonnement jamais appliquée par les consommateurs).
+3. **Pages RSC sans garde de rôle** — **4 familles** : `paiements` T1 (3 pages, bypass MATRICE), `statistiques` T1 sur `/lieux` (2 pages, fiche `contact` exposée), `echeances` T1 (4 `page.tsx` dont échéances/financements), `consentements` D1 (3 pages, historique RGPD joint aux noms de contacts). Patron de correctif existant : `pilotage/page.tsx:74` / `parametres-financiers/page.tsx:17`.
+4. **IDOR / filtre portefeuille absent** — **4 familles** : `consentements` A1+C1 (+B/C sur `adherents/[id]` : aucun `clauseResponsable`/`conditionAcces`), `echanges` (P1 antérieurs e9ad/9swh confirmés ouverts, 0 nouveau P1), `sav` A1/B1/C1 (`clientId` auto-déclaré = lecture/écriture trans-locataire, latent jusqu'à ouverture proxy), `statistiques` C1 (P2 : réponses individuelles brutes sans filtre de rôle) — arbitrage Q-C1 : jointure `contacts.responsable_id` **ou** acter « historique partagé ».
+5. **Auth S2S cassée** — **5 familles** : `sav` **4 P1** (aucune auth sur les 3 handlers, latent proxy 401), `cles-api` T1 (double verrou `x-cle-interne` + cookie session → **401→503**, révocation bloquée), `licence` A1/A2/A3 (route **fail-open total**, correctif non atomique = rupture silencieuse, révocation jamais filtrée), `brevo` B1 (secret absent de `env.ts`/compose → `return true` permanent) + D1 (**SSRF** `webhooks.ts:134`), `store` D1 (catalogue sans aucune auth).
+6. **Idempotence / intégrité financière** — **5 familles** : `store` (D1 auth + L1 bypass d'approbation → abonnement sur module non revu), `cotisations` T1 (unicité absente → double cotisation), `stripe` P1 (`revenusAuteursModules` sans dédup → double versement), `billets` B6 (helper anti-sur-réservation **jamais appelé** → jauge + liste d'attente mortes), `paiements` (T1 = groupe 3 ; D1/B4 sous GO).
+7. **T-025 / migration 0033 bloquante** — **2 familles** : `evenements` T1+R2-1 (`_journal.json` s'arrête à `0031` → base fraîche en **500 à la réservation** ; colonne `capacite` jamais écrite en ORM) + `parametres-financiers` P1-1 (colonne `mis_a_jour_le` inexistante → **GET/PUT/page en 500**). Fichiers `drizzle/*.sql` + `_journal.json` **verrouillés** : GO COORD1 + lock `t025` obligatoires.
+8. **Écritures sans audit** — `utilisateurs` B2 (**P1** : promotions/mots de passe/désactivations sans `consignerAudit`, 0 import `ecriture-auditee`) ; côté P2 : `docs` pages-publiques (B6/C6/D5), `echanges` export-fec (C1 journalisation), `contacts` anonymisation/export (10 P2), `parametres-financiers` P2-3 (upsert financier nu, GO Q11).
+9. **Autres P1 individuels** — `modules` M7 (2 UPDATE non atomiques) + M16 (bascule sans machine à états → module non revu publié) ; `utilisateurs` A1/B1/B3 (409 unicité/FK morts → **500**, racine transverse `erreurs-postgres.ts`) ; `store` L1 (filtre `statut='approuve'` absent) ; `webhooks-universign` (1 P1 : rate-limit + texte borné + timeout JWKS) ; `questionnaires`/`widget`/`communaute` (1 P1 chacun, déjà groupés en 1) ; `echeances` B2 (formulaires sans `version`, `echeanceSchema` ignore `sens`/`recurrence`/`actif`).
+
+### d. Recommandation d'ordre de fixs (sans question, reco simple)
+
+- **Vague 1 — P1 sans migration ni arbitrage de design** (correctifs locaux, 1 fichier/agent) : `utilisateurs` A1/B1/B3 (`erreurs-postgres.ts` + tests DrizzleQueryError) · `modules` M7/M16 (transaction + transitions fermées) · `billets` B6 (appeler `reserverBilletAvecGestionCapacite`) · `store` L1 (filtre SQL `statut='approuve'`) · `evenements` R2-1 (`capacite` dans `schema-metier.ts` + zod) · `parametres-financiers` P1-1 variante (a) 1 ligne `updated_at`, 0 migration · gardes RSC `paiements`/`lieux`/`consentements`/`echeances` (patron `pilotage/page.tsx`) · `widget` A1-2 (bornes zod + `content-length`) · `brevo` D1 SSRF (`https:` + `redirect:"error"` + filtrage DNS) · `licence` A3 (filtre `statut`/`dateFin` côté route).
+- **Vague 2 — P1 sous GO COORD1 / GO design** : GO `t025` (réinsertion `0033` au journal, snapshot orphelin `0032`, `.gitignore:13`, colonne `capacite`) · GO T-028 licence (séquence atomique secret→appelant→401, clé par client) · GO B1/B4 Brevo (déclaration `BREVO_QUOTA_SECRET_CLIENT` + secret par client) · GO T-023 révocation (`jti` persisté + `cleId` + store partagé Postgres) · GO T-024/T-022 (libérer `limiteur.ts` puis brancher les 16 handlers publics + login + signalements) · GO T1 `sav` (clé interne + signature `clientId` **avant** exemption proxy) · GO T1 `cles-api` (modèle S2S : retirer `verifierDroit` **ou** identité signée, avec A1/B2 IDOR) · GO cotisations (index unique additif) · GO stripe (colonnes idempotence) · GO Q-C1/Q-C4 (scoping portefeuille consentements, `version`+audit paramètres-financiers) · GO T1 pages RSC `echeances` + T4 politique `mc` · GO documents-stockage (injection `PLAFOND_DOCUMENTS_*` compose/provisionner).
+- **Vague 3 — transversaux (fichiers partagés, 1 seul agent à la fois)** : `ecriture-auditee.ts` SAVEPOINT 409 FK (lieux/statistiques, ~23 routes) · `erreurs-postgres.ts` (couvre déjà la vague 1) · `rbac-middleware.ts` `PREFIXES_RBAC` (prospection + connecteurs-prospection + recherche) · `validation.ts` (`.max` systématiques, `dateSchema` calendrier, `pagePubliqueSchema`) · helpers d'env dupliqués (`entierEnv`, 5 copies docs) · bornes `request.json()`/`content-length` (~60 routes) · écritures sans audit généralisées (`consignerAudit` modules/pages-publiques/contacts) · `chatter` : livrer l'audit après libération des 6 locks.
+
+Attente : GO COORD1 sur les chantiers ci-dessus.

@@ -792,3 +792,29 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 30 : 3 P1 / 8 P2 / 9 P3 / 17 Info.**
 **Total cumulé (83 audits livrés) : 76 P1 / 225 P2 / 311 P3 / 399 Info.**
+
+## Constats — vague 31 (audits lecture seule)
+
+### Audit 89 — `src/app/api/materiel/route.ts` + `[id]/route.ts` : 1 P1 / 3 P2 / 6 P3 / 7 Info
+
+- **P1-1** — `materiel-form.tsx:29-34` n'envoie jamais `version` alors que le PATCH l'exige (`champVersion` requis) → **édition de matériel impossible : 400 systématique** (création et suppression OK, modification jamais). Correction : 1 ligne côté formulaire (fichier non locké). Déjà noté par v0hf, convergent.
+- P2 — `id` non uuid → 500 (3 verbes), `request.json()` → 500 (2 handlers), GET liste non borné/non trié.
+- P3 — PATCH non partiel (`.partial()` absent), projection complète (`origineImportId`, `rangAlerte`), 0 test (dont 0 test MATRICE `materiel`), `verifierDroit suppression` pas littéralement en 1re ligne du DELETE, POST non idempotent (pas d'`UNIQUE(nom)`), 0 try/catch.
+- Info : autorisation 4/4 handlers + double couche ✓, audit des écritures ✓, codes conformes ✓, zod strip ✓, `pilotage` sans droit `materiel` (arbitrage MATRICE), `rangAlerte` colonne morte, GET `[id]` orphelin.
+
+### Audit 90 — `src/app/api/adherents/route.ts` + `[id]/route.ts` : 1 P1 / 4 P2 / 5 P3 / 5 Info
+
+- **P1-1** — aucun `conditionAcces`/`clauseResponsable` sur les 3 verbes et GET liste sans `.where` alors que la table n'a AUCUNE colonne de périmètre → un gestionnaire lit/modifie/supprime tous les adhérents (arbitrage Q-C1/P1-A09 : migration `responsableId` OU « vue globale assumée » → rétrogradation Info). Divergence de calibration synthèse (P1) vs c411/3ouu (P2).
+- P2 — `request.json()` → 500, GET non borné, **aucune unicité `contact_id`** → adhérents dupliqués (migration additive + 409), **éditeur cassé** : `adherent-form.tsx:37-41` n'envoie pas `version` → 400 systématique (déjà 4b17/eaa3).
+- P3 — `id` non uuid → 500, FK `contact_id` → 500, PATCH `?? null`/`?? false` efface les champs omis, 0 test, lectures non journalisées.
+- Info : MATRICE + middleware cohérents (gestionnaire sans suppression = conforme), aucune PII dans la table `adherents` (jointure contacts absente), codes conformes, zod strip + verrou optimiste corrects.
+
+### Audit 91 — `src/app/api/cotisations/route.ts` + `[id]/route.ts` : 1 P1 / 2 P2 / 4 P3 / 6 Info
+
+- **P1-1** — aucune unicité `(adherent_id, annee)` (confirmé schema + migrations) → double cotisation = impact comptable/trésorerie/rapprochement bancaire. Correction : index unique additif + 409 (GO COORD1 migration). Déjà relevé 3 fois, non corrigé.
+- P2 — FK `adherentId` inexistant → 500, `id` non uuid → 500 (3 verbes).
+- P3 — `request.json()` → 500, GET non paginé, PATCH `datePaiement ?? null` efface la date si omise, `montant` sans `.max()`.
+- Info : droits 4/4 + double filet ✓, audit complet (création/modification/suppression) ✓, NaN/Infinity rejetés ✓, 0 test de route, lock `ecriture-auditee.ts` actif (corrections à faire dans les routes), `cotisations/[id]/paiement` (Stripe) hors périmètre non audité.
+
+**Total vague 31 : 3 P1 / 9 P2 / 15 P3 / 18 Info.**
+**Total cumulé (86 audits livrés) : 79 P1 / 234 P2 / 326 P3 / 417 Info.**

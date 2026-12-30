@@ -155,3 +155,51 @@ Agrégation des **36** rapports `docs/coord-audit-*-20261230.md` (lecture seule,
 - **Vague 3 — transversaux (fichiers partagés, 1 seul agent à la fois)** : `ecriture-auditee.ts` SAVEPOINT 409 FK (lieux/statistiques, ~23 routes) · `erreurs-postgres.ts` (couvre déjà la vague 1) · `rbac-middleware.ts` `PREFIXES_RBAC` (prospection + connecteurs-prospection + recherche) · `validation.ts` (`.max` systématiques, `dateSchema` calendrier, `pagePubliqueSchema`) · helpers d'env dupliqués (`entierEnv`, 5 copies docs) · bornes `request.json()`/`content-length` (~60 routes) · écritures sans audit généralisées (`consignerAudit` modules/pages-publiques/contacts) · `chatter` : livrer l'audit après libération des 6 locks.
 
 Attente : GO COORD1 sur les chantiers ci-dessus.
+
+## Vague 1 — clôture — 2026-12-30T18:50:00+01:00
+
+### 1. Livrables
+
+- **6 tâches** : T-023 **EN_COURS** (réqualifiée), T-025 **BLOQUÉ**, T-026 / T-027 / T-030 / T-033 **FAIT**.
+- **40 rapports d'audit** `docs/coord-audit-*-20261230.md` (lecture seule, aucun code).
+- **Synthèse GO** (agrégation des 36 rapports de l'époque) : **963 constats = 44 P1 / 167 P2 / 410 P3 / 342 INFO** (chiffres *avant* intégration des 3 derniers audits, ci-dessous).
+
+### 2. Derniers audits intégrés aux totaux → NOUVEAU TOTAL global
+
+| Rapport | P1 | P2 | P3 | INFO | Total |
+|---|---|---|---|---|---|
+| `coord-audit-pages-rsc` | 9 | 7 | 2 | 4 | 22 |
+| `coord-audit-whatsapp` | 0 | 2 | 15 | 14 | 31 |
+| `coord-audit-push-health` | 0 | 12 | 19 | 12 | 43 |
+| **Sous-total intégré** | **9** | **21** | **36** | **30** | **96** |
+
+- **Ancien total 963 (44/167/410/342) + 96 = NOUVEAU TOTAL : 1 059 constats = 53 P1 / 188 P2 / 446 P3 / 372 INFO** (contrôle : 963+96 = 1 059 ; colonnes 53+188+446+372 = 1 059).
+- `pages-rsc` : **16 pages RSC sans garde serveur**, accès anonyme (0 garde trouvée sur 16) ; recommandation unique = helper `verifierAccesPage(roles)` appelé en 1re ligne des 9 handlers P1.
+- Écart factuel à trancher (question ouverte, cf. §7) : un 40e rapport `coord-audit-dons-20261230.md` (**1/6/21/7 = 35 constats**) n'était pas dans la synthèse des 36 et n'a pas été demandé à intégrer ici ; total brut tous rapports = **1 094** si COORD1 l'ajoute.
+
+### 3. Commits (git séquentiel, fait par COORD1)
+
+- `adb8809`, `4e8e6c1`, `82974d8`, `9fee84e`, `bc5980b` — **5 commits docs, 0 push** (aucun commit par les sous-agents).
+
+### 4. Arbitrages locks
+
+- **Jamais de révocation de lock** : `hdz4` ×4, `k3m9`, `c411`, `3ouu`, `efje`… (tous conservés jusqu'à leur clôture naturelle).
+- **0 écriture concurrente de mon fait** (lecture seule sur les audits ; éditions docs uniquement).
+- Courses stoppées proprement : T-031 / T-032 / T-024 / abonnements / chatter (audit `chatter` STOP 0/0/0/0, non livré, cf. §a).
+
+### 5. Recommandation GO (rappel)
+
+- **3 vagues de fixs, en attente GO COORD1** ; **vague 1 = P1 sans migration** : pages RSC (helper `verifierAccesPage`), SAV/licence/brevo auth, révocation T-001/T-023, store/cotisations idempotence.
+
+### 6. Faits marquants qualité
+
+- **T-023 rétrogradée `EN_COURS`** sur preuve d'audit croisée (2 audits indépendants) : **tests verts ≠ câblage réel** (`revoquerJetonApiPublique` = 0 appelant, store `Map` mémoire non partagé).
+- **Collision sur le rapport auth réconciliée sans perte** (comptages et constats préservés lors du regroupement).
+- **T-025 bloquant 2 familles en 500** (`evenements` journal `_journal.json` arrêté à `0031` + `parametres-financiers` colonne `mis_a_jour_le` inexistante) — migration verrouillée, GO requis.
+- **Locks nettoyés : 105 → ~34** (script `scripts/clean-locks.ts`, dry-run exit 0, T-026 FAIT).
+
+### 7. Questions pour COORD1 restantes ouvertes
+
+- **13 questions ouvertes** (compteur repris de la section « Questions pour COORD1 » ci-dessus, **aucune close** : T-023 ×3, registre-cache, universign, support, RBAC, T-025, clean-locks, registry, build, artefact, vitrine) + **l'écart du §2** (intégration ou non de `coord-audit-dons`, 35 constats) → **14 à traiter**.
+
+Fin de rapport — clôture vague 1 : aucun code modifié, aucun commit réalisé par ce sous-agent, seul `docs/coord1-report.md` édité (append strict en fin).

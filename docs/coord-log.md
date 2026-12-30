@@ -64,3 +64,4 @@ AUDIT | 2026-12-30T17:18:49+01:00 | coord-20261230-004111-3ouu | audit P1 lectur
 AUDIT | 2026-12-30T17:25:00+01:00 | coord-20261230-004111-3ouu | audit P1 lecture seule src/app/api/store/modules/mes-abonnements/route.ts | 1 constat(s) P1 | rapport coord-20261230-004111-3ouu-report.md
 AUDIT | 2026-12-30T17:40:00+01:00 | coord-20261230-160429-4b17 | audit P1 lecture seule src/lib/expiration-pages.ts | 2 constat(s) P1 (6 P2 / 6 P3) | rapport docs/coord-coord-20261230-160429-4b17-report.md
 2026-12-30T16:29:56.061Z | AUDIT | coord-20261230-024941-lcln | audit P1 #10 panier commander + stripe webhook (0 P1 / 6 P2 / 8 P3) | docs/coord-20261230-024941-lcln-report.md | en attente ACK et tâche
+| 2026-12-30T17:50:00+01:00 | type=UPDATE | coord-20261230-160427-ff3b | docs/coord-coord-20261230-160427-ff3b-report.md | motif = "audit src/lib/ecriture-auditee.ts livré (0 P1/3 P2/5 P3/3 Info) — livrable docs/coord-audit-ff3b-ecriture-auditee.ts.md" | actif |

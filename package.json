@@ -61,6 +61,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@types/web-push": "^3.6.4",
+    "@types/winreg": "^1.2.36",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.17.0",
     "husky": "^9.1.7",
@@ -69,6 +70,7 @@
     "tsx": "^4.23.16",
     "typescript": "^5.7.0",
     "typescript-eslint": "^8.77.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "winreg": "^1.2.5"
   }
 }

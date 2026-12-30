@@ -300,8 +300,10 @@ npm run db:seed                          # grille paliers_tarifs + compte Brevo 
    `npm ci` installe les dépendances dans le montage (~1 min, réseau sortant
    requis) ; rejouer la commande met à jour le mot de passe.
 5. **Vérifier le lien registre ↔ client** : sur le conteneur client,
-   `GET /api/licence/verifier?clientId=<uuid>` doit répondre 200 `{"statut":"actif", …}`
-   (400 sans clientId, 404 si la fiche existe mais sans abonnement).
+   `GET /api/licence/verifier?clientId=<uuid>` avec l'en-tête requis
+   `x-cle-interne` doit répondre 200 `{"statut":"actif", …}`
+   (400 sans clientId, 404 si la fiche existe mais sans abonnement ;
+   401 sans en-tête `x-cle-interne`).
 
 ---
 
@@ -317,7 +319,7 @@ cd /opt/midaserp
 # 4.1 Registre central
 ./scripts/smoke-tests.sh https://registre.midaserp.com --registre \
   --junit /tmp/smoke-registre.xml
-# couvre : Traefik (racine), Unleash /health, /api/licence/verifier (400),
+# couvre : Traefik (racine), Unleash /health, /api/licence/verifier (401),
 #          /api/modules (401 sans session = RBAC), /api/store/modules (200)
 
 # 4.2 Premier conteneur client (le sous-domaine est préfixé automatiquement)

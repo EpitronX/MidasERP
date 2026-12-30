@@ -231,4 +231,35 @@ describe("creerVerificateurRegistre", () => {
     expect(await verifier()).toBe(true);
     expect(fetchMock()).not.toHaveBeenCalled();
   });
+
+  // --- 5. En-tête x-cle-interne (T-048a) ---
+
+  it("envoie l'en-tête x-cle-interne quand la clé est configurée", async () => {
+    vi.stubEnv("REGISTRE_URL", "https://registre.test");
+    vi.stubEnv("CLIENT_ID", "client-1");
+    vi.stubEnv("CLES_API_CLE_INTERNE", "ma-cle-s2s");
+    stubReponse({ actif: true });
+
+    const verifier = creerVerificateurRegistre(extraireActif, REPLI);
+    expect(await verifier()).toBe(true);
+
+    const options = fetchMock().mock.calls[0][1] as {
+      headers?: Record<string, string>;
+    };
+    expect(options.headers?.["x-cle-interne"]).toBe("ma-cle-s2s");
+  });
+
+  it("n'envoie aucun en-tête si la clé est absente", async () => {
+    vi.stubEnv("REGISTRE_URL", "https://registre.test");
+    vi.stubEnv("CLIENT_ID", "client-1");
+    stubReponse({ actif: true });
+
+    const verifier = creerVerificateurRegistre(extraireActif, REPLI);
+    expect(await verifier()).toBe(true);
+
+    const options = fetchMock().mock.calls[0][1] as
+      | { headers?: Record<string, string> }
+      | undefined;
+    expect(options?.headers?.["x-cle-interne"]).toBeUndefined();
+  });
 });

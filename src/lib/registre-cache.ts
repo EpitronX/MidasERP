@@ -9,9 +9,16 @@ import { z } from "zod";
 // Activation automatique : suit l'état enregistré au registre central, en
 // cohérence avec D13 (vérification non bloquante, le conteneur client doit
 // tolérer l'indisponibilité du registre). Si le registre ne répond pas, on
-// retombe sur la dernière valeur connue, ou sur `repliEnvVar` (réglage
-// manuel local) si aucune valeur n'a encore été obtenue, utile aussi en
-// développement sans registre central disponible.
+// retombe sur la dernière valeur connue (cache borné par le TTL), puis, si
+// aucune valeur n'a encore été obtenue, sur `repliEnvVar` (réglage manuel
+// local, utile aussi en développement sans registre central disponible).
+//
+// Fail-closed borné (T-030, audit P1) : le réglage manuel ne vaut licence
+// que pendant `DUREE_REPLI_MANUEL_MS` à compter du premier appel. Passé ce
+// délai, sans aucune réponse du registre, le vérificateur reste en `false`
+// (refus explicite) : jamais un droit « valide par défaut » à vie du
+// processus. Aucune erreur n'est levée et aucun appel réseau supplémentaire
+// n'est introduit : D13 (dégradation propre) est conservé.
 //
 // Garde-fous (T-030) : URL du registre en https uniquement (y compris en
 // variable d'env), réponse validée par un schéma zod avant exploitation,
@@ -24,6 +31,14 @@ export const DUREE_CACHE_MS_MAX = 30 * 60 * 1000;
 // cache lors d'une indisponibilité du registre : au-delà, on bascule en
 // fail-closed (false) au lieu de réutiliser indéfiniment.
 const DUREE_GRACE_MS = 5 * 60 * 1000;
+// Fenêtre de grâce du réglage manuel (`repliEnvVar`) : une variable
+// explicite `true` ne vaut licence que pendant cette durée, à compter du
+// premier appel du vérificateur. Au-delà, sans réponse du registre, on
+// reste en fail-closed (false) — jamais de droit « valide par défaut »
+// indéfini (audit P1 T-030 : « après redémarrage, repliEnvVar=true
+// réactive le droit sans jamais avoir joint le registre »). Borné au
+// plafond de cache du module (cohérence avec DUREE_CACHE_MS_MAX).
+export const DUREE_REPLI_MANUEL_MS = 30 * 60 * 1000;
 
 // Structure minimale attendue de la réponse de /api/licence/verifier : un
 // objet JSON dont les champs exploités par les extracteurs ont le bon type
@@ -72,6 +87,13 @@ export function creerVerificateurRegistre(
   let dernierResultat: boolean | undefined;
   let dernierAppel = 0;
   let dernierSucces = 0;
+  // Amorce de la fenêtre du réglage manuel (T-030) : premier appel du
+  // vérificateur. Volontairement jamais réarmée, sinon le repli manuel
+  // redeviendrait ouvert indéfiniment.
+  let debutRepli: number | undefined;
+  // Avertissement « réglage manuel expiré » émis une seule fois (D13 :
+  // observable sans spammer les logs).
+  let repliManuelSignale = false;
 
   async function interrogerRegistre(): Promise<ResultatInterrogation> {
     const urlRegistre = process.env.REGISTRE_URL;
@@ -85,11 +107,19 @@ export function creerVerificateurRegistre(
       return { type: "indisponible", raison: "url_non_https" };
     }
 
+    // T-048a : la route /api/licence/verifier exige la clé interne S2S
+    // (patron x-cle-interne, cf. src/lib/cle-interne.ts). Envoyée si
+    // configurée ; sinon le registre répond 401/503 (fail-closed) et le
+    // repli D13 existant prend le relais.
+    const entetes: Record<string, string> = {};
+    const cleInterne = process.env.CLES_API_CLE_INTERNE;
+    if (cleInterne) entetes["x-cle-interne"] = cleInterne;
+
     let reponse: Response;
     try {
       reponse = await fetch(
         `${urlRegistre}/api/licence/verifier?clientId=${encodeURIComponent(clientId)}`,
-        { signal: AbortSignal.timeout(3000) },
+        { signal: AbortSignal.timeout(3000), headers: entetes },
       );
     } catch {
       return { type: "indisponible", raison: "reseau" };
@@ -130,6 +160,10 @@ export function creerVerificateurRegistre(
 
   return async function verifier(): Promise<boolean> {
     const maintenant = Date.now();
+    // Fenêtre du réglage manuel : amorcée au premier appel de cette
+    // instance (aucune réponse du registre n'est encore connue à ce stade).
+    const debutFenetreRepli = debutRepli ?? maintenant;
+    debutRepli = debutFenetreRepli;
 
     // Cache nominal : on sert la dernière valeur sans recontacter le
     // registre, tant que le TTL (borné) n'est pas expiré.
@@ -139,12 +173,9 @@ export function creerVerificateurRegistre(
     ) {
       // Une valeur `true` n'est réutilisée que tant que la grâce n'est pas
       // expirée ; au-delà on retombe sur une tentative (ou fail-closed).
-      if (
-        !(
-          dernierResultat === true &&
-          maintenant - dernierSucces >= DUREE_GRACE_MS
-        )
-      ) {
+      if (!(
+        dernierResultat === true && maintenant - dernierSucces >= DUREE_GRACE_MS
+      )) {
         return dernierResultat;
       }
     }
@@ -188,7 +219,28 @@ export function creerVerificateurRegistre(
     }
 
     if (dernierResultat === undefined) {
-      return process.env[repliEnvVar] === "true";
+      // Aucune valeur n'a encore été obtenue du registre : seul un réglage
+      // manuel explicite (`repliEnvVar` strictement égal à "true") peut
+      // encore ouvrir la fonctionnalité, et seulement dans la fenêtre bornée
+      // — fail-closed borné (T-030). Passé ce délai on renvoie `false`
+      // (état par défaut explicite), jamais un « oui » par défaut, avec un
+      // avertissement unique pour rester observable.
+      const reglageManuel = process.env[repliEnvVar] === "true";
+      const dansFenetreRepli =
+        maintenant - debutFenetreRepli < DUREE_REPLI_MANUEL_MS;
+
+      if (reglageManuel && dansFenetreRepli) {
+        return true;
+      }
+
+      if (reglageManuel && !repliManuelSignale) {
+        repliManuelSignale = true;
+        console.warn(
+          `[registre-cache] ${repliEnvVar}: réglage manuel expiré (fenêtre de ${DUREE_REPLI_MANUEL_MS / 60_000} min) sans réponse du registre → fail-closed`,
+        );
+      }
+
+      return false;
     }
 
     return dernierResultat;

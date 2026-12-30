@@ -42,7 +42,7 @@ import {
   obtenirSession,
 } from "@/lib/autorisation";
 import {
-  DEFAUT_LECTURE,
+  DEFAUT_ECRITURE,
   nombreClesDebit,
   reinitialiserDebit,
 } from "@/lib/limiteur-api-publique";
@@ -117,11 +117,10 @@ describe("POST /api/public/demandes-amelioration", () => {
 
   it("refuse avec 429 { error } au dépassement du plafond d'écriture", async () => {
     const ip = "198.51.100.2";
-    // Le POST n'explicite pas de config (P2-1 de l'audit T-048h) : seuil
-    // effectif = défaut du module (DEFAUT_LECTURE, 120/min). La 121e
-    // requête est refusée ; si la route bascule sur DEFAUT_ECRITURE,
-    // ajuster ce seuil ici.
-    for (let i = 0; i < DEFAUT_LECTURE.maxRequetes; i += 1) {
+    // Le POST explicite DEFAUT_ECRITURE (30 requêtes / 60 s) : le quota
+    // d'écriture P2-1 est corrigé (l'audit T-048h notait le défaut de
+    // module DEFAUT_LECTURE, 120/min). La 31e requête est refusée.
+    for (let i = 0; i < DEFAUT_ECRITURE.maxRequetes; i += 1) {
       const reponse = await POST(requetePost(ip, CORPS_VALIDE));
       expect(reponse.status).toBe(201);
     }

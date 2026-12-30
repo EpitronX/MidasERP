@@ -3,7 +3,11 @@ import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
 import { verifierDroitApiPublique } from "@/lib/autorisation";
-import { lireCorpsJson, verifierDebit } from "@/lib/limiteur-api-publique";
+import {
+  DEFAUT_ECRITURE,
+  lireCorpsJson,
+  verifierDebit,
+} from "@/lib/limiteur-api-publique";
 import { evenementSchema, validerCorps } from "@/lib/validation";
 import { declencherWebhook } from "@/lib/webhooks";
 
@@ -27,7 +31,11 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const debit = verifierDebit(request, "public:evenements:ecriture");
+  const debit = verifierDebit(
+    request,
+    "public:evenements:ecriture",
+    DEFAUT_ECRITURE,
+  );
   if (debit) return debit;
 
   const refus = verifierDroitApiPublique(request, "evenements", "ecriture");

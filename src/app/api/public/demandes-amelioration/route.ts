@@ -8,7 +8,11 @@ import {
   obtenirSession,
   type Role,
 } from "@/lib/autorisation";
-import { lireCorpsJson, verifierDebit } from "@/lib/limiteur-api-publique";
+import {
+  DEFAUT_ECRITURE,
+  lireCorpsJson,
+  verifierDebit,
+} from "@/lib/limiteur-api-publique";
 import { notifierNouveauFeedback } from "@/lib/notification-feedback";
 import { demandeAmeliorationSchema, validerCorps } from "@/lib/validation";
 
@@ -41,9 +45,14 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  // Canal ouvert (session ou jeton) : débit plus strict qu'une lecture,
+  // Canal ouvert (session ou jeton) : quota d'écriture explicite
+  // DEFAUT_ECRITURE (30 requêtes / 60 s), plus strict qu'une lecture ;
   // le corps est borné avant parse et avant toute authentification.
-  const debit = verifierDebit(request, "public:demandes-amelioration:ecriture");
+  const debit = verifierDebit(
+    request,
+    "public:demandes-amelioration:ecriture",
+    DEFAUT_ECRITURE,
+  );
   if (debit) return debit;
 
   const lecture = await lireCorpsJson(request);

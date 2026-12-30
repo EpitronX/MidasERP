@@ -4,6 +4,7 @@ import { demandesAmelioration } from "@/db/schema-metier";
 import { reponseProbleme } from "@/lib/api-publique-v1";
 import { obtenirJetonApiPublique } from "@/lib/autorisation";
 import {
+  DEFAUT_ECRITURE,
   lireCorpsJson,
   verifierDebitProbleme,
 } from "@/lib/limiteur-api-publique";
@@ -16,6 +17,7 @@ export async function POST(request: NextRequest) {
   const debit = verifierDebitProbleme(
     request,
     "public:v1:demandes-amelioration:ecriture",
+    DEFAUT_ECRITURE,
   );
   if (debit) return debit;
 

@@ -11,6 +11,7 @@ import {
   verifierDroitApiV1,
 } from "@/lib/api-publique-v1";
 import {
+  DEFAUT_ECRITURE,
   lireCorpsJson,
   verifierDebitProbleme,
 } from "@/lib/limiteur-api-publique";
@@ -89,7 +90,11 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const debit = verifierDebitProbleme(request, "public:v1:billets:ecriture");
+  const debit = verifierDebitProbleme(
+    request,
+    "public:v1:billets:ecriture",
+    DEFAUT_ECRITURE,
+  );
   if (debit) return debit;
 
   const refus = verifierDroitApiV1(request, "billets", "ecriture");

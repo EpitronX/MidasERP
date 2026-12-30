@@ -5,4 +5,5 @@
 - fichier cible: src/app/store/[slug]/signaler/page.tsx
 - owner: COORD1-vague5
 - horodatage: 2026-12-31 (heure locale)
-- statut: locké
+- statut: libéré
+- note: correctifs P2 appliqués + QA (lint → test 688 → tsc → build) OK, commit 21e07cd. Fichier déverrouillé pour les prochains agents.

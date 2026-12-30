@@ -10,7 +10,10 @@
 // clés d'options (stash, concurrent…) ne sont PAS acceptées dans ce fichier : toutes
 // les clés y sont interprétées comme des motifs de fichiers et feraient échouer la
 // validation du config (cf. `node_modules/lint-staged/lib/validateConfig.js`).
+// T-058bis (GO COORD1 Q3) : ni Biome ni `vitest related` en pré-commit — ESLint +
+// Prettier (ce fichier) font foi, la suite complète reste en QA manuelle.
+// `node scripts/tsc-staged.mjs` retiré : typecheck global délégué à cette QA.
 export default {
-  '*.{ts,tsx}': ['eslint --fix', 'node scripts/tsc-staged.mjs'],
+  '*.{ts,tsx}': ['eslint --fix'],
   '*.{json,md,yml,yaml}': ['prettier --write']
 };

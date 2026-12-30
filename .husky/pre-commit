@@ -6,4 +6,23 @@
 # qui étaient ensuite commités. Sans stash, il n'y a ni push ni apply : aucun
 # marqueur possible. Les changements partiellement stagés restent protégés par le
 # mécanisme de patch interne (`.git/lint-staged/<runId>`), sans stash destructeur.
+#
+# T-058bis (GO COORD1 Q1) : typecheck global délégué à la QA obligatoire
+# (lint → test → tsc → build) avant commit — `node scripts/tsc-staged.mjs` n'est
+# plus exécuté ici (un `tsc --noEmit` global au commit était bloqué par le WIP
+# d'autrui en environnement multi-sessions). `scripts/tsc-staged.mjs` reste
+# versionné pour un usage CI ou manuel.
+#
+# T-058bis (GO COORD1 Q2) — garde-fou marqueurs de conflit : on n'analyse QUE
+# les fichiers stagés (un scan du repo entier serait bloqué par des artefacts
+# tiers connus hors périmètre). Aucun fichier stagé → contrôle ignoré.
+# `|| true` obligatoire : sous `sh -e` (husky), sans match grep/xargs sort 123
+# et tuerait le hook avant lint-staged.
+fichiers_stages=$(git diff --cached --name-only --diff-filter=ACM -z | xargs -0 -r grep -lE '^(<{7}|>{7})( |$)' 2>/dev/null || true)
+if [ -n "$fichiers_stages" ]; then
+  echo "✖ marqueur de conflit détecté — nettoyer avant commit :" >&2
+  printf '%s\n' "$fichiers_stages" >&2
+  exit 1
+fi
+
 npx lint-staged --no-stash

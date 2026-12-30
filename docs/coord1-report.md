@@ -280,3 +280,44 @@ Corriger `scripts/clean-locks.ts` sous **GO** :
 2. **garde `mtime < 5 min`** : ne jamais toucher un lock modifié depuis moins de 5 minutes (protection contre les sessions en écriture active et contre les purges rapprochées du cron) ;
 3. **format de statut tolérant** : parser `statut`/`Statut`, `locké`/`locke`, clés `- pris :` / horodatages sans secondes (cf. purges doubles « purgé 2× » de `lock-t007` et purge de l'horodatage sans secondes de `lock-t048f`) ;
 4. **sérialisation cron** : verrou d'exécution du script pour éviter deux purges concurrentes sur la même exécution.
+
+## Clôture définitive — 2026-12-30T21:00:00+01:00
+
+Append strict en fin (relecture des dernières lignes effectuée avant écriture ; aucun contenu existant modifié, aucun code, aucun commit en dehors de celui de la clôture, aucun push).
+
+### a. Chatter rattrapé — STOP levé
+
+- Rapport `docs/coord-audit-chatter-20261230.md` : **audit livré après rattrapage** (re-scan locks : 0 lock actif sur le périmètre au scan final) — **1 P1 / 5 P2 / 9 P3 / 10 INFO = 25 constats**.
+- L'essai 1 (STOP 0/0/0/0, 6/6 routes lockées) est conservé tel quel en fin de fichier ; **STOP levé**.
+
+### b. Couverture et total final
+
+- **Couverture : 52/52 familles complète** (50/52 + `configuration-initiale` + chatter rattrapé).
+- **Total final : ~1 293 constats (56 P1)** = **1 268** (base précédente, 55 P1) **+ 25 chatter** (1 P1/5 P2/9 P3/10 INFO).
+
+### c. Commits de la vague — 13 (adb8809 → 2196b40)
+
+`adb8809`, `4e8e6c1`, `82974d8`, `9fee84e`, `bc5980b`, `10d9f45`, `3e36335`, `255ac25`, `8748eee`, `21b3c87`, `efb4ff2`, `489a6a9`, `2196b40` — **13 commits docs, 0 push** (git séquentiel, faits par COORD1 ; + commit absorbé `5ba1d86` T-048e).
+
+### d. GO livrés et incident
+
+- **2 GO livrés** : **T-048e** (rate-limit 429 sur les 11 routes publiques, `5ba1d86`) et **T-007bis** (câblage revocation logout, `4e0584f`).
+- **Incident clean-locks remédié** : 6 locks reposés (§ incident ci-dessus), script `scripts/clean-locks.ts` passé en dry-run par défaut + `--appliquer` (correctif complet sous GO, cf. § d. incident).
+
+### e. Locks maintenus (tâches en cours — 6)
+
+| Lock | Tâche / session |
+|---|---|
+| `docs/lock-t047-documents-stockage-p2.md` | T-047 EN_COURS (k3m9) |
+| `docs/lock-t048e-limiteur-api-publique.md` | T-048e EN_COURS (COORD1-vague3) |
+| `docs/lock-t048g-openreplay.md` | T-048g EN_COURS (m3d7) |
+| `docs/lock-t025-migration-doublon-0022.md` | T-025 BLOQUÉ dans la file |
+| `docs/lock-audit-3ouu-adherents-route.md` | session 3ouu active |
+| `docs/lock-audit-3ouu-billets-route.md` | session 3ouu active |
+
+### f. Statut
+
+- **Vague 1 close.**
+- **En attente : GO COORD1 vague 1 de fixs — 9 chantiers, 13 questions ouvertes** (cf. § « Questions pour COORD1 » et synthèse GO ci-dessus).
+
+Fin de rapport — clôture définitive : seul `docs/coord1-report.md` édité (append strict en fin) avec `docs/coord-audit-chatter-20261230.md` (édition rattrapage) et `docs/heartbeat-coord-vague1-cloture.md` (créé) ; aucun code modifié.

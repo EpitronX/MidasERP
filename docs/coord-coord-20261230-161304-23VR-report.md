@@ -721,7 +721,7 @@
 ## Commit
 
 - Commits 1 à 11 : `8679baf`, `1b7a0fb`, `979fd32`+`6ebddb1`, `2dcef7d`+`cd514bd`, `1afd709`+`ee17886`, `7829643`+`173042d`, `5ee87e6`+`7c3015a`, `23f7a53`+`bfc9558`, `169d6b2`+`acdc09f`, `9a45705`+`6d7c516`, `00f1827`+`cc14cce`.
-- Commit 12 : à renseigner — `docs(coord): audit P1 nouvelle-cle-form + cloture tour 12 (23VR).`
+- Commit 12 : `41048e4` — `docs(coord): audit P1 nouvelle-cle-form + cloture tour 12 (23VR).`
 
 ## Questions pour COORD1 (suite)
 

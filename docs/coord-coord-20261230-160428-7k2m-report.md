@@ -463,3 +463,31 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 17 : 3 P1 / 7 P2 / 8 P3 / 11 Info.**
 **Total cumulé (45 audits livrés) : 42 P1 / 114 P2 / 172 P3 / 207 Info.**
+
+## Constats — vague 18 (audits lecture seule)
+
+### Audit 50 — `src/app/api/communaute/auth/connexion/route.ts` : 2 P1 / 2 P2 / 2 P3 / 6 Info
+
+- **P1-1** — `route.ts:17` : `request.json()` non protégé → 500 au lieu du 400 de la sœur `/api/auth/login:32-37`.
+- **P1-2** — `route.ts:23` : clé de rate-limit `communaute:${x-forwarded-for}:${email}` → XFF non normalisé (contournable, clé différente à chaque tentative) et clé IP×email sans plafond IP-seul → credential stuffing non freiné. Même faiblesse sur `/api/auth/login:45` (hors périmètre, à réaffecter).
+- P2-1 — 0 test de route. P2-2 — aucune traçabilité des échecs (compteur mémoire volatil seul).
+- P3 — `identifiantsSchema` sans `.max()`, Map du limiteur non purgée (suivi T-024, locké k3m9 → ne pas y toucher).
+- Info : message 401 identique (pas d'énumération) ✓, anti-énumération par timing `HASH_FACTICE` ✓, codes 400/429/401/200 corrects, cookie conforme, requête bornée `.limit(1)`.
+
+### Audit 51 — `src/lib/communaute-auth.ts` : 0 P1 / 2 P2 / 4 P3 / 5 Info
+
+- P2-1 — jeton partagé avec l'ERP (mêmes claims, aucun marqueur de contexte) → un jeton ERP copié dans `session_communaute` passe la vérification (pas d'escalade vers `moderateur`, mais porte d'entrée communauté contournable). Correction : claim `contexte: "communaute"`.
+- P2-2 — 7 tests tous nominaux (0 jeton altéré/expiré, 0 assertion d'attributs cookie, 0 test de suppression).
+- P3 — durée 12 h dupliquée, cast de rôle sans validation runtime, pas de re-check DB `actif`, env posée en dur dans le test.
+- Info : attributs cookie conformes ✓, HMAC `timingSafeEqual` + révocation T-007bis livrée ✓ (liste volatile par processus), erreurs génériques ✓, `path: "/"` plus large que l'usage.
+
+### Audit 52 — `src/app/api/modules/[id]/revue/route.ts` : 2 P1 / 2 P2 / 5 P3 / 7 Info
+
+- **P1-1** — `route.ts:49-67` : 2 UPDATE indépendants sans transaction → état version/module divergent non réparable (déjà P1-D11/M7/9swh).
+- **P1-2** — aucun WHERE de transition (`statut="en_revue"`) ni chemin 409 → deux revues concurrentes s'écrasent, un module `suspendu`/`rejete` peut redevenir `approuve` sans condition (grade divergent P1 vs P2 → arbitrage COORD1).
+- P2-1 — aucune écriture audité (`grep consignerAudit` = 0 dans `api/modules/**`). P2-2 — 0 test de route (nouveau).
+- P3 — `id` non uuid → 500, `request.json()` → 500, approbation avec `capacitesApprouvees=[]` (module public inerte), rejet qui rétrograde un module publié et efface `valideLe`, rejet toujours sans motif (UI n'envoie jamais `commentaireRevue`).
+- Info : droit `modules:ecriture` = administrateur seul + double filet RBAC ✓, validation solide, plafond capacités correct, 404 avant écriture, traçabilité partielle (`revuPar`/`revuLe`), voie jumelle `store/modules/[slug]/revue` **verrouillée hdz4** (ne pas réparer partiellement).
+
+**Total vague 18 : 4 P1 / 6 P2 / 11 P3 / 18 Info.**
+**Total cumulé (48 audits livrés) : 46 P1 / 120 P2 / 183 P3 / 225 Info.**

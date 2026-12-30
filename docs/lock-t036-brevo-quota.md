@@ -1,9 +1,10 @@
-# Lock T-036
+# Lock — T-036 (fix P1 clientId UUID — brevo-quota.ts)
 
-- id: coord-20261230-160429-4b17
-- tâche/slug: T-036 — valider clientId UUID v4 à l'entrée
-- fichier cible: src/lib/brevo-quota.ts
-- périmètre: src/lib/brevo-quota.ts (+ son fichier de test associé s'il existe)
-- horodatage: 2026-12-30 16:20:00 (heure locale courante)
-- statut: libéré
-- libération: 2026-12-30 16:35:00 (heure locale) — tâche close, audit P1 livré, aucune écriture code
+- owner: coord-20261230-015321-2983
+- tâche: T-036
+- fichier cible: `src/lib/brevo-quota.ts` (+ `src/lib/brevo-quota.test.ts`)
+- horodatage: 2026-12-30T16:30:00+01:00
+- statut: locké
+- mission: T-036 fix P1 clientId UUID — validation stricte UUID v4 à chaque point d'entrée, échec propre fail-closed (jamais de throw, repli D13), aucun changement de comportement sur entrée valide
+- rapport: `docs/coord-coord-20261230-015321-2983-report.md`
+- note: lock antérieur `coord-20261230-160429-4b17` sur ce même fichier déjà libéré (2026-12-30 16:35, aucune écriture code) — reprise propre, aucun conflit d'écriture.

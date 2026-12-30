@@ -59,6 +59,19 @@ describe("estClientIdValide", () => {
       ),
     ).toBe(false);
   });
+
+  // T-036 : fail-closed sur toute valeur non-string runtime (aucune
+  // coercion implicite ne doit décider de l'accès à la base).
+  it("rejette les valeurs non-string (fail-closed)", () => {
+    expect(estClientIdValide(null)).toBe(false);
+    expect(estClientIdValide(undefined)).toBe(false);
+    expect(estClientIdValide(42)).toBe(false);
+    expect(
+      estClientIdValide({
+        toString: () => "3f8a2c1e-4b6d-4e2a-8f3c-9d1e5a7b0c2d",
+      }),
+    ).toBe(false);
+  });
 });
 
 describe("reserverEnvoiBrevo — validation d'entrée", () => {
@@ -76,6 +89,12 @@ describe("reserverEnvoiBrevo — validation d'entrée", () => {
     const decision = await reserverEnvoiBrevo(
       "3f8a2c1e-4b6d-1e2a-8f3c-9d1e5a7b0c2d",
     );
+    expect(decision).toEqual({ autorise: false, raison: "non_configure" });
+    expect(transactionEspion).not.toHaveBeenCalled();
+  });
+
+  it("rejette une valeur non-string runtime sans émettre aucune requête (T-036)", async () => {
+    const decision = await reserverEnvoiBrevo(null as unknown as string);
     expect(decision).toEqual({ autorise: false, raison: "non_configure" });
     expect(transactionEspion).not.toHaveBeenCalled();
   });

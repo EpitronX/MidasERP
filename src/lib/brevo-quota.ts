@@ -17,12 +17,22 @@ const UUID_V4_STRICT =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /**
- * Défense en profondeur : valide l'identifiant de client avant toute
- * requête. La route `/api/brevo/reserver-envoi` valide déjà son corps
- * avec zod, mais un futur appelant pourrait passer une entrée non
- * validée — mieux vaut refuser côté lib que d'atteindre les compteurs.
+ * Défense en profondeur (T-036, audit P1 #5) : valide l'identifiant de
+ * client avant toute requête. La route `/api/brevo/reserver-envoi`
+ * valide déjà son corps avec zod, mais un futur appelant pourrait passer
+ * une entrée non validée — mieux vaut refuser côté lib que d'atteindre
+ * les compteurs.
+ *
+ * `unknown` volontaire : au niveau JavaScript une valeur non-string peut
+ * toujours arriver (appelant non typé) ; on échoue alors fermé
+ * (fail-closed, repli documenté D13) plutôt que de laisser la coercion
+ * implicite de `RegExp.test` décider du sort de la requête. Ne change
+ * rien pour une entrée valide.
  */
-export function estClientIdValide(clientId: string): boolean {
+export function estClientIdValide(clientId: unknown): boolean {
+  if (typeof clientId !== "string") {
+    return false;
+  }
   return UUID_V4_STRICT.test(clientId);
 }
 

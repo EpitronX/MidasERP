@@ -189,6 +189,8 @@
 
 ## Passe RSI — 2026-12-30
 
+Correction COORD1 (2026-12-30T18:09:30.8189000+01:00) : la file n'est pas vide — voir coord-tasks.md (source unique) : 3 A_FAIRE (T-025/026/027, locks orphelins vague 1) + 6 EN_COURS. L'affirmation « 0 A_FAIRE » ci-dessous est obsolète.
+
 ### État mesuré
 - Branche : `phase-2-conception-design` (commits poussés : `557e608` fix ts, `75d32a5` chore bruit).
 - RAM : 7,9 Go disponibles (parallèle autorisé).
@@ -214,3 +216,10 @@
 
 ### Prochaine étape
 - En attente ACK COORD1 ou nouvelle affectation. Aucune tâche `A_FAIRE` restante dans `docs/coord-tasks.md`.
+
+## Vague 2 — stabilisation coordination (COORD1, 2026-12-30T18:09:30.8189000+01:00)
+- ACK COORD1 émis (`docs/coord-log.md`).
+- Registre fusionné (`docs/coord-registry.md` ← `docs/phase1-coord-registry.md`).
+- File resynchronisée (`docs/coord-tasks.md`).
+- Directives/handoff corrigés (locks lot absents).
+- Arbitrages : T-030 = hdz4 ; T-034 = FAIT cf7f511 ; T-025/026/027 = réaffectation.

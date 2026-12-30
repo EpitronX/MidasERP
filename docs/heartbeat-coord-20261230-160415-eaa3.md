@@ -4,4 +4,4 @@
 - **horodatage début** : 2026-12-30 16:04:15 (heure locale)
 - **statut** : actif
 - **mission** : audits P1 questionnaires/[id] + lieux livrés (2e)
-- **dernier update** : 2026-12-30 17:16:41 (heure locale)
+- **dernier update** : 2026-12-30 17:22:47 (heure locale)

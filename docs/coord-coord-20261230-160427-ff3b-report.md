@@ -166,6 +166,11 @@ Points forts du livrable : 5/5 `dangerouslySetInnerHTML` passent par le module, 
 - **`5fdd265605744b62b78f12a85cddc3a1d86f7a51`** — `docs(coord-ff3b): restauration 7 lignes de coord-log supprimees par erreur (f21d274)` : diff exact `+7/−0` vérifié avant commit, blob source contrôlé (UTF-8, `é` présents, 0 signature mojibake, ligne ff3b présente). État final du log : correct, toutes les lignes présentes.
 - Complétude de la présente section (hash de ce commit) apportée par un second commit `docs(coord-ff3b): completude rapport` (jamais d'amend).
 
+**Mission audit `src/lib/texte-riche.ts` (2026-12-30) :**
+
+- **`55c7d622031a6256bf734e13327e889846077947`** — `docs(coord-ff3b): audit P1 src/lib/texte-riche.ts (0 P1/2 P2/4 P3) + consignation` : `docs/coord-audit-ff3b-texte-riche.ts.md` (créé, 87 l.), `docs/coord-coord-20261230-160427-ff3b-report.md` (section `## Constats — audit src/lib/texte-riche.ts` ajoutée, +26 l.), `docs/coord-log.md` (1 ligne `type=UPDATE` ; 3 fichiers, +114/−0, 0 suppression). Stage partiel du log via patch unidiff : seules la ligne ff3b stagée, les 4 lignes d'autres agents (az2a ×2, lcln, 3ouu) laissées hors commit. `docs/coord-registry.md` et heartbeat inchangés ; tous les autres fichiers modifiés du working tree (autres agents) laissés intacts. Aucun npm/test/build (mission docs).
+- Complétude de la présente section (hash de ce commit) apportée par un second commit `docs(coord-ff3b): completude rapport` (jamais d'amend).
+
 ## Questions pour COORD1
 
 1. **Arbitrage enum/text** : `billets.statut` — enum `statut_billet` en SQL vs `text` côté TS (`src/db/schema-metier.ts:219`) : aligner le SQL sur `text` ou le TS sur l'enum ? (P1-2)

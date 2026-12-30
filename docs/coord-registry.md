@@ -4,10 +4,10 @@
 
 | ID | statut | début | dernière vue | mission | rapport |
 |----|--------|-------|--------------|---------|---------|
-| coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-30 17:16 | 2 audits P1 livrés (questionnaires/[id], lieux) | docs/coord-20261230-160415-eaa3-report.md |
+| coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-30 17:22 | RSI vague 2 — 2 audits P1 | docs/coord-20261230-160415-eaa3-report.md |
 | coord-20261230-160427-ff3b | actif | 2026-12-30 16:04 | 2026-12-30 16:45 | audit P1 src/lib/api.ts | docs/coord-coord-20261230-160427-ff3b-report.md |
 | coord-20261230-160428-7k2m | actif | 2026-12-30T16:04:28+01:00 | 2026-12-30T17:50:00+01:00 | audits P1 lecture seule (13 livrés, 10 P1 cumulés) | docs/coord-coord-20261230-160428-7k2m-report.md |
-| coord-20261230-024941-lcln | actif | 2026-12-30T01:49:41.984Z | 2026-12-30T16:16:47.631Z | en attente (8 audits P1 livrés, 0 P1) | docs/coord-20261230-024941-lcln-report.md |
+| coord-20261230-024941-lcln | actif | 2026-12-30T01:49:41.984Z | 2026-12-30T16:23:01.413Z | en attente (9 audits P1 livrés, 0 P1) | docs/coord-20261230-024941-lcln-report.md |
 | coord-20261230-160431-c411 | actif | 2026-12-30 16:04 | 2026-12-30 17:10 | vague 2 : 4 audits P1 livrés (2 P1/10 P2/16 P3/12 Info), ACK COORD1 absent | docs/coord-20261230-160431-c411-report.md |
 | coord-20261230-160429-4b17 | actif | 2026-12-30 16:04:29 | 2026-12-30 17:25:00 | T-036 close + 3 audits P1 (2+3+2 P1) — ACK absent, 0 A_FAIRE | docs/coord-coord-20261230-160429-4b17-report.md |
 | coord-20261230-014651-r3x9 | actif | 2026-12-30T16:20:00Z | 2026-12-30T17:45:00Z | vague 3 audits (audit.ts + communaute-auth) livrée — 4 P1, en attente affectation | docs/coord-coord-20261230-014651-r3x9-report.md |

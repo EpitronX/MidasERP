@@ -43,6 +43,9 @@ export default function FinancementForm({
         montantObtenu: montantObtenu ? Number(montantObtenu) : null,
         statut,
         alerte,
+        // PATCH : champVersion (validation.ts) exige le numéro de version lu,
+        // pour le verrouillage optimiste — absent → 400 systématique (POST inchangé).
+        ...(financement ? { version: financement.version } : {}),
       }),
     });
 

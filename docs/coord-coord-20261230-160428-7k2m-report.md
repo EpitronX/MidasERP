@@ -716,3 +716,29 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 27 : 5 P1 / 5 P2 / 7 P3 / 15 Info.**
 **Total cumulé (74 audits livrés) : 70 P1 / 204 P2 / 284 P3 / 350 Info.**
+
+## Constats — vague 28 (audits lecture seule)
+
+### Audit 80 — `src/app/billets/page.tsx` : 2 P1 / 2 P2 / 3 P3 / 4 Info
+
+- **P1-1** — aucune lecture de session ni `estAutorise(role, "billets", "lecture")` → un `artiste`/`editeur` (exclus de la MATRICE) lit la liste complète en URL directe. **P1-2** — `db.select()` sans `.where` (aucun join `contacts.responsableId`) → fuite inter-portefeuille. **Rectification** : l'API liste `api/billets/route.ts:15` ne filtre pas non plus (seul le détail `[id]` contrôle par ligne) — corriger page ET API ensemble sinon nouvelle divergence.
+- P2 — requête non bornée (table `billets` = la plus grosse), `contactNom` affiché à des rôles sans `contacts:lecture` (réidentification possible, masquer).
+- P3 — pas d'état vide, lien « Nouveau billet » visible en lecture seule, duplication page/API à factoriser.
+- Info : échappement OK, accès anonyme infirmé (proxy), `force-dynamic` correct, `data-openreplay-obscured` sur le prix mais pas sur `contactNom`.
+
+### Audit 81 — `src/app/pilotage/page.tsx` : 0 P1 / 2 P2 / 3 P3 / 10 Info
+
+- **Modèle de garde CONFIRMÉ** (`page.tsx:63-77` : session + rôles + `redirect` avant toute requête) et lecture seule respectée (0 écriture).
+- P2-1 — **mais aucun `clauseResponsable`** : le gestionnaire (autorisé par la garde) agrège et voit les événements d'autres portefeuilles (KPI, tableau diffusion `:311-330`) alors que l'API filtre → seul `evenements` des 7 tables est concerné. P2-2 — liste de rôles codée en dur au lieu de `estAutorise(role, "tableauBord", "lecture")` (dérive future).
+- P3 — 7 selects non bornés + `mouvements` chargé 2×, `Infinity` possible dans les sommes, incohérence de filtre archivés entre cartes.
+- Info : aucune PII affichée ✓, échappement ✓, `inArray` borné ✓, cohérence MATRICE ✓, 4 dédups (sens inversé, UTC, états vides traités, 0/0 diffusion).
+
+### Audit 82 — `src/app/api/moi/paiements/route.ts` : 0 P1 / 3 P2 / 2 P3 / 5 Info
+
+- **IDOR structurellement impossible** (session exigée ×2, `artisteId` relu en base, projection minimale) — dérogation `verifierDroit` documentée et conforme au patron self-service.
+- P2-1 — rôle et `actif` lus dans le jeton, jamais revalidés en base (fenêtre 12 h après désactivation/déclassement). P2-2 — 0 test sur une règle anti-IDOR. P2-3 — **logique dupliquée avec `/mes-paiements` qui, elle, ne teste PAS `role === "artiste"`** → un gestionnaire lié à un artiste lit ses paiements via la page (défaut actif côté page, hors périmètre ici → à replanifier).
+- P3 — liste non bornée, requêtes sans try/catch (500 hors convention).
+- Info : 401 redondant = défense en profondeur, codes 401/403/200 `[]` fail-closed, aucune PII d'autrui, audit non requis (GET seul), pas de `Cache-Control` nécessaire.
+
+**Total vague 28 : 2 P1 / 7 P2 / 8 P3 / 19 Info.**
+**Total cumulé (77 audits livrés) : 72 P1 / 211 P2 / 292 P3 / 369 Info.**

@@ -19,7 +19,7 @@ le pire signal).
 ## 2. Premières minutes (toutes priorités)
 
 1. **Ack** : noter dans le canal d'incident (Slack `#incident` ou
-   `#go-live`) — « ack P1 sur *HealthCheckDown* instance X, je prends ».
+   `#go-live`) — « ack P1 sur *HealthCheckHorsLigne* instance X, je prends ».
    Le second de garde (`docs/on-call.md`) est pingué en même temps.
 2. **Ouvrir** : dashboard Grafana correspondant (Traefik / App / DB /
    Unleash, `monitoring/grafana-dashboards.json`) + les logs :
@@ -34,7 +34,7 @@ le pire signal).
 
 ## 3. Diagnostic guidé
 
-### 3.1 `/api/health` KO (alerte `HealthCheckDown`)
+### 3.1 `/api/health` KO (alerte `HealthCheckHorsLigne`)
 
 ```sh
 curl -i https://<instance>/api/health          # 503 = statut "degrade" ou erreur DB
@@ -64,7 +64,7 @@ df -h /var/lib/docker        # disque plein = cause n°1 d'arrêt de PG
   `docs/runbooks/rollback.md` §3 (restauration < 20 min, perte depuis le
   snapshot).
 
-### 3.3 Taux 5xx / latence (alerte `Taux5xxEleve`)
+### 3.3 Taux 5xx / latence
 
 1. Reproduire : `scripts/smoke-tests.sh https://<racine> --registre` puis
    `--client <sous-domaine>`.

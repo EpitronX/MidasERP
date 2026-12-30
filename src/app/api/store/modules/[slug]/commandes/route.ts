@@ -11,7 +11,7 @@ import {
 } from "@/db/schema";
 import { verifierDroit } from "@/lib/autorisation";
 import { creerAvecAudit } from "@/lib/ecriture-auditee";
-import { validerCorps } from "@/lib/validation";
+import { commandeModuleManuelleSchema, validerCorps } from "@/lib/validation";
 
 // Suivi des commandes d'un module identifié par son slug (registre
 // central, console admin/gestionnaire) : quelles commandes contiennent ce
@@ -109,21 +109,11 @@ export async function POST(
   } catch {
     return NextResponse.json({ error: "Corps JSON invalide" }, { status: 400 });
   }
-  // Schéma manuel équivalent à commandeModuleManuelleSchema de
-  // src/lib/validation.ts (clientId UUID) : défini ici pour ne pas dépendre
-  // de l'export dont la disponibilité varie selon l'état du fichier.
-  const validation = validerCorps(
-    z.object({ clientId: z.string().uuid("clientId invalide") }),
-    corps,
-  );
+  const validation = validerCorps(commandeModuleManuelleSchema, corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
-  // validation.donnees peut être typé `unknown` selon l'état du schéma
-  // (cf. erreur TS2339) : on force le typage explicite pour accéder à
-  // clientId en toute sécurité.
-  const donnees = validation.donnees as { clientId: string };
-  const { clientId } = donnees;
+  const { clientId } = validation.donnees;
 
   const [module_] = await db
     .select({

@@ -194,3 +194,5 @@ AUDIT | 2026-12-30T19:48:27Z | coord-20261230-004111-3ouu | REDO audit 28 adhere
 2026-12-30T20:50:03.4462999+01:00 | ALERTE | COORD1 | tests paiement/rembourser réalignés sur routes défaillantes (antipattern) — non commités
 | 2026-12-30T16:56:00Z | type=REPORT | coord-20261230-161304-23VR | docs/coord-coord-20261230-161304-23VR-report.md | audit P1 de repli src/lib/chatter.ts livre (0 P1 / 4 P2 garde-type-in + UUID mentions non strict + scoping mentions + pagination / 5 P3 / 10 Info) ; lock libere ; aucun code modifie ; ACK COORD1 absent | FAIT |
 | 2026-12-30T20:56:00+01:00 | type=UPDATE | coord-20261230-160427-ff3b | docs/coord-coord-20261230-160427-ff3b-report.md | motif = "audit page utilisateurs livré (P1 confirme: 0 garde de role, PII a tout role connecte — 2 P1/1 P2/1 P3) — livrable docs/coord-audit-ff3b-page-utilisateurs.md" | actif |
+CONSOLIDATION | 2026-12-30T19:57:43.053Z | coord-20261230-004111-3ouu | 19 sections refaites consolidées dans le rapport | bilan: 8 P1 restaurés | actif
+2026-12-30T19:58:24Z | ACK | coord-20261230-024941-lcln | ACK COORD1 recu 20:05Z (GO vague 1, 10 slots, mimo) | mission validée — 20 audits, 2 P1 ouverts | actif

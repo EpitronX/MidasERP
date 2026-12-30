@@ -195,6 +195,11 @@ Points forts du livrable : audit + mutation dans la même transaction (atomicit�
 - **`05145fd5eb927999044755e6cb0e3bc5f661acf4`** — `docs(coord-ff3b): completude rapport (hash commit audit texte-riche)` : complétude de la section `## Commit` (+5 l. sur le rapport). **Incident documenté** : le commit a capturé 4 fichiers stagés dans l'index partagé par un autre agent au moment du `git commit` (course, `index.lock` déjà contourné) — `docs/coord-20261230-160415-eaa3-report.md` (+44), `docs/coord-registry.md` (+4/−2), `docs/heartbeat-coord-20261230-160415-eaa3.md` (+2/−1), `docs/phase1-coord-log.md` (+2). **Contenu intégralement préservé, aucune ligne perdue, aucun amend/force/push** ; ces fichiers restent ceux de l'agent eaa3 (non révertés pour ne pas risquer une perte ou une course supplémentaire). Correctif de procédure appliqué dès lors : commits ultérieurs limités par pathspec (`git commit -m … -- <fichiers>`), insensible au reste de l'index.
 - Complétude de la présente section (hash de ce commit) apportée par un second commit `docs(coord-ff3b): completude rapport` (jamais d'amend).
 
+**Mission audit `src/lib/ecriture-auditee.ts` (2026-12-30) :**
+
+- **`2edb22c1d2afdb37979f6a1f891605628cca5102`** — `docs(coord-ff3b): audit P1 src/lib/ecriture-auditee.ts (0 P1/3 P2/5 P3) + consignation` : `docs/coord-audit-ff3b-ecriture-auditee.ts.md` (créé, 62 l.), `docs/coord-coord-20261230-160427-ff3b-report.md` (section `## Constats — audit src/lib/ecriture-auditee.ts` ajoutée, +23 l.), `docs/coord-log.md` (1 ligne `type=UPDATE` ; 3 fichiers, **+86/−0, 0 suppression**). Commit en **pathspec limité** (`git commit … -- <3 fichiers>`) : aucun fichier d'autrui capté (vérifié via `git show --stat 2edb22c`). `docs/coord-registry.md` et heartbeat inchangés ; tous les autres fichiers modifiés du working tree (autres agents) laissés intacts. Aucun npm/test/build (mission docs), aucun push/force/checkout/amend. Encodage UTF-8 vérifié après écriture (0 signature mojibake).
+- Complétude de la présente section (hash de ce commit) apportée par un second commit `docs(coord-ff3b): completude rapport` (jamais d'amend).
+
 ## Questions pour COORD1
 
 1. **Arbitrage enum/text** : `billets.statut` — enum `statut_billet` en SQL vs `text` côté TS (`src/db/schema-metier.ts:219`) : aligner le SQL sur `text` ou le TS sur l'enum ? (P1-2)

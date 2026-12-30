@@ -51,3 +51,4 @@ REPORT | 2026-12-30T11:55:35Z | coord-20261230-014927-l79q | docs/coord-coord-20
 2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-025258-k9t4 | mission validée, continue
 | REPORT | 2026-12-30T04:00:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/lib/autorisation.ts (repli, file 0 A_FAIRE) | FAIT |
 | REPORT | 2026-12-30T04:15:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/lib/validation.ts (repli, file 0 A_FAIRE) | FAIT |
+REPORT | 2026-12-30T02:50:00.000Z | coord-20261230-014840-s52k | docs/coord-20261230-014840-s52k-report.md | Audit P1 vitrine-portfolio.ts (1 P1 type confusion .includes / 2 P2 / 0 P3) | FAIT

@@ -844,3 +844,28 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 32 : 2 P1 / 6 P2 / 17 P3 / 20 Info.**
 **Total cumulé (89 audits livrés) : 81 P1 / 240 P2 / 343 P3 / 437 Info.**
+
+## Constats — vague 33 (audits lecture seule)
+
+### Audit 95 — `src/app/consentements/page.tsx` + `consentement-form.tsx` : 2 P1 / 2 P2 / 3 P3 / 4 Info
+
+- **P1-1 CONFIRMÉ** — `page.tsx:8-19` : aucune session lue, aucun `estAutorise` → tout rôle authentifié (`artiste`, `mc`, `editeur`, `pilotage` exclus de la MATRICE `consentements`) ouvre `/consentements` par URL et lit **PII + données RGPD de tous les tiers** (noms de contacts, accord/refus) alors que l'API refuse en 403. **P1-2 CONFIRMÉ** — `consentement-form.tsx:37` n'envoie jamais `version` → PATCH toujours en 400 : **droit de rectification RGPD non exercable par l'UI**.
+- P2 — page sans `clauseResponsable` (gestionnaire voit tous les noms de contacts hors périmètre) ; liste API `api/consentements/route.ts:13` elle-même sans filtre (même fuite côté JSON).
+- P3 — requête non bornée, champ `type` sans `maxLength` côté client + erreur masquée, colonne Date absente du tableau alors que le tri date existe.
+- Info : échappement conforme, branche « Contact suprimé » probablement morte (FK NOT NULL), pages `nouveau`/`[id]` hors périmètre (déjà listées P1), données exposées = personnes physiques RGPD.
+
+### Audit 96 — `src/app/api/echanges/route.ts` : 0 P1 / 3 P2 / 3 P3 / 6 Info
+
+- Triple barrière d'autorisation conforme (verifierDroit par verbe + RBAC central + proxy), audit du POST transactionnel OK, validation/codes conformes.
+- P2-1 — GET `route.ts:13` sans `clauseResponsable` (jointure `contacts.responsableId` requise — table sans colonne périmètre) → gestionnaire lit `contactId`/`canal`/`resume` de tout le portefeuille (confirmé à date, déjà tracé non corrigé). P2-2 — `request.json()` → 500. P2-3 — FK `contactId` → 500 (`creerAvecAudit` sans catch FK).
+- P3 — GET non borné, `echangeSchema` entièrement optionnel (`{}` → 201 ligne vide), 0 test de route.
+- Info : `[id]` déjà audité par e9ad (non ré-auditée), page liste déjà couverte ff3b/4b17, aucun import registre (D13 sans objet).
+
+### Audit 97 — `src/app/lieux/page.tsx` : 1 P1 / 1 P2 / 3 P3 / 2 Info
+
+- **P1-1** — aucune lecture de session ni garde de rôle → `pilotage`/`artiste`/`editeur` (exclus de la MATRICE `lieux`) ouvrent `/lieux` par URL et lisent la liste (UUID en href = chaîne vers la fiche) ; déjà demandé par 3 rapports (eaa3 Q5, statistiques T1, synthèse P1-E03) — **ACK Q5 en attente, ne pas ré-auditer**.
+- P2 — requête non bornée ni triée (`force-dynamic`). P3 — projection absente (PII `contact` lue inutilement, non affichée), aucun état vide, lien « Nouveau lieu » affiché aux rôles lecture seule (`mc`).
+- Info : échappement conforme, `force-dynamic` correct, garde-fou nav = défense client uniquement.
+
+**Total vague 33 : 3 P1 / 6 P2 / 9 P3 / 12 Info.**
+**Total cumulé (92 audits livrés) : 84 P1 / 246 P2 / 352 P3 / 449 Info.**

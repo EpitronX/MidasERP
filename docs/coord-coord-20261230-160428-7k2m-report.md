@@ -238,3 +238,24 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 8 : 1 P1 / 11 P2 / 20 P3 / 18 Info.**
 **Total cumulé (22 audits livrés) : 19 P1 / 55 P2 / 83 P3 / 103 Info.**
+
+## Constats — vague 9 (audits lecture seule)
+
+### Audit 23 — `src/app/api/billets/[id]/annuler/route.ts` : 2 P1 / 3 P2 / 4 P3 / 6 Info
+- **P1-1** — TOCTOU confirmé (`billetterie-anti-surreservation.ts:164-182`) : lecture AVANT verrou `FOR UPDATE`, UPDATE sans condition de statut → double promotion concurrente → capacité dépassée.
+- **P1-2** — `route.ts:17-22` : `scanneLe` ignoré → un billet déjà scanné (entrée accordée) est annulable, libère une place promue à un autre → N scannés + 1 promu. Correction : 409 si `scanneLe` ou statut non annulable.
+- P2-1 — écriture sans `version` ni `consignerAudit` (perte d'audit + lost update avec PATCH concurrent). P2-2 — 0 test (route + fonction). P2-3 — aucun 409 (la route ne connaît que 200/404).
+- P3 : contrôle par ligne absent (inexploitable aujourd'hui), `[id]` non uuid → 500, doc `statutBilletEnum` fantôme, notification hors transaction après commit.
+- Info : `verifierDroit` par verbe OK, 404 OK, idempotence hors concurrence OK ; **réfuté** : rang non unique (sous verrou, count+1 sérialisé), statut « remboursé » inexistant pour `billets`.
+
+### Audit 24 — `src/lib/push.ts` : 2 P1 / 4 P2 / 4 P3 / 5 Info
+- **P1-1** — `push.ts:28, :50-64, :95-97` : `notifier()`/`notifierMention()` peuvent lever (VAPID malformée, DB, delete dans le catch) alors que les 5 appelants sont sans try/catch → **500 post-commit** (`evenements/route.ts:44`, `billets/route.ts:36`, `echeances/route.ts:36`, `chatter/route.ts:115`, `billetterie-anti-surreservation.ts:133,208`) → doublons en retry + webhooks de création jamais déclenchés.
+- **P1-2** — `push.ts:59-64` et `:114-121` : aucun filtre `utilisateurs.actif` → les comptes désactivés reçoivent toujours les notifications (fuite vers un appareil d'ancien salarié).
+- P2-1 — erreurs d'envoi ≠ 404/410 avalées sans journal. P2-2 — 0 test, logique non extractible. P2-3 — `Promise.all` au lieu de `allSettled` (un échec de nettoyage ruine le lot). P2-4 — envoi push dans le chemin critique avant 201 et avant `declencherWebhook`.
+- P3 : `process.env` brut au lieu de `lireEnv`, pas de troncature titre/corps/url, fan-out non borné, nettoyage abonnements uniquement à la volée.
+- Info : dégradation VAPID absent conforme D13 ✓, `notifierMention` hors préférences = choix D-CHAT2 ✓, PII propre ✓, consentement D5 ✓, cleanup 404/410 ✓.
+
+### Audit 25 — `src/app/api/evenements/route.ts` : ARRÊTÉ — verrou `lock-audit-3ouu-evenements-route.md` `Statut: locké` (coord-20261230-004111-3ouu). Aucun audit réalisé.
+
+**Total vague 9 : 4 P1 / 7 P2 / 8 P3 / 11 Info (2 audits livrés, 1 arrêté sur lock).**
+**Total cumulé (24 audits livrés) : 23 P1 / 62 P2 / 91 P3 / 114 Info.**

@@ -96,7 +96,7 @@ Source fidèle : `docs/coord-audit-ff3b-api.ts.md` (livrable P1 lecture seule su
 ## Commit
 
 - **`8c69e8037b2aed35a7be2e376f42a622750aed3a`** — `docs(coord-ff3b): enregistrement + audit T-025 doublon migration 0022 (2 P1) - QA PASS`
-- *(à compléter)* — `docs(coord-ff3b): audit P1 src/lib/api.ts (0 P1/1 P2/8 P3) + consignation` : `docs/coord-audit-ff3b-api.ts.md`, `docs/coord-coord-20261230-160427-ff3b-report.md`, `docs/heartbeat-coord-20261230-160427-ff3b.md`, `docs/coord-log.md` (hash réel reporté en second commit, jamais d'amend).
+- **`03246eabcaabfc9eb19f19fa2cb9f38f24f00283`** — `docs(coord-ff3b): audit P1 src/lib/api.ts (0 P1/1 P2/8 P3) + consignation` (2026-12-30) : `docs/coord-audit-ff3b-api.ts.md` (créé), `docs/coord-coord-20261230-160427-ff3b-report.md`, `docs/heartbeat-coord-20261230-160427-ff3b.md`, `docs/coord-log.md` (4 fichiers, +100/−2). Ligne `type=UPDATE` ajoutée au log avant commit. `docs/coord-registry.md` inchangé ; `docs/coord-tasks.md` modifié par un autre agent (2983) → hors commit. Hash de ce commit complété par un second commit `docs(coord-ff3b): completude rapport` (jamais d'amend).
 - Fichiers commités (6) : `docs/coord-coord-20261230-160427-ff3b-report.md`, `docs/heartbeat-coord-20261230-160427-ff3b.md`, `docs/coord-t025-audit-doublon-0022.md`, `docs/lock-t025-migration-doublon-0022.md`, `docs/coord-registry.md`, `docs/coord-log.md`.
 - `docs/coord-tasks.md` inchangé dans le working tree (déjà committé en l'état par `9758b89`) → absent du commit, aucune perte.
 - Complétude de la section (hash réel) apportée par un second commit `docs(coord-ff3b): completude rapport` (historique jamais modifié, pas d'amend).

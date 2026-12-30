@@ -1,6 +1,11 @@
-import { lte, and, eq } from "drizzle-orm";
+import { and, eq, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { echeances, mouvements, parametresFinanciers } from "@/db/schema-metier";
+import {
+  echeances,
+  mouvements,
+  parametresFinanciers,
+} from "@/db/schema-metier";
+import { normaliserSens } from "./export-fec";
 
 export const HORIZONS_JOURS = [30, 60] as const;
 export type HorizonJours = (typeof HORIZONS_JOURS)[number];
@@ -65,11 +70,26 @@ export function projeterOccurrences(
   const montant = versNombre(ligne.montant);
   if (montant === 0) return [];
 
-  const sens = ligne.sens === "entree" ? "entree" : "sortie";
-  const bornes = { debut: versCle(aujourdHui), fin: versCle(ajouterJours(aujourdHui, horizonJours)) };
+  // `sens` est un texte libre en base (cf. mouvementSchema,
+  // src/lib/validation.ts) : on ne peut pas le comparer strictement à
+  // "entree", sinon une valeur telle que "Entrée" ou "recette" serait
+  // projetée à contresens. On réutilise normaliserSens (export-fec.ts)
+  // qui reconnaît les libellés usuels sans tenir compte de la casse ni
+  // des accents. Sens non reconnu : l'échéance n'est PAS projetée — on
+  // n'invente jamais de signe pour un montant (comportement sûr, même
+  // philosophie que l'export FEC qui classe ces lignes en lacune).
+  const sens = normaliserSens(ligne.sens);
+  if (sens === null) return [];
+  const bornes = {
+    debut: versCle(aujourdHui),
+    fin: versCle(ajouterJours(aujourdHui, horizonJours)),
+  };
 
   if (!ligne.recurrence) {
-    if (ligne.dateEcheance >= bornes.debut && ligne.dateEcheance <= bornes.fin) {
+    if (
+      ligne.dateEcheance >= bornes.debut &&
+      ligne.dateEcheance <= bornes.fin
+    ) {
       return [{ date: ligne.dateEcheance, montant, sens }];
     }
     return [];
@@ -162,12 +182,17 @@ export function calculerJaugeReserve(
   },
 ): JaugeReserve {
   const tauxReserveUrssaf =
-    parametres.tauxReserveUrssaf === null ? null : versNombre(parametres.tauxReserveUrssaf);
+    parametres.tauxReserveUrssaf === null
+      ? null
+      : versNombre(parametres.tauxReserveUrssaf);
   const tauxReserveTva =
-    parametres.tauxReserveTva === null ? null : versNombre(parametres.tauxReserveTva);
+    parametres.tauxReserveTva === null
+      ? null
+      : versNombre(parametres.tauxReserveTva);
 
   const base = Math.max(soldeActuel, 0);
-  const reserveUrssaf = tauxReserveUrssaf !== null ? base * tauxReserveUrssaf : 0;
+  const reserveUrssaf =
+    tauxReserveUrssaf !== null ? base * tauxReserveUrssaf : 0;
   const reserveTva = tauxReserveTva !== null ? base * tauxReserveTva : 0;
 
   return {
@@ -201,8 +226,19 @@ export async function obtenirPrevisionnelTresorerie(): Promise<RapportPrevisionn
   // saisi il y a deux ans) : on ne filtre donc en base que par la borne
   // haute, et on filtre la borne basse occurrence par occurrence dans
   // projeterOccurrences.
+  // LIMITATION CONNUE (T-041, hors périmètre de ce fichier) : la lecture
+  // ci-dessous est correcte (sens/recurrence/actif sont sélectionnés), mais
+  // ces champs ne sont jamais persistés à l'écriture — echeanceSchema
+  // (src/lib/validation.ts) les strip au validation et les routes
+  // /api/echeances ne les repassent pas aux insert/update. Tant que ce
+  // correctif n'est pas fait côté validation + routes, les échéances
+  // conservent les valeurs par défaut du schéma (sens="sortie",
+  // recurrence=NULL, actif=true) et le prévisionnel ne projette donc ni
+  // entrées ni charges récurrentes saisies via le formulaire.
   const [listeMouvements, listeEcheances, [parametres]] = await Promise.all([
-    db.select({ sens: mouvements.sens, montant: mouvements.montant }).from(mouvements),
+    db
+      .select({ sens: mouvements.sens, montant: mouvements.montant })
+      .from(mouvements),
     db
       .select({
         dateEcheance: echeances.dateEcheance,
@@ -212,7 +248,12 @@ export async function obtenirPrevisionnelTresorerie(): Promise<RapportPrevisionn
         actif: echeances.actif,
       })
       .from(echeances)
-      .where(and(eq(echeances.actif, true), lte(echeances.dateEcheance, versCle(dateLimiteMax)))),
+      .where(
+        and(
+          eq(echeances.actif, true),
+          lte(echeances.dateEcheance, versCle(dateLimiteMax)),
+        ),
+      ),
     db
       .select({
         profilOrganisation: parametresFinanciers.profilOrganisation,
@@ -223,9 +264,15 @@ export async function obtenirPrevisionnelTresorerie(): Promise<RapportPrevisionn
       .limit(1),
   ]);
 
+  // Solde actuel : idem, le sens des mouvements est un texte libre — un
+  // sens non reconnu est exclu du calcul (jamais de signe inventé), les
+  // valeurs reconnues sont normalisées sans tenir compte de la casse ni
+  // des accents.
   const soldeActuel = listeMouvements.reduce((acc, m) => {
+    const sens = normaliserSens(m.sens);
+    if (sens === null) return acc;
     const montant = versNombre(m.montant);
-    return acc + (m.sens === "entree" ? montant : -montant);
+    return acc + (sens === "entree" ? montant : -montant);
   }, 0);
 
   const occurrencesParHorizon = new Map<number, OccurrenceProjetee[]>();
@@ -236,7 +283,11 @@ export async function obtenirPrevisionnelTresorerie(): Promise<RapportPrevisionn
     occurrencesParHorizon.set(horizonJours, occurrences);
   }
 
-  const points = calculerPrevisionnel(soldeActuel, occurrencesParHorizon, aujourdHui);
+  const points = calculerPrevisionnel(
+    soldeActuel,
+    occurrencesParHorizon,
+    aujourdHui,
+  );
 
   const jaugeReserve = calculerJaugeReserve(soldeActuel, {
     profilOrganisation: parametres?.profilOrganisation ?? "association",
@@ -275,7 +326,10 @@ export async function enregistrerParametresFinanciers(donnees: {
   tauxReserveUrssaf: number | null;
   tauxReserveTva: number | null;
 }) {
-  const [existant] = await db.select({ id: parametresFinanciers.id }).from(parametresFinanciers).limit(1);
+  const [existant] = await db
+    .select({ id: parametresFinanciers.id })
+    .from(parametresFinanciers)
+    .limit(1);
 
   if (!existant) {
     const [cree] = await db

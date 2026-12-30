@@ -1,9 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  projeterOccurrences,
-  calculerPrevisionnel,
   calculerJaugeReserve,
+  calculerPrevisionnel,
   type LigneEcheance,
+  projeterOccurrences,
 } from "./previsionnel-tresorerie";
 
 const AUJOURDHUI = new Date("2026-12-27T00:00:00Z");
@@ -69,23 +69,72 @@ describe("projeterOccurrences", () => {
     };
     expect(projeterOccurrences(ligne, AUJOURDHUI, 30)).toEqual([]);
   });
+
+  // T-041 bug A : `sens` est un texte libre en base, il doit être normalisé
+  // (casse/accents/synonymes) au lieu d'être comparé strictement à "entree".
+  it("normalise un sens en texte libre ('Entrée', 'recette') sans inverser le signe", () => {
+    const entreeAccentuee: LigneEcheance = {
+      dateEcheance: "2027-01-05",
+      montant: 100,
+      sens: "Entrée",
+      recurrence: null,
+      actif: true,
+    };
+    expect(projeterOccurrences(entreeAccentuee, AUJOURDHUI, 30)).toEqual([
+      { date: "2027-01-05", montant: 100, sens: "entree" },
+    ]);
+
+    const recette: LigneEcheance = { ...entreeAccentuee, sens: "recette" };
+    expect(projeterOccurrences(recette, AUJOURDHUI, 30)).toEqual([
+      { date: "2027-01-05", montant: 100, sens: "entree" },
+    ]);
+
+    const sortieMajuscule: LigneEcheance = {
+      ...entreeAccentuee,
+      sens: "Sortie",
+    };
+    expect(projeterOccurrences(sortieMajuscule, AUJOURDHUI, 30)).toEqual([
+      { date: "2027-01-05", montant: 100, sens: "sortie" },
+    ]);
+  });
+
+  it("n projette jamais une échéance au sens non reconnu (aucun signe inventé)", () => {
+    const ligne: LigneEcheance = {
+      dateEcheance: "2027-01-05",
+      montant: 100,
+      sens: "virement interne",
+      recurrence: null,
+      actif: true,
+    };
+    expect(projeterOccurrences(ligne, AUJOURDHUI, 30)).toEqual([]);
+  });
 });
 
 describe("calculerPrevisionnel", () => {
   it("additionne entrées et sorties par horizon et projette le solde", () => {
     const occurrencesParHorizon = new Map([
-      [30, [
-        { date: "2027-01-05", montant: 200, sens: "entree" as const },
-        { date: "2027-01-10", montant: 50, sens: "sortie" as const },
-      ]],
-      [60, [
-        { date: "2027-01-05", montant: 200, sens: "entree" as const },
-        { date: "2027-01-10", montant: 50, sens: "sortie" as const },
-        { date: "2027-02-10", montant: 600, sens: "sortie" as const },
-      ]],
+      [
+        30,
+        [
+          { date: "2027-01-05", montant: 200, sens: "entree" as const },
+          { date: "2027-01-10", montant: 50, sens: "sortie" as const },
+        ],
+      ],
+      [
+        60,
+        [
+          { date: "2027-01-05", montant: 200, sens: "entree" as const },
+          { date: "2027-01-10", montant: 50, sens: "sortie" as const },
+          { date: "2027-02-10", montant: 600, sens: "sortie" as const },
+        ],
+      ],
     ]);
 
-    const points = calculerPrevisionnel(1000, occurrencesParHorizon, AUJOURDHUI);
+    const points = calculerPrevisionnel(
+      1000,
+      occurrencesParHorizon,
+      AUJOURDHUI,
+    );
 
     expect(points).toEqual([
       {

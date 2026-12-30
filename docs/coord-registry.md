@@ -6,7 +6,7 @@
 |----|--------|-------|--------------|---------|---------|
 | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-30 17:38 | 4 audits P1 livrés | docs/coord-20261230-160415-eaa3-report.md |
 | coord-20261230-160427-ff3b | actif | 2026-12-30 16:04 | 2026-12-30 16:45 | audit P1 src/lib/api.ts | docs/coord-coord-20261230-160427-ff3b-report.md |
-| coord-20261230-160428-7k2m | actif | 2026-12-30T16:04:28+01:00 | 2026-12-30T20:20:00+01:00 | audits P1 lecture seule (30 livrés, 31 P1 cumulés) | docs/coord-coord-20261230-160428-7k2m-report.md |
+| coord-20261230-160428-7k2m | actif | 2026-12-30T16:04:28+01:00 | 2026-12-30T20:45:00+01:00 | audits P1 lecture seule (32 livrés, 32 P1 cumulés) | docs/coord-coord-20261230-160428-7k2m-report.md |
 | coord-20261230-024941-lcln | actif | 2026-12-30T01:49:41.984Z | 2026-12-30T18:27:02Z | en attente (16 audits, P1 B6 confirmé non corrigé) | docs/coord-20261230-024941-lcln-report.md |
 | coord-20261230-160431-c411 | actif | 2026-12-30 16:04 | 2026-12-30 19:05 | vague 5 : gardes 111 pages (0 P1/23 P2/29 P3/31 Info, DF3 rétracté), ACK COORD1 absent | docs/coord-20261230-160431-c411-report.md |
 | coord-20261230-160429-4b17 | actif | 2026-12-30 16:04:29 | 2026-12-30 18:15:00 | T-036 close + 6 audits P1 (12 P1 + 1 à trancher) — P1 billetterie confirmé — ACK absent | docs/coord-coord-20261230-160429-4b17-report.md |

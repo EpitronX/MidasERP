@@ -308,3 +308,22 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 11 : 3 P1 / 6 P2 / 8 P3 / 14 Info.**
 **Total cumulé (30 audits livrés) : 31 P1 / 77 P2 / 113 P3 / 142 Info.**
+
+## Constats — vague 12 (audits lecture seule)
+
+### Audit 32 — `src/lib/diffusion.ts` : 1 P1 / 3 P2 / 3 P3 / 4 Info
+- **DF-A1 P1** — `diffusion.ts:25-40` + appelant `evenements/[id]/diffusion/route.ts:14,49-50` : `creerLignesDiffusionPourEvenement` s'exécute sans session ni contrôle de `evenements.responsableId` → un `mc` (lecture seule) ou un gestionnaire hors portefeuille provoque des écritures par simple GET avec UUID deviné → **T-042 CONFIRMÉ**. Correction : garde `accesAutorise` + droit `ecriture` dans la route (la fonction sert aussi un script hors HTTP).
+- DF-A2 P2 — pas d'onConflictDoNothing malgré `unique(evenementId, plateformeId)` → 500 concurrent. DF-A3 P2 — TOCTOU « communication lancée » (UPDATE non conditionnel, :52-68) → l'invariant « forcée → jamais automatique » violable. DF-A4 P2 — insert + update `evenements.communicationLancee` sans audit.
+- P3 : aucun mapping d'erreur PG (23503/22P02 → 500), 0 test sur le fichier, SELECT/INSERT non atomiques + script à détection partielle.
+- Info : aucun appel externe/secret (D13 sans objet), table `diffusion` sans `responsableId` (scoper par jointure), `inArray` non borné, **recoupement c411 DF1-DF16 à fusionner avant agrégation**.
+
+### Audit 33 — `src/app/api/chatter/mentions/[id]/lu/route.ts` : 0 P1 / 2 P2 / 4 P3 / 3 Info
+- P2-1 — `id` non uuid → 500 (`route.ts:19,27`).
+- P2-2 — droit `chatterMentions:ecriture` (`route.ts:16`) alors que `mc`/`pilotage` n'ont que `lecture` et `artiste` rien → auto-marquage 403 pour 3 rôles, et le client (`mentions-notifications.tsx:42-50`) ignore `r.ok` → UI « lu » mensongère. Décision droits = GO requis.
+- P3 : update non audité, tests sans assertion sur le filtre `utilisateurId` (le garde-fou central), double lecture session, `/api/chatter/mentions` absent de `PREFIXES_RBAC`.
+- Info : codes 401/403/404/204 corrects, marquage strictement sur sa propre mention ✓, ré-marquage non idempotent (écrase `luLe`).
+
+### Audit 34 — `src/app/api/chatter/mentions/non-lues/route.ts` : ARRÊTÉ — verrou `lock-audit-c411-chatter-mentions.md` `Statut: locké` (coord-20261230-160431-c411). Aucun audit réalisé.
+
+**Total vague 12 : 1 P1 / 5 P2 / 7 P3 / 7 Info (2 audits livrés, 1 arrêté sur lock).**
+**Total cumulé (32 audits livrés) : 32 P1 / 82 P2 / 120 P3 / 149 Info.**

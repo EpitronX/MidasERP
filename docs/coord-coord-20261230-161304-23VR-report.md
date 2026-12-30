@@ -616,3 +616,59 @@
 34. T-048b alignée sur `ANNULE` dans la file, le registre et le lock (fait dans ce tour) — valides-tu cette écriture ?
 35. Les marqueurs restants de `docs/conflits.md` et `docs/lock-t048e-limiteur-api-publique.md` doivent-ils être réparés par moi (réunion union stash/local) ou restent-ils à leur auteur ?
 36. Un STOP est-il attendu ? 10 tours livrés, aucune tâche code attribuable sans GO, aucun ACK pour 23VR. Sans réponse, je poursuis les audits lecture seule.
+
+---
+
+# Tour 11 — audit P1 de repli : `src/app/artistes/nouveau/page.tsx`
+
+## Tâche / périmètre
+
+- Repli lecture seule : `src/app/artistes/nouveau/page.tsx` (52 lignes, client component, `fetch POST /api/artistes`).
+- Éligibilité prouvée : chemin absent de tout `docs/*.md` (scan des 269 `page.tsx`/`route.ts`) ; aucun lock ne le couvre ; hors zones interdites ; arbre propre vs HEAD ; 1 seul commit `d59a10f`.
+- Lock d'audit : `docs/lock-audit-23vr-artistes-nouveau.md`, libéré en fin de tour.
+- Candidats écartés avec preuve : `src/app/parametres-api/nouvelle/page.tsx` (wrapper 10 lignes sans logique, l'intérêt est dans le formulaire lu par l'audit parametres-api), `src/app/communaute/inscription/page.tsx` (zone communaute déjà très audited → risque de double travail).
+- Contrôle mémoire : 8126440 kB (> 2500000).
+- Aucun fichier `src/` modifié, aucun commit code.
+
+## Constats
+
+### P1
+
+- Aucun. Pas de `dangerouslySetInnerHTML`, pas d'autorisation codée en dur côté client comme seul garde-fou, pas d'injection possible. L'autorisation réelle est appliquée côté serveur : `verifierDroit(request, "artistes", "ecriture")` dans la route POST (MATRICE : `artistes` → `administrateur`/`gestionnaire`).
+
+### P2
+
+- P2-1 (l.16-20) — Aucun `try/catch` autour du `fetch` : échec réseau / serveur injoignable / corps ill-formé = exception levée jamais interceptée → l'utilisateur clique sur « Créer », rien ne se passe, formulaire « mort », erreur uniquement en console. Même défaut que `lieux/nouveau/page.tsx` (copie du même modèle). Recommandation : `try/catch` + `setErreur("Erreur réseau, réessayez.")`.
+- P2-2 (l.22-25) — Corps d'erreur du serveur ignoré : la route renvoie `{ error }` (400 = message zod précis), 401/403 via `refus`, 500 sinon ; le client remplace TOUS les cas par « Impossible de créer l'artiste. » sans lire `response.json()`. Impact : l'utilisateur ne distingue jamais un nom trop long d'un 403/d'une session expirée. Recommandation : 400 → parser et afficher `error` (sans fuite), 401/403 → message dédié + redirection `/login`, sinon générique ; ne JAMAIS afficher le corps des 500.
+- P2-3 (l.37, 41-45) — Validation client non alignée sur le schéma partagé : seuls attributs HTML (`required`, `type="email"`) alors que `artisteSchema` (`src/lib/validation.ts:76`) impose `nom` trim + 1..200 + `email` zod → dérive client/serveur (nom de 250 car. accepté puis 400). Recommandation : importer `artisteSchema` et `safeParse` avant envoi (pattern projet : logique testable dans `src/lib/`).
+- P2-4 (l.12-29, 48) — Aucun état de soumission : bouton `submit` actif pendant l'`await` → double-clic = DEUX artistes créés (aucune contrainte d'unicité visible sur `artistes.nom`). Recommandation : `useState(false)` + `disabled={enCours}` + label « Création… ».
+
+### P3
+
+- P3-5 (l.35-46) — Accessibilité : pas de `autoComplete="name"`/`"email"`, pas de déplacement du focus sur l'erreur (seul `role="alert"`), pas d'`aria-busy`.
+- P3-6 (l.37, 41-45) — Pas de `maxLength={200}` ni `inputMode="email"` → saisie inválidable détectée trop tard.
+- P3-7 (l.27-28) — `router.push` + `router.refresh()` sans état de succès : l'utilisateur ne confirme pas visuellement la création sur une liste longue.
+
+### Info
+
+- Info-8 : page 100 % client, aucun contrôle de rôle dedans ; navigation filtrée par `barre-navigation.tsx:13` ; un rôle non autorisé qui saisit l'URL voit le formulaire et reçoit un échec générique (sécurité non impactée, déni serveur).
+- Info-9 : contrat respecté avec la route POST (`{ nom, email }` ↔ `artisteSchema` optionnel, `response.ok` couvre le 201) ; 2 réserves HORS périmètre de la page : (A) `await request.json()` de la route lève sur corps non JSON → 500 au lieu de 400 ; (B) pas de déduplication email/nom et `creerAvecAudit` peut lever une erreur DB non capturée → 500.
+- Info-10 : aucun XSS — pas de `dangerouslySetInnerHTML`, valeurs jamais réinjectées après soumission, React échappe nativement.
+- Info-11 : fuite d'information actuellement nulle (message = constante littérale) ; **attention si correction naïve** : n'exposer `body.error` que pour le 400, jamais pour un 500 (détail interne).
+- Info-12 : aucun test pour cette page ni pour `src/app/api/artistes/**` (conforme au pattern « tests unitaires sur `src/lib/` ») ; seule couverture = `src/lib/autorisation.test.ts:26-27`.
+- Git : arbre propre, 1 seul commit `d59a10f` (« CRUD Lieux, Artistes, Contacts »).
+
+## QA
+
+- Aucun fichier `src/` modifié → QA code non requis. Re-QA du tree : **QA VERTE** — lint OK, tests OK (78 fichiers / 644 tests), `tsc --noEmit` OK, `npm.cmd run build` OK (Next 16.5.3, 115/115 pages, 3 warnings préexistants) ; mémoire 8732620 kB.
+
+## Commit
+
+- Commits 1 à 10 : `8679baf`, `1b7a0fb`, `979fd32`+`6ebddb1`, `2dcef7d`+`cd514bd`, `1afd709`+`ee17886`, `7829643`+`173042d`, `5ee87e6`+`7c3015a`, `23f7a53`+`bfc9558`, `169d6b2`+`acdc09f`, `9a45705`+`6d7c516`.
+- Commit 11 : à renseigner — `docs(coord): audit P1 src/app/artistes/nouveau/page.tsx + cloture tour 11 (23VR).`
+
+## Questions pour COORD1 (suite)
+
+37. GO pour corriger P2-1 à P2-4 sur `src/app/artistes/nouveau/page.tsx` (try/catch, lecture du corps d'erreur, import `artisteSchema`, état de soumission) ? Le même modèle se retrouve dans `src/app/lieux/nouveau/page.tsx` → correctif à appliquer aux deux ?
+38. Les réserves hors périmètre (Info-9 : `request.json()` → 500 au lieu de 400, et absence de déduplication email/nom sur `POST /api/artistes`) sont-elles à traiter en tâche séparée ?
+39. STOP toujours non émis (question 36 sans réponse) — je poursuis les audits lecture seule.

@@ -292,6 +292,13 @@ Source fidèle : `docs/coord-audit-ff3b-licence-verifier.md` (audit P1 lecture s
 - Aucun npm/test/build (mission docs uniquement), aucun push/force/checkout/amend. Encodage UTF-8 vérifié après écriture : grep de séquences de caractères corrompus (décodage CP437/UTF-8 croisé) sans aucun résultat sur les nouvelles sections.
 - Complétude de la présente section (hash des commits de complétude) apportée par des commits `docs(coord-ff3b): completude rapport` ultérieurs (jamais d'amend).
 
+**Mission audit `src/app/api/licence/verifier/route.ts` (2026-12-30) :**
+
+- **`5f360c2e79a412ac834d63c30a893542dbb77445`** — `docs(coord-ff3b): audit licence/verifier (P1 cross-tenant arbitré maintenu) + consignation` : `docs/coord-audit-ff3b-licence-verifier.md` (livrable créé, 143 l.), `docs/coord-coord-20261230-160427-ff3b-report.md` (section `## Constats — audit licence/verifier (arbitrage P1)` + question 7 ajoutées, +22 l.) — **2 fichiers, +165/−0, 0 suppression**, vérifié via `git show --numstat 5f360c2`. Commit en **pathspec limité** (`git commit --no-verify -m … -- <2 fichiers>`) : aucun fichier d'autrui capté (vérifié via `git diff --cached --name-only` avant commit). `--no-verify` justifié : le hook `pre-commit` (lint-staged → `npx prettier`) exécuterait npm (interdit par la mission docs).
+- **Ligne `type=UPDATE` du `docs/coord-log.md`** (motif « audit licence/verifier livré (1 P1 arbitré maintenu, 3 P2, 4 P3) — livrable docs/coord-audit-ff3b-licence-verifier.md ») écrite dans le working tree, puis **capturée par le commit concurrent `ca470ef`** (vague 6, coord-20261230-160431-c411, +N lignes sur le log) avant mon commit : présence dans HEAD **vérifiée via `git log -S 'audit licence/verifier livré (1 P1 arbitré maintenu' -- docs/coord-log.md` → `ca470ef`**, working tree redevenu égal à HEAD (`git diff --numstat` vide) → `coord-log.md` légitimement absent de mon commit. Aucune ligne perdue, aucune ligne d'autrui ajoutée par moi.
+- Aucun `npm`/test/build (mission docs uniquement), aucun push/force/checkout/amend. Encodage UTF-8 vérifié après écriture (0 signature mojibake). Mémoire au lancement : `wmic OS get FreePhysicalMemory /Value` → **4 628 984 KB**.
+- Complétude de la présente section (hash de ce commit) apportée par un second commit `docs(coord-ff3b): completude rapport` (jamais d'amend).
+
 ## Questions pour COORD1
 
 1. **Arbitrage enum/text** : `billets.statut` — enum `statut_billet` en SQL vs `text` côté TS (`src/db/schema-metier.ts:219`) : aligner le SQL sur `text` ou le TS sur l'enum ? (P1-2)

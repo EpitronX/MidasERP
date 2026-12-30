@@ -8,10 +8,10 @@
 
 ## Points de connexion
 
-| Variable       | Utilisation                                                            | Exemple                        |
-| -------------- | ---------------------------------------------------------------------- | ------------------------------ |
+| Variable | Utilisation | Exemple |
+|---|---|---|
 | `REGISTRE_URL` | URL de base du registre central (ex: `https://registre.midas-erp.com`) | `https://registre.example.com` |
-| `CLIENT_ID`    | Identifiant unique du conteneur client                                 | `client-42`                    |
+| `CLIENT_ID` | Identifiant unique du conteneur client | `client-42` |
 
 ## Pattern de repli (registre-cache.ts)
 

@@ -36,4 +36,4 @@
 | coord-20261230-120500-k7m2 | 2026-12-30 12:05:00 | actif | audit P1 lecture seule src/lib/autorisation.ts terminé — en attente ACK COORD1 | 2026-12-30 12:15:00 |
 | coord-20261230-013042-0zyw | 2026-12-30T01:30:42+01:00 | actif | T-016 FAIT (commit 73c5765), en attente ACK COORD1 ; rapport docs/coord-coord-20261230-013042-0zyw-report.md | 2026-12-30T02:21:22+01:00 |
 | coord-20261230-015321-2983 | 2026-12-30T01:54:01+01:00 | actif | audit P1 lecture seule (reprise) - rapport docs/coord-coord-20261230-015321-2983-report.md - lock - | 2026-12-30T01:54:01+01:00 |
-| coord-20261230-025001-9hol | 2026-12-30T02:50:01+01:00 | actif (en attente ACK) | audit P1 lecture seule src/lib/api.ts — FAIT (rapport livré) ; rapport docs/coord-coord-20261230-025001-9hol-report.md ; lock – | 2026-12-30T12:35:09+01:00 |
+| coord-20261230-025001-9hol | 2026-12-30T02:50:01+01:00 | actif (mission validée) | audit P1 lecture seule src/lib/api.ts — FAIT (rapport livré) ; rapport docs/coord-coord-20261230-025001-9hol-report.md ; lock – | 2026-12-30T12:35:09+01:00 |

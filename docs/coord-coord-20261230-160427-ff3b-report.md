@@ -174,6 +174,40 @@ Points forts du livrable : audit + mutation dans la même transaction (atomicit�
 
 **Décompte : 0 P1 / 3 P2 / 5 P3 / 3 Info** (12 constats). À noter : l'agent a volontairement écarté du grep les zones interdites (store/commandes, contacts, documents, prospection, support, webhooks, vitrine, finance lot25, `auth.ts`, `panier`) — le constat 10 est donc un plancher.
 
+## Constats — audit src/lib/autorisation.ts
+
+Source fidèle : `docs/coord-audit-ff3b-autorisation.ts.md` (audit P1 lecture seule sur `src/lib/autorisation.ts`, 2026-12-30). **Décompte : 2 P1 / 3 P2 / 11 P3 / 9 Info** (25 constats). Points forts : déni par défaut réel (173 appels `verifierDroit` vérifiés, **0 orphelin**, 0 table hors MATRICE), allow-lists (`MATRICE`, `SCOPES_API_PUBLIQUE_DISPONIBLES`, `CHEMINS_PUBLICS`, `PREFIXES_RBAC`, `CHATTER_ENTITES`), double couche route + `rbac-middleware`, contrôle `clientId` fail-closed.
+
+| # | Sévérité | Fichier:ligne | Constat |
+|---|----------|---------------|---------|
+| P1-1 | **P1** | `src/app/api/licence/verifier/route.ts:11-19` (+ `src/proxy.ts:16`, commentaire faux `src/proxy.ts:55-57`) | **Lecture cross-tenant non authentifiée sur le registre central** : `?clientId=…` expose `statut`, `palier`, `dateFin`, `options` de n'importe quel client ; route allow-listée dans `CHEMINS_PUBLICS`, ni session ni `X-REGISTRE-SECRET` (les routes sœurs `activer`/`executer` l'exigent) ; le commentaire « clientId vérifié dans la route » est faux (seule la présence du paramètre est testée). |
+| P1-2 | **P1** | `src/app/api/store/modules/mes-abonnements/route.ts:11-16` (+ appelant `src/lib/modules-client.ts:105-109`) | **Même famille** : modules souscrits lus pour un `clientId` arbitraire sans secret ; le commentaire promet « même principe que `/api/store/modules/[slug]/executer` » qui exige `X-REGISTRE-SECRET`, et l'appelant n'envoie aucun secret. |
+| P2-1 | P2 | `src/lib/autorisation.ts:12, 286-289` | `MATRICE` (`Record<string,…>`) et `verifierDroit(table: string)` non typés sur les noms de tables → faute de frappe = 403 silencieux permanent, invisible du compilateur. |
+| P2-2 | P2 | `src/lib/autorisation.ts:286-351` | Vrai `verifierDroit`/`verifierDroitApiPublique` **jamais exécutés en test** (mockés partout) : statuts 401/403 et contrôle anti-conteneur-croisé `:327` non verrouillés. |
+| P2-3 | P2 | `src/lib/rbac-middleware.ts:17-46` | Filet `rbac-middleware` à couverture partielle (28 préfixes ; `dons`, `releves-bancaires`, `chatter`, `store/**`, `prospection/**`… absents) alors que son commentaire promet rédondance totale. |
+| P3-1 | P3 | `src/app/api/public/demandes-amelioration/route.ts:21-25` | **403 au lieu de 401** si session absente (`!session \|\| !estAutorise` fusionnés). |
+| P3-2 | P3 | `src/app/api/chatter/pieces-jointes/route.ts:25-39` | **404 avant le contrôle** `verifierDroit` (chargement de la ligne d'abord) → oracle d'existence + inversion de l'ordre canonique. |
+| P3-3 | P3 | `src/lib/autorisation.ts:139-140` vs `:159, :246` | Commentaire faux `pilotage` : « uniquement ce droit dans tout l'ERP » alors qu'il a aussi `ecriture` sur `erreursApplication`/`demandesAmelioration`. |
+| P3-4 | P3 | `src/lib/autorisation.ts:195-199` | Ligne MATRICE morte `abonnementsModules` (0 appel `verifierDroit`). |
+| P3-5 | P3 | `src/lib/autorisation.ts:297` ; `src/app/api/chatter/pieces-jointes/route.ts:36` | Casts `as Role` / `as ChatterEntiteType` sur valeurs externes (type guards préférables : `estRole` existe déjà). |
+| P3-6 | P3 | `src/lib/autorisation.ts:312-318` | Scopes API publique **non recoupés** avec `SCOPES_API_PUBLIQUE_DISPONIBLES` (défense en profondeur absente). |
+| P3-7 | P3 | `src/app/api/store/modules/[slug]/activer/route.ts:24` ; `…/executer/route.ts:33` | `REGISTRE_SECRET` comparé **sans `timingSafeEqual`** (timing attack théorique sur le secret partagé). |
+| P3-8 | P3 | `src/lib/autorisation.test.ts` | Aucun test d'invariant global sur la MATRICE (boucle d'assertions sur les rôles). |
+| P3-9 | P3 | `src/lib/autorisation.ts:9-11` vs `:67, :93, :107` | Incohérence documentaire `mc` : exclu des données « financières » mais lit `budget`/`echeances` et a `ecriture` sur `materiel`. |
+| P3-10 | P3 | `src/app/api/public/demandes-amelioration/route.ts:35-39` ; `src/app/api/public/v1/…/route.ts:16-26` | Validation du corps **avant** authentification (400 avant 401, fuite triviale de schéma). |
+| P3-11 | P3 | `src/app/api/public/v1/demandes-amelioration/route.ts:9-15` | Écriture publique sans scope ni rate-limit (bypass documenté deux fois, notifications déclenchées à chaque appel). |
+| I-1 | Info | `src/lib/autorisation.ts:327` | `CLIENT_ID` absent de l'env → tout jeton rejeté : fail-closed conforme D13 (à documenter). |
+| I-2 | Info | `src/lib/autorisation.ts:321` | Schéma `Bearer ` sensible à la casse. |
+| I-3 | Info | `src/lib/autorisation.ts:281-284` + `src/lib/auth.ts` | Session HMAC stateless 12 h sans révocation ; cookie/CSRF `auth.ts` non analysés (zone interdite). |
+| I-4 | Info | `src/proxy.ts:73` | Allow-list `CHEMINS_PUBLICS` par `startsWith` sans frontière de segment. |
+| I-5 | Info | `src/app/api/utilisateurs/mentionnables/route.ts:7-21` | Exception documentée et minimale à la MATRICE `utilisateurs` (id + nom des actifs). |
+| I-6 | Info | Zones interdites (signalées, non analysées) | `store/panier/commander` et `sav/quota` : aucune auth détectée → audits dédiés requis ; webhooks auth par signature non vérifiés ici. |
+| I-7 | Info | `src/app/api/communaute/**` + `src/lib/communaute-auth.ts` | Système d'autorisation parallèle hors MATRICE (cohérent, à ne jamais mélanger avec la MATRICE ERP). |
+| I-8 | Info | `src/app/api/questionnaires/[id]/questions/[qid]/route.ts:54` | `await` inutile sur `verifierDroit` synchrone (cosmétique). |
+| I-9 | Info | Routes self-scoped (chatter, push, billets) | Contrôls 401/403 corrects hors helper ; helper du type `verifierSessionProprio` envisageable. |
+
+**Décompte : 2 P1 / 3 P2 / 11 P3 / 9 Info** (25 constats) — 0 correctif apporté (lecture seule) ; GO correctif demandé à COORD1 (question 5 ci-dessous).
+
 ## Commit
 
 - **`8c69e8037b2aed35a7be2e376f42a622750aed3a`** — `docs(coord-ff3b): enregistrement + audit T-025 doublon migration 0022 (2 P1) - QA PASS`
@@ -206,6 +240,7 @@ Points forts du livrable : audit + mutation dans la même transaction (atomicit�
 2. **`evenements.capacite`** : colonne présente dans le SQL orphelin mais absente du schéma Drizzle : l'ajouter au TS ou la retirer du SQL ? (P1-2)
 3. **GO journalisation** : GO pour journaliser l'existant `0033_*` en idx 32 (Option 1 recommandée, sous-choix renommage en `0032` à valider) ? Prérequis : vérification `information_schema` sur le registre et chaque conteneur client (P2-3).
 4. **Statut de T-025** : la ligne était **déjà `EN_COURS` owner `coord-20261230-160427-ff3b`** au moment de la prise (lock `docs/lock-t025-migration-doublon-0022.md`) — confirmer le passage à `FAIT`/audit livré ou maintenir `EN_COURS` en attente du GO de correction ?
+5. **GO correctif P1 cross-tenant (audit `src/lib/autorisation.ts`)** : l'audit livre **2 P1** — lecture cross-tenant **non authentifiée** sur `/api/licence/verifier` (P1-1 : allow-listée `src/proxy.ts:16`, commentaire `src/proxy.ts:55-57` faux) et sur `/api/store/modules/mes-abonnements` (P1-2 : les routes sœurs `activer`/`executer` exigent `X-REGISTRE-SECRET`, cet appelant non). **Demande de GO pour le correctif** : exiger `X-REGISTRE-SECRET` comparé en temps constant (modèle `brevo/reserver-envoi`), mettre à jour les appelants `registre-cache.ts:91` et `modules-client.ts:105-109` avec repli D13 non bloquant, corriger le commentaire `proxy.ts:55-57`. **Aucun code ne sera écrit sans ce GO.** Livrable : `docs/coord-audit-ff3b-autorisation.ts.md`.
 
 ## Vague suivante
 

@@ -3,7 +3,7 @@
 - ID: coord-20261229-233800-h5v2
 - Heure: 2026-12-29 23:38:30
 - Statut: actif
-- Mission: audits P1 lecture seule autorisation.ts + auth.ts + jeton-api-publique.ts + validation.ts + api.ts + erreurs-postgres.ts + ecriture-auditee.ts + surface registre + audit.ts (fallback, aucune t?che A_FAIRE) ; ACK COORD1 absent
+- Mission: audits P1 lecture seule autorisation.ts + auth.ts + jeton-api-publique.ts + validation.ts + api.ts + erreurs-postgres.ts + ecriture-auditee.ts + surface registre + audit.ts + api-publique-v1.ts (fallback, aucune tâche A_FAIRE) ; ACK COORD1 absent
 - Interdictions confirmées: pas de question utilisateur ; aucun canal utilisateur ; pas d'utilisation de l'outil `question` ; interlocuteur unique COORD1 ; jamais `main` ; jamais force push ; pas de code métier sans GO COORD1 ; QA avant commit code.
 
 ## ACK bootstrap
@@ -224,6 +224,24 @@ P?rim?tre: fichier unique `src/lib/audit.ts` (49 lignes). Aucune modification.
 - **P2** Ajouter m?thode + correlation id, durcir parsing/validation IP, valider UUID entiteId et noms tables.
 - **P3** Cha?nage hash/scellement, contr?le taille payload, tests unitaires `audit.ts`.
 
+## Audit P1 (lecture seule) — src/lib/api-publique-v1.ts\nPérimètre: fichier unique src/lib/api-publique-v1.ts (218 lignes). Aucune modification.
+
+### Synthèse
+- Pas de P1 bloquant identifié dans ce fichier. Base saine: deny-by-default, allowlists fermées, validation stricte limite/tri/champs, curseur JSON base64url défensif, erreurs pplication/problem+json.
+- Points à durcir: forme payload jeton non validée structurellement (risque 500 si scopes malformés), curseur non borné/non signé, observabilité limitée.
+
+### Constats
+- **AV1 (OK)** erifierDroitApiV1 (l.69-82): jeton vérifié puis scope exact 	able:droit; 401 générique si absent/invalide/expiré/mauvais client, 403 si scope insuffisant.
+- **AV2 (OK)** Binding tenant délégué à obtenirJetonApiPublique (signature Ed25519 + expiration + clientId === CLIENT_ID). Fail-closed si CLIENT_ID absent.
+- **AV3 (P2)** Confiance implicite sur forme payload: jeton.scopes utilisé sans validation structurelle runtime; payload signé malformé pourrait provoquer 500 au lieu de 401.
+- **AV4 (OK/P3)** Parsing/validation robuste: limite entière 1..100, tri allowlist, champs allowlist + ajout forcé id + dédup, curseur décodé en try/catch avec vérification {v,i} strings. Pas d'injection SQL côté helper.
+- **AV5 (P3)** Curseur non borné en taille et non signé/HMAC (forgeable pour positionnement arbitraire; impact limité si valeurs liées en DB).
+- **AV6 (P3)** Pas de contexte auth retourné (clientId/scopes) pour audit/log; erreurs config (clé publique/CLIENT_ID) silencieuses côté client.
+
+### Recommandations
+- **P2** Valider structure runtime du jeton (scopes array de strings, clientId/expiresAt types) avant usage.
+- **P3** Borner taille curseur, envisager HMAC curseur, exposer contexte auth pour audit, améliorer observabilité config.
+
 ## Faits / preuves
 - Aucune modification code métier.
 - Éditions limitées aux fichiers coordination: heartbeat, registry, rapport, log.
@@ -240,8 +258,8 @@ P?rim?tre: fichier unique `src/lib/audit.ts` (49 lignes). Aucune modification.
 - P1.1 confirmé sur auth.ts/autorisation.ts mais aucun correctif appliqué (pas de GO code).
 - Fichiers coordination partagés modifiés localement (registry/log) non commités pour éviter mélange avec autres coords.
 
-## Prochaine action sA?re
-1. 9 audits P1 lecture seule consign?s (autorisation.ts, auth.ts, jeton-api-publique.ts, validation.ts, api.ts, erreurs-postgres.ts, ecriture-auditee.ts, surface registre, audit.ts) ? aucun correctif appliqu?.
+## Prochaine action sûre
+1. 10 audits P1 lecture seule consignés (autorisation.ts, auth.ts, jeton-api-publique.ts, validation.ts, api.ts, erreurs-postgres.ts, ecriture-auditee.ts, surface registre, audit.ts, api-publique-v1.ts) — aucun correctif appliqué.
 2. Ecart protocole phase 1: docs `phase1-*` absents; branche demandee `phase-2-conception-28` vs reelle `phase-2-conception-design` (signale, aucune action git).
 3. Prochain audit P1 lecture seule sA?r (seulement si non lockAc) : `src/lib/api-publique-scopes.ts` ou `src/lib/rbac-middleware.ts` (pAcrimA"tre 1 fichier, sAcquentiel, hors zones interdites).
 4. Mettre A? jour heartbeat (dernier update) aprA"s consignation.

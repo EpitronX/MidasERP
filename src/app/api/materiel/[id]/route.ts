@@ -27,7 +27,20 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   const { id } = await params;
 
-  const validation = validerCorps(materielSchema.extend(champVersion), await request.json());
+  const corps = await request.json();
+
+  // Verrouillage optimiste : le client doit renvoyer le numéro de version lu
+  // (champVersion, src/lib/validation.ts). Contrôle d'absence explicite pour
+  // renvoyer un message en français ; le message générique de zod ne couvre
+  // que les types invalides (« Invalid input: expected number, received … »).
+  if (corps === null || typeof corps !== "object" || !("version" in corps)) {
+    return NextResponse.json(
+      { error: "Le champ version est requis (verrouillage optimiste)." },
+      { status: 400 },
+    );
+  }
+
+  const validation = validerCorps(materielSchema.extend(champVersion), corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

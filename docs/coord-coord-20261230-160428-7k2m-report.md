@@ -491,3 +491,28 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 18 : 4 P1 / 6 P2 / 11 P3 / 18 Info.**
 **Total cumulé (48 audits livrés) : 46 P1 / 120 P2 / 183 P3 / 225 Info.**
+
+## Constats — vague 19 (audits lecture seule)
+
+### Audit 53 — `src/app/api/modules/[id]/suspendre/route.ts` : 2 P1 / 4 P2 / 3 P3 / 4 Info
+
+- **P1-1** — `route.ts:28` : toggle sans machine à états → `soumis → suspendu → approuve` en 2 POST = **publication d'un module jamais revu** au catalogue store (seule une garde UI protège), avec `valideLe NULL` = module fantôme en tête du tri `NULLS FIRST` (M16/P1-D12 confirmé).
+- **P1-2** — `route.ts:30-34` : bascule sans transaction ni `consignerAudit` (et `modules` sans colonne `version` → `modifierAvecAudit` inapplicable) → impossible de reconstituer qui a suspendu quoi.
+- P2 : TOCTOU (UPDATE sans WHERE de transition, retour non vérifié), POST non idempotent (retry = action inversée), `id` non uuid → 500, suspension incomplète (versions restent `approuve` → binaire toujours exécutable).
+- P3 : 0 test, corps ignoré/non validé, requêtes DB sans try/catch.
+- Info : `verifierDroit` `modules:ecriture` administrateur seul + filet RBAC ✓, `valideLe` non touché, réponse brute sans secret.
+
+### Audit 54 — `src/app/api/modules/[id]/executer/route.ts` : 0 P1 / 5 P2 / 7 P3 / 7 Info
+
+- P2 : `id` non uuid → 500, select/`readFile`/`executerModule` hors try → 500 (jamais de 404), corps non borné (pas de garde `Content-Length` → DoS mémoire), **module `suspendu` toujours exécutable** (jointure `modules.statut` absente, la jumelle store la fait), 0 test.
+- P3 : 409 au lieu de 404, aucun rate-limit sur l'exécution WASM (CPU), `wasmHacheSha256` jamais re-vérifié (contrat documenté non implémenté), aucune audit d'exécution, tri `revuLe DESC` = `NULLS FIRST`, `contexteClient` codé en dur, « registre central uniquement » non appliqué côté serveur.
+- Info : `verifierDroit` en tête + double filet ✓, sandbox saine (WASI off, hôtes fermés, 1 Mo, 2 s) ✓, 0 appel externe (D13 sans objet) ✓, route orpheline (aucun appelant), doc `etat-courant.md:50` obsolète (« lecture » vs `ecriture` réel).
+
+### Audit 55 — `src/app/api/auth/login/route.ts` : 0 P1 / 2 P2 / 6 P3 / 4 Info
+
+- P2-1 — clé `IP:email` sans plafond IP-seul (confirmé) → attaque distribuée ou balayage d'e-mails illimité. P2-2 — 1re valeur XFF falsifiable si l'app joignable hors proxy (conditionnel) → 429 neutralisé (à traiter avec T-024/T-025 lockés, ne pas fixer seul).
+- P3 : repli clé `inconnue:<email>` = lockout DoS du compte, aucune journalisation des échecs, 0 test de route, e-mail non normalisé en casse, corps non borné + validation avant limiteur (bypass partiel par requêtes 400), **le 429 est écrasé par l'UI login** (affiche toujours « Identifiants invalides »).
+- Info : **contexte transmis réfuté** — XFF déjà normalisé ici, message 401 unique ✓, hash factice anti-timing ✓, JSON protégé ✓, cookie conforme ✓, 429 avant DB + reset au succès ✓ ; `src/lib/auth.ts` non ouvert ; `limiteur.ts` mémoire = T-024 locké.
+
+**Total vague 19 : 2 P1 / 11 P2 / 16 P3 / 15 Info.**
+**Total cumulé (51 audits livrés) : 48 P1 / 131 P2 / 199 P3 / 240 Info.**

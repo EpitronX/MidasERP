@@ -491,3 +491,66 @@
 28. Le script est-il encore censé être relancé en production après customisation client ? (si non, la question 27 se limite à P2-1)
 29. Un STOP est-il attendu ? Mes 7 tours sont consignés ; les 11 tâches restantes exigent un GO que je n'ai pas (ACK COORD1 toujours absent).
 30. La QA n'est pas totalement verte : 24 tests en échec sur 3 fichiers de test non trackés d'autres agents (routes renvoyant 403). Faut-il que je m'abstienne de commiter tant que la suite n'est pas verte, ou le commit docs est-il autorisé sur la base lint/tsc/build verts ? Réponse appliquée : commit docs effectué sur la base lint/tsc/build verts, cause externe documentée.
+
+---
+
+# Tour 9 — audit P1 de repli : `src/lib/chatter.ts`
+
+## Tâche / périmètre
+
+- Repli lecture seule : `src/lib/chatter.ts` (76 lignes, module de fonctions pures, zéro import).
+- Éligibilité prouvée : aucun des 19 locks actifs ne couvre ce fichier (le lock `hdz4-chatter-racine` qui le couvrait a été purgé du disque ; seul lock chatter restant = `hdz4-chatter-mentions-lu`, route `[id]/lu` uniquement) ; hors zones interdites ; jamais audité (0 « Audit P1 livré » ; `coord1-report.md:155` note « chatter : livrer l'audit après libération des locks »).
+- Lock d'audit : `docs/lock-audit-23vr-chatter.md`, libéré en fin de tour.
+- Candidats écartés avec preuve : `src/scripts/purger-donnees-temporaires.ts` (importe la table `documents` → proximité de zone), `src/lib/annuaire-quota.ts` (voisinage zone contacts, fix T-034 déjà FAIT).
+- Contrôle mémoire : 8291604 kB (> 2500000).
+- Aucun fichier `src/` modifié, aucun commit code. Les routes ont été lues en contexte uniquement (lock `hdz4-chatter-mentions-lu` respecté, aucune édition).
+
+## Constats
+
+### P1
+
+- Aucun. Module pur (aucune requête SQL, aucun IO, aucun rendu HTML) ; appelants 100 % paramétrés Drizzle ; API sous `verifierDroit` MATRICE deny-by-default ; aucun XSS stocké identifié (corps/mentions/noms en nœuds texte React, pièces jointes en `Content-Disposition: attachment`, `typeMime` blanchi).
+
+### P2
+
+- P2-1 (L16-20) — Garde de type fausse : `valeur in CHATTER_ENTITES` teste la chaîne de prototype → `"constructor"`, `"toString"`, `"__proto__"` renvoient `true` alors que ce ne sont pas des `ChatterEntiteType` ; la signature `valeur is ChatterEntiteType` ment au compilateur. Aujourd'hui fail-closed par accident (MATRICE deny-by-default), mais la sécurité ne repose que sur l'ordre des vérifications. Recommandation : `Object.hasOwn(CHATTER_ENTITES, valeur)` + test de non-régression (`"constructor"`, `"__proto__"`).
+- P2-2 (L34, L40-46 + appelant `POST /api/chatter`) — Les IDs de mention extraits ne sont pas de vrais UUID : `([0-9a-f-]{36})` accepte 36 tirets ; ces chaînes vont dans `inArray(utilisateurs.id, …)` → Postgres lève `22P02` → **500 non intercepté**, alors que le message a DÉJÀ été inséré (aucune transaction) → message persisté, mentions/push perdus, retry = duplication. Recommandation : regex UUID strict ou `z.string().uuid()` + `db.transaction` autour du POST.
+- P2-3 (appelants `POST /api/chatter` + `GET /api/chatter/mentions`) — Scoping des mentions non revérifié = fuite de périmètre RGPD : `extraireIdsMentionnes` renvoie les IDs sans contrôle de droit ; le routeur ne vérifie que l'existence. Or `chatterMentions:lecture` est accordé à `mc` et `pilotage` qui n'ont AUCUN droit sur `contacts`/`artistes` → un collègue mentionné dans le fil d'un contact reçoit le `corps` complet (RGPD) + 200 caractères en push. Non-P1 car pas d'escalade depuis un rôle bas (seuls `administrateur`/`gestionnaire` ont `ecriture`) : délégation non contrôlée. Recommandation : filtrer par `estAutorise(u.role, tableDroitPour(entiteType), "lecture")` avant insertion/notify, et revérifier dans `GET /api/chatter/mentions`.
+- P2-4 (appelant `GET /api/chatter`) — Pagination non bornée : aucun `limit`/curseur, jointure en mémoire O(n×m) sur les pièces jointes → réponse de taille illimitée (DoS mémoire/CPU) ; `GET mentions` est lui borné à 50 → le standard existe. Recommandation : `limit` 100 + curseur `?avant=` + chargement groupé.
+
+### P3
+
+- P3-5 (L74-76) — `jetonMention` : ni validation UUID, ni échappement de `]` dans `nomAffiche` → « Dana [admin] » casse le jeton, mention + notification perdues silencieusement.
+- P3-6 (L34) — Singleton regex `g`/`i` partagé : `matchAll` clone (safe) mais tout futur `.test()`/`.exec()` deviendrait stateful (`lastIndex`).
+- P3-7 (POST route) — Aucune transaction ni `allSettled` : un échec webpush hors 404/410 rejette `Promise.all` → 500 APRÈS commit du message (état partiel). Recommandation : `db.transaction` + `Promise.allSettled`.
+- P3-8 — Nombre de mentions non borné (~125 jetons possibles dans un corps de 5000 car.) → 125 inserts + 125 pushes. Recommandation : plafonner (ex. 20).
+- P3-9 — Tests `src/lib/chatter.test.ts` incomplets : aucun cas clé de prototype, ID malformé 36 tirets, nom avec `]`, UUID majuscule, `tableDroitPour`.
+
+### Info
+
+- Info-1 : aucune jointure `contacts` dans le chatter (jointure = `utilisateurs` pour le nom) ; `CHATTER_ENTITES.contact` ne sert qu'à résoudre le droit dans la MATRICE → pas de fuite par jointure ; seule exposition RGPD = P2-3.
+- Info-2 : pas de `client_id` ni de RLS = **conforme** (isolation par conteneur dédié, AGENTS.md interdit le filtre applicatif).
+- Info-3 : aucune injection SQL possible (zéro interpolation, `tableDroitPour` indexe la MATRICE et pas une valeur SQL).
+- Info-4 : aucun XSS stocké — rendu texte React natif, pas de `dangerouslySetInnerHTML`, le chatter n'utilise pas `rendreTexteRiche` (cohérent).
+- Info-5 : droits table-wide uniquement, pas de scoping par ligne (cohérent MATRICE) ; note de conception : le rôle `artiste` n'a aucun droit sur `artistes` → ne voit jamais le chatter de sa propre fiche (accès `/api/moi/*` non étendu) — à confirmer comme voulut.
+- Info-6 : commentaires obsolètes : L30 pointe `src/components/chatter/editeur-message.tsx` (inexistant) ; `schema-metier.ts:890` cite `extraireMentions` au lieu de `extraireIdsMentionnes`.
+- Info-7 : triple synchronisation manuelle `CHATTER_ENTITES` / `chatterEntiteEnum` (schema-metier) / `CHATTER_TABLES` : rien ne relie l'enum DB → type ajouté sans migration enum = erreur runtime à l'insertion.
+- Info-8 : `corps.slice(0, 200)` dans la push peut couper un jeton de mention en plein milieu (cosmétique).
+- Info-9 : `GET /api/utilisateurs/mentionnables` ouvert à tout rôle authentifié (id + nom seulement, `editeur` exclu) — assumé et documenté, conforme D13.
+- Info-10 : `GET /api/chatter` ne vérifie pas l'existence de la fiche → renvoie `[]` (pas de fuite, acceptable).
+- Git : arbre propre, 1 seul commit `cefa656`, test dédié présent (`src/lib/chatter.test.ts`) + 2 tests de routes, 15 refs d'appelants.
+
+## QA
+
+- Aucun fichier `src/` modifié → QA code non requis. Re-QA du tree (2 passes, attentes 60 s puis 180 s) : lint OK, `tsc --noEmit` OK, `npm.cmd run build` OK (Next 16.5.3) ; `npm.cmd test` = 4 échecs sur 574 — TOUS sur `src/app/api/brevo/reserver-envoi/route.test.ts` (fichier NON TRACKÉ d'un autre agent, codifiant une spec plus stricte : 503 + interdiction du fail-open, alors que la route commitée renvoie 500 et dégrade silencieusement — cf. mon analyse T-048b question 24) ; AUCUN échec imputable à 23VR (0 fichier hors `docs/` modifié par ce coordinateur) ; mémoire 9408476 kB.
+
+## Commit
+
+- Commits 1 à 8 : `8679baf`, `1b7a0fb`, `979fd32`+`6ebddb1`, `2dcef7d`+`cd514bd`, `1afd709`+`ee17886`, `7829643`+`173042d`, `5ee87e6`+`7c3015a`, `23f7a53`+`bfc9558`.
+- Commit 9 : à renseigner — `docs(coord): audit P1 src/lib/chatter.ts + cloture tour 9 (23VR).`
+
+## Questions pour COORD1 (suite)
+
+31. GO pour corriger P2-1 (`Object.hasOwn`), P2-2 (UUID strict + transaction POST chatter) et P2-3 (filtre `estAutorise` sur les mentions) ? P2-2 et P2-3 touchent `src/app/api/chatter/route.ts` — périmètre éventuellement à recouper avec le lock `hdz4-chatter-mentions-lu` (route `[id]/lu` distincte).
+32. P2-4 (pagination `GET /api/chatter`) et P3-7 (`allSettled` des pushes) sont-ils intégrables à la même passe ?
+33. Le rôle `artiste` doit-il pouvoir lire le chatter de sa propre fiche (accès `/api/moi/*`) ? Constat Info-5 à trancher comme voulut.

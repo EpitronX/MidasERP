@@ -14,10 +14,16 @@ import {
 } from "@/lib/documents-stockage";
 import { estViolationContrainteFk } from "@/lib/erreurs-postgres";
 import { gedActive } from "@/lib/ged-activation";
+import { enregistrerEchec, estLimite } from "@/lib/limiteur";
 import { documentMetaSchema, validerCorps } from "@/lib/validation";
 
 const MESSAGE_NON_ACTIVE =
   "La GED (gestion électronique de documents) est réservée aux paliers Pro et Custom.";
+
+// Marge laissée au-delà de la taille max du fichier pour les métadonnées du
+// multipart (boundary + champs texte) : c'est le content-length total de la
+// requête qui est comparé, pas l'octet utile du fichier.
+const MARGE_MULTIPART_OCTETS = 1024 * 1024;
 
 const TYPES_DOCUMENT = new Set<string>(documents.typeDocument.enumValues);
 const uuidSchema = z.string().uuid();
@@ -107,6 +113,44 @@ export async function POST(request: NextRequest) {
   }
   const session = obtenirSession(request);
 
+  const maxOctets = tailleMaxOctets();
+  if (!Number.isFinite(maxOctets) || maxOctets <= 0) {
+    return NextResponse.json(
+      { error: "Configuration de taille maximale invalide" },
+      { status: 500 },
+    );
+  }
+
+  // Rate-limit upload par utilisateur (limiteur en mémoire, cf.
+  // src/lib/limiteur.ts) : seul un abus répété (corps trop volumineux)
+  // alimente le compteur, un envoi conforme ne le déclenche jamais.
+  const cleUpload = `documents:upload:${session?.userId ?? "anonyme"}`;
+  if (estLimite(cleUpload)) {
+    return NextResponse.json(
+      { error: "Trop de tentatives d'upload refusées, réessayez plus tard" },
+      { status: 429 },
+    );
+  }
+
+  // Pré-vérification de content-length AVANT tout buffering du corps
+  // multipart en mémoire (request.formData()) : sans cette garde, un corps
+  // géant serait intégralement lu avant d'être rejeté. Même précedent que
+  // src/app/api/contacts/import/route.ts. Si l'en-tête est absent (chunked),
+  // le contrôle fichier.size restera la seule garde.
+  const contentLength = request.headers.get("content-length");
+  if (
+    contentLength &&
+    Number(contentLength) > maxOctets + MARGE_MULTIPART_OCTETS
+  ) {
+    enregistrerEchec(cleUpload);
+    return NextResponse.json(
+      {
+        error: `Fichier trop volumineux (${maxOctets / (1024 * 1024)} Mo maximum)`,
+      },
+      { status: 413 },
+    );
+  }
+
   let formulaire: FormData;
   try {
     formulaire = await request.formData();
@@ -133,14 +177,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Fichier vide" }, { status: 400 });
   }
 
-  const maxOctets = tailleMaxOctets();
-  if (!Number.isFinite(maxOctets) || maxOctets <= 0) {
-    return NextResponse.json(
-      { error: "Configuration de taille maximale invalide" },
-      { status: 500 },
-    );
-  }
   if (fichier.size > maxOctets) {
+    enregistrerEchec(cleUpload);
     return NextResponse.json(
       {
         error: `Fichier trop volumineux (${maxOctets / (1024 * 1024)} Mo maximum)`,

@@ -130,11 +130,17 @@ services:
     environment:
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET doit être défini (voir infra/.env.registre, runbook §2.2)}
     volumes:
-      # Fichiers uploadés et binaires WASM du store, persistés hors de
-      # l'image (mêmes montages que docker-compose.yml racine, volumes
-      # propres au registre pour ne jamais mélanger deux déploiements).
+      # Fichiers uploadés, binaires WASM du store, GED et pièces du
+      # chatter : les 4 mêmes montages que docker-compose.yml racine,
+      # avec des volumes propres au registre pour ne jamais mélanger deux
+      # déploiements. Sans MINIO_ENDPOINT, la GED retombe sur le volume
+      # local documents_data (cf. commentaire du service app en racine) :
+      # ne pas l'omettre, les documents vivraient dans la couche du
+      # conteneur et seraient perdus au rebuild.
       - registre_uploads_data:/app/public/uploads
       - registre_wasm_modules_data:/app/wasm-modules
+      - registre_documents_data:/app/stockage/documents
+      - registre_chatter_data:/app/stockage/chatter
     healthcheck:
       test:
         [
@@ -186,3 +192,5 @@ volumes:
   registre_redis_data:
   registre_uploads_data:
   registre_wasm_modules_data:
+  registre_documents_data:
+  registre_chatter_data:

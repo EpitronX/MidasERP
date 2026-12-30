@@ -1,6 +1,7 @@
 # Rapport — coord-20261230-160428-7k2m
 
 ## ACK
+
 - ID : coord-20261230-160428-7k2m
 - Heure début : 2026-12-30T16:04:28+01:00
 - Statut : actif
@@ -10,6 +11,7 @@
 - Fichiers créés : `docs/heartbeat-coord-20261230-160428-7k2m.md`, ligne ajoutée `docs/coord-registry.md`, ligne CONNECT `docs/coord-log.md`, le présent rapport.
 
 ## Tâche / périmètre
+
 - 0 tâche A_FAIRE réellement libre (les 6 tâches marquées A_FAIRE — T-025, T-026, T-027, T-031-bis, T-032-bis, T-033-bis — ont toutes un `docs/lock-*.md` `Statut: locké`).
 - Repli bootstrap : audits P1 LECTURE SEULE sur périmètres non lockés et hors zones interdites.
 - Périmètres audités (1 agent = 1 fichier) : `src/lib/api.ts` (+ `src/lib/api.test.ts`) et `src/lib/validation.ts` (+ `src/lib/validation.test.ts`). Aucune édition hors docs.
@@ -17,6 +19,7 @@
 ## Constats P1 / P2 / P3 / Info
 
 ### Audit 1 — `src/lib/api.ts` : 0 P1 / 2 P2 / 5 P3 / 8 Info
+
 P2-1 — `supprimerParId` ne valide pas le format UUID de `id` (`src/lib/api.ts:21,26`) : un id malformé provoque une erreur Postgres 22P02 hors du catch 23503 → 500 au lieu de 404/400. 22 routes DELETE impactées. Correction : regex/zod uuid en tête de helper → 404 avant appel DB.
 P2-2 — Aucun test de `supprimerParId` (`src/lib/api.test.ts:4-17` est un doublon pur de `erreurs-postgres.test.ts`) : le contrat 401/403/404/409/204 n'est couvert nulle part.
 P3-1 — `switch` sans `default` ni type de retour explicite (`api.ts:17,28-41`).
@@ -27,6 +30,7 @@ P3-5 — Contrat 500 non conforme `{error}` si échec non-FK (`api.ts:26-41`).
 Info-1..8 — pas d'injection SQL, ordre droits→DB correct, 204/audit transactionnel OK, double surface d'export des helpers d'erreur, `estViolationUniciteEmail` détecte tout 23505, doublon de test, fichier `.ts.patch` mort, course select→delete sans verrou.
 
 ### Audit 2 — `src/lib/validation.ts` : 0 P1 / 6 P2 / 7 P3 / 8 Info
+
 P2-1 — `dateSchema` ne valide pas le calendrier (`validation.ts:7-9`) : `"2026-02-30"` accepté → INSERT échoue → 500 au lieu de 400 (point d'entrée public API comprise).
 P2-2 — Corps JSON invalide → `request.json()` lève avant `validerCorps` → 500 au lieu de 400 `{error}` (`validation.ts:739-751`).
 P2-3 — Clés inconnues strippées silencieusement par zod : PATCH avec faute de frappe = 200 sans effet (tous `z.object`, ex. `:44, :146, :276`). `.strict()` recommandé sur les `*MajSchema`.
@@ -39,14 +43,17 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 **Total : 0 P1 / 8 P2 / 12 P3 / 16 Info.**
 
 ## QA
+
 - Contrôle mémoire avant vague : `wmic` → 4 067 620 Kio (> 2 500 000, vague parallèle autorisée).
 - QA CI complet VERT sur branche phase-2-conception-design : `npm.cmd run lint` OK · `npm.cmd test` OK (65 fichiers, 417 tests, 0 échec) · `npx.cmd tsc --noEmit` OK (code 0) · `npm.cmd run build` OK (Next 16.5.3, 115/115 pages). 2 warnings Turbopack préexistants non liés : `src/lib/auth.ts:1` (crypto en Edge Runtime) et `src/app/api/chatter/[id]/pieces-jointes/route.ts:67` (path.join dynamique).
 - Aucun code métier modifié : QA sur état inchangé.
 
 ## Commit
+
 - Commit 1 (docs session + audits + QA) : 7495f7b. Fichiers : heartbeat, coord-registry.md, coord-log.md, rapport.
 
 ## Questions pour COORD1
+
 1. ACK COORD1 absent pour coord-20261230-160428-7k2m : confirmer la prise de session.
 2. Fichier de log scindé : `docs/coord-log.md` n'est qu'un pointeur `Voir phase1-coord-log.md` réécrit par un acteur concurrent ; ma ligne CONNECT existe en double (`coord-log.md` + `phase1-coord-log.md:207`). Lequel fait foi ?
 3. Registre scindé : `docs/coord-registry.md` (créé selon bootstrap) vs `docs/phase1-coord-registry.md` (verrou T-027). Fusion à prévoir ?
@@ -55,6 +62,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 6. Recommandations correctives issues des audits : traiter P2-1 `api.ts` (UUID) et P2-1 `validation.ts` (calendrier) en priorité — affectation souhaitée ?
 
 ## RSI — passe après vague 1
+
 - ANALYSE : enregistrement (heartbeat/registre/log/rapport) OK ; 2 audits P1 livrés (api.ts, validation.ts) ; QA CI vert ; commits `7495f7b` + `f182e4e` sur `phase-2-conception-design` ; 0 lock pris (aucune tâche A_FAIRE réellement libre) ; ACK COORD1 toujours absent.
 - IRRITANTS : (1) `docs/coord-log.md` réduit en pointeur `Voir phase1-coord-log.md` puis réécrit par un acteur concurrent → ligne CONNECT en double ; (2) registre scindé `coord-registry.md` / `phase1-coord-registry.md` (verrou T-027) ; (3) file `coord-tasks.md` : 6 tâches A_FAIRE alors que 6 locks actifs (colonne lock en retard) ; (4) 3 lignes registre `...T160000Z-bis31/32/33` annoncent « lock libre à prendre » alors que locks hdz4/agent4 actifs (conflit latent) ; (5) ACK COORD1 systématiquement absent pour tous les enfants ; (6) bruit git important : ~35 fichiers docs concurrents non commités dans l'arbre.
 - PROPOSITIONS (bus) : ajouter dans `docs/coord-tasks.md` une règle de synchro lock/file à chaque prise ; trancher le log de référence unique ; prévoir une passe de commit groupé docs par COORD1 ; exiger une ligne ACK COORD1 à chaque session.
@@ -63,6 +71,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 ## Constats — vague 2 (audits lecture seule)
 
 ### Audit 3 — `src/lib/autorisation.ts` : 0 P1 / 2 P2 / 6 P3 / 8 Info
+
 - MATRICE deny-by-default saine (`autorisation.ts:277-279`), aucun droit par défaut, `artiste` sans aucun droit table-wide, `editeur` limité à 2 tables, aucun oracle d'existence (messages statiques).
 - P2-1 — aucun test d'invariant de rôles (un ajout futur `suppression` à `gestionnaire` ou droit table-wide à `artiste` ne ferait échec nulle part) (`autorisation.test.ts:4-57`).
 - P2-2 — aucun test de cohérence MATRICE ↔ routes ↔ `schema-metier.ts` (alias `relevesBancaires`, `commandes`→`commandesModules`, clé morte `abonnementsModules` ; une faute de frappe = 403 permanent) (`autorisation.ts:12-275`).
@@ -70,6 +79,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 - Info : couverture tables métier complète, `MATRICE` non exportée (bloque tests d'invariant), rôle figé 12 h dans le jeton de session, artefact `.ts.patch` orphelin.
 
 ### Audit 4 — `src/lib/ecriture-auditee.ts` : 1 P1 / 4 P2 / 4 P3 / 6 Info
+
 - **P1-1** — `ecriture-auditee.ts:149-156` : le classement FK 23503 est mort en runtime — drizzle-orm 0.45.4 enveloppe toute erreur dans `DrizzleQueryError` (SQLSTATE sur `.cause`, pas de `code`) → `estViolationContrainteFk` renvoie toujours `false` → rethrow → **500 au lieu de 409** sur tout DELETE avec enfants (et idem 23505 pour l'unicité). Les tests sont aveugles car les fixtures sont plates `{code:"23503"}` (`erreurs-postgres.test.ts:6-20`). Correction : dérouler `.cause` dans `estErreurPostgres` + fixtures `DrizzleQueryError`.
 - P2-1 — `supprimerAvecAudit` sans `conditionAcces` (RLS absent sur delete, `:138-143`) — inexploitable aujourd'hui (seuls `administrateur`/`editeur` ont `suppression`, aucun rôle filtré).
 - P2-2 — 23503/23505/**22P02** non mappés sur insert/update (`:40-51, :79-116`) ; aucun `id` de segment validé en uuid → `PATCH/DELETE /api/evenements/pas-un-uuid` = 500 au lieu de 404.
@@ -83,6 +93,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 ## Constats — vague 3 (audits lecture seule)
 
 ### Audit 5 — `src/lib/rls.ts` : 3 P1 / 2 P2 / 2 P3 / 4 Info
+
 - **P1-1** — `rls.ts:35` : `clauseResponsable` retourne `undefined` (aucun filtre) si `session` nulle, alors que `accesAutorise` (:48) échoue en fail-closed dans le même cas → appelant oubliant la vérification lit toute la table. Correction : clause toujours-fausse (`sql\`false\``).
 - **P1-2** — `src/lib/api.ts:17` + `artistes/[id]/route.ts:48` + `evenements/[id]/route.ts:78` : suppression sans aucun filtre RLS (`supprimerParId` ignore le concept) → un `gestionnaire`/`mc` peut supprimer les données d'un collègue (hors périmètre strict, à réaffecter : 1 fichier = 1 agent).
 - **P1-3** — pages Server Components `src/app/artistes/page.tsx:8`, `src/app/evenements/page.tsx:25-29`, `artistes/[id]/page.tsx:19`, `evenements/[id]/page.tsx:20` : lectures DB sans `clauseResponsable`/`accesAutorise` → l'UI montre tout le portefeuille alors que l'API filtre (incohérence API/UI).
@@ -90,6 +101,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 - P3 : `SessionRLS.role: string` (:20), `userId` non validé en uuid → 22P02 (:36). Info : aucune injection SQL, lignes `responsableId NULL` visibles par tous (choix documenté), tables RLS limitées à artistes/contacts/evenements.
 
 ### Audit 6 — `src/lib/audit.ts` : 1 P1 / 2 P2 / 5 P3 / 6 Info
+
 - **P1-1** — `audit.ts:24-49` : zéro test unitaire de `consignerAudit` (3 branches d'acteur + parseur `adresseIp` sans couverture CI).
 - P2-1 — `audit.ts:31-32,44-45` : `avant`/`apres` consignent la ligne entière sans masquage (PII dans un journal immuable sans purge ; `masquerSecrets` existe mais non appliqué).
 - P2-2 — `schema-audit.ts:17` : colonne `cle_api_id` jamais renseignée (`audit.ts:38-48`).
@@ -97,6 +109,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 - Info : immuabilité applicative confirmée (insert seul), tx partagée correcte, pas de fuite via l'URL (pathname seulement), IP = donnée personnelle à durée de conservation à documenter.
 
 ### Audit 7 — `src/lib/texte-riche.ts` : 1 P1 / 2 P2 / 5 P3 / 7 Info
+
 - **P1-1** — `texte-riche.ts:46-56` : `urlPhotoValide` passe l'URL brute à `new URL()` qui SUPPRIME les caractères de contrôle CR/LF/TAB avant analyse → `"https://a.fr/x.jpg\njavascript:alert(1)"` est validé `true` alors que `photo_urls` est un multi-URL délimité par `\n` (`schema-metier.ts:457`) → la 2e ligne n'est jamais validée. Correction : rejeter tout caractère de contrôle (`/[\u0000-\u0020\u007F]/`) avant l'analyse + valider après `split("\n")`. Exploitabilité XSS conditionnée au mode de rendu du consumer vitrine (zone interdite, à transférer).
 - P2-1 — `texte-riche.test.ts:26-43` : aucun test `data:`/`vbscript:`/casse/`\n` interne. P2-2 — `texte-riche.test.ts:4-24` : aucun test de frontière de `rendreTexteRiche`.
 - P3 : `<p></p>` sur texte vide (:23,37), `null` → TypeError (:23), CRLF laissé (:27), `***a***` tags croisés (:18), `http:` accepté (:52).
@@ -108,6 +121,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 ## Constats — vague 4 (audits lecture seule)
 
 ### Audit 8 — `src/lib/rbac-middleware.ts` : 1 P1 / 3 P2 / 4 P3 / 6 Info
+
 - **P1-1** — `rbac-middleware.ts:40` vs `src/app/api/sav/quota/route.ts:6-14` : préfixe `/api/sav` absent du filet et route sans `verifierDroit` → tout rôle authentifié lit le quota SAV de n'importe quel `clientId` (fuite multi-tenant). **Déjà remonté par hdz4 → à consolider, pas compter deux fois.**
 - P2-1 — ~11 familles de préfixes manquantes dans `PREFIXES_RBAC` (`rbac-middleware.ts:17-46`) : `/api/admin`, `/api/configuration-initiale`, `/api/parametres-financiers`, `/api/dons`, `/api/releves-bancaires`, `/api/diffusion`, `/api/diffusion-plateformes`, `/api/recherche-entreprises`, `/api/prospection`, `/api/chatter`, `/api/store` → filet inopérant sur ~40 routes à contrôle unique (famille déjà remontée hdz4).
 - P2-2 — piège de correction : `/api/store/*` sorti du filet par `proxy.ts:46-47` (chemins publics) AVANT l'appel RBAC → tout ajout de préfixe store serait silencieusement inopérant.
@@ -116,6 +130,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 - Info : 0 faux mapping sur 28 préfixes, fail-closed rôle → 403, aucun oracle d'existence, `estAutorise` réutilisé (source unique), chatter à traiter au niveau route, 7/7 tests OK.
 
 ### Audit 9 — `src/lib/erreurs-postgres.ts` : 1 P1 / 2 P2 / 2 P3 / 2 Info
+
 - **P1-1 CONFIRMÉ** — `erreurs-postgres.ts:6` : `!("code" in erreur)` → `DrizzleQueryError` (drizzle 0.45.4) n'a pas de `code`, SQLSTATE sur `.cause` → `estViolationContrainteFk`/`estViolationUniciteEmail` toujours `false` → rethrow → **500 au lieu de 409** sur ~25 sites : 21 routes `supprimerParId` + `utilisateurs/route.ts:64` + `utilisateurs/[id]/route.ts:96` + `communaute/auth/inscription/route.ts:41` (unicité email). Preuve : `"code" in e = false`, `e.cause.code = "23503"` (vérifié en runtime node).
 - P2-1 — 22P02 (uuid invalide) non géré (0 occurrence dans `src/`) → `PATCH/DELETE /api/<table>/pas-un-uuid` = 500 au lieu de 400/404.
 - P2-2 — fixtures plates `{code:"23503"}` dans `erreurs-postgres.test.ts:6-20` et `api.test.ts:6-16` → faux vert (la suite passe pendant que les helpers sont morts).
@@ -123,6 +138,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 - Info : 100 % des erreurs SQL passent par Drizzle (aucun `client.unsafe`) → aucun chemin chanceux.
 
 ### Audit 10 — `src/lib/jeton-api-publique.ts` : 1 P1 / 3 P2 / 5 P3 / 5 Info
+
 - **P1-1** — `jeton-api-publique.ts:72` : `revoquerJetonApiPublique` n'a aucun appelant hors tests ; `PATCH /api/cles-api/[id]/route.ts:41-51` ne pose que `revoqueeLe` en base → la liste de révocation reste vide, la révocation d'une clé n'invalide aucun jeton en circulation (T-023 « sous GO COORD1 »).
 - P2-1 — `clientId === CLIENT_ID` contrôlé uniquement dans `autorisation.ts:327`, pas dans `verifierJetonApiPublique` (:127-169) → tout futur appelant direct contourne l'isolation inter-clients.
 - P2-2 — store de révocation en mémoire/Map (:41-51), réinitialisé au redémarrage, non partagé entre instances.
@@ -136,6 +152,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 ## Constats — vague 5 (audits lecture seule)
 
 ### Audit 11 — `src/lib/api-publique-scopes.ts` : 0 P1 / 3 P2 / 4 P3 / 6 Info
+
 - Liste fermée stricte (6 scopes), déni par défaut, 0 orpheline, cohérent avec la MATRICE — convergence avec 6 audits antérieurs (0 P1 fonctionnel).
 - P2-1 — la liste n'est consultée qu'à la création de clé ; `estAutoriseParScope` (`autorisation.ts:312-318`) ne filtre pas et l'émission du jeton signe `trouvee.scopes` brut (`cles-api/jeton/route.ts:40`) → un scope hors liste en DB devient actif.
 - P2-2 — `demandesAmelioration` exposé en écriture à toute clé valide sans figurer dans la liste (divergence r3x9 P1 vs autres P2 → arbitrage COORD1).
@@ -143,12 +160,14 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 - P3 : logique dupliquée dans 2 routes, `validation.ts:423` sans `z.enum`, type `ScopeApiPublique` non consommé, écho de la saisie dans le message d'erreur.
 
 ### Audit 12 — `src/app/api/artistes/[id]/route.ts` : 0 P1 / 2 P2 / 3 P3 / 4 Info
+
 - P2-1 — `[id]` jamais validé en uuid (route.ts:13,47) → 22P02 → 500 au lieu de 400/404.
 - P2-2 — aucun test de route (modèle réutilisable : `questionnaires/[id]/route.test.ts`).
 - P3 — DELETE sans `conditionAcces` (latente, inexploitable : `suppression` = administrateur seul, non filtré), `responsableId` FK non contrôlée → 500, `request.json()` sans garde → 500.
 - Info : GET unitaire absent (405), `verifierDroit` bien présent sur les 2 verbes, verrou optimiste/audit conformes, clés inconnues strippées.
 
 ### Audit 13 — `src/app/api/evenements/[id]/route.ts` : 1 P1 / 2 P2 / 3 P3 / 5 Info
+
 - **P1-1** — `route.ts:53` : `lieuId: d.lieuId ?? null` convertit un champ absent en `null` explicite → **chaque PATCH du formulaire officiel (qui n'envoie jamais `lieuId`) efface `lieu_id`** → perte de données silencieuse, la vitrine perd son affichage. Correction : `lieuId: d.lieuId` (comme `responsableId` à la ligne 58).
 - P2-1 — DELETE sans condition RLS (structurellement confirmé, inexploitable aujourd'hui : `suppression` = administrateur non filtré + double filet RBAC) → dette transverse sur `supprimerParId` (24 routes).
 - P2-2 — 0 test de route.
@@ -161,12 +180,14 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 ## Constats — vague 6 (audits lecture seule)
 
 ### Audit 14 — `src/app/api/cles-api/route.ts` : 1 P1 / 3 P2 / 4 P3 / 7 Info
+
 - **P1-1** — `route.ts:24-28` (GET) et `:66-70` (POST) : double garde contradictoire `refuserSiCleInterneInvalide` (S2S, appelant = conteneur client sans cookie) + `verifierDroit` (exige cookie session) → **401 systématique → 503 « Registre central injoignable » : création/liste/révocation des clés API 100 % morte en prod**, fail-closed. Décision non réconciliée (docs/phase-3-architecture-decision.md vs rapport m7q9) → arbitrage COORD1 requis.
 - P2-1 — POST émet un secret sans audit (`creerAvecAudit` absent). P2-2 — `clientId` auto-déclaré (query/corps), non lié à l'identité d'appelant → risque trans-locataire. P2-3 — tests sans assertion anti-fuite `secretHash`, sans 400 scopes/404 client/503.
 - P3 : aucune expiration/rotation de clé (colonne `expireLe` absente), `catch` muets, pas d'unique `(client_id, nom)`, pas de rate-limit sur POST.
 - Info : secret `randomBytes(32)` hashé en base et affiché 1 seul fois ✓, scopes liste fermée validée 2 fois ✓, garde interne `timingSafeEqual` ✓, codes `{error}` conformes.
 
 ### Audit 15 — `src/app/api/utilisateurs/[id]/route.ts` : 3 P1 / 4 P2 / 6 P3 / 6 Info
+
 - **P1-1** — `route.ts:96-102` : 409 « e-mail déjà utilisé » jamais renvoyé → `DrizzleQueryError` enveloppe l'erreur (drizzle 0.45.4, `code` sur `.cause`) → rethrow → 500 (confirmé aussi sur `utilisateurs/route.ts:64` et `communaute/auth/inscription/route.ts:41`).
 - **P1-2** — `route.ts:151-154` : `delete` hors `try` alors que 15+ FK `ON DELETE no action` référencent `utilisateurs.id` → tout compte ayant « vécu » est indeletable → 500 au lieu de 409.
 - **P1-3** — `route.ts:74-88` et `:151-154` : UPDATE/DELETE bruts sans `consignerAudit` ni `modifierAvecAudit` → promotions de rôle/mots de passe/suppressions sans aucune trace (table `utilisateurs` sans colonne `version`).
@@ -175,6 +196,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 - Info : `verifierDroit` par verbe conforme, cible `editeur` en 404 ✓, `motDePasseHash` masqué ✓, `editeur` exclu du schéma ✓.
 
 ### Audit 16 — `src/app/api/billets/[id]/entree/route.ts` : 1 P1 / 2 P2 / 4 P3 / 4 Info
+
 - **P1-1** — `route.ts:25-36` : contrôle d'état absent — la condition ne teste que `isNull(scanneLe)`, jamais `billets.statut` → un billet `annule` (remboursé) ou `liste_attente` **se scanne comme valide** → contournement du contrôle d'entrée et de la jauge. Correction : exiger `statut = "confirme"` + 409.
 - P2-1 — écriture directe sans bump `version` ni audit (contourne le verrou optimiste ; même trou sur `annulerBilletEtPromouvoir` et `chatter/mentions/.../lu`) → angle mort systémique des transitions d'état.
 - P2-2 — 0 test de route (modèle : `chatter/mentions/[id]/lu/route.test.ts`).
@@ -187,6 +209,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 ## Constats — vague 7 (audits lecture seule)
 
 ### Audit 17 — `src/lib/billetterie-anti-surreservation.ts` : 3 P1 / 5 P2 / 3 P3 / 3 Info
+
 - **P1-1** — `:165-176` TOCTOU : le billet est lu AVANT le verrou `FOR UPDATE` sur l'événement → deux annulations concurrentes promeuvent un 2e billet → `confirmés = capacité + 1`. Correction : verrou avant lecture + condition `UPDATE ... WHERE statut <> 'annule'`.
 - **P1-2** — `:71-74` : `reserverBilletAvecGestionCapacite` n'a AUCUN appelant (grep = 1 occurrence) alors que le doc-comment affirme « utilisée par les deux points d'entrée » → inserts réels contournent (`api/billets/route.ts:29-34`, `api/public/billets/route.ts:27-35`, `api/public/v1/billets/route.ts:97`) → **surréservation garantie, liste d'attente/promotion mortes**.
 - **P1-3** — `:178-182`, `:194-198`, `:102-112` : annulation/promotion/insert sans `version` ni `consignerAudit` (contexte confirmé) → transitions intracifiables.
@@ -195,6 +218,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 - Info : atomicité réservation conforme (verrou avant comptage), alerte 85 % sérialisée, dégradation `capacite=null` documentée.
 
 ### Audit 18 — `src/lib/cle-interne.ts` : 0 P1 / 1 P2 / 4 P3 / 4 Info
+
 - P2-1 — `:13-19` : seul rejet de la chaîne vide → le **placeholder public** `changez-moi-avec-une-valeur-aleatoire-longue` (`.env.example:17`) ou une clé de 4 caractères sont acceptés ; `CLES_API_CLE_INTERNE` jamais validée au démarrage (`env.ts:226-229` n'a que DATABASE_URL/SESSION_SECRET) → auth S2S devinable si secret faible. Correction : rejeter `trim().length < 32` ou le placeholder + contrôle au boot.
 - P3 : branche `timingSafeEqual` jamais exercée par les tests (longueurs égales), `nomVariable` figé (copie Brevo en 500 vs 503), pas de validation au démarrage, corps 401 non asserté identique.
 - Info : timing-safe ✓, fail-closed 503 ✓, aucun secret en message/log ✓, stubs `vi.stubEnv` non nettoyés.
@@ -205,6 +229,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 **Total cumulé (18 audits livrés) : 18 P1 / 44 P2 / 63 P3 / 85 Info.**
 
 ## RSI — passe après vague 7
+
 - ANALYSE : 18 audits livrés, 6 commits docs (`7495f7b`, `f182e4e`, `972b3db`, `4e5d27f`, `1e3b274`, `7dcaa9a`, `b9b3ebd`), 0 lock pris par moi, QA CI vert à la vague 1, ACK COORD1 toujours absent.
 - IRRITANTS : (1) pré-vérification de lock désormais systématique — 1 lock rencontré (T-024) correctement respecté ; (2) index git partagé : risque d'embarquer des fichiers d'autres agents (géré par add nominatif + vérification `diff --cached`) ; (3) recouvrements d'audits avec d'autres coordonnés (hdz4, 3ouu, 9swh) : signaler le recoupement plutôt que de compter deux fois ; (4) zones interdites non ouvertes : aucun incident ; (5) ACK toujours absent.
 - PROPOSITIONS (bus) : imposer le contrôle de lock étape 0 pour tous les enfants ; documenter la racine transverse « erreurs DrizzleQueryError / 22P02 / transitions d'état sans version+audit » comme tâche unique (voir Questions) ; conserver l'add nominatif comme pratique git standard.
@@ -213,6 +238,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 ## Constats — vague 8 (audits lecture seule)
 
 ### Audit 20 — `src/lib/env.ts` : 0 P1 / 5 P2 / 5 P3 / 6 Info
+
 - P2-1 — 9 secrets typés `texte` au lieu du helper `secret` (`env.ts:70-107,133-147` : STRIPE_WEBHOOK_SECRET, API_PUBLIQUE_CLE_PRIVEE, VAPID_PRIVATE_KEY, WHATSAPP_TOKEN…) → placeholder/courte valeur acceptée sans erreur.
 - P2-2 — endpoints S3/MinIO (`:129,:136`) hors du contrôle HTTPS du `superRefine` (`:155-159`).
 - P2-3 — `BREVO_QUOTA_SECRET_CLIENT` utilisée en HMAC (`brevo/reserver-envoi/route.ts:57`) mais absente de `schemaEnv` ET de `.env.example`.
@@ -222,6 +248,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 - Info : aucune fuite de valeur dans les erreurs ✓, 100 % des variables du schéma présentes dans `.env.example` ✓, lectures post-démarrage brutes `process.env`, conteneurs cron/scripts non validés, `superRefine` HTTPS sauté si `NODE_ENV` absent.
 
 ### Audit 21 — `src/app/api/billets/route.ts` : 1 P1 / 4 P2 / 6 P3 / 7 Info
+
 - **P1-1** — `route.ts:29-34` : POST qui contourne `reserverBilletAvecGestionCapacite` (grep = 1 occurrence, la définition seule) → insert `creerAvecAudit` sans `statut` (défaut `confirme`), sans verrou, sans comptage, sans alerte 85 % → **surréservation dès que `capacite` est renseignée + liste d'attente/promotion mortes de bout en bout**.
 - P2-1 — `notifier()` hors try/catch après commit (`:36-40`) → 500 post-commit → rejeu = billet dupliqué + webhook perdu.
 - P2-2 — aucune prélecture de l'événement (uuid format seulement) → billets vendus sur événement annulé/terminé.
@@ -231,6 +258,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 - Info : auth/RBAC 3 niveaux conforme, audit transactionnel OK, zod strip empêche d'écrire `statut`/`version`, webhook sûr, lock T-025 (`drizzle/meta/_journal.json`) bloque la journalisation de `0033` = dépendance du correctif, colonne `capacite` absente du schéma Drizzle.
 
 ### Audit 22 — `src/app/api/billets/[id]/route.ts` : 0 P1 / 2 P2 / 9 P3 / 5 Info
+
 - P2-1 — exemption `gestionnaire` + restriction `pilotage` du contrôle par ligne (`:16-17, :69-70, :117-118`) incohérentes avec `rls.ts` → décision produit à trancher (portefeuille vs vue d'équipe).
 - P2-2 — 0 test de route (modèle `cles-api/[id]/route.test.ts`).
 - P3 (9) — `DELETE` sans `verifierDroit` en tête, `[id]` non uuid → 500, `request.json()` sans garde, FK PATCH non capturée → 500, `contactId ?? null` efface le lien si omis, billet sans `contactId` = contrôle par ligne sans effet, « correctif IDOR » des écritures = code mort (`conditionAcces` jamais passé), DELETE d'un billet déjà scanné sans garde-fous, oracle 404/403 sur GET (404 avant le contrôle de portefeuille).
@@ -242,6 +270,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 ## Constats — vague 9 (audits lecture seule)
 
 ### Audit 23 — `src/app/api/billets/[id]/annuler/route.ts` : 2 P1 / 3 P2 / 4 P3 / 6 Info
+
 - **P1-1** — TOCTOU confirmé (`billetterie-anti-surreservation.ts:164-182`) : lecture AVANT verrou `FOR UPDATE`, UPDATE sans condition de statut → double promotion concurrente → capacité dépassée.
 - **P1-2** — `route.ts:17-22` : `scanneLe` ignoré → un billet déjà scanné (entrée accordée) est annulable, libère une place promue à un autre → N scannés + 1 promu. Correction : 409 si `scanneLe` ou statut non annulable.
 - P2-1 — écriture sans `version` ni `consignerAudit` (perte d'audit + lost update avec PATCH concurrent). P2-2 — 0 test (route + fonction). P2-3 — aucun 409 (la route ne connaît que 200/404).
@@ -249,6 +278,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 - Info : `verifierDroit` par verbe OK, 404 OK, idempotence hors concurrence OK ; **réfuté** : rang non unique (sous verrou, count+1 sérialisé), statut « remboursé » inexistant pour `billets`.
 
 ### Audit 24 — `src/lib/push.ts` : 2 P1 / 4 P2 / 4 P3 / 5 Info
+
 - **P1-1** — `push.ts:28, :50-64, :95-97` : `notifier()`/`notifierMention()` peuvent lever (VAPID malformée, DB, delete dans le catch) alors que les 5 appelants sont sans try/catch → **500 post-commit** (`evenements/route.ts:44`, `billets/route.ts:36`, `echeances/route.ts:36`, `chatter/route.ts:115`, `billetterie-anti-surreservation.ts:133,208`) → doublons en retry + webhooks de création jamais déclenchés.
 - **P1-2** — `push.ts:59-64` et `:114-121` : aucun filtre `utilisateurs.actif` → les comptes désactivés reçoivent toujours les notifications (fuite vers un appareil d'ancien salarié).
 - P2-1 — erreurs d'envoi ≠ 404/410 avalées sans journal. P2-2 — 0 test, logique non extractible. P2-3 — `Promise.all` au lieu de `allSettled` (un échec de nettoyage ruine le lot). P2-4 — envoi push dans le chemin critique avant 201 et avant `declencherWebhook`.
@@ -263,6 +293,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 ## Constats — vague 10 (audits lecture seule)
 
 ### Audit 26 — `src/app/api/chatter/route.ts` : 2 P1 / 3 P2 / 4 P3 / 5 Info
+
 - **P1-1** — `route.ts:153` : seul `verifierDroit(tableDroitPour)` appelé, jamais `accesAutorise(session, responsableId)` → un gestionnaire/mc lit ET écrit le fil de fiches portées par un autre (bypass RLS inter-portefeuille).
 - **P1-2** — `route.ts:100-126` : mentions sans aucun contrôle d'accès (`estAutorise` sur la table) ni de compte actif → un `mc` mentionné dans un fil `paiements`/`contacts` reçoit le corps via `/api/chatter/mentions` et push.
 - P2-1 — 500 post-commit (insert mentions + `Promise.all(notifierMention)` sans try/catch) → retry = doublon. P2-2 — aucun rate-limit/anti-spam + fan-out push illimité. P2-3 — 0 test de route.
@@ -270,12 +301,14 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 - Info : codes HTTP conformes, XSS sûr (rendu JSX, aucun `dangerouslySetInnerHTML`), `/api/chatter` absent de `PREFIXES_RBAC` (route seule maîtresse de son authz), `artiste` sans aucun droit chatter (à confirmer). **Recoupement hdz4** à fusionner.
 
 ### Audit 27 — `src/app/api/push/abonnement/route.ts` : 1 P1 / 4 P2 / 4 P3 / 4 Info
+
 - **P1-1** — `route.ts:10` : `endpoint: z.string().url()` sans restriction → `webpush.sendNotification` émet vers n'importe quel hôte → **SSRF sortant authentifié** (déclenchement via mention chatter). Correction : `https://` + allowlist hôtes push connus (FCM/Mozilla/Apple).
 - P2-1 — 0 test de route. P2-2 — `request.json()` → 500. P2-3 — aucune des 3 écritures n'est auditées. P2-4 — DELETE renvoie toujours `200 {ok:true}` (ni 204 ni 404).
 - P3 — 201 sur mise à jour, course select/insert → 500 sur unicité endpoint, clés `p256dh`/`auth` non formatées, aucun plafond d'abonnements.
 - Info : session requise ✓, endpoint d'autrui → 403 ✓, écritures strictement sur sa propre ligne ✓, `/api/push` hors `PREFIXES_RBAC` et hors MATRICE = dérogation à vérifier (choix self-service type `/api/moi/*`).
 
 ### Audit 28 — `src/app/api/echeances/route.ts` : 2 P1 / 2 P2 / 6 P3 / 5 Info
+
 - **P1-1** — `route.ts:28-33` + `validation.ts:166-171` : le POST perd silencieusement `sens`/`recurrence`/`actif` (strip zod) alors que le formulaire les envoie → une échéance « entrée récurrente » est créée « sortie » active → prévisionnel de trésorerie faux dès la création. Correction : enrichir `echeanceSchema` + persister (GO métier requis).
 - **P1-2** — `route.ts:35-41` : `await notifier()` post-commit sans try/catch → 500 avec ligne persistée + POST non idempotent (pas de UNIQUE) → **doublon financier** au retry.
 - P2-1 — 0 test. P2-2 — ambiguïté politique non arbitrée : `echeances.mc: ["lecture"]` alors que les commentaires MATRICE excluent `mc` des tables financières.
@@ -288,6 +321,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 ## Constats — vague 11 (audits lecture seule)
 
 ### Audit 29 — `src/app/api/evenements/[id]/diffusion/route.ts` : 2 P1 / 2 P2 / 3 P3 / 5 Info
+
 - **P1-1** — `route.ts:19-27` : aucun contrôle `accesAutorise(session, evenement.responsableId)` après le 404 → un gestionnaire/mc hors portefeuille lit la diffusion d'un événement d'autrui (200 au lieu de 404).
 - **P1-2** — `route.ts:49-50` : le GET déclenche `creerLignesDiffusionPourEvenement(id)` (écriture) sans vérifier le responsable → écriture hors périmètre, même contournement. **Lié à T-042 (A_FAIRE, libre)** : fusionner le fix dans `src/lib/diffusion.ts` + appelant.
 - P2-1 — 0 test de route. P2-2 — GET mutateur sans audit (et `pilotage` lecture seule peut déclencher l'écriture).
@@ -295,12 +329,14 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 - Info : aucun appel externe, aucun secret exposé, codes conformes, locks diffusion historiques n'existent plus.
 
 ### Audit 30 — `src/app/api/chatter/mentions/route.ts` : 1 P1 / 2 P2 / 2 P3 / 4 Info
+
 - **P1-1** — `route.ts:20,42,51` : le corps des messages est livré sans vérifier que le mentionné a `lecture` sur `tableDroitPour(entiteType)` → un `mc` mentionné dans un fil `paiements` (où il n'a aucun droit) reçoit `corps` + `entiteId`. Le statut « ✅ RÉSOLU (16bd76b) » de `phase-3-plan-developpement.md:31` est **trompeur** (seul le RBAC chatterMentions l'est, pas l'option D de scopage par ligne).
 - P2-1 — les 3 tests n'assertent jamais le `.where(utilisateurId)` → suppression accidentelle du filtre horizontal passerait en vert. P2-2 — `artiste`/`editeur` reçoivent un badge de compteur mais 403 partout (notification morte, incohérence deny-by-default).
 - P3 — `.limit(50)` fixe sans curseur, branche 500 jamais testée.
 - Info : filtre `actif` non applicable (pas de colonne), codes HTTP conformes, **la même fuite sort aussi par le push** (`chatter/route.ts:115-125`, `corps.slice(0,200)`), rapports antérieurs à mettre à jour (`constats-securite-routes-16…` obsolète, plan « RÉSOLU » trompeur).
 
 ### Audit 31 — `src/lib/chatter.ts` : 0 P1 / 2 P2 / 3 P3 / 5 Info
+
 - P2-1 — `extraireIdsMentionnes` (`:40-46`) sans filtre d'accès : le déni d'accès ne se joue que sur l'existence → fuite via la boîte de mentions (racine commune à l'audit 30).
 - P2-2 — `MENTION_REGEX` (`:34`) accepte des ids non-UUID (36 tirets) → cast 22P02 **après** l'insertion du message → 500 post-commit + doublon au retry.
 - P3 : `valeur in CHATTER_ENTITES` remonte la chaîne de prototypes (`:19`, fail-closed aujourd'hui → `Object.hasOwn`), `jetonMention` sans échappement `]`/`(` + spoofing de nom affiché (`:74-76`), 6 tests avec trous (0 test `tableDroitPour`).
@@ -312,12 +348,14 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 ## Constats — vague 12 (audits lecture seule)
 
 ### Audit 32 — `src/lib/diffusion.ts` : 1 P1 / 3 P2 / 3 P3 / 4 Info
+
 - **DF-A1 P1** — `diffusion.ts:25-40` + appelant `evenements/[id]/diffusion/route.ts:14,49-50` : `creerLignesDiffusionPourEvenement` s'exécute sans session ni contrôle de `evenements.responsableId` → un `mc` (lecture seule) ou un gestionnaire hors portefeuille provoque des écritures par simple GET avec UUID deviné → **T-042 CONFIRMÉ**. Correction : garde `accesAutorise` + droit `ecriture` dans la route (la fonction sert aussi un script hors HTTP).
 - DF-A2 P2 — pas d'onConflictDoNothing malgré `unique(evenementId, plateformeId)` → 500 concurrent. DF-A3 P2 — TOCTOU « communication lancée » (UPDATE non conditionnel, :52-68) → l'invariant « forcée → jamais automatique » violable. DF-A4 P2 — insert + update `evenements.communicationLancee` sans audit.
 - P3 : aucun mapping d'erreur PG (23503/22P02 → 500), 0 test sur le fichier, SELECT/INSERT non atomiques + script à détection partielle.
 - Info : aucun appel externe/secret (D13 sans objet), table `diffusion` sans `responsableId` (scoper par jointure), `inArray` non borné, **recoupement c411 DF1-DF16 à fusionner avant agrégation**.
 
 ### Audit 33 — `src/app/api/chatter/mentions/[id]/lu/route.ts` : 0 P1 / 2 P2 / 4 P3 / 3 Info
+
 - P2-1 — `id` non uuid → 500 (`route.ts:19,27`).
 - P2-2 — droit `chatterMentions:ecriture` (`route.ts:16`) alors que `mc`/`pilotage` n'ont que `lecture` et `artiste` rien → auto-marquage 403 pour 3 rôles, et le client (`mentions-notifications.tsx:42-50`) ignore `r.ok` → UI « lu » mensongère. Décision droits = GO requis.
 - P3 : update non audité, tests sans assertion sur le filtre `utilisateurId` (le garde-fou central), double lecture session, `/api/chatter/mentions` absent de `PREFIXES_RBAC`.
@@ -331,6 +369,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 ## Constats — vague 13 (audits lecture seule)
 
 ### Audit 35 — `src/app/api/cles-api/[id]/route.ts` : 2 P1 / 3 P2 / 3 P3 / 5 Info
+
 - **P1-1** — `route.ts:22-26` : double garde contradictoire (clé interne S2S + `verifierDroit` par cookie session) alors que l'unique appelant (`cles-api-registre.ts:72-77`) n'envoie aucun cookie et que `proxy.ts:58` exempté → 401 systématique → **révocation de clé inopérante en prod** (`revoqueeLe` reste NULL, une clé compromise continue d'émettre les jetons). Recoupements : k9t4, 3ouu, m7q9, r9en, ff3b (aucun corrigé).
 - **P1-2** — `route.ts:42-51` : `revoquerJetonApiPublique` sans appelant hors tests, aucun `jti`/`cleId` persisté, store de révocation = `Map` mémoire par process → même après correction de P1-1, **un jeton volé reste valide 1 h après révocation** (menace T-023).
 - P2-1 — `clientId` auto-déclaré dans le corps + `CLES_API_CLE_INTERNE` globale partagée → IDOR trans-locataire si P1-1 corrigé à l'aveugle (les deux sont indissociables). P2-2 — aucune audit de la révocation. P2-3 — gardes mockées dans les tests → P1-1 structurellement invisible.
@@ -338,6 +377,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 - Info : secret/hash jamais renvoyé ✓, codes complets, garde clé interne `timingSafeEqual` + 503 ✓, 404 uniforme ✓, 5 audits antérieurs sans correctif.
 
 ### Audit 36 — `src/lib/diffusion-calcul.ts` : 0 P1 / 2 P2 / 3 P3 / 3 Info
+
 - P2-1 — `totales = 0` → état `complete` (`:53,61,70-71`) qui se propage : badge vert, KPI Pilotage faux, et **déclenche `synchroniserCommunicationLancee` → `communicationLancee = true` sans communication** (`diffusion.ts:50`).
 - P2-2 — « Aujourd'hui » par défaut en UTC (`:50`) → J-restants/`enRetard` décalés d'un jour entre 00:00 et 02:00 heure de Paris.
 - P3 : ordre de priorité des états diverge du commentaire de spec, aucun contrôle de format date (→ `RangeError` latent), tests 5/5 mais trous (`classeBadgeDiffusion` 0 test, défaut UTC non testé).
@@ -347,3 +387,28 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 13 : 2 P1 / 5 P2 / 6 P3 / 8 Info (2 audits livrés, 1 cible inexistante).**
 **Total cumulé (34 audits livrés) : 34 P1 / 87 P2 / 126 P3 / 157 Info.**
+
+## Constats — vague 15 (audits lecture seule)
+
+### Audit 41 — `src/lib/api-publique-v1.ts` : 1 P1 / 2 P2 / 4 P3 / 5 Info
+
+- **P1-1** — `filtrerChamps(ligne, null)` (`:199-211`) renvoie la ligne brute sans `?champs=` → **toutes les colonnes sortent par défaut** (billets : `version`/`statut`/`rangListeAttente` ; contacts : `origineImportId`/`version`) → toute future colonne sera publique par défaut (dérive RGPD silencieuse).
+- P2-1 — 0 test de `verifierDroitApiV1` (point d'entrée de sécurité de l'API v1). P2-2 — `id` injecté après le contrôle whitelist (`:131`) sans vérification d'appartenance.
+- P3 : pas de `WWW-Authenticate` sur les 401 (RFC 9110), `detail` potentiellement révélateur si adopté sur 403, env absente = 401 silencieux sans journal, clock skew nul sur `expiresAt`.
+- Info : Bearer/scope deny-by-default ✓, erreurs sans fuite ✓, curseur opaque non signé mais utilisé en SQL paramétré, 9/9 tests verts, **Info-5 hors périmètre** : POST `public/v1/billets:114` renvoie la ligne complète sans `filtrerChamps`.
+
+### Audit 42 — `src/app/api/parametres-api/cles/route.ts` : 1 P1 / 3 P2 / 3 P3 / 6 Info
+
+- **P1-1** — `route.ts:15-21,46-52` : toute réponse non-2xx du registre (y compris son **401** dû à la double garde `/api/cles-api`) devient `503 "Registre central injoignable"` → création/liste de clés probablement toujours en erreur en prod avec diagnostic faux (conflits #202/#302 ouverts). Correction : arbitrer l'auth S2S + propager le statut réel.
+- P2-1 — `request.json()` sans garde → 500. P2-2 — 0 test. P2-3 — émission de secret sans audit (ni côté client, ni côté registre).
+- P3 — `scopes` sans bornes, réponse registre castée `as T` non validée, pas de `Cache-Control: no-store` sur le 201 secret.
+- Info : la double garde n'est PAS sur cette route (refuté) — couverture triple proxy/RBAC/route ✓, scopes liste fermée ✓, clientId injecté par le conteneur (pas d'IDOR) ✓, secret affiché 1 fois + hashé ✓, D13 ✓ ; même sort sur `cles/[id]` (PATCH révocation → 503).
+
+### Audit 43 — `src/app/api/chatter/[id]/pieces-jointes/route.ts` + `chatter/pieces-jointes/[id]/fichier/route.ts` : 0 P1 / 3 P2 / 9 P3 / 5 Info
+
+- P2-1 — taille vérifiée APRÈS `formData()` intégral, pas de pré-contrôle `Content-Length` ni de 413 → DoS mémoire. P2-2 — `id` non uuid → 500 sur les 2 routes. P2-3 — 0 test sur ces routes.
+- P3 (9) — ordre 404 avant 403 (énumération), type validé par en-tête client sans magic bytes, fichier écrit avant l'insert DB sans rollback (orphelins), `readFile` sans catch → 500, aucun contrôle `startsWith(DOSSIER_CHATTER)` sur `cheminFichier`, aucune audit de création, aucune limite de nombre de PJ, `nomOriginal` non borné, pas de `Cache-Control` sur le téléchargement.
+- Info : contrôle par ligne conforme au design D-CHAT1 ✓, `/api/chatter` hors `PREFIXES_RBAC`, `artiste` reçoit 403 silencieux sur le composant chatter, aucune route DELETE de PJ, rapport `coord-audit-chatter-20261230.md` (STOP) obsolète.
+
+**Total vague 15 : 2 P1 / 8 P2 / 16 P3 / 16 Info.**
+**Total cumulé (39 audits livrés) : 37 P1 / 102 P2 / 151 P3 / 182 Info.**

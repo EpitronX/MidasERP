@@ -4,7 +4,7 @@
 - tâche : T-058 — réparer la lecture de la config lint-staged et supprimer le stash destructeur du hook `pre-commit`
 - fichiers cibles : `lint-staged.config.js`, `.lintstagedrc.json` (suppression trackée), `.husky/pre-commit`, ce lock
 - pris : 2026-12-30T21:49:00+01:00
-- statut : locké
+- statut : libéré (livraison commitée, cf. section « Libération »)
 
 ## Diagnostic (ÉTAPE 1)
 
@@ -42,5 +42,8 @@ C:/projets/MidasERP/.lintstagedrc.json ... ENOENT` + `stash: true`.
 
 ## Libération
 
-- statut : libéré (2026-12-30T22:0x) — livré avec le commit `fix(qualite): T-058
-lint-staged — lecture config sans stash destructeur (GO COORD1)`.
+- statut : libéré (2026-12-30T21:58:51+01:00) — livré par le commit `54e0918`
+  `fix(qualite): T-058 lint-staged — lecture config sans stash destructeur (GO COORD1)`
+  (4 fichiers : `.lintstagedrc.json` supprimé, `lint-staged.config.js` ajouté,
+  `.husky/pre-commit` avec `--no-stash`, ce lock). Hook observé à ce commit :
+  `Skipping backup because --no-stash was used`, 0 erreur de config, exit 0.

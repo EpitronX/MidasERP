@@ -53,3 +53,29 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 4. La file `coord-tasks.md` indique 6 tâches A_FAIRE alors que 6 locks `Statut: locké` existent : synchroniser la colonne lock.
 5. 3 lignes registre `coord-20261230T160000Z-bis31/32/33` annoncent « lock libre à prendre » sur T-031/032/033-bis alors que les locks hdz4/agent4 sont actifs : conflit latent à arbitrer.
 6. Recommandations correctives issues des audits : traiter P2-1 `api.ts` (UUID) et P2-1 `validation.ts` (calendrier) en priorité — affectation souhaitée ?
+
+## RSI — passe après vague 1
+- ANALYSE : enregistrement (heartbeat/registre/log/rapport) OK ; 2 audits P1 livrés (api.ts, validation.ts) ; QA CI vert ; commits `7495f7b` + `f182e4e` sur `phase-2-conception-design` ; 0 lock pris (aucune tâche A_FAIRE réellement libre) ; ACK COORD1 toujours absent.
+- IRRITANTS : (1) `docs/coord-log.md` réduit en pointeur `Voir phase1-coord-log.md` puis réécrit par un acteur concurrent → ligne CONNECT en double ; (2) registre scindé `coord-registry.md` / `phase1-coord-registry.md` (verrou T-027) ; (3) file `coord-tasks.md` : 6 tâches A_FAIRE alors que 6 locks actifs (colonne lock en retard) ; (4) 3 lignes registre `...T160000Z-bis31/32/33` annoncent « lock libre à prendre » alors que locks hdz4/agent4 actifs (conflit latent) ; (5) ACK COORD1 systématiquement absent pour tous les enfants ; (6) bruit git important : ~35 fichiers docs concurrents non commités dans l'arbre.
+- PROPOSITIONS (bus) : ajouter dans `docs/coord-tasks.md` une règle de synchro lock/file à chaque prise ; trancher le log de référence unique ; prévoir une passe de commit groupé docs par COORD1 ; exiger une ligne ACK COORD1 à chaque session.
+- DOCUMENTÉ : faits et preuves ci-dessus ; prochaine action sûre = poursuite des audits P1 lecture seule, aucune édition hors docs/.
+
+## Constats — vague 2 (audits lecture seule)
+
+### Audit 3 — `src/lib/autorisation.ts` : 0 P1 / 2 P2 / 6 P3 / 8 Info
+- MATRICE deny-by-default saine (`autorisation.ts:277-279`), aucun droit par défaut, `artiste` sans aucun droit table-wide, `editeur` limité à 2 tables, aucun oracle d'existence (messages statiques).
+- P2-1 — aucun test d'invariant de rôles (un ajout futur `suppression` à `gestionnaire` ou droit table-wide à `artiste` ne ferait échec nulle part) (`autorisation.test.ts:4-57`).
+- P2-2 — aucun test de cohérence MATRICE ↔ routes ↔ `schema-metier.ts` (alias `relevesBancaires`, `commandes`→`commandesModules`, clé morte `abonnementsModules` ; une faute de frappe = 403 permanent) (`autorisation.ts:12-275`).
+- P3 : clé morte `abonnementsModules` (:195), cast non validé du rôle (:297), commentaire obsolète `demandesAmelioration` (:239-240), `estAutoriseParScope` sans re-validation `scopeValide()` (:312-318), `pilotage` avec `ecriture` sur erreurs/demandes (:159, :246 — écart documenté avec « pilotage lecture seule »), aucun test des fonctions enveloppe 401/403 (:281-351).
+- Info : couverture tables métier complète, `MATRICE` non exportée (bloque tests d'invariant), rôle figé 12 h dans le jeton de session, artefact `.ts.patch` orphelin.
+
+### Audit 4 — `src/lib/ecriture-auditee.ts` : 1 P1 / 4 P2 / 4 P3 / 6 Info
+- **P1-1** — `ecriture-auditee.ts:149-156` : le classement FK 23503 est mort en runtime — drizzle-orm 0.45.4 enveloppe toute erreur dans `DrizzleQueryError` (SQLSTATE sur `.cause`, pas de `code`) → `estViolationContrainteFk` renvoie toujours `false` → rethrow → **500 au lieu de 409** sur tout DELETE avec enfants (et idem 23505 pour l'unicité). Les tests sont aveugles car les fixtures sont plates `{code:"23503"}` (`erreurs-postgres.test.ts:6-20`). Correction : dérouler `.cause` dans `estErreurPostgres` + fixtures `DrizzleQueryError`.
+- P2-1 — `supprimerAvecAudit` sans `conditionAcces` (RLS absent sur delete, `:138-143`) — inexploitable aujourd'hui (seuls `administrateur`/`editeur` ont `suppression`, aucun rôle filtré).
+- P2-2 — 23503/23505/**22P02** non mappés sur insert/update (`:40-51, :79-116`) ; aucun `id` de segment validé en uuid → `PATCH/DELETE /api/evenements/pas-un-uuid` = 500 au lieu de 404.
+- P2-3 — course `select`→`delete` sans verrou (`:145, :150`) → audit « suppression » dupliqué/stale ; correction : `DELETE … RETURNING`.
+- P2-4 — couverture 1 test sur tout le module (`ecriture-auditee.test.ts:4-15`).
+- P3 : `valeurs: Record<string, unknown>` non typé (:76,96), 409 `actuel:null` au lieu de 404 (:100-105), transaction `aborted` implicite (:149-156), `reponseConflitVersion` renvoie la ligne entière (:119-128).
+- Info : atomicité audit/écriture conforme, aucun SQL interpolé, verrou optimiste correct, `DrizzleQueryError.message` contient SQL+params (ne jamais propager), verrou `version` contourné par `billets/[id]/entree/route.ts:25-29` (audit transverse à faire).
+
+**Total vague 2 : 1 P1 / 6 P2 / 10 P3 / 14 Info.**

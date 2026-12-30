@@ -742,3 +742,29 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 28 : 2 P1 / 7 P2 / 8 P3 / 19 Info.**
 **Total cumulé (77 audits livrés) : 72 P1 / 211 P2 / 292 P3 / 369 Info.**
+
+## Constats — vague 29 (audits lecture seule — famille self-service /api/moi/*)
+
+### Audit 83 — `src/app/mes-paiements/page.tsx` : 1 P1 / 2 P2 / 3 P3 / 3 Info
+
+- **P1-1 CONFIRMÉ + escalade faisable** — `page.tsx:20-26` : seule condition `if (session)`, jamais `role === "artiste"` → un gestionnaire/mc lié à un artiste (champ `artisteId` persistant après changement de rôle, aucune contrainte DB) lit montants/factures/dates de versement via l'URL, alors que la route API refuse en 403 (divergence de contrôle sur les mêmes données).
+- P2-1 — duplication exacte page ≡ route (un correctif partiel recréerait le bug ; déjà signalé, non corrigé). P2-2 — requête non bornée, aucun index `paiements(artiste_id)`.
+- P3 — pas de redirection session absente (200 + tableau vide), montants bruts sans devise ni formatage, **réfuté partiellement** : `artisteId` EST relu en base (ne pas casser).
+- Info : échappement OK, `/mes-evenements` et `/mes-documents` ont la même structure sans garde de rôle (non audités), correctifs antérieurs non appliqués.
+
+### Audit 84 — `src/app/api/moi/evenements/route.ts` : 0 P1 / 2 P2 / 3 P3 / 4 Info
+
+- **IDOR impossible** (aucun paramètre d'entrée, `artisteId` relu en base depuis `session.userId`), projection minimale `{id,nom,date,statut}`, codes 401/403/200 conformes, dérogation `verifierDroit` assumée et documentée.
+- P2-1 — rôle lu dans le jeton, `actif` jamais relu (fenêtre 12 h) — **lot commun avec `moi/paiements` et `moi/documents`**. P2-2 — 0 test.
+- P3 — requête non bornée, divergence page↔route (`/mes-evenements/page.tsx:21` ne teste pas le rôle — famille déjà signalée), aucun filtre `archive` (à trancher : volontaire ?).
+- Info : aucune PII, garde ad hoc ≠ `verifierDroit` mais correcte, erreurs DB = 500 standard.
+
+### Audit 85 — `src/app/api/moi/documents/route.ts` : 0 P1 / 2 P2 / 4 P3 / 6 Info
+
+- **IDOR OK**, `cheminFichier`/`nomOriginal` jamais projetés (aucun path traversal), whitelist `["contrat","attestation"]` fermée sur enum à 9 valeurs, `retireLe IS NULL`, GET pur, codes 401/403/405 OK, GED inactive → `200 []` (D13 conforme).
+- P2-1 — rôle/`actif` non revalidés (fenêtre 12 h, lot commun). P2-2 — 0 test (fonction de scoping inline non testable).
+- P3 — GET non borné, exceptions DB → 500 hors convention, contrat GED inactive divergent (`200 []` vs `403`), tri `desc` sur colonne nullable (NULL en tête).
+- Info : annexe `mes-documents/page.tsx` ne vérifie pas le rôle (contenu protégé par la route fichier), pas de `verifierDroit` = choix documenté, audit 3ouu concordant (confirmer, ne pas réécrire).
+
+**Total vague 29 : 1 P1 / 6 P2 / 10 P3 / 13 Info.**
+**Total cumulé (80 audits livrés) : 73 P1 / 217 P2 / 302 P3 / 382 Info.**

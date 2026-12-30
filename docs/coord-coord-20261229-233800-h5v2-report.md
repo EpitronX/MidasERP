@@ -3,7 +3,7 @@
 - ID: coord-20261229-233800-h5v2
 - Heure: 2026-12-29 23:38:30
 - Statut: actif
-- Mission: audits P1 lecture seule autorisation.ts + auth.ts + jeton-api-publique.ts + validation.ts + api.ts + erreurs-postgres.ts + ecriture-auditee.ts (fallback, aucune t√¢che A_FAIRE) ; ACK COORD1 absent
+- Mission: audits P1 lecture seule autorisation.ts + auth.ts + jeton-api-publique.ts + validation.ts + api.ts + erreurs-postgres.ts + ecriture-auditee.ts + surface registre (registre.ts absent) (fallback, aucune t‚che A_FAIRE) ; ACK COORD1 absent
 - Interdictions confirm√©es: pas de question utilisateur ; aucun canal utilisateur ; pas d'utilisation de l'outil `question` ; interlocuteur unique COORD1 ; jamais `main` ; jamais force push ; pas de code m√©tier sans GO COORD1 ; QA avant commit code.
 
 ## ACK bootstrap
@@ -181,6 +181,27 @@ P√©rim√®tre: fichier unique `src/lib/ecriture-auditee.ts` (167 lignes). Aucune m
 - **P2** Valider `versionAttendue` (`Number.isInteger >= 1`), harmoniser mapping erreurs DB create/update, typer `valeurs` en patch partiel.
 - **P3** Contrat explicite ligne disparue (introuvable vs conflit), tracer conflits version.
 
+
+## Audit P1 (lecture seule) ó surface `src/lib/registre.ts` (cible absente)
+PÈrimËtre: `src/lib/registre.ts` **absent**. Audit lecture seule rÈalisÈ sur la surface rÈelle: `src/lib/registre-cache.ts`, `src/lib/sav-registre.ts`, `src/lib/cles-api-registre.ts`, `src/lib/modules-client.ts`, `src/lib/vitrine-portfolio.ts` (aucune modification).
+
+### SynthËse
+- D13 globalement respectÈ (repli non bloquant quand registre absent/injoignable), mais dÈgradation opaque.
+- …carts majeurs: auth inter-conteneurs incohÈrente/absente sur plusieurs flux (clientId seul), `REGISTRE_SECRET` dÈclarÈ dans `.env.example` mais inutilisÈ, rÈponses distantes non validÈes (casts JSON crus), garde SSRF/config limitÈe.
+
+### Constats
+- **R1 (P1, ‡ confirmer cÙtÈ registre)** SAV/licence/modules appellent le registre sans secret (clientId query/body uniquement: `sav-registre.ts`, `modules-client.ts`, `registre-cache.ts`); seule la gestion clÈs API envoie `x-cle-interne` (`cles-api-registre.ts`). Risque si endpoint registre sans auth forte.
+- **R2 (P2)** `REGISTRE_SECRET` prÈsent dans `.env.example` mais aucune utilisation code => dÈrive contrat sÈcuritÈ.
+- **R3 (P1/P2)** RÈponses distantes non validÈes (`as T` / JSON cru) => confiance donnÈe distante/MITM/config compromise.
+- **R4 (P2)** `REGISTRE_URL` concatÈnÈe directement (pas d'allowlist hÙte/HTTPS imposÈ/normalisation), IDs path non encodÈs (`/`), validation env `http(s)` seulement dans `env.ts` mais non utilisÈe par ces modules.
+- **R5 (P2)** Erreurs non-ok/timeout/exception masquÈes en `undefined/false/registre_injoignable` sans signalisation opÈrateur (auth invalide indistinguable d'une panne).
+- **R6 (P3)** Timeouts incohÈrents (3s licence, 5s autres), pas de retry, cache seulement licence (TTL 5 min mÈmoire process), logique dupliquÈe (pas de client registre centralisÈ).
+
+### Recommandations
+- **P1** Unifier auth serveur-‡-serveur (secret/HMAC incluant clientId+horodatage) sur tous les flux; aligner/implÈmenter ou retirer `REGISTRE_SECRET`.
+- **P1/P2** Valider rÈponses registre via schÈmas zod minimaux; repli D13 + log sur invaliditÈ.
+- **P2** Encoder IDs path, durcir URL registre (HTTPS/allowlist/normalisation), journaliser statuts erreurs.
+- **P3** Centraliser client registre, harmoniser timeout/cache/observabilitÈ.
 ## Faits / preuves
 - Aucune modification code m√©tier.
 - √âditions limit√©es aux fichiers coordination: heartbeat, registry, rapport, log.
@@ -197,12 +218,12 @@ P√©rim√®tre: fichier unique `src/lib/ecriture-auditee.ts` (167 lignes). Aucune m
 - P1.1 confirm√© sur auth.ts/autorisation.ts mais aucun correctif appliqu√© (pas de GO code).
 - Fichiers coordination partag√©s modifi√©s localement (registry/log) non commit√©s pour √©viter m√©lange avec autres coords.
 
-## Prochaine action s√ªre
-1. 7 audits P1 lecture seule consign√©s (autorisation.ts, auth.ts, jeton-api-publique.ts, validation.ts, api.ts, erreurs-postgres.ts, ecriture-auditee.ts) ‚Äî aucun correctif appliqu√©.
-2. Prochain audit P1 lecture seule s√ªr (seulement si non lock√©) : `src/lib/api-publique-scopes.ts` ou `src/lib/rbac-middleware.ts` (p√©rim√®tre 1 fichier, s√©quentiel, hors zones interdites).
-3. Mettre √† jour heartbeat (dernier update) apr√®s consignation.
-4. Attendre instruction/GO COORD1 avant tout correctif code (notamment P1.1 secret manquant).
-
+## Prochaine action sA?re
+1. 8 audits P1 lecture seule consignAcs (autorisation.ts, auth.ts, jeton-api-publique.ts, validation.ts, api.ts, erreurs-postgres.ts, ecriture-auditee.ts, surface registre) ??" aucun correctif appliquAc.
+2. Ecart protocole phase 1: docs `phase1-*` absents; branche demandee `phase-2-conception-28` vs reelle `phase-2-conception-design` (signale, aucune action git).
+3. Prochain audit P1 lecture seule sA?r (seulement si non lockAc) : `src/lib/api-publique-scopes.ts` ou `src/lib/rbac-middleware.ts` (pAcrimA"tre 1 fichier, sAcquentiel, hors zones interdites).
+4. Mettre A? jour heartbeat (dernier update) aprA"s consignation.
+5. Attendre instruction/GO COORD1 avant tout correctif code (notamment P1.1 secret manquant).
 ## Questions pour COORD1
 - GO requis pour traiter P1.1 (gestion secret manquant => 401 propre) ? P√©rim√®tre probable: `src/lib/auth.ts` et/ou `src/lib/jeton-api-publique.ts` (1 fichier par action).
 - Faut-il cr√©er t√¢ches `A_FAIRE` formelles pour P1.1/P2.x ?

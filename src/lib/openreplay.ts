@@ -12,6 +12,9 @@
 //      - le DOM est masqué par défaut (`privateMode`) : seules les zones
 //        explicitement marquées `data-openreplay-unmask` sont visibles dans
 //        un replay (le marquage des pages est un chantier distinct) ;
+//      - le masquage est escaladé au niveau élément par `domSanitizer`
+//        (`niveauMasquageElement`, cf. garantie 5) pour tout ce que
+//        `privateMode` seul ne masque pas (attributs porteurs de PII…) ;
 //      - l'identité applicative est pseudonymisée (`pseudonymiserIdentifiant`)
 //        avant `setUserID` : l'identifiant brut ne quitte jamais le navigateur ;
 //      - les métadonnées d'événement sont assainies à la source
@@ -30,13 +33,32 @@
 //      `reinitialiserIdentite()` purge la session (`stop()` puis
 //      `start({ forceNew: true })`, l'API publique du tracker n'expose pas de
 //      `resetUserId`). Elle est aussi déclenchée automatiquement au changement
-//      d'utilisateur dans le même onglet, et quand `/login` relance le suivi
-//      anonyme après une déconnexion. Branchement direct recommandé (sous GO) :
-//      `src/components/bouton-deconnexion.tsx`, juste après le POST
-//      `/api/auth/logout`.
+//      d'utilisateur dans le même onglet, et à l'arrivée sur une page sensible
+//      (exclusion T-048g : purge de l'identité SANS redémarrage). Branchement
+//      direct recommandé (sous GO) : `src/components/bouton-deconnexion.tsx`,
+//      juste après le POST `/api/auth/logout`.
+//
+//   4. Exclusion des pages sensibles (T-048g, complément /confidentialite) :
+//      `/login`, `/confidentialite`, `/mentions-legales`, `/repondre/*`,
+//      `/vitrine/*` et `/widget` ne sont JAMAIS suivies (`estPageSensible`,
+//      liste alignée sur les pages non authentifiées) : le tracker ne s'y
+//      démarre pas, s'y arrête (`stop`, purge d'identité comprise) et reprend
+//      automatiquement au retour dans l'application. L'exclusion suit les
+//      navigations internes (pushState/replaceState/popstate) et non seulement
+//      le montage des pages. Conséquence assumée : un événement qui ne se
+//      produit que sur `/login` (connexion_echouee) n'est plus capturé.
+//
+//   5. Escalade de masquage au niveau élément (T-048g) : `domSanitizer`
+//      (`niveauMasquageElement`) renvoie Obscured/Hidden pour les champs
+//      sensibles (mot de passe, email, téléphone, saisie libre) et pour tout
+//      indice d'email/téléphone détecté dans les 8 attributs analysés ou le
+//      texte des feuilles — y compris dans une zone `data-openreplay-unmask`
+//      (le niveau supérieur l'emporte, doc SDK). Renvoyer Plain n'enlève
+//      jamais un masque existant.
 //
 // Tracking Plan (événements métiers suivis) :
-//   - connexion_echouee
+//   - connexion_echouee (page /login exclue du suivi depuis T-048g : non
+//     capturé — conservé dans le plan pour un éventuel re-câblage)
 //   - evenement_cree
 //   - billet_vendu
 //   - paiement_enregistre
@@ -51,6 +73,7 @@
 // l'utilisateur : toutes les fonctions de ce module sont best effort.
 
 import type Tracker from "@openreplay/tracker/cjs";
+import type { SanitizeLevel } from "@openreplay/tracker/cjs";
 
 export type EvenementMetier =
   | "connexion_echouee"
@@ -81,6 +104,12 @@ export const CLE_CONSENTEMENT_SUIVI = "midas:suivi-ux-consentement";
 
 let tracker: InstanceTracker | null = null;
 let demarrageEnCours = false;
+// true tant que le tracker capture effectivement (faux après stop() sur une
+// page sensible ou après discard()) : conditionne la reprise et l'envoi des
+// événements métier.
+let suiviActif = false;
+// Une seule installation de la surveillance des navigations par module.
+let surveillanceNavigationInstallee = false;
 // Pseudonyme de l'utilisateur actuellement identifié dans le replay
 // (null = aucune identité appliquée).
 let identiteCourante: string | null = null;
@@ -99,16 +128,41 @@ function tenantDepuisHote(): string {
   return window.location.hostname.split(".")[0] || "inconnu";
 }
 
-// true si le navigateur se trouve sur la page de connexion : c'est le point
-// d'arrivée de la déconnexion (bouton-deconnexion pousse vers /login) et la
-// seule page publique où une identité résiduelle doit être purgée.
-function estPageConnexion(): boolean {
-  try {
-    if (typeof window === "undefined") return false;
-    return window.location.pathname.startsWith("/login");
-  } catch {
-    return false;
+// ---------------------------------------------------------------------------
+// Exclusion des pages sensibles (T-048g, complément /confidentialite)
+// ---------------------------------------------------------------------------
+
+// Racines des pages jamais suivies : les pages publiques (connexion, mentions
+// légales, politiques, réponses anonymes de questionnaire, vitrine, widget)
+// n'apportent rien à l'analyse UX et peuvent recevoir des données sensibles
+// (identifiants de connexion, réponses, coordonnées). Liste alignée sur les
+// pages non authentifiées d'AGENTS.md.
+const RACINES_PAGES_SENSIBLES = [
+  "/login",
+  "/confidentialite",
+  "/mentions-legales",
+  "/repondre",
+  "/vitrine",
+  "/widget",
+] as const;
+
+// true si le chemin désigne une page sensible (jamais suivie) : égalité sur
+// la racine ou préfixe "racine/". Sans fenêtre (SSR) ou sans chemin fourni :
+// fail-closed — tant que la page n'est pas connue, on ne suit rien.
+export function estPageSensible(chemin?: string): boolean {
+  let cible = chemin;
+  if (cible === undefined) {
+    if (typeof window === "undefined") return true;
+    try {
+      cible = window.location.pathname;
+    } catch {
+      return true;
+    }
   }
+  const normalise = cible.split("?")[0].split("#")[0];
+  return RACINES_PAGES_SENSIBLES.some(
+    (racine) => normalise === racine || normalise.startsWith(`${racine}/`),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -155,6 +209,7 @@ export function retirerConsentementSuivi(): void {
   }
   const instance = tracker;
   tracker = null;
+  suiviActif = false;
   identiteCourante = null;
   try {
     if (instance) instance.discard();
@@ -223,6 +278,91 @@ export function assainirDonneesEvenement(
 }
 
 // ---------------------------------------------------------------------------
+// domSanitizer : escalade de masquage (T-048g, complément de privateMode)
+// ---------------------------------------------------------------------------
+
+// Niveaux de l'enum SanitizeLevel du SDK : Plain 0, Obscured 1, Hidden 2.
+// Constantes locales (le module est mocké sans ces valeurs dans les tests) ;
+// l'import de type ci-dessus garantit l'alignement avec la signature SDK.
+const NIVEAU_PLAIN = 0 as SanitizeLevel;
+const NIVEAU_OBSCURE = 1 as SanitizeLevel;
+const NIVEAU_CACHE = 2 as SanitizeLevel;
+
+// Types de champs dont la saisie n'a jamais lieu d'être enregistrée, même
+// dans une zone explicitement démasquée (data-openreplay-unmask).
+const TYPES_ENTREE_SENSIBLES = new Set(["password", "email", "tel"]);
+
+// Les 8 attributs pouvant receler un indice de PII : analysés pour emails et
+// numéros de téléphone (ex. href="mailto:…", alt d'une photo de profil).
+const ATTRIBUTS_PII = [
+  "value",
+  "placeholder",
+  "title",
+  "alt",
+  "aria-label",
+  "href",
+  "src",
+  "name",
+] as const;
+
+// Regex SANS flag /g : .test() reste déterministe (aucun état lastIndex).
+const RE_COURRIEL_DOM = /[\w.+-]+@[\w-]+\.[\w.-]+/;
+const RE_TELEPHONE_DOM = /\+?\d[\d\s().-]{7,}\d/;
+// Bornage de l'analyse de texte (minimisation + coût de calcul) : au-delà,
+// privateMode masque déjà l'élément entier de toute façon.
+const LONGUEUR_MAX_ANALYSE_DOM = 200;
+
+// Filet de sécurité RGPD appelé par le SDK pour chaque élément du DOM (option
+// domSanitizer) : escalade UNIQUEMENT. Le SDK ne retient que les niveaux
+// >= Obscured (cf. Sanitizer.computeLevel) : renvoyer Plain n'enlève jamais le
+// masque posé par privateMode ou par data-openreplay-*, Obscured masque le
+// contenu, Hidden supprime l'élément du replay — même s'il porte un
+// data-openreplay-unmask (niveau supérieur qui l'emporte, doc SDK).
+//
+// Détecte : champs email/téléphone/mot de passe et zones de saisie libre,
+// indices email/téléphone dans les 8 attributs et dans le texte des feuilles.
+// Les noms de personnes ne sont pas déductibles par regex : privateMode
+// (tout masqué par défaut) reste la garantie principale contre la PII.
+export function niveauMasquageElement(el: Element): SanitizeLevel {
+  try {
+    const balise = (el.tagName ?? "").toUpperCase();
+    if (balise === "INPUT") {
+      const type = (el as HTMLInputElement).type?.toLowerCase();
+      if (type && TYPES_ENTREE_SENSIBLES.has(type)) return NIVEAU_CACHE;
+    }
+    // Saisie libre (commentaires, coordonnées tapées) : potentiellement PII.
+    if (balise === "TEXTAREA") return NIVEAU_CACHE;
+    for (const attribut of ATTRIBUTS_PII) {
+      const valeur = el.getAttribute(attribut);
+      if (
+        valeur &&
+        (RE_COURRIEL_DOM.test(valeur) || RE_TELEPHONE_DOM.test(valeur))
+      ) {
+        return NIVEAU_CACHE;
+      }
+    }
+    // Texte brut : seulement sur les feuilles (aucun enfant élément) pour
+    // rester borné en coût ; Obscure suffit (le SDK gomme le texte, chiffres
+    // et emails au même niveau) et le reste est couvert par obscureText* +
+    // privateMode.
+    if (el.children.length === 0) {
+      const texte = el.textContent;
+      if (
+        texte &&
+        texte.length <= LONGUEUR_MAX_ANALYSE_DOM &&
+        (RE_COURRIEL_DOM.test(texte) || RE_TELEPHONE_DOM.test(texte))
+      ) {
+        return NIVEAU_OBSCURE;
+      }
+    }
+    return NIVEAU_PLAIN;
+  } catch {
+    // Fail-closed : un nœud exotique qui casse l'analyse est masqué, jamais révélé.
+    return NIVEAU_CACHE;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Démarrage du tracker
 // ---------------------------------------------------------------------------
 
@@ -233,7 +373,30 @@ function assurerTracker(): Promise<InstanceTracker | null> {
   if (typeof window === "undefined") return Promise.resolve(null);
   if (!projectKey()) return Promise.resolve(null); // Non provisionné.
   if (!consentementSuiviAccorde()) return Promise.resolve(null); // RGPD.
-  if (tracker) return Promise.resolve(tracker);
+  if (tracker) {
+    if (suiviActif) return Promise.resolve(tracker);
+    // Tracker existant mais arrêté (exclusion de page sensible levée) :
+    // reprise sur une session NEUVE (forceNew) pour ne jamais reconstruire une
+    // identité résiduelle de la session d'avant le passage par la page
+    // sensible (P1-3) ; l'appelant réapplique ensuite l'identité du souhait.
+    if (demarrageEnCours) return Promise.resolve(null);
+    demarrageEnCours = true;
+    try {
+      return tracker
+        .start({ forceNew: true })
+        .then((resultat) => {
+          suiviActif = Boolean(resultat?.success);
+          return suiviActif ? tracker : null;
+        })
+        .catch(() => null)
+        .finally(() => {
+          demarrageEnCours = false;
+        });
+    } catch {
+      demarrageEnCours = false;
+      return Promise.resolve(null);
+    }
+  }
   if (demarrageEnCours) return Promise.resolve(null);
   demarrageEnCours = true;
 
@@ -257,6 +420,10 @@ function assurerTracker(): Promise<InstanceTracker | null> {
         // dans un replay. Les noms/emails affichés en clair par les pages
         // ne peuvent donc jamais être capturés.
         privateMode: true,
+        // T-048g : filet de sécurité en plus de privateMode — escalade le
+        // masquage (Obscured/Hidden) sur les éléments sensibles, y compris
+        // dans une zone démasquée. Plain n'enlève jamais un masque existant.
+        domSanitizer: niveauMasquageElement,
         // Les masques ne révèlent pas la longueur exacte des valeurs cachées.
         randomizeMaskLength: true,
         // Respect du signal DoNotTrack/Global Privacy Control du navigateur.
@@ -264,11 +431,15 @@ function assurerTracker(): Promise<InstanceTracker | null> {
       });
 
       tracker = instance;
-      return instance.start().then(() => instance);
+      return instance.start().then((resultat) => {
+        suiviActif = Boolean(resultat?.success);
+        return instance;
+      });
     })
     .catch(() => {
       // Best effort : l'analyse UX ne doit jamais bloquer l'utilisateur.
       tracker = null;
+      suiviActif = false;
       return null;
     })
     .finally(() => {
@@ -286,9 +457,19 @@ function purgerSession(): Promise<boolean> {
   if (!instance) return Promise.resolve(false);
   try {
     instance.stop();
+    suiviActif = false;
+    if (estPageSensible()) {
+      // T-048g : jamais de (re)démarrage sur une page sensible — la purge
+      // d'identité est faite (stop), le suivi reprendra au retour dans
+      // l'application via assurerTracker() (session neuve).
+      return Promise.resolve(false);
+    }
     return instance
       .start({ forceNew: true })
-      .then((result) => result.success)
+      .then((result) => {
+        suiviActif = Boolean(result.success);
+        return result.success;
+      })
       .catch(() => false);
   } catch {
     // Best effort : la purge ne doit jamais remonter d'erreur.
@@ -310,26 +491,80 @@ function appliquerIdentite(
   identiteCourante = pseudonyme;
 }
 
+// Arrête le suivi en cours SANS jamais le redémarrer : à appeler dès que le
+// navigateur se trouve sur une page sensible (exclusion T-048g). Purge aussi
+// l'identité résiduelle (P1-3) : elle sera réappliquée (souhait identifie)
+// ou non (souhait anonyme) au retour dans l'application.
+function arreterSurPageSensible(): void {
+  identiteCourante = null;
+  const instance = tracker;
+  if (!instance || !suiviActif) return;
+  try {
+    instance.stop(); // flush + fin de session (l'API ne capture plus rien)
+  } catch {
+    // Best effort : jamais d'erreur depuis le suivi UX.
+  }
+  suiviActif = false;
+}
+
+// Suit les navigations internes (pushState/replaceState/popstate) pour
+// appliquer l'exclusion des pages sensibles en continu : le montage des pages
+// n'appelle pas systématiquement demarrerSuivi*, or un tracker déjà actif
+// continuerait d'enregistrer /confidentialite et consorts. Best effort : si
+// l'API history n'est pas patchable, l'exclusion reste appliquée à chaque
+// appel de demarrerSuivi* (montage de page).
+function surveillerNavigation(): void {
+  if (surveillanceNavigationInstallee) return;
+  surveillanceNavigationInstallee = true;
+  try {
+    if (typeof window === "undefined") return;
+    const historique = window.history;
+    if (!historique || typeof historique.pushState !== "function") return;
+    for (const methode of ["pushState", "replaceState"] as const) {
+      const originale = historique[methode];
+      if (typeof originale !== "function") continue;
+      historique[methode] = function (
+        this: History,
+        ...args: Parameters<History["pushState"]>
+      ) {
+        const resultat = originale.apply(this, args);
+        reevaluerSuiviApresNavigation();
+        return resultat;
+      };
+    }
+    if (typeof window.addEventListener === "function") {
+      window.addEventListener("popstate", reevaluerSuiviApresNavigation);
+    }
+  } catch {
+    // Best effort : jamais d'erreur depuis le suivi UX.
+  }
+}
+
+function reevaluerSuiviApresNavigation(): void {
+  try {
+    demarrerSuiviSelonSouhait();
+  } catch {
+    // Best effort : jamais d'erreur depuis le suivi UX.
+  }
+}
+
 // Démarre (ou relance) le suivi selon le dernier souhait exprimé, seulement
-// si le consentement est présent. Sans consentement : retour silencieux, le
-// souhait reste enregistré pour être rejoué à l'accord.
+// si le consentement est présent et hors pages sensibles. Sans consentement :
+// retour silencieux, le souhait reste enregistré pour être rejoué à l'accord.
 function demarrerSuiviSelonSouhait(): void {
   if (typeof window === "undefined") return;
+  surveillerNavigation();
   const souhait = souhaitDeSuivi;
   if (!souhait) return;
   if (!consentementSuiviAccorde()) return; // RGPD : rien sans consentement.
 
-  if (
-    souhait.type === "anonyme" &&
-    identiteCourante !== null &&
-    estPageConnexion()
-  ) {
-    // Post-déconnexion : /login relance le suivi anonyme alors que le module
-    // porte encore l'identité de l'utilisateur sortant. On purge pour que les
-    // actions suivantes (replays, connexion_echouee) n'y soient plus
-    // rattachées (P1-3). Hors /login (ex. /store/proposer pour un utilisateur
-    // connecté), aucune purge : l'identité en cours est conservée.
-    void purgerSession();
+  if (estPageSensible()) {
+    // Exclusion T-048g (complément /confidentialite) : aucune session de
+    // suivi sur les pages sensibles. Une session déjà ouverte (navigation
+    // interne depuis l'application, déconnexion arrivant sur /login) est
+    // arrêtée et son identité purgée ; le souhait est conservé pour reprendre
+    // automatiquement au retour sur une page non sensible.
+    arreterSurPageSensible();
     return;
   }
 
@@ -370,9 +605,10 @@ function demarrerSuiviSelonSouhait(): void {
 // API publique
 // ---------------------------------------------------------------------------
 
-// À appeler sur une page accessible sans session (ex. /login) pour que les
-// événements qui s'y produisent (connexion_echouee) soient capturés, sans
-// identité tant qu'aucune session n'existe. Ne démarre rien sans consentement.
+// Enregistre un souhait de suivi anonyme (aucune identité tant qu'aucune
+// session n'existe). Ne démarre rien sans consentement ; sur une page sensible
+// (ex. /login, exclue du suivi depuis T-048g) l'appel se limite à purger
+// l'identité résiduelle — il ne démarre ni ne redémarre le tracker.
 export function demarrerSuiviAnonyme(): void {
   souhaitDeSuivi = { type: "anonyme" };
   demarrerSuiviSelonSouhait();
@@ -389,16 +625,18 @@ export function demarrerSuiviUx(session: SessionSuivi): void {
 // Purge l'identité de la session en cours (P1-3) : à appeler à la
 // déconnexion. Point de branchement recommandé (sous GO) :
 // src/components/bouton-deconnexion.tsx, juste après le POST
-// /api/auth/logout et avant router.push("/login"). En attendant, elle est
-// déclenchée automatiquement par le parcours /login (demarrerSuiviAnonyme)
-// et au changement d'utilisateur (demarrerSuiviUx avec un autre userId).
+// /api/auth/logout et avant router.push("/login"). Elle est aussi déclenchée
+// automatiquement à l'arrivée sur une page sensible (exclusion T-048g : purge
+// SANS redémarrage) et au changement d'utilisateur (demarrerSuiviUx avec un
+// autre userId).
 export function reinitialiserIdentite(): void {
   identiteCourante = null;
   void purgerSession();
 }
 
 // Événement métier (Tracking Plan). Les métadonnées sont assainies à la
-// source ; sans consentement ou sans tracker, l'appel est un no-op silencieux.
+// source ; sans consentement, sans tracker actif (ex. page sensible T-048g)
+// ou sans suivi, l'appel est un no-op silencieux.
 export function suivreEvenementMetier(
   nom: EvenementMetier,
   donnees?: Record<string, string | number | boolean>,
@@ -407,6 +645,7 @@ export function suivreEvenementMetier(
     if (!consentementSuiviAccorde()) return; // RGPD : rien sans consentement.
     const instance = tracker;
     if (!instance) return;
+    if (!suiviActif) return; // Page sensible (T-048g) ou tracker arrêté.
     instance.event(nom, assainirDonneesEvenement(donnees ?? {}));
   } catch {
     // Best effort : ne jamais remonter d'erreur depuis le suivi UX.

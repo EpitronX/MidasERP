@@ -50,6 +50,8 @@ vi.mock("@openreplay/tracker/cjs", () => {
 import {
   assainirDonneesEvenement,
   CLE_CONSENTEMENT_SUIVI,
+  estPageSensible,
+  niveauMasquageElement,
   pseudonymiserIdentifiant,
 } from "./openreplay";
 
@@ -65,6 +67,7 @@ type InstanceFauxTracker = {
 type ApiModule = typeof import("./openreplay") & {
   magasin: Map<string, string>;
   instances: InstanceFauxTracker[];
+  placerChemin: (chemin: string) => void;
 };
 
 // Attendre que les micro/macrotâches en attente (import dynamique + start)
@@ -74,7 +77,9 @@ function attendre(ms = 15): Promise<void> {
 }
 
 // Réinitialise les modules (état du tracker, instances du faux) et simule un
-// navigateur avec localStorage contrôlable + position de page.
+// navigateur avec localStorage contrôlable + position de page (par défaut une
+// page interne : /login et les autres pages sensibles sont exclues du suivi
+// depuis T-048g, les tests qui l'étudient passent un chemin explicite).
 async function charger(options?: {
   consentement?: boolean;
   chemin?: string;
@@ -82,10 +87,10 @@ async function charger(options?: {
   vi.resetModules();
   const magasin = new Map<string, string>();
   if (options?.consentement) magasin.set(CLE_CONSENTEMENT_SUIVI, "accorde");
-  vi.stubGlobal("window", {
+  const fenetre = {
     location: {
       hostname: "client-a.midaserp.com",
-      pathname: options?.chemin ?? "/login",
+      pathname: options?.chemin ?? "/",
     },
     localStorage: {
       getItem: (cle: string) => magasin.get(cle) ?? null,
@@ -96,7 +101,15 @@ async function charger(options?: {
         magasin.delete(cle);
       },
     },
-  });
+    // Histoire factice : la surveillance des navigations T-048g les patche
+    // (pushState/replaceState) et réévalue l'exclusion à chaque appel.
+    history: {
+      pushState: () => undefined,
+      replaceState: () => undefined,
+    },
+    addEventListener: () => undefined,
+  };
+  vi.stubGlobal("window", fenetre);
   const api = (await import("./openreplay")) as ApiModule;
   const fauxModule = (await import("@openreplay/tracker/cjs")) as unknown as {
     default: { instances: InstanceFauxTracker[] };
@@ -105,7 +118,14 @@ async function charger(options?: {
   // on repart d'une liste vide pour n'observer que les instances du test.
   fauxModule.default.instances.length = 0;
   // L'objet module est scellé : on copie les exports dans un objet modifiable.
-  return { ...api, magasin, instances: fauxModule.default.instances };
+  return {
+    ...api,
+    magasin,
+    instances: fauxModule.default.instances,
+    placerChemin: (chemin: string) => {
+      fenetre.location.pathname = chemin;
+    },
+  };
 }
 
 beforeEach(() => {
@@ -295,22 +315,32 @@ describe("openreplay — réinitialisation d'identité (P1-3)", () => {
     );
   });
 
-  it("purgue l'identité résiduelle quand /login relance le suivi anonyme", async () => {
-    const api = await charger({ consentement: true, chemin: "/login" });
+  it("exclut /login : arrête le suivi, purge l'identité et ne redémarre pas", async () => {
+    const api = await charger({ consentement: true, chemin: "/" });
     api.demarrerSuiviUx({ userId: "user-a", role: "mc" });
     await vi.waitFor(() =>
       expect(api.instances[0]?.identifiants).toHaveLength(1),
     );
 
-    // Déconnexion puis montage de la page de connexion.
+    // Déconnexion : navigation vers /login (page sensible, T-048g).
+    api.placerChemin("/login");
     api.demarrerSuiviAnonyme();
-    const instance = api.instances[0];
-    await vi.waitFor(() => expect(instance.arrets).toBe(1));
-    expect(instance.demarrages).toContainEqual({ forceNew: true });
-
     await attendre();
-    // Aucune identité réappliquée après la purge (souhait devenu anonyme).
-    expect(instance.identifiants).toHaveLength(1);
+
+    const instance = api.instances[0];
+    expect(instance.arrets).toBe(1);
+    // Aucun (re)démarrage sur la page sensible.
+    expect(instance.demarrages).toHaveLength(1);
+    // Aucun événement métier pendant l'exclusion (connexion_echouee compris).
+    api.suivreEvenementMetier("connexion_echouee");
+    expect(instance.evenements).toHaveLength(0);
+
+    // Retour dans l'application : session neuve + identité réappliquée.
+    api.placerChemin("/");
+    api.demarrerSuiviUx({ userId: "user-a", role: "mc" });
+    await vi.waitFor(() => expect(instance.identifiants).toHaveLength(2));
+    expect(instance.identifiants[1]).toBe(instance.identifiants[0]);
+    expect(instance.arrets).toBe(1);
   });
 
   it("ne purge pas l'identité quand le suivi anonyme relance hors /login", async () => {
@@ -329,5 +359,196 @@ describe("openreplay — réinitialisation d'identité (P1-3)", () => {
     const instance = api.instances[0];
     expect(instance.arrets).toBe(0);
     expect(instance.identifiants).toHaveLength(1);
+  });
+});
+
+// Élément DOM minimal pour tester niveauMasquageElement sans jsdom.
+function fauxElement(desc: {
+  balise?: string;
+  type?: string;
+  attributs?: Record<string, string>;
+  texte?: string;
+  enfants?: number;
+}): Element {
+  return {
+    tagName: desc.balise ?? "DIV",
+    type: desc.type,
+    getAttribute: (nom: string) => desc.attributs?.[nom] ?? null,
+    children: Array.from({ length: desc.enfants ?? 0 }),
+    textContent: desc.texte ?? "",
+    parentElement: null,
+  } as unknown as Element;
+}
+
+describe("openreplay — pages sensibles (T-048g)", () => {
+  it("estPageSensible reconnaît les six familles de pages publiques", () => {
+    for (const chemin of [
+      "/login",
+      "/confidentialite",
+      "/mentions-legales",
+      "/repondre/abc",
+      "/vitrine",
+      "/vitrine/evenements",
+      "/widget",
+    ]) {
+      expect(estPageSensible(chemin)).toBe(true);
+    }
+    for (const chemin of [
+      "/",
+      "/dashboard",
+      "/contacts",
+      "/loginx",
+      "/vitrineaux",
+      "/widgetfoo",
+      "/repondre-autre",
+      "/store/proposer",
+    ]) {
+      expect(estPageSensible(chemin)).toBe(false);
+    }
+  });
+
+  it("est fail-closed sans fenêtre et lit le chemin courant sinon", async () => {
+    vi.unstubAllGlobals();
+    expect(estPageSensible()).toBe(true); // SSR : on ne suit rien par défaut
+
+    const charge = await charger({ consentement: true, chemin: "/vitrine" });
+    expect(charge.estPageSensible()).toBe(true);
+    charge.placerChemin("/contacts");
+    expect(charge.estPageSensible()).toBe(false);
+  });
+
+  it("ne démarre jamais le suivi sur les six familles de pages sensibles", async () => {
+    for (const chemin of [
+      "/login",
+      "/confidentialite",
+      "/mentions-legales",
+      "/repondre/abc",
+      "/vitrine/evenements",
+      "/widget",
+    ]) {
+      const api = await charger({ consentement: true, chemin });
+      api.demarrerSuiviUx({ userId: "user-1", role: "mc" });
+      api.demarrerSuiviAnonyme();
+      await attendre();
+      expect(api.instances).toHaveLength(0);
+    }
+  });
+
+  it("applique l'exclusion lors d'une navigation interne (pushState)", async () => {
+    const api = await charger({ consentement: true, chemin: "/" });
+    api.demarrerSuiviUx({ userId: "user-a", role: "mc" });
+    await vi.waitFor(() => expect(api.instances).toHaveLength(1));
+    const instance = api.instances[0];
+
+    // Navigation client (Next.js pushState) vers la page de confidentialité.
+    api.placerChemin("/confidentialite");
+    window.history.pushState({}, "", "/confidentialite");
+    await attendre();
+
+    expect(instance.arrets).toBe(1);
+    // Aucun redémarrage sur la page sensible.
+    expect(instance.demarrages).toHaveLength(1);
+    api.suivreEvenementMetier("contact_exporte");
+    expect(instance.evenements).toHaveLength(0);
+  });
+
+  it("reprend le suivi au retour sur une page non sensible", async () => {
+    const api = await charger({ consentement: true, chemin: "/" });
+    api.demarrerSuiviUx({ userId: "user-a", role: "mc" });
+    await vi.waitFor(() =>
+      expect(api.instances[0]?.identifiants).toHaveLength(1),
+    );
+    const instance = api.instances[0];
+
+    api.placerChemin("/mentions-legales");
+    window.history.replaceState({}, "", "/mentions-legales");
+    await attendre();
+    expect(instance.arrets).toBe(1);
+
+    api.placerChemin("/");
+    api.demarrerSuiviUx({ userId: "user-a", role: "mc" });
+    await vi.waitFor(() => expect(instance.identifiants).toHaveLength(2));
+    expect(instance.arrets).toBe(1);
+    api.suivreEvenementMetier("evenement_cree");
+    expect(instance.evenements).toHaveLength(1);
+  });
+});
+
+describe("openreplay — domSanitizer (T-048g)", () => {
+  it("branche un domSanitizer fonctionnel à côté de privateMode", async () => {
+    const api = await charger({ consentement: true, chemin: "/" });
+    api.demarrerSuiviAnonyme();
+    await vi.waitFor(() => expect(api.instances).toHaveLength(1));
+
+    const options = (
+      api.instances[0] as unknown as { options: Record<string, unknown> }
+    ).options;
+    expect(options.privateMode).toBe(true);
+    expect(typeof options.domSanitizer).toBe("function");
+    expect(options.respectDoNotTrack).toBe(true);
+  });
+
+  it("escalade le masquage des éléments sensibles (escalade uniquement)", () => {
+    // Champs sensibles et saisie libre → Hidden (2), même zone démasquée.
+    expect(
+      niveauMasquageElement(fauxElement({ balise: "INPUT", type: "password" })),
+    ).toBe(2);
+    expect(
+      niveauMasquageElement(fauxElement({ balise: "INPUT", type: "email" })),
+    ).toBe(2);
+    expect(
+      niveauMasquageElement(fauxElement({ balise: "INPUT", type: "tel" })),
+    ).toBe(2);
+    expect(niveauMasquageElement(fauxElement({ balise: "TEXTAREA" }))).toBe(2);
+
+    // Indices PII dans les attributs (href mailto:/tel:…) → Hidden (2).
+    expect(
+      niveauMasquageElement(
+        fauxElement({
+          balise: "A",
+          attributs: { href: "mailto:jean.dupont@exemple.fr" },
+        }),
+      ),
+    ).toBe(2);
+    expect(
+      niveauMasquageElement(
+        fauxElement({ balise: "A", attributs: { href: "tel:+33612345678" } }),
+      ),
+    ).toBe(2);
+
+    // Indices PII dans le texte des feuilles → Obscured (1).
+    expect(
+      niveauMasquageElement(fauxElement({ texte: "jean.dupont@exemple.fr" })),
+    ).toBe(1);
+    expect(
+      niveauMasquageElement(fauxElement({ texte: "appeler le 06 12 34 56 78" })),
+    ).toBe(1);
+
+    // Éléments anodins → Plain (0) : aucun masque ajouté, privateMode suffit.
+    expect(
+      niveauMasquageElement(fauxElement({ texte: "Billetterie" })),
+    ).toBe(0);
+    expect(
+      niveauMasquageElement(fauxElement({ balise: "INPUT", type: "text" })),
+    ).toBe(0);
+
+    // Fail-closed : un nœud dont l'analyse casse est masqué, jamais révélé.
+    const capricieux = {
+      tagName: "SVG",
+      getAttribute: () => {
+        throw new Error("nœud exotique");
+      },
+      children: [],
+      textContent: "",
+    } as unknown as Element;
+    expect(niveauMasquageElement(capricieux)).toBe(2);
+  });
+
+  it("ne scanne pas le texte des éléments qui ont des enfants (borne de coût)", () => {
+    expect(
+      niveauMasquageElement(
+        fauxElement({ texte: "jean.dupont@exemple.fr", enfants: 1 }),
+      ),
+    ).toBe(0);
   });
 });

@@ -280,3 +280,4 @@ AUDIT | 2026-12-31T00:20:00+01:00 | coord-20261230-160429-4b17 | audit P1 lectur
 AUDIT | 2026-12-31T00:40:00+01:00 | coord-20261230-160429-4b17 | audit P1 lecture seule src/app/layout.tsx | 0 P1 neuf / 3 P1 DUP ouverts (erreurs sans session, identite OpenReplay, pages RSC) / 3 P2 / 6 P3 — premise « jamais audite» infirmee | rapport docs/coord-coord-20261230-160429-4b17-report.md
 
 | 2026-12-31T04:05:00+01:00 | type=TASK | coord-20261230-160431-c411 | docs/lock-t063-lirecorps-id.md | prise T-063 (helper lireCorps + idSchema, phase 1 validation.ts puis lots de routes) | EN_COURS |
+| 2026-12-31T00:15:00+01:00 | type=UPDATE | coord-20261230-160427-ff3b | docs/coord-coord-20261230-160427-ff3b-report.md | motif = "audit pages consentements livre (3 P1 confirmes non recomptes, 3 P2 dont 1 nouveau, 4 P3) — livrable docs/coord-audit-ff3b-pages-consentements.md" | actif |

@@ -940,3 +940,28 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 36 : 1 P1 / 6 P2 / 9 P3 / 8 Info (2 audits livrés, 1 périmètre vide).**
 **Total cumulé (100 audits livrés) : 92 P1 / 259 P2 / 378 P3 / 482 Info.**
+
+## Constats — vague 37 (audits lecture seule)
+
+### Audit 107 — `src/lib/expiration-pages.ts` : 0 P1 / 1 P2 / 4 P3 / 3 Info
+
+- Locks 4b17/c411 **libérés** → audit mené. Module pur (aucun effet de bord, aucune env lue, dégradation D13 côté appelant conforme).
+- P2-1 — `calculerExpiration` sans garde : `NaN`/débordement → `RangeError` → 500 sur création, renouvellement ET webhook Stripe ; `PAGES_PUBLIQUES_EXPIRATION_JOURS` validée `^\d+$` sans borne haute au démarrage prod.
+- P3 — fuseau UTC vs Europe/Paris (expiration décalée d'un jour sur la fenêtre 00:00-02:00), aucune borne basse sur `joursValidite` (`-30` = page déjà expirée), comparaison lexicographique dans `estExpiree` non validée (fail-open potentiel), 5 tests sans cas NaN/négatif/fuseau.
+- Info : dégradation propre, module pur conforme au pattern AGENTS, `renouveler(null)` efface l'expiration (choix produit à trancher).
+
+### Audit 108 — `src/app/api/public/v1/lieux/route.ts` : 0 P1 / 0 P2 / 6 P3 / 4 Info
+
+- Conforme : débit en 1re instruction, scope fermé, listes fermées `tri`/`champs`, pagination 1-100 avec découpe, RFC7807, requêtes paramétrées.
+- P3 — défaut `filtrerChamps` non sûr (ligne entière sans `?champs=` → `version` exposé ; **T-071 = décision de rupture API à trancher**), quota lecture v0/v1 non cumulé (240/min), curseur `id` non uuid → 500 non JSON, OpenAPI sans 429/431, schéma `Lieu` désynchronisé de la réponse, 0 test de route.
+- Info : curseur non lié au `tri` (erreur client), `timestamp` sans fuseau (OK en Docker UTC), enveloppe conforme.
+
+### Audit 109 — `src/app/api/public/v1/evenements/route.ts` : 0 P1 / 1 P2 / 5 P3 / 5 Info
+
+- Conforme T-048e/T-052 : quota POST cumulé 30/min (`fae08ea`), débit 1re instruction, Ed25519 + `clientId` + scope, pagination saine (tri déterministe `champ`+`id`), GET paginé (v0 non corrigé ici).
+- P2-1 — insert FK hors `try/catch` → 500 non RFC7807 (déjà signalé 2× sans correction ; calibration P2 à confirmer vs P3 antérieur).
+- P3 — curseur `tri=date` sans garde NaN (contrairement aux 3 sœurs) → 500, GET sans try/catch, défaut `filtrerChamps` non sûr (`capacite`/`version` — même famille que T-071), POST sans `creerLignesDiffusion` ni `notifier` (choix produit à arbitrer), 0 test de route.
+- Info : quota/ordre/auth conformes, 431 en `{error}` délibéré, contrat OpenAPI `?champs=` violé (m7q9).
+
+**Total vague 37 : 0 P1 / 2 P2 / 15 P3 / 12 Info.**
+**Total cumulé (103 audits livrés) : 92 P1 / 261 P2 / 393 P3 / 494 Info.**

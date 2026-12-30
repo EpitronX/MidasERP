@@ -277,7 +277,7 @@ Cumulé do0t : 22 P1, 100 P2, 137 P3, 189 Info.
 - deconnexion : suppression du cookie elle-même correcte (appariement nom/domaine/path), 405 hors POST, CSRF atténué, aucun risque de 500 ; P2 = endpoint orphelin UI + actif/role non revalidés.
 
 ## QA avant commit : lint OK (exit 0) ; test OK (exit 0 — 64 fichiers, 357 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0, 2 warnings Turbopack préexistants non bloquants : import crypto Node dans src/lib/auth.ts Edge Runtime, path.join dynamique chatter/[id]/pieces-jointes). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
-## Commit : (remplis à l'étape 5)
+## Commit : 78bb1c5 « docs(coord): vague 11 audits P1 (2 perimetres, 2 P1 revoc/stats) coord-20261229-233403-do0t » (5 fichiers : 2 locks + rapport + heartbeat + registry) ; + e3150b9 « docs(coord): correction encodage registry (UTF-8 restaure, 2 lignes do0t/3ouu conservees) » — incident : la copie de travail du registry était en double-encodage (mojibake) et 78bb1c5 l'a propagée sur 27 lignes ; reconstruit depuis le blob parent propre (9b4735e) en conservant les 2 seules lignes légitimes (do0t vague 11 + 3ouu 01:51), vérifié octet par octet (mojibake=False au HEAD). Branche phase-2-conception-design, aucun push, aucun force push, jamais main, aucun incident index.lock.
 
 ## QA (avant commit)
 - lint : OK (exit 0)

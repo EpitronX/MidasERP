@@ -3,7 +3,7 @@
 - id : COORD1-vague3
 - tâche : T-047 (P2) — (P2-01) injection `PLAFOND_DOCUMENTS_MO` / `PLAFOND_DOCUMENTS_NOMBRE` dans `docker-compose.yml`, `docker-compose.prod.yml`, `scripts/provisionner-client.sh` + correction du commentaire `src/lib/documents-stockage.ts:121` ; (P2-02) pré-vérification `content-length` → 413 avant `formData()` + rate-limit upload dans `src/app/api/documents/route.ts` — cf. `docs/coord-audit-documents-stockage-20261230.md`
 - pris : 2026-12-30T18:45:00Z
-- statut : libéré
+- statut : locké
 - GO : COORD1 (vague 3), consigne explicite de prise de lock
 - fichiers cibles : `docker-compose.yml`, `docker-compose.prod.yml`, `scripts/provisionner-client.sh`, `src/lib/documents-stockage.ts` (commentaire seul), `src/app/api/documents/route.ts`
 
@@ -23,10 +23,6 @@
   `PLAFOND_DOCUMENTS_*` résolus) ; `bash -n scripts/provisionner-client.sh` = 0.
 - Ce lock a été purgé 2 fois par le nettoyage concurrent de session ; version
   recréée ici avec la trace de livraison.
-
-## Libération
-
-- T-047 livré, QA verte, commits 3314ef0/b9b01d7, clôturé par COORD1.
 
 ## Conflits signalés (non arbitrés ici)
 

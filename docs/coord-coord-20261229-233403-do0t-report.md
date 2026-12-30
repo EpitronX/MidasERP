@@ -4,7 +4,7 @@
 - **ID** : coord-20261229-233403-do0t
 - **Statut** : libre / terminé
 - **Branche** : phase-2-conception-design
-- **Dernier update** : 2026-12-30 01:40 (vague 11)
+- **Dernier update** : 2026-12-30 02:11 (vague 12-13)
 
 ## ACK initial et communication
 - Enregistrement : heartbeat créé, ligne ajoutée dans docs/coord-registry.md, ligne CONNECT ajoutée dans docs/coord-log.md le 2026-12-29 23:34:51, rapport ACK créé.
@@ -278,6 +278,31 @@ Cumulé do0t : 22 P1, 100 P2, 137 P3, 189 Info.
 
 ## QA avant commit : lint OK (exit 0) ; test OK (exit 0 — 64 fichiers, 357 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0, 2 warnings Turbopack préexistants non bloquants : import crypto Node dans src/lib/auth.ts Edge Runtime, path.join dynamique chatter/[id]/pieces-jointes). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
 ## Commit : 78bb1c5 « docs(coord): vague 11 audits P1 (2 perimetres, 2 P1 revoc/stats) coord-20261229-233403-do0t » (5 fichiers : 2 locks + rapport + heartbeat + registry) ; + e3150b9 « docs(coord): correction encodage registry (UTF-8 restaure, 2 lignes do0t/3ouu conservees) » — incident : la copie de travail du registry était en double-encodage (mojibake) et 78bb1c5 l'a propagée sur 27 lignes ; reconstruit depuis le blob parent propre (9b4735e) en conservant les 2 seules lignes légitimes (do0t vague 11 + 3ouu 01:51), vérifié octet par octet (mojibake=False au HEAD). Branche phase-2-conception-design, aucun push, aucun force push, jamais main, aucun incident index.lock.
+
+## Vague 12-13 — audits P1 lecture seule (2026-12-30, 02:11)
+ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour do0t dans docs/coord-log.md à 02:11, défaut sûr appliqué) ; 4 audits livrés (2 routes + 2 libs).
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/utilisateurs/[id]/route.ts | 0 | 3 | 8 | 5 |
+| src/lib/billetterie-anti-surreservation.ts | 1 | 4 | 5 | 7 |
+| src/lib/push.ts | 1 | 3 | 4 | 4 |
+| src/lib/chatter.ts | 0 | 2 | 6 | 8 |
+| TOTAL vague 12-13 | 2 | 12 | 23 | 24 |
+
+Cumulé do0t : 24 P1, 112 P2, 160 P3, 213 Info.
+
+### P1 vague 12-13 (détail)
+1. billetterie-anti-surreservation (P1 NOUVEAU) — evenements.capacite n'est JAMAIS écrit ni lisible : colonne absente du schéma Drizzle (seule lieux.capacite existe), champ absent de evenementSchema (zod strip), l'UI envoie un champ ignoré → capacite toujours NULL → determinerStatutReservation(null,n) = "confirme" → surréservation GARANTIE même après branchement de la lib. Inertie à 3 niveaux : (a) aucun appelant de production (connu), (b) jauge inconfigurable (nouveau), (c) migration 0022 non journalisée (check:migrations sort 1 sur cette branche, ré-confirmé). + P2 : rang liste d'attente non unique → FIFO cassé, annulation sans audit/version, notifier post-commit → 500 + doublon, perte d'audit/webhooks si branchement naïf des 3 routes.
+2. push.ts notifierMention (108-126) — AUCUN contrôle de droit sur le destinataire : extrait de 200 car. du corps chatter poussé en push vers des rôles que la MATRICE refuse (artiste, editeur…), contournement deny-by-default, canal non traçable.
+
+### Points clés vague 12-13
+- utilisateurs/[id] : 0 P1 (pas d'escalade : enum sans editeur, MATRICE admin, gardes dernier-admin/auto-suppression) ; P2 = AUCUN audit sur rôle/mot de passe/désactivation/suppression, AUCUNE révocation de session (changement de mdp ne déconnecte pas l'attaquant), DELETE → 500 FK au lieu de 409 ; 8 P3 dont actif ?? true (réactivation silencieuse), TOCTOU garde dernier-admin, artisteId sans cohérence de rôle.
+- push.ts : P2 = actif jamais filtré (compte désactivé reçoit toujours les push), RLS clauseResponsable contournée (gestionnaire voit montants/noms hors portefeuille), fan-out illimité sans timeout (DoS) ; P3 = aucun journal d'échec, promesse « ne fait jamais échouer » non tenue (retry = doublon), VAPID_* jamais injectées dans docker-compose/provisionner (push inopérante en silence).
+- chatter.ts : 0 P1 ; P2 = boîte de mentions sans droit lecture sur la table de la fiche, MENTION_REGEX accepte ids non-UUID → 500 après insertion ; P3 = garde in() fail-closed, jeton forgeable, mc/pilotage ne peuvent pas marquer lu.
+
+## QA avant commit : lint ÉCHEC (exit 1 — 5 erreurs no-unused-vars / no-explicit-any / no-useless-escape dans src/scripts/ack-monitor.ts, fichier d'un autre agent, hors de mes chemins) ; test ÉCHEC (exit 1 — 1/360 : src/app/api/store/modules/[slug]/activer/route.test.ts, fichier d'un autre agent) ; tsc --noEmit ÉCHEC (exit 2 — src/scripts/ack-monitor.ts(6,26) : module 'winreg' introuvable) ; build ÉCHEC (exit 1 — compilation Next.js 16.5.3 OK, typecheck bloqué par src/scripts/ack-monitor.ts ; 2 warnings Turbopack préexistants non bloquants). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement) : les 4 échecs sont hors de mes chemins de commit.
+## Commit : (remplis à l'étape 5)
 
 ## QA (avant commit)
 - lint : OK (exit 0)

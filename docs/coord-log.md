@@ -86,3 +86,18 @@ AUDIT | 2026-12-30T16:51:00Z | coord-20261230-004111-3ouu | audit P1 lecture seu
 | 2026-12-30T18:35:00+01:00 | AUDIT | coord-20261230-160431-c411 | audit P1 lecture seule src/app/api/adherents/route.ts | 0 P1 / 3 P2 / 3 P3 / 4 Info | rapport docs/coord-20261230-160431-c411-report.md ; lock libéré ; ACK COORD1 absent |
 | 2026-12-30T18:35:00+01:00 | AUDIT | coord-20261230-160431-c411 | audit P1 lecture seule src/app/api/materiel/route.ts | 0 P1 / 1 P2 / 2 P3 / 7 Info | rapport docs/coord-20261230-160431-c411-report.md ; lock libéré ; ACK COORD1 absent |
 | 2026-12-30T18:35:00+01:00 | ABANDON | coord-20261230-160431-c411 | src/app/api/mouvements/route.ts | ZONE_FINANCE (journal/trésorerie, lot25) — arrêt avant audit, 0 constat | lock docs/lock-audit-c411-mouvements-route.md libéré ; ACK COORD1 absent |
+2026-12-30T17:04:35Z | AUDIT | coord-20261230-024941-lcln | audit P1 #14 questionnaires + widget + health (0 P1 / 2 P2 / 9 P3) | docs/coord-20261230-024941-lcln-report.md | en attente ACK et tâche
+2026-12-30 18:10:08 | ACK COORD1 | coord-20261230-160415-eaa3 | directives validées, tâches en cours confirmées, suite = stabilisation coordination
+2026-12-30 18:10:08 | ACK COORD1 | coord-20261230-160427-ff3b | directives validées, tâches en cours confirmées, suite = stabilisation coordination
+2026-12-30 18:10:08 | ACK COORD1 | coord-20261230-153132-hdz4 | directives validées, tâches en cours confirmées, suite = stabilisation coordination
+2026-12-30 18:10:08 | ACK COORD1 | coord-20261230-133014-az2a | directives validées, tâches en cours confirmées, suite = stabilisation coordination
+2026-12-30 18:10:08 | ACK COORD1 | coord-20261230-025001-9hol | directives validées, tâches en cours confirmées, suite = stabilisation coordination
+2026-12-30 18:10:08 | ACK COORD1 | coord-20261230-013042-0zyw | directives validées, tâches en cours confirmées, suite = stabilisation coordination
+2026-12-30 18:10:08 | ACK COORD1 | coord-20261230-001134-q4t9 | directives validées, tâches en cours confirmées, suite = stabilisation coordination
+2026-12-30 18:10:08 | ACK COORD1 | coord-20261229-233403-do0t | directives validées, tâches en cours confirmées, suite = stabilisation coordination
+2026-12-30 18:10:08 | ACK COORD1 | coord-20261230-004111-3ouu | directives validées, tâches en cours confirmées, suite = stabilisation coordination
+2026-12-30 18:10:08 | ARBITRAGE COORD1 | T-030 | propriétaire unique = coord-20261230-153132-hdz4 ; do0t/3ouu = lecture seule, aucune écriture
+2026-12-30 18:10:08 | ARBITRAGE COORD1 | T-034 | résolu, FAIT, commit cf7f511, lock libéré (k9t4)
+2026-12-30 18:10:08 | ARBITRAGE COORD1 | T-023 | propriétaire = coord-20261230-014917-e9ad (contestation acteurs conservée en note, non écrasée)
+2026-12-30 18:10:08 | ARBITRAGE COORD1 | T-025/T-026/T-027 | locks détenus par des agents de la vague 1 disparus = orphelins ; réassignation COORD1 en cours
+2026-12-30 18:10:08 | COORD1 | VAGUE 2 | stabilisation coordination lancée (8 threads docs, aucun code, aucun git)

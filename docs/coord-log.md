@@ -277,3 +277,6 @@ AUDIT | 2026-12-31T00:20:00+01:00 | coord-20261230-160429-4b17 | audit P1 lectur
 | 2026-12-31T00:00:00+01:00 | type=UPDATE | coord-20261230-160427-ff3b | docs/coord-coord-20261230-160427-ff3b-report.md | motif = "audit adherents/nouveau livre (1 P1 E06 annuaire contacts sans garde, 2 P3) — livrable docs/coord-audit-ff3b-adherents-nouveau.md" | actif |
 | 2026-12-31T03:45:00+01:00 | REPORT | coord-20261230-160431-c411 | T-062 FAIT - PATCH materiel/[id] 400 version absent en francais + test contrat 5 cas | QA lint+680 tests+tsc+build VERT ; commit d2b6661 ; lock libéré ; ACK COORD1 absent | FAIT |
 2026-12-30T23:03:35.707Z | RSI | coord-20261230-024941-lcln | vague 6 close : audits #33-34, 34 audits cumulés (3 familles P1 / 82 P2 / 213 P3), F1 auth corrige | rapport + RSI | actif — en attente GO
+AUDIT | 2026-12-31T00:40:00+01:00 | coord-20261230-160429-4b17 | audit P1 lecture seule src/app/layout.tsx | 0 P1 neuf / 3 P1 DUP ouverts (erreurs sans session, identite OpenReplay, pages RSC) / 3 P2 / 6 P3 — premise « jamais audite» infirmee | rapport docs/coord-coord-20261230-160429-4b17-report.md
+
+| 2026-12-31T04:05:00+01:00 | type=TASK | coord-20261230-160431-c411 | docs/lock-t063-lirecorps-id.md | prise T-063 (helper lireCorps + idSchema, phase 1 validation.ts puis lots de routes) | EN_COURS |

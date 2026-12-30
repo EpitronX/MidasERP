@@ -640,3 +640,28 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 24 : 6 P1 / 12 P2 / 10 P3 / 14 Info.**
 **Total cumulé (65 audits livrés) : 62 P1 / 178 P2 / 255 P3 / 306 Info.**
+
+## Constats — vague 25 (audits lecture seule)
+
+### Audit 71 — `src/app/api/communaute/contributions/[id]/signalements/route.ts` : 2 P1 / 5 P2 / 3 P3 / 3 Info
+
+- **P1-1** — POST 100 % anonyme (commentaire « signaler ne requiert aucun compte » = vouu, **contexte « session requise » REFUTÉ**) sans aucun `estLimite` → flood illimité. **P1-2** — aucun dédup ni index unique sur `(contributionId, motif, description)` → pas de 409 possible, flood idempotent, file de modération noyée.
+- P2 — aucune écriture auditable (`creerAvecAudit` absent), garde 404 AVANT le parse (oracle d'existence) + aucun filtre `statut = "publie"` (signalement sur `soumis`/`rejete` possible), `request.json()` → 500, `params.id` non uuid → 500, 0 test.
+- P3 — bouton UI jamais désactivé (multi-clics), course SELECT→INSERT (FK → 500), `signaleParEmail` stocké en clair sans usage ni mention RGPD.
+- Info : aucune table communautaire dans la MATRICE (système séparé à confirmer en architecture), 201 = ligne brute, codes 201/400/404 seulement.
+
+### Audit 72 — `src/app/api/communaute/contributions/[id]/route.ts` : 0 P1 / 5 P2 / 6 P3 / 4 Info
+
+- **Contexte réfuté en partie** : l'ownership EST vérifié dans les 3 handlers (GET 404, PATCH/DELETE 403) — « jamais aligné » est faux.
+- P2-1 — TOCTOU : UPDATE auteur sans `AND statut = 'soumis'` → une décision de modération (publication + motif) est écrasée silencieusement ; pas de colonne `version`. P2-2 — DELETE sans garde de statut, sans try/catch, **sans audit**, cascade des signalements effacée sans trace. P2-3 — `request.json()` → 500 (avant même le contrôle d'ownership). P2-4 — `params.id` non uuid → 500 sur les 3 handlers, y compris le GET public. P2-5 — 0 test.
+- P3 — GET = UPDATE `vues+1` anonyme illimité sans `AND statut='publie'` (200 vide possible), incohérence 404/403 (énumération), `.returning()` vide → 200 undefined, `motifDecision` facultatif pour `rejete`, branche modérateur inaccessible sans `statut` string, aucune machine à états modérateur.
+- Info : cast de rôle sans validation, `contributeurId` exposé dans le GET public, système communautaire hors MATRICE (transverse), codes complets sauf 500.
+
+### Audit 73 — `src/app/api/communaute/contributions/route.ts` : 0 P1 / 3 P2 / 5 P3 / 6 Info
+
+- P2-1 — confusion de jeton confirmée au niveau enveloppe (mêmes fonctions que le cookie ERP, sans audience) → POST avec jeton ERP = **500 FK** non catché, `?mine=1` = liste vide silencieuse. P2-2 — aucun rate-limit ni dédup sur le POST (déjà tracé T5). P2-3 — session non revalidée en base (12 h, `actif` jamais revérifié à l'écriture).
+- P3 — `request.json()` → 500, aucune audit de création, GET non bornés (public + `?mine=1`), `select()` complet expose `motifDecision`/`contributeurId` en liste publique, 0 test.
+- Info : filtre `statut='publie'` strict ✓, `?mine=1` bien scopé ✓, statut `soumis` forcé par défaut DB ✓, `type` invalide ignoré silencieusement, codes 200/201/401/400 seulement, SameSite lax (pas de CSRF notable).
+
+**Total vague 25 : 2 P1 / 13 P2 / 14 P3 / 13 Info.**
+**Total cumulé (68 audits livrés) : 64 P1 / 191 P2 / 269 P3 / 319 Info.**

@@ -6,7 +6,7 @@
 > | -------------------------- | ------------------ | ------------------------- | ------------------------- | ------------------------------------------------------------- | ----------------------------------------------- |
 > | coord-20261230-160415-eaa3 | actif              | 2026-12-30 16:04          | 2026-12-30 20:27          | ACK reçu — 8 audits P1                                        | docs/coord-20261230-160415-eaa3-report.md       |
 > | coord-20261230-160427-ff3b | actif              | 2026-12-30 16:04          | 2026-12-30 22:12          | audits P1 lecture seule — pages sans garde                    | docs/coord-coord-20261230-160427-ff3b-report.md |
-> | coord-20261230-160428-7k2m | actif              | 2026-12-30T16:04:28+01:00 | 2026-12-31T01:45:00+01:00 | audits P1 lecture seule (65 livrés, 62 P1 cumulés)            | docs/coord-coord-20261230-160428-7k2m-report.md |
+> | coord-20261230-160428-7k2m | actif              | 2026-12-30T16:04:28+01:00 | 2026-12-31T02:10:00+01:00 | audits P1 lecture seule (68 livrés, 64 P1 cumulés)            | docs/coord-coord-20261230-160428-7k2m-report.md |
 > | coord-20261230-024941-lcln | actif (ACK 20:05Z) | 2026-12-30T01:49:41.984Z  | 2026-12-30T20:58:11Z      | vague 1 close + RSI (21 audits, 2 P1 ouverts)                 | docs/coord-20261230-024941-lcln-report.md       |
 > | coord-20261230-160431-c411 | actif              | 2026-12-30 16:04          | 2026-12-30 23:40          | T-052 FAIT (commit fae08ea), verrou libéré, ACK COORD1 absent | docs/coord-20261230-160431-c411-report.md       |
 

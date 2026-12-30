@@ -2,12 +2,13 @@
 
 /**
  * Script QA complet pour MidasERP
- * Exécute lint, check:env, typecheck (tsc --noEmit), test, build en séquence stricte,
+ * Exécute intégrité fichiers (NUL / marqueurs de conflit), lint, check:env,
+ * typecheck (tsc --noEmit), test, build en séquence stricte,
  * avec résolution des binaires Windows (npm.cmd / npx.cmd) et repli node_modules/.bin
  */
 
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,6 +26,18 @@ let failed = 0;
 let skipped = 0;
 let avertis = 0;
 let etapesExecutees = 0;
+
+// Extensions de fichiers texte contrôlées par l'étape « Intégrité fichiers »
+// (liste fermée : les fichiers binaires et les backups délibérés en sont exclus)
+const EXTENSIONS_TEXTUELLES = ['.md', '.ts', '.tsx', '.js', '.mjs', '.cjs', '.json', '.sql', '.yml', '.yaml', '.css'];
+
+// Fragments de chemin exclus du contrôle d'intégrité
+// (`*.utf16.bak` = backup UTF-16 volontaire ; le reste n'est jamais tracké utilement)
+const CHEMINS_EXCLUS = ['.utf16.bak', '.git/', 'node_modules/', '.next/'];
+
+// Marqueurs de conflit Git cherchés en tête de ligne (avec espace, sinon faux positif
+// sur `<<<<<<<` décoratif déjà résolu)
+const MARQUEURS_CONFLIT = [/^<{7} /, /^>{7} /];
 
 /**
  * Arguments de repli si `npm run <script>` est indisponible :
@@ -217,6 +230,105 @@ async function runCommand({ packageName, scriptName, label, avertissementSiCodeZ
 }
 
 /**
+ * Liste les fichiers suivis par git (`git ls-files -z`)
+ * @returns {Promise<string[]|null>} Chemins des fichiers trackés, ou null si git échoue
+ */
+function listerFichiersTracks() {
+  const git = resoudreBinaire('git');
+
+  return new Promise((resolve) => {
+    const child = lancer(git.commande, ['ls-files', '-z']);
+    let sortie = '';
+
+    child.stdout.on('data', (data) => {
+      sortie += data.toString();
+    });
+
+    // stderr ignoré volontairement : seul le code retour compte ici
+    child.on('close', (code) => {
+      if (code !== 0) {
+        resolve(null);
+        return;
+      }
+      resolve(sortie.split('\0').filter(Boolean));
+    });
+
+    child.on('error', () => resolve(null));
+  });
+}
+
+/**
+ * Étape CI « Intégrité fichiers » : échoue si un fichier tracké de type texte
+ * contient un octet NUL (`\0`) ou un marqueur de conflit Git en tête de ligne
+ * (`<{7} ` / `>{7} `). Exécutee AVANT lint pour détecter au plus tôt une
+ * contamination du working tree.
+ * @returns {Promise<{success: boolean, output: string, error: string, duration: number}>}
+ */
+async function verifierIntegriteFichiers() {
+  const startTime = Date.now();
+  etapesExecutees++;
+
+  console.log(`\n${'═'.repeat(60)}`);
+  console.log('▶ [Intégrité fichiers] Contrôle NUL / marqueurs de conflit (git ls-files)');
+  console.log(`${'─'.repeat(60)}`);
+
+  const chemins = await listerFichiersTracks();
+  const duree = () => Date.now() - startTime;
+
+  if (chemins === null) {
+    console.log(`✗ Échec (git ls-files indisponible) en ${duree()}ms`);
+    failed++;
+    return { success: false, output: '', error: 'git ls-files indisponible', duration: duree() };
+  }
+
+  const fautifs = [];
+  let controles = 0;
+
+  for (const chemin of chemins) {
+    if (CHEMINS_EXCLUS.some((exclu) => chemin.includes(exclu))) continue;
+    if (!EXTENSIONS_TEXTUELLES.some((extension) => chemin.endsWith(extension))) continue;
+
+    const cheminComplet = join(rootDir, chemin);
+    if (!existsSync(cheminComplet)) continue;
+
+    controles++;
+    const octets = readFileSync(cheminComplet);
+
+    // 1. Octet NUL quelque part dans le fichier
+    if (octets.includes(0)) {
+      fautifs.push(`${chemin} : octet NUL (\\0) détecté`);
+      continue;
+    }
+
+    // 2. Marqueur de conflit en tête de ligne
+    const lignes = octets.toString('utf8').split(/\r?\n/);
+    for (let i = 0; i < lignes.length; i++) {
+      if (MARQUEURS_CONFLIT.some((marqueur) => marqueur.test(lignes[i]))) {
+        fautifs.push(`${chemin}:${i + 1} : marqueur de conflit « ${lignes[i].slice(0, 30)} »`);
+      }
+    }
+  }
+
+  const duration = Date.now() - startTime;
+
+  if (fautifs.length > 0) {
+    console.log(`✗ Échec (${fautifs.length} fichier(s) contaminé(s) sur ${controles} contrôlés) en ${duration}ms`);
+    for (const defaut of fautifs.slice(0, 20)) {
+      console.log(`  • ${defaut}`);
+    }
+    if (fautifs.length > 20) {
+      console.log(`  … et ${fautifs.length - 20} autre(s)`);
+    }
+    failed++;
+    return { success: false, output: '', error: fautifs.join('\n'), duration };
+  }
+
+  console.log(`✓ Succès (${controles} fichiers texte contrôlés) en ${duration}ms`);
+  passed++;
+  return { success: true, output: `${controles} fichiers contrôlés`, error: '', duration };
+}
+
+/**
  * Affiche un résumé final des opérations QA
  */
 function printSummary() {
@@ -246,8 +358,10 @@ async function main() {
   console.log('🚀 Démarrage des vérifications QA...');
   console.log(`Répertoire racine: ${rootDir}`);
 
-  // Séquence: lint → check:env → typecheck → test → build
-  // (ordre CI lint → test → build conservé ; check:env et tsc --noEmit ajoutés)
+  // Séquence: intégrité fichiers → lint → check:env → typecheck → test → build
+  // (ordre CI lint → test → build conservé ; intégrité, check:env et tsc --noEmit ajoutés)
+  await verifierIntegriteFichiers();
+
   const tests = [
     { packageName: 'eslint', scriptName: 'lint', label: 'Lint' },
     {

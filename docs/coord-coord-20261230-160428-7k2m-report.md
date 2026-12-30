@@ -564,3 +564,27 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 21 : 1 P1 / 12 P2 / 11 P3 / 14 Info.**
 **Total cumulé (56 audits livrés) : 53 P1 / 150 P2 / 217 P3 / 265 Info.**
+
+## Constats — vague 22 (audits lecture seule)
+
+### Audit 62 — `src/app/api/store/modules/[slug]/activer/route.ts` : 0 P1 / 2 P2 / 6 P3 / 4 Info
+
+- P2-1 — `secret !== REGISTRE_SECRET` non `timingSafeEqual` (`route.ts:23-26`), contrairement à la convention (`cle-interne.ts`, `webhooks.ts`, `brevo/reserver-envoi`) ; même faiblesse sur la jumelle `executer`. P2-2 — aucun contrôle `modules.statut === "approuve"` avant activation → un module brouillon/rejeté/suspendu peut recevoir un abonnement actif (la jumelle refuse, incohérence de porte).
+- P3 : TOCTOU select/upsert hors transaction (201/200 erroné), prix non re-normalisé à 0 à la réactivation, commentaire faux sur `clientId` (le schéma l'exige bien), oracle 404/403 (existence avant appartenance), aucune trace d'activation, 2 cas de tests manquants (module payant, `clientId` invalide).
+- Info : idempotence upsert conforme (contrainte unique + 201/200 testés) ✓, `X-CLIENT-ID` comparé strictement ✓, pas d'appelant in-repo (route appelée hors dépôt ?), pas de rate-limit.
+
+### Audit 63 — `src/app/api/modules/route.ts` : 0 P1 / 2 P2 / 5 P3 / 5 Info
+
+- P2-1 — Map des capacités `en_revue` sans `orderBy` (incohérent avec `desc(soumisLe)` de la revue) — **atteignabilité nulle aujourd'hui** (invariant ≤1 version `en_revue` tenu par construction) → P2 et non P1. P2-2 — 0 test, logique inline hors du pattern « fonctions pures testables ».
+- P3 — liste non bornée, `auteurEmail` exposé mais jamais affiché (minimisation RGPD), 2 requêtes séquentielles, tri `createdAt` vs `soumisLe` (vue admin jumelle), `capacitesDemandees` fondé sur le statut de version sans croiser le statut de module.
+- Info : `verifierDroit(lecture)` + double filet RBAC ✓, pas de brouillon exposé (route admin-only, publication = `store/modules`) ✓, lecture seule (pas d'audit requis) ; **Info-5 à affecter** : matrice `modulesSignalements` (mc/pilotage en lecture) **inatteignable** — la route mappe sur `modules` (admin seul).
+
+### Audit 64 — `src/app/api/store/modules/route.ts` : 1 P1 / 3 P2 / 5 P3 / 5 Info
+
+- **P1-1** — `route.ts:30-96` : POST 100 % anonyme sans aucun rate-limit (`verifierDroit` absent = vouu pour le store, mais aucun `estLimite`, aucun middleware, aucune règle Traefik) → 3 INSERT après 3 SELECT par appel, seul endpoint d'écriture anonyme sans filet → remplissage base/file de modération, DoS.
+- P2-1 — tri `desc(valideLe)` = `NULLS FIRST` (confirmé) : un module approuvé via le PATCH admin (qui n'écrit jamais `valideLe`) remonte en tête — **même motif aux 2 autres endroits** (`api/store/route.ts:26`, `store/page.tsx:20`) → corriger les 3. P2-2 — 0 test de route (les 4 sœurs ont leur test). P2-3 — squatting de slug définitif (409 quel que soit le statut, pas d'expiration) amplifié par P1-1.
+- P3 — `request.json()` → 500, `prixMensuelCentimes` sans `.max()` (overflow integer PG → 500), 3 écritures sans transaction, TOCTOU slug → 500 au lieu de 409, GET sans limite ni try/catch.
+- Info : GET public sans fuite de champ interne (liste blanche 6 champs) ✓, filtre `statut='approuve'` strict ✓, réponse POST = ligne complète (sensibilité faible), incohérence d'autorisation entre les 3 chemins du catalogue (à clarifier avec l'architecte), guideline sans tie-breaker.
+
+**Total vague 22 : 1 P1 / 7 P2 / 16 P3 / 14 Info.**
+**Total cumulé (59 audits livrés) : 54 P1 / 157 P2 / 233 P3 / 279 Info.**

@@ -62,6 +62,9 @@ export default function BilletForm({
         contactId: contactId || null,
         prix: prix ? Number(prix) : undefined,
         source: source || null,
+        // La route PATCH exige `champVersion` (version lue) pour détecter une
+        // édition concurrente : on l'envoie uniquement en édition, jamais en création.
+        ...(billet ? { version: billet.version } : {}),
       }),
     });
 

@@ -327,3 +327,23 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 12 : 1 P1 / 5 P2 / 7 P3 / 7 Info (2 audits livrés, 1 arrêté sur lock).**
 **Total cumulé (32 audits livrés) : 32 P1 / 82 P2 / 120 P3 / 149 Info.**
+
+## Constats — vague 13 (audits lecture seule)
+
+### Audit 35 — `src/app/api/cles-api/[id]/route.ts` : 2 P1 / 3 P2 / 3 P3 / 5 Info
+- **P1-1** — `route.ts:22-26` : double garde contradictoire (clé interne S2S + `verifierDroit` par cookie session) alors que l'unique appelant (`cles-api-registre.ts:72-77`) n'envoie aucun cookie et que `proxy.ts:58` exempté → 401 systématique → **révocation de clé inopérante en prod** (`revoqueeLe` reste NULL, une clé compromise continue d'émettre les jetons). Recoupements : k9t4, 3ouu, m7q9, r9en, ff3b (aucun corrigé).
+- **P1-2** — `route.ts:42-51` : `revoquerJetonApiPublique` sans appelant hors tests, aucun `jti`/`cleId` persisté, store de révocation = `Map` mémoire par process → même après correction de P1-1, **un jeton volé reste valide 1 h après révocation** (menace T-023).
+- P2-1 — `clientId` auto-déclaré dans le corps + `CLES_API_CLE_INTERNE` globale partagée → IDOR trans-locataire si P1-1 corrigé à l'aveugle (les deux sont indissociables). P2-2 — aucune audit de la révocation. P2-3 — gardes mockées dans les tests → P1-1 structurellement invisible.
+- P3 — `id` non uuid → 500, re-révoque écrase l'horodatage, `encodeURIComponent` absent côté appelant.
+- Info : secret/hash jamais renvoyé ✓, codes complets, garde clé interne `timingSafeEqual` + 503 ✓, 404 uniforme ✓, 5 audits antérieurs sans correctif.
+
+### Audit 36 — `src/lib/diffusion-calcul.ts` : 0 P1 / 2 P2 / 3 P3 / 3 Info
+- P2-1 — `totales = 0` → état `complete` (`:53,61,70-71`) qui se propage : badge vert, KPI Pilotage faux, et **déclenche `synchroniserCommunicationLancee` → `communicationLancee = true` sans communication** (`diffusion.ts:50`).
+- P2-2 — « Aujourd'hui » par défaut en UTC (`:50`) → J-restants/`enRetard` décalés d'un jour entre 00:00 et 02:00 heure de Paris.
+- P3 : ordre de priorité des états diverge du commentaire de spec, aucun contrôle de format date (→ `RangeError` latent), tests 5/5 mais trous (`classeBadgeDiffusion` 0 test, défaut UTC non testé).
+- Info : fonction pure conforme au pattern AGENTS ✓, division par zéro gardée, passage d'année géré.
+
+### Audit 37 — `src/app/api/evenements/[id]/diffusion/[ligneId]/route.ts` : INEXISTANTE — « rien à auditer » (le répertoire ne contient que `route.ts`, déjà audité).
+
+**Total vague 13 : 2 P1 / 5 P2 / 6 P3 / 8 Info (2 audits livrés, 1 cible inexistante).**
+**Total cumulé (34 audits livrés) : 34 P1 / 87 P2 / 126 P3 / 157 Info.**

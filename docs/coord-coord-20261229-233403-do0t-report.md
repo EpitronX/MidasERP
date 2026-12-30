@@ -4,7 +4,7 @@
 - **ID** : coord-20261229-233403-do0t
 - **Statut** : libre / terminé
 - **Branche** : phase-2-conception-design
-- **Dernier update** : 2026-12-30 02:50 (vague 14-15)
+- **Dernier update** : 2026-12-30 14:22 (vague 19)
 
 ## ACK initial et communication
 - Enregistrement : heartbeat créé, ligne ajoutée dans docs/coord-registry.md, ligne CONNECT ajoutée dans docs/coord-log.md le 2026-12-29 23:34:51, rapport ACK créé.
@@ -431,6 +431,25 @@ Cumulé do0t : 33 P1, 137 P2, 192 P3, 273 Info.
 ## QA avant commit vague 18 : lint OK (exit 0) ; test OK (exit 0 — 64 fichiers, 360 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
 
 ## Commit vague 18 : (remplis à l'étape 5)
+
+## Vague 19 — audits P1 lecture seule (2026-12-30, 14:22)
+ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour do0t dans docs/coord-log.md à 14:21, défaut sûr appliqué) ; 2 audits livrés.
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/lib/api-publique-v1.ts | 0 | 2 | 6 | 12 |
+| src/app/api/public/docs/route.ts (OpenAPI) | 0 | 1 | 3 | 5 |
+| TOTAL vague 19 | 0 | 3 | 9 | 17 |
+
+Cumulé do0t : 33 P1, 140 P2, 201 P3, 290 Info.
+
+### Points clés vague 19
+- api-publique-v1 : 0 P1 — jeton Ed25519 verifie avant parsing, clientId controle, scopes liste fermee, requetes parametrees, degradation silencieuse si cle absente ; P2 = curseur non valide (uuid/date) -> 500, corps non borne sur les POST v1 ; P3 = 401 sans WWW-Authenticate, pas de no-store sur PII /v1/contacts, liste blanche de champs contournable par defaut, 429 annonce jamais emis (throttle absent), dateSchema motif seulement, payload jeton non schematise + CLIENT_ID optionnel (controle multi-clients neutralise si absent).
+- public/docs : 0 P1 — aucun secret (cleApiJetonSchema/webhookAbonnementSchema/utilisateurSchema non exportes), aucune injection (aucune entree utilisateur), DoS inexistant (reponse statique ~ms), auth publique = design assume ; P2 = schemas de reponse generes depuis schemas d'entree (contrat faux sur 100% des GET, additionalProperties:false + prix number vs numeric string) ; P3 = responsableId publie + accepte en ecriture v1 (mass assignment), toJSONSchema leve sur transform (futur 500), aucun test de route ; Info = mention POST /api/webhooks/abonnements dans la description publique, pas de Cache-Control.
+
+## QA avant commit : lint OK (exit 0) ; test OK (exit 0 — 64 fichiers, 360 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement) : aucun échec QA à signaler (contrôle préalable : aucun fichier d'un autre agent — ex. src/scripts/ack-monitor.ts — ne fait plus échouer lint/tsc/build).
+## Commit : (remplis à l'étape 5)
+
 1. **GO correctifs P1 module store/commandes ?** Contexte : 5 P1 (IDOR PATCH/DELETE/GET/POST, rupture auth serveur-à-serveur, 500 JSON). Options : (A) GO patch atomique sécurité (conditionAcces clientId + pattern D13 + try/catch JSON, tests unitaires, QA) ; (B) audit seul, correctifs planifiés plus tard. Recommandation : (A) sur périmètre strict 2 fichiers + tests.
 2. **Modèle d'accès cible pour store/commandes** : appel serveur-à-serveur via jeton scoped/API publique (pattern D13 licence/verifier) ou session utilisateur ? Impacte directement la conception des correctifs IDOR/auth. Défaut sûr en attendant : aucun code modifié.
 3. **GO chantier atomique mes-abonnements (P1 vague 2)** : endpoint registre sans auth exposé via /api/store + clientId auto-déclaré → mouvement latéral inter-clients. Correctif = route + modules-client.ts + docker-compose.prod.yml + provisionner-client.sh + env.ts + .env.example (préférence : clé API par client). À valider avant toute implémentation.

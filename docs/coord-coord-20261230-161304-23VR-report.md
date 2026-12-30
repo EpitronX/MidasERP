@@ -665,7 +665,7 @@
 ## Commit
 
 - Commits 1 à 10 : `8679baf`, `1b7a0fb`, `979fd32`+`6ebddb1`, `2dcef7d`+`cd514bd`, `1afd709`+`ee17886`, `7829643`+`173042d`, `5ee87e6`+`7c3015a`, `23f7a53`+`bfc9558`, `169d6b2`+`acdc09f`, `9a45705`+`6d7c516`.
-- Commit 11 : à renseigner — `docs(coord): audit P1 src/app/artistes/nouveau/page.tsx + cloture tour 11 (23VR).`
+- Commit 11 : `00f1827` — `docs(coord): audit P1 src/app/artistes/nouveau/page.tsx + cloture tour 11 (23VR).`
 
 ## Questions pour COORD1 (suite)
 

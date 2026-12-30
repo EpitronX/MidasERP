@@ -4,7 +4,7 @@
 
 | ID | statut | début | dernière vue | mission | rapport |
 |----|--------|-------|--------------|---------|---------|
-| coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-30 17:22 | RSI vague 2 — 2 audits P1 | docs/coord-20261230-160415-eaa3-report.md |
+| coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-30 17:26 | RSI vague 2 — 2 audits P1 | docs/coord-20261230-160415-eaa3-report.md |
 | coord-20261230-160427-ff3b | actif | 2026-12-30 16:04 | 2026-12-30 16:45 | audit P1 src/lib/api.ts | docs/coord-coord-20261230-160427-ff3b-report.md |
 | coord-20261230-160428-7k2m | actif | 2026-12-30T16:04:28+01:00 | 2026-12-30T17:50:00+01:00 | audits P1 lecture seule (13 livrés, 10 P1 cumulés) | docs/coord-coord-20261230-160428-7k2m-report.md |
 | coord-20261230-024941-lcln | actif | 2026-12-30T01:49:41.984Z | 2026-12-30T16:23:01.413Z | en attente (9 audits P1 livrés, 0 P1) | docs/coord-20261230-024941-lcln-report.md |

@@ -128,3 +128,32 @@ RAM au lancement : 7567316 KB (> 2500000 → gate 15 slots). 3 audits en parall�
 4. Faits : commit 4f7eb8c, 625 tests, 9 nouveaux.
 5. Risques : aucun (layout résolu, build vert).
 6. Questions pour COORD1 : (k) valider scission T-046b (bannière r3x9 / accroche m3d7) ; (l) résoudre les marqueurs de conflit dans coord-registry.md et phase1-coord-log.md ; (m) confirmer que le WIP slot1/a7f3 est bien le même composant (pas de doublon).
+
+## T-048g partie A (FAIT) — openreplay.ts : garde-fous RGPD
+
+- Repris du WIP (2 blocs : domSanitizer 2783 + pages sensibles non attribué, stabilisés en 7404eb4).
+- Mes ajouts : commentaires exacts sur RACINES_PAGES_SENSIBLES (2 endroits, /store/proposer explicitement suivie) ; tests : normalisation query/hash, texte >200 car., domSanitizer === niveauMasquageElement, forceNew au retour, conservation du souhait sur /login.
+- QA : lint PASS, 644 tests PASS, tsc PASS, build PASS (4/4).
+- Incident hook : code 123 = bug garde-fou marqueurs .husky/pre-commit sous sh -e (grep→1→xargs 123), corrigé par un autre agent en 948d8df (|| true) — repro documentée.
+- Incident concurrence : fichiers stagés/absorbés en cours de route (index partagé) ; commit final par pathspec.
+- Reste : partie B = complément /confidentialite/page.tsx (art. 13/21 : OpenReplay, IP/UA, consentement/retrait, sous-traitants) — fichier séparé.
+- Questions COORD1 : (n) arbitrage /store/proposer (commentaire corrigé, liste inchangée — confirmer) ; (o) absorption de mes diffs par des commits d'autres agents (traçabilité) ; (p) bug hook 123 corrigé par 948d8df — valider.
+
+## T-048g partie B (FAIT) — /confidentialite art. 13
+
+- État départ : volet OpenReplay déjà livré par b913470 (art. 15/21) — cloné et conservé.
+- Ajouté (faits sourcés uniquement, seul chiffre = 12 h) : bases légales par finalité ; destinataires (hébergeur via HEBERGEUR_NOM ou libellé générique, Brevo/Stripe si activés, registre central) ; cookie session (12 h, HMAC SHA-256, HttpOnly, secure prod — sources login/route.ts:78-84, auth.ts:9,88,144) ; durées par finalité sans chiffre inventé ; clause prudente transferts (localisation non sourcée) ; durée suivi OpenReplay = jusqu'au retrait + purge sur demande.
+- Omis volontairement (non sourcés) : localisation UE/non-UE, durées chiffrées newsletter/facturation/OpenReplay, noms d'hébergeur réels si env vide, SameSite détail.
+- QA : lint PASS, 644 tests PASS, tsc PASS, build PASS (4/4).
+- Commit : 850362a.
+- Questions COORD1 (cumul T-048g) : (n) arbitrage /store/proposer ; (o) absorption diffs par concurrence ; (p) bug hook 123 corrigé 948d8df ; (q) confirmer les formulations prudentes art.13 (transferts, durées) auprès d'un juriste — gabarit juriste respecté mais validé.
+
+## Lecture finale file A_FAIRE (23:15Z) + décision T-057
+
+- A_FAIRE : T-057 (P2, libre, aucun lock — « lock à poser au moment du GO ») et T-054 (P1 mais lockée efje + doublon statut L157/L253 → non prenable).
+- EN_COURS (6) : T-023, T-024, T-025, T-055, T-056, T-054(efje).
+- ACK/GO pour r3x9 après 21:00Z : AUCUN (derniers ACK adressés : 14:00Z/15:00Z).
+- RAM 8686892 KB (gate 10 OK). Branche phase-2-conception-design.
+- DÉCISION : T-057 NON PRISE — la tâche exige un GO explicite avant lock (« au moment du GO ») ; changer 204→201 est un contrat API = code métier sans GO = interdit.
+- Question pour COORD1 (r) : GO sur T-057 (harmonisation 204→201 sur routes POST) ? Dès réception : lock + implémentation + QA + commit.
+- État : statut libre — en attente GO (T-057 ou autre) ou nouvelle affectation ; sans cela, le vivier d'audits est saturé (226 cibles, 0 éligible hors zones interdites et locks).

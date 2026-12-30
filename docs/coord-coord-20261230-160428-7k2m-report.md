@@ -869,3 +869,26 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 33 : 3 P1 / 6 P2 / 9 P3 / 12 Info.**
 **Total cumulé (92 audits livrés) : 84 P1 / 246 P2 / 352 P3 / 449 Info.**
+
+## Constats — vague 34 (audits lecture seule)
+
+### Audit 98 — `src/app/adherents/page.tsx` : 3 P1 / 1 P2 / 2 P3 / 4 Info
+
+- **P1-1** — aucune garde de rôle (session exigée par le proxy, mais RBAC proxy limité à `/api/`) → `mc`/`artiste`/`editeur` lisent la liste en URL directe alors que l'API refuse (reconfirmé eaa3/4b17/ff3b). **P1-2** — PII `contacts.nom` affichée à `pilotage` qui n'a PAS `contacts:lecture` → contournement du droit contacts par la RSC (arbitrage Q-C1). **P1-3** — liste non scopée au portefeuille (`adherents` sans colonne périmètre, jointure `contacts.responsable_id` possible) — sous Q-C1.
+- P2 — requête non bornée/non ordonnée (`force-dynamic`). P3 — lien « Nouvel adhérent » pour rôles lecture seule, état vide absent.
+- Info : échappement OK, select déjà minimal (4 colonnes), session portée par le proxy, **0 anomalie nouvelle** vs ff3b/4b17/eaa3.
+
+### Audit 99 — `src/app/lieux/[id]/page.tsx` (+ `lieu-form.tsx`) : 2 P1 / 0 P2 / 4 P3 / 3 Info
+
+- **P1-A** — aucune garde de rôle → `pilotage`/`artiste`/`editeur` ouvrent la fiche + bouton Supprimer par URL (UUID distribué par la liste) alors que l'API refuse. **P1-B CONFIRMÉ** — `db.select()` sans projection → ligne complète sérialisée dans le flight RSC du composant client → **`contact` (nom+téléphone d'un tiers), `adresse`, `createdAt` exposés inutilement** (le form n'utilise que 5 champs).
+- P3 — `id` non uuid → 500, **delta eaa3** : 409 en boucle bloquante (pas de `router.refresh()`), affordances d'écriture pour `mc`, **delta** : `ville ""` persistée au lieu de NULL.
+- Info : **réfuté** — `lieu-form` envoie bien `version` (pas de 400), `.limit(1)` borné, échappement OK, doublon eaa3 (Q6 clos, Q5/Q7 en attente de GO — ne pas relancer l'audit), ~29 pages `[id]` partagent la structure (motif systémique Q8/Q10).
+
+### Audit 100 — `src/app/api/public/lieux/route.ts` : 0 P1 / 0 P2 / 3 P3 / 8 Info
+
+- Route saine : ordre **débit → auth → DB**, Bearer Ed25519 + scope fermé `lieux:lecture`, codes 401/403/429/431 conformes, aucune PII hors contrat (contact/adresse = schéma OpenAPI), structurellement lecture seule (aucun `lieux:ecriture`).
+- P3 — `SELECT *` expose `version` (colonnes internes + **toute colonne future = publique automatiquement**), aucune pagination (vs curseur v1 — divergence de grade à arbitrer avec `coord-a7f3`), 0 test de handler (modèle `public/contacts/route.test.ts`).
+- Info : 400 non applicable, pas de `Cache-Control: no-store`, doc OpenAPI « lecture/écriture » trompeuse (déjà signalée m7q9).
+
+**Total vague 34 : 5 P1 / 1 P2 / 9 P3 / 15 Info.**
+**Total cumulé (95 audits livrés) : 89 P1 / 247 P2 / 361 P3 / 464 Info.**

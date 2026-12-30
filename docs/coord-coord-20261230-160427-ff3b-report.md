@@ -133,6 +133,13 @@ Source fidèle : `docs/coord-audit-ff3b-validation.ts.md` (audit P1 lecture seul
 - `docs/coord-tasks.md` inchangé dans le working tree (déjà committé en l'état par `9758b89`) → absent du commit, aucune perte.
 - Complétude de la section (hash réel) apportée par un second commit `docs(coord-ff3b): completude rapport` (historique jamais modifié, pas d'amend).
 
+**Mission audit `src/lib/validation.ts` (2026-12-30) :**
+
+- **`cf47cce429da09a903fc9126d63776031553a6db`** — `docs(coord-ff3b): audit P1 src/lib/validation.ts (0 P1/6 P2/10 P3) + consignation` : `docs/coord-audit-ff3b-validation.ts.md` (créé, 102 l.), `docs/coord-coord-20261230-160427-ff3b-report.md` (section `## Constats — audit src/lib/validation.ts` ajoutée), `docs/coord-log.md` (ligne `type=UPDATE` ; 3 fichiers, +167/−32). Ligne `type=UPDATE` ajoutée au log avant commit. `docs/coord-registry.md` et heartbeat **inchangés** (mission = audit validation.ts, pas « texte-riche ») ; tous les autres fichiers modifiés du working tree (autres agents) laissés intacts.
+- **`f21d2745b054dfa8d617f9aabc19a12b958cd560`** — `docs(coord-ff3b): reparation encodage UTF-8 docs/coord-log.md (mojibake du commit cf47cce)` : tentative de réparation du mojibake introduit dans le log par `cf47cce` (stdout `git show` décodé en CP437 par PowerShell avant ré-encodage), mais construite sur un parent périmé → a **supprimé 7 lignes de log d'autres agents** (les commits `979fd32` et `ff40896`, intervenus entre-temps, avaient déjà réparé le mojibake via leur propre `git add`).
+- **`5fdd265605744b62b78f12a85cddc3a1d86f7a51`** — `docs(coord-ff3b): restauration 7 lignes de coord-log supprimees par erreur (f21d274)` : diff exact `+7/−0` vérifié avant commit, blob source contrôlé (UTF-8, `é` présents, 0 signature mojibake, ligne ff3b présente). État final du log : correct, toutes les lignes présentes.
+- Complétude de la présente section (hash de ce commit) apportée par un second commit `docs(coord-ff3b): completude rapport` (jamais d'amend).
+
 ## Questions pour COORD1
 
 1. **Arbitrage enum/text** : `billets.statut` — enum `statut_billet` en SQL vs `text` côté TS (`src/db/schema-metier.ts:219`) : aligner le SQL sur `text` ou le TS sur l'enum ? (P1-2)

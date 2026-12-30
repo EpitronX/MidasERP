@@ -109,3 +109,54 @@
 ## Questions pour COORD1 (suite)
 6. GO pour corriger P1-1 (journal d'audit + avertissement + confirmation avant promotion silencieuse) sur `src/db/creer-administrateur.ts` ET `src/db/creer-editeur.ts` (même défaut) ?
 7. Souhaitez-vous que j'étende l'audit à `src/db/creer-editeur.ts` ou à `src/sentry.server.config.ts` / `src/scripts/initialiser-plateformes-diffusion.ts` (candidats suivants déjà vérifiés éligibles) ?
+
+---
+
+# Tour 3 — audit P1 de repli : `src/sentry.server.config.ts`
+
+## Tâche / périmètre
+- Repli lecture seule : `src/sentry.server.config.ts` (18 lignes, `Sentry.init` GlitchTip auto-hébergé).
+- Éligibilité prouvée : 0 lock actif ne couvre ce fichier (seuls locks actifs au lancement : `lock-t035-modules-client.md`, `lock-t024-limiteur-multi-instance.md`) ; hors zones interdites ; jamais audité (1 seul commit `0256f3a`).
+- Lock d'audit : `docs/lock-audit-23vr-sentry-config.md`, libéré en fin de tour.
+- Aucun fichier `src/` modifié, aucun commit code.
+
+## Constats
+
+### P1
+- P1-1 (L10-18) — Aucun `beforeSend` / `beforeSendTransaction` : Sentry est « une nouvelle exposition d'erreur » qui ne passe ni par `masquerSecrets()` ni par la règle T-033 de `src/lib/erreurs.ts` (« toute nouvelle exposition d'erreur doit passer par cette fonction », et pas de pile en production). Impact : secrets (URL Postgres `user:pass@`, `Authorization`, jetons Stripe/Brevo/WhatsApp, JWT), PII (emails, query string) et piles d'appel partent vers GlitchTip ; destination = instance centrale UNIQUE partagée par tous les clients MIDAS (README), hors rétention de `erreursApplication`. Atténuant : GlitchTip auto-hébergé, pas un tiers commercial. Recommandation : `beforeSend` réutilisant `masquerSecrets` (déjà exporté/testé), suppression de `request.headers`/`cookies`, troncature des messages/breadcrumbs, + `beforeSendTransaction` filtrant `/_next/*`, `/api/health`, `/api/public/*`.
+- P1-2 (L15-17) — La garantie RGPD affirmée en commentaire (« ni IP, ni en-têtes, ni cookies », reprise dans README) n'est portée par aucun code : `sendDefaultPii` jamais positionné explicitement (défaut SDK non verrouillé) et aucune neutralisation des métadonnées de requête jointes par défaut. Recommandation : `sendDefaultPii: false` explicite, intégration `requestData` sans headers/cookies, et/ou filtre `beforeSend` ; aligner README.
+
+### P2
+- P2-3 (L14) — `Number(process.env.SENTRY_TRACES_SAMPLE_RATE ?? "1.0")` : `""` → `Number("") === 0` → 0 % de traces silencieusement ; `"abc"` → `NaN` → 0 trace. En décalage avec `src/lib/env.ts` qui traite `""` comme absent. Recommandation : normalisation + `console.warn` + fonction pure testée.
+- P2-4 (L11-13) — Lecture brute de `process.env` hors `schemaEnv` : `SENTRY_DSN` typé `texte` et jamais validé URL ; `SENTRY_ENVIRONMENT=""` / `SENTRY_RELEASE=""` écrasent silencieusement `NODE_ENV` respectivement `undefined`.
+- P2-5 (L10 + `src/instrumentation.ts:26`) — `Sentry.init()` sans `try/catch` et import sans `.catch()` → une exception d'init fait échouer `register()` = démarrage Next compromis, contraire à la règle « dégradation silencieuse » (contrairement à `openreplay.ts`, best-effort partout). Recommandation : `try/catch` sur l'init + `.catch(() => {})` sur l'import.
+- P2-6 (L14) — Sampling 100 % par défaut sans exemption de routes à haut débit, et `SENTRY_TRACES_SAMPLE_RATE` / `SENTRY_ENVIRONMENT` / `SENTRY_RELEASE` ne sont injectés dans AUCUN compose → le levier documenté pour réduire la charge est mort en déploiement conteneurisé.
+
+### P3
+- P3-7 (L13) — `SENTRY_RELEASE` jamais injecté → `release: undefined` en prod, grouping inter-déploiements impossible alors que `.env.example` le promet.
+- P3-8 — Pas de `withSentryConfig` dans `next.config.ts` (0 occurrence) : piles client minifiées — mais assumé au README (plan documenté) → P3.
+- P3-9 (L14) — Pas de `tracesSampler`, `ignoreErrors`, `denyUrls` : healthcheck sondé en continu, routes `/api/public/*` au même taux.
+- P3-10 — Aucune logique extraite ni testée (inline dans `Sentry.init`), non conforme au pattern « fonctions pures de `src/lib/` + `vi.stubEnv` ».
+
+### Info
+- Info-11 : fail-open sur `SENTRY_DSN` absent = **conforme** (no-op documenté, dégradation silencieuse exigée) ; réserve : aucun log « Sentry inactif » → impossible de distinguer désactivé volontairement de DSN oublié.
+- Info-12 : isolation correcte — `Promise.allSettled` entre suivi maison et `captureRequestError` ; mais `await import("@sentry/nextjs")` est hors `allSettled`.
+- Info-13 : asymétrie avec `src/lib/openreplay.ts` — OpenReplay exige un consentement et filtre la PII à la source ; Sentry (côté serveur ET client `instrumentation-client.ts`) non, sans filtre. Différence de principe à trancher/documenter.
+- Info-14 : pas de `sentry.edge.config.ts`, aucune route Edge → pas d'init Edge aujourd'hui ; les erreurs du proxy Edge (`src/proxy.ts`) ne sont capturées nulle part (dégradation silencieuse, non documentée). Le warning connu « crypto in Edge Runtime » vient de `proxy.ts` → `src/lib/auth.ts:1`, **sans rapport avec Sentry**.
+- Info-15 : l'IP utilisateur reste visible au transport même avec `sendDefaultPii: false`.
+- Info-16 : destination = silo auto-hébergé multi-clients (un projet par client) — pas de transfert hors UE, mais cohabitation sur un même socle.
+- Fichiers satellites (hors cible, non audités) : `src/instrumentation-client.ts` (init symétrique avec les mêmes P1/P2), `src/app/global-error.tsx:19` (`captureException` sans filtre).
+
+## QA
+- Aucun fichier `src/` modifié → QA code non requis. Re-QA du tree avant commit 3 : tests OK (446/446), `tsc --noEmit` OK, `npm.cmd run build` OK (Next 16.5.3, 115/115 pages) ; `npm.cmd run lint` ÉCHEC sur `scripts/coord-io.ts:15` (`dirname` importé et inutilisé) — fichier UNTRACKED d'un autre agent, hors périmètre 23VR, signalé à COORD1 ; mémoire 4446832 kB. Aucune régression imputable à ce coordinateur.
+
+## Commit
+- Commit 1 : `8679baf` (tour 1, T-037).
+- Commit 2 : `1b7a0fb` (tour 2, creer-administrateur).
+- Commit 3 (tour 3) : à renseigner après exécution.
+- Commit 3 : à renseigner — `docs(coord): audit P1 src/sentry.server.config.ts + clôture tour 3 (23VR)`.
+
+## Questions pour COORD1 (suite)
+8. GO pour ajouter `beforeSend`/`beforeSendTransaction` (réutilisant `masquerSecrets`) + `sendDefaultPii: false` explicite sur `src/sentry.server.config.ts` ? Même correctif à porter sur `src/instrumentation-client.ts` et `src/app/global-error.tsx` (hors périmètre de ce tour).
+9. GO pour protéger l'init (`try/catch`) et l'import (`instrumentation.ts:26`, `.catch()`) afin de garantir la dégradation silencieuse ?
+10. Faut-il injecter `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE` dans `docker-compose.prod.yml` + `scripts/provisionner-client.sh` (règle « variables optionnelles » d'AGENTS.md) ?

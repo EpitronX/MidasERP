@@ -33,28 +33,21 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  SEUIL_INACTIVITE_MS,
+  evaluerLock,
+  lireStatutsTaches,
+  normaliser,
+  tableTachesAbsente,
+  type TableTaches,
+} from "@/lib/locks-exemption";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
 const DOCS_DIR = join(ROOT, "docs");
 const REGISTRY_PATH = join(DOCS_DIR, "coord-registry.md");
 const TASKS_PATH = join(DOCS_DIR, "coord-tasks.md");
-const SEUIL_INACTIVITE_MS = 15 * 60 * 1000;
 const MENTION_NETTOYAGE = "nettoyé automatiquement, lock orphelin";
-/** Mention journalisée quand l'information est insuffisante : lock conservé. */
-const MENTION_DIFFEREE = "décision différée";
-/** Statuts connus de `coord-tasks.md` (cf. section « Règles » du fichier). */
-const STATUTS_CONNUS = new Set([
-  "a_faire",
-  "en_cours",
-  "bloque",
-  "fait",
-  "annule",
-]);
-/** Tâche vivante : son lock ne doit JAMAIS être purgé. */
-const STATUTS_ACTIFS = new Set(["en_cours", "bloque"]);
-/** Seuls statuts ouvrant droit à la purge orpheline. */
-const STATUTS_CLOS = new Set(["fait", "annule"]);
 
 /** Une ligne « bullet + clé + séparateur + valeur » repérée dans un fichier markdown. */
 type LigneChamp = {
@@ -95,30 +88,6 @@ type Resultat = {
   heartbeatsOrphelins: number;
   erreurs: string[];
 };
-
-/** Verdict de purge d'un lock. */
-type Verdict = {
-  liberer: boolean;
-  raison: string;
-  /** Vrai = information insuffisante → journalisé `suspect`, jamais purgé. */
-  suspect?: boolean;
-};
-
-/** Statuts observés pour une tâche dans `coord-tasks.md` (normalisés). */
-type TableTaches = {
-  /** Fichier présent et lu sans erreur ; sinon purge impossible (fail-closed). */
-  present: boolean;
-  statuts: Map<string, Set<string>>;
-};
-
-/** Minuscules + sans accent, pour comparer `Statut`/`statut`, `locké`/`locke`… */
-function normaliser(valeur: string): string {
-  return valeur
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-}
 
 /** Retire les décorations markdown (`**`, guillemets, accents graves) d'une valeur. */
 function nettoyerValeur(valeur: string): string {
@@ -290,165 +259,21 @@ function existeRegistry(): boolean {
   return existsSync(REGISTRY_PATH);
 }
 
-/** Première statut connu (`A_FAIRE`, `EN_COURS`, `BLOQUE`, `FAIT`, `ANNULE`)
- * en tête de cellule, sinon `undefined` (ex. « BLOQUE (fix absent…) » → `bloque`).
- * Attention : `nettoyerValeur` retirerait aussi `_` (`EN_COURS` → `ENCOURS`) :
- * on ne strippe que les décorations markdown. */
-function premierStatutConnu(cellule: string): string | undefined {
-  const propre = cellule.replace(/[`*"]/g, "").trim();
-  const premiere = normaliser(propre).split(/[ (]/)[0];
-  return STATUTS_CONNUS.has(premiere) ? premiere : undefined;
-}
-
 /**
- * Lit `docs/coord-tasks.md` : pour chaque ID de tâche, l'ensemble des statuts
- * observés. Un même ID peut apparaître plusieurs fois (sections historiques,
- * conflits de merge non résolus) : on conserve TOUS les statuts — c'est ce
- * regroupement qui rend le test fail-closed (un seul `EN_COURS`/`BLOQUE`
- * suffit à exempter le lock).
+ * Lit `docs/coord-taches.md` : wrapper I/O fin autour du parseur pur
+ * `lireStatutsTaches` (`@/lib/locks-exemption`). Fichier absent ou en erreur
+ * de lecture → `present: false` (purge impossible, fail-closed) + erreur
+ * journalisée ; le contenu lu est délégué au parseur pur.
  */
 function lireTachesCoord(erreurs: string[]): TableTaches {
-  const statuts = new Map<string, Set<string>>();
-  if (!existsSync(TASKS_PATH)) return { present: false, statuts };
+  if (!existsSync(TASKS_PATH)) return tableTachesAbsente();
   try {
     const contenu = readFileSync(TASKS_PATH, "utf-8");
-    for (const ligne of contenu.split(/\r?\n/)) {
-      if (!ligne.includes("|")) continue;
-      // Nettoyage léger : `nettoyerValeur` supprimerait `_` (`EN_COURS`).
-      const cellules = ligne.split("|").map((c) => c.replace(/[`*"]/g, "").trim());
-      // Cellules[0]/dernière vides de part et d'autre des `|` (tableau markdown).
-      const index = cellules.findIndex((c) => /^t-\d+[a-z]?$/i.test(c));
-      if (index === -1) continue;
-      const id = cellules[index].toUpperCase(); // ex. `T-048b` → `T-048B`
-      // Disposition des tableaux : `| ID | Priorité | Statut | …`.
-      const celluleStatut = cellules[index + 2] ?? "";
-      const statut = premierStatutConnu(celluleStatut) ?? "inconnu";
-      const ensemble = statuts.get(id) ?? new Set<string>();
-      ensemble.add(statut);
-      statuts.set(id, ensemble);
-    }
-    return { present: true, statuts };
+    return lireStatutsTaches(contenu);
   } catch (erreur) {
     erreurs.push(`coord-tasks.md: ${(erreur as Error).message}`);
-    return { present: false, statuts };
+    return tableTachesAbsente();
   }
-}
-
-/**
- * Croisement fail-closed avec `coord-tasks.md` (T-054) : un lock n'est
- * purgeable que si SA tâche est `FAIT`/`ANNULE`. Toute autre situation
- * conserve le lock :
- *  - tâche `EN_COURS`/`BLOQUE` → « exempté » (jamais purgé) ;
- *  - ligne absente, ID non déterminable (bug T-T049, regex imposée COORD1) ou
- *    fichier illisible → « décision différée ».
- */
-function evaluerTache(
-  lock: Lock,
-  taches: TableTaches,
-): { purger: boolean; raison: string } {
-  if (!taches.present) {
-    return {
-      purger: false,
-      raison: `${MENTION_DIFFEREE} — coord-tasks.md illisible ou absent (fail-closed)`,
-    };
-  }
-  const m = /^lock-t(\d+[a-z]?)(?:-|\.)/i.exec(lock.fichier);
-  if (!m) {
-    return {
-      purger: false,
-      raison: `${MENTION_DIFFEREE} — id de tâche non déterminable depuis le nom de lock (fail-closed T-T049)`,
-    };
-  }
-  const id = `T-${m[1].toUpperCase()}`;
-  const statuts = taches.statuts.get(id);
-  if (!statuts || statuts.size === 0) {
-    return {
-      purger: false,
-      raison: `${MENTION_DIFFEREE} — tâche ${id} absente de coord-tasks.md (fail-closed)`,
-    };
-  }
-  const liste = [...statuts].join("/");
-  if ([...statuts].some((s) => STATUTS_ACTIFS.has(s))) {
-    return {
-      purger: false,
-      raison: `exempté — tâche ${id} ${liste} (EN_COURS/BLOQUE : jamais purgé)`,
-    };
-  }
-  if ([...statuts].every((s) => STATUTS_CLOS.has(s))) {
-    return { purger: true, raison: `tâche ${id} ${liste}` };
-  }
-  return {
-    purger: false,
-    raison: `${MENTION_DIFFEREE} — tâche ${id} ${liste} non FAIT/ANNULE (fail-closed)`,
-  };
-}
-
-/** Un heartbeat est « actif » si son statut vaut `actif…` et qu'il est à jour. */
-function heartbeatActif(hb: Heartbeat, maintenant: number): boolean {
-  if (!hb.statut || !hb.statut.startsWith("actif")) return false;
-  return maintenant - hb.derniereMaj.getTime() <= SEUIL_INACTIVITE_MS;
-}
-
-/**
- * Décide si un lock `locké` doit être libéré.
- * Étapes : statut lisible → exemption tâche (T-054, fail-closed) →
- * (a) owner sans heartbeat actif < 15 min, OU (b) lock inactif > 15 min.
- */
-function evaluerLock(
-  lock: Lock,
-  taches: TableTaches,
-  heartbeats: Heartbeat[],
-  maintenant: number,
-): Verdict {
-  // (0) Statut absent/illisible : suspect, jamais purgé (fail-closed).
-  if (!lock.statut) {
-    return {
-      liberer: false,
-      suspect: true,
-      raison: "ligne de statut absente ou illisible",
-    };
-  }
-  if (!lock.statut.startsWith("locke")) {
-    return { liberer: false, raison: "déjà libéré ou statut non locké" };
-  }
-
-  // (1) Exemption tâche : purge autorisée uniquement si FAIT/ANNULE.
-  const verdictTache = evaluerTache(lock, taches);
-  if (!verdictTache.purger) {
-    return { liberer: false, raison: verdictTache.raison };
-  }
-
-  // (2) owner sans heartbeat actif correspondant mis à jour < 15 min.
-  const owner = lock.owner;
-  const hbActif = owner
-    ? heartbeats.some((hb) => hb.id === owner && heartbeatActif(hb, maintenant))
-    : false;
-  if (!hbActif) {
-    return {
-      liberer: true,
-      raison: owner
-        ? `${verdictTache.raison} — owner ${owner} sans heartbeat actif < ${SEUIL_INACTIVITE_MS / 60000} min`
-        : `${verdictTache.raison} — owner inconnu, sans heartbeat actif`,
-    };
-  }
-
-  // (3) lock inactif (mtime / horodatage) depuis > 15 min.
-  const derniereActivite = Math.max(
-    lock.mtimeMs,
-    lock.horodatage ? lock.horodatage.getTime() : 0,
-  );
-  const ageMs = maintenant - derniereActivite;
-  if (ageMs > SEUIL_INACTIVITE_MS) {
-    return {
-      liberer: true,
-      raison: `${verdictTache.raison} — lock inactif depuis ${Math.round(ageMs / 60000)} min (mtime/horodatage)`,
-    };
-  }
-
-  return {
-    liberer: false,
-    raison: "owner avec heartbeat actif et lock récent",
-  };
 }
 
 /** Réécrit uniquement la ligne de statut : `libéré (nettoyé automatiquement…)`. */

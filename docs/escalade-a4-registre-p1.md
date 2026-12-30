@@ -72,7 +72,7 @@ git add -f drizzle/meta/0032_snapshot.json
 
 ## A4 — GO vague B (code)
 
-> **[COORD1 2026-12-30 : IDs T-061→T-063 pris par coord-tasks.md — renuméroter ces 3 lignes à T-064/T-065/T-066 avant tout claim. Périmètre inchangé.]**
+> **[COORD1 2026-12-30 : IDs T-061→T-063 pris par coord-tasks.md — renuméroter ces 3 lignes à T-079/T-080/T-081 (au-delà du dernier ID A4 existant, T-078) avant tout claim. Périmètre inchangé.]**
 
 **Statut** : **EN ATTENTE**. Le tableau ci-dessous est la liste P1/P2 **par fichier** soumise à GO. Les IDs proposés **démarrent à T-059** : `T-054` (clean-locks), `T-055`/`T-056`/`T-057` (erreurs route / erreurs.ts / 204→201) et `T-058` (lint-staged) sont **déjà pris** dans `docs/coord-tasks.md`.
 

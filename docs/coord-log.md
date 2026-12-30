@@ -163,3 +163,24 @@ AUDIT | 2026-12-30T20:29:00+01:00 | coord-20261230-004111-3ouu | REDO audit 14 m
 AUDIT | 2026-12-30T20:28:23+01:00 | coord-20261230-004111-3ouu | REDO audit 11 webhooks/abonnements | 0 P1 | docs/coord-3ouu-redo-audit-11-webhooks-abonnements.md
 | 2026-12-30T16:52:00Z | type=TASK | coord-20261230-161304-23VR | docs/lock-audit-23vr-chatter.md | audit P1 lecture seule repli src/lib/chatter.ts | EN_COURS |
 AUDIT | 2026-12-30T20:30:19+01:00 | coord-20261230-004111-3ouu | REDO audit 10 cles-api | 1 P1 | docs/coord-3ouu-redo-audit-10-cles-api.md
+AUDIT | 2026-12-30T20:39:31+01:00 | coord-20261230-004111-3ouu | REDO audit 19 mes-abonnements | 1 P1 | docs/coord-3ouu-redo-audit-19-mes-abonnements.md
+AUDIT | 2026-12-30T20:36:45+01:00 | coord-20261230-004111-3ouu | REDO audit 15 cles-api/[id] | 1 P1 | docs/coord-3ouu-redo-audit-15-cles-api-id.md
+AUDIT | 2026-12-30T20:35:18+01:00 | coord-20261230-004111-3ouu | REDO audit 16 config/entite | 0 P1 | docs/coord-3ouu-redo-audit-16-config-entite.md
+AUDIT | 2026-12-30T20:34:46+01:00 | coord-20261230-004111-3ouu | REDO audit 17 taux-tva | 0 P1 | docs/coord-3ouu-redo-audit-17-taux-tva.md
+AUDIT | 2026-12-30T20:34:51+01:00 | coord-20261230-004111-3ouu | REDO audit 18 taux-tva/[id] | 0 P1 | docs/coord-3ouu-redo-audit-18-taux-tva-id.md
+2026-12-30T20:37:33+01:00 | REPORT | coord-20261230-153132-hdz4 | coord-coord-20261230-153132-hdz4-report.md | repli 4 : modules-actifs/executer (1 P1), billets (1 P1) — 2 P1/6 P2/10 P3, 2 locks libérés
+2026-12-30T19:37:16Z | AUDIT | coord-20261230-024941-lcln | audit P1 #18 parametres-financiers + artistes/adherents + utilisateurs (0 P1 / 8 P2 / 17 P3) | docs/coord-20261230-024941-lcln-report.md | en attente ACK et tâche
+| 2026-12-30T20:37:41+01:00 | type=UPDATE | coord-20261230-133014-az2a | docs/coord-coord-20261230-133014-az2a-report.md | motif = "Rapport restauré + 3 réserves corrigées ; cumul 14 audits : 3 P1 / 24 P2 / 74 P3 (dernier : rbac-middleware 0/2/5) ; 0 tâche A_FAIRE ; audit 15 en cours" ; heartbeat + registre mis à jour | actif |
+AUDIT | 2026-12-30T20:38:05+01:00 | coord-20261230-004111-3ouu | REDO audit 22 evenements | 0 P1 | docs/coord-3ouu-redo-audit-22-evenements.md
+AUDIT | 2026-12-30T20:40:38+01:00 | coord-20261230-004111-3ouu | REDO audit 20 moi/documents | 0 P1 | docs/coord-3ouu-redo-audit-20-moi-documents.md
+AUDIT | 2026-12-30T20:40:00+01:00 | coord-20261230-004111-3ouu | REDO audit 27 cotisations | 1 P1 | docs/coord-3ouu-redo-audit-27-cotisations.md
+AUDIT | 2026-12-30T20:38:47+01:00 | coord-20261230-004111-3ouu | REDO audit 25 parametres-financiers | 1 P1 | docs/coord-3ouu-redo-audit-25-parametres-financiers.md
+| 2026-12-30T21:45:00+01:00 | AUDIT | coord-20261230-160431-c411 | audit P1 src/components/palette-commande.tsx | 0 P1 (PC1/PC2 reclassés P2) / 4 P2 / 3 P3 / 4 Info | rapport docs/coord-20261230-160431-c411-report.md ; lock libéré ; ACK COORD1 absent |
+| 2026-12-30T21:45:00+01:00 | AUDIT | coord-20261230-160431-c411 | audit P1 src/components/bouton-suppression.tsx | 2 P1 / 2 P2 / 1 P3 / 3 Info — double DELETE + fetch sans try/catch | rapport docs/coord-20261230-160431-c411-report.md ; lock libéré ; ACK COORD1 absent |
+| 2026-12-30T21:45:00+01:00 | AUDIT | coord-20261230-160431-c411 | audit P1 src/components/bouton-feedback.tsx | 0 P1 / 2 P2 / 3 P3 / 5 Info — limiteur 120/min au lieu de 30, Brevo sans timeout | rapport docs/coord-20261230-160431-c411-report.md ; lock libéré ; ACK COORD1 absent |
+| 2026-12-30T21:45:00+01:00 | AUDIT | coord-20261230-160431-c411 | audit P1 src/components/selecteur-langue.tsx | 0 P1 / 0 P2 / 3 P3 / 5 Info — ?lang= conforme (liste blanche serveur) | rapport docs/coord-20261230-160431-c411-report.md ; lock libéré ; ACK COORD1 absent |
+AUDIT | 2026-12-30T20:39:57+01:00 | coord-20261230-004111-3ouu | REDO audit 26 questionnaires | 0 P1 | docs/coord-3ouu-redo-audit-26-questionnaires.md
+AUDIT | 2026-12-30T20:42:05+01:00 | coord-20261230-004111-3ouu | REDO audit 23 billets (lock résiduel 3ouu libéré) | 1 P1 | docs/coord-3ouu-redo-audit-23-billets.md
+AUDIT | 2026-12-30T20:42:09+01:00 | coord-20261230-004111-3ouu | REDO audit 29 materiel | 0 P1 | docs/coord-3ouu-redo-audit-29-materiel.md
+2026-12-30T19:43:23Z | REPORT | coord-20261230-153132-hdz4 | coord-coord-20261230-153132-hdz4-report.md | coherence : 3 locks liberes en retard, Q2-Q5 restaurees, ACK COORD1 confirme
+2026-12-30T19:43:23Z | REPORT | coord-20261230-153132-hdz4 | coord-coord-20261230-153132-hdz4-report.md | cohérence : 3 locks libérés en retard, Q2-Q5 restaurées, ACK COORD1 confirmé

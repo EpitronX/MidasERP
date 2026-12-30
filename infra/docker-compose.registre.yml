@@ -1,0 +1,192 @@
+# Surcouche de infra/docker-compose.yml : l'application du registre
+# central (image Next.js standalone), sa base Postgres dédiée et Redis,
+# déployés une seule fois par VPS. Rien de propre à un client ici : chaque
+# conteneur client reste lancé par scripts/provisionner-client.sh depuis
+# la racine du dépôt (docker-compose.yml + docker-compose.prod.yml).
+#
+# Usage (depuis la racine du dépôt, cf. docs/runbook-deploiement-prod.md) :
+#   docker compose --env-file infra/.env.registre \
+#     -f infra/docker-compose.yml -f infra/docker-compose.registre.yml \
+#     up -d --build
+#
+# infra/.env.registre regroupe les variables d'interpolation des deux
+# fichiers : ACME_EMAIL, UNLEASH_DB_PASSWORD, UNLEASH_API_TOKEN,
+# UNLEASH_DOMAINE (déjà écrites dans infra/.env par
+# scripts/deploy-registre.sh : copier ce fichier puis ajouter les
+# variables applicatives ci-dessous) et la configuration du registre
+# central : DB_PASSWORD, SESSION_SECRET, REGISTRE_DOMAINE, les secrets
+# central-only (BREVO_QUOTA_CLE_INTERNE, API_PUBLIQUE_CLE_PRIVEE,
+# CLES_API_CLE_INTERNE, STRIPE_WEBHOOK_SECRET) et leurs pendant publics
+# (API_PUBLIQUE_CLE_PUBLIQUE, REGISTRE_SECRET). Modèle complet dans le
+# runbook. Fichier ignoré par git (règle .env*) : jamais commité.
+#
+# Les chemins compose sont résolus par rapport au premier fichier -f
+# (infra/docker-compose.yml) : « .. » désigne donc la racine du dépôt,
+# où se trouvent le Dockerfile et le code applicatif.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${REGISTRE_DB_USER:-midaserp}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini (infra/.env.registre, cf. .env.example)}
+      POSTGRES_DB: ${REGISTRE_DB_NAME:-midaserp}
+    volumes:
+      - registre_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${REGISTRE_DB_USER:-midaserp} -d ${REGISTRE_DB_NAME:-midaserp}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - default
+    restart: unless-stopped
+
+  # Cache/limiteur partagé (compteur de tentatives multi-instances, cf.
+  # commentaire en tête de src/lib/limiteur.ts) : aucun consommateur
+  # applicatif aujourd'hui, le service est provisionné en amont pour ne
+  # pas migrer plus tard. Aucune variable n'est injectée à l'app tant
+  # que rien ne la lit (dégradation silencieuse, même règle que les
+  # intégrations optionnelles).
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - registre_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - default
+    restart: unless-stopped
+
+  # Migrations Drizzle du registre central : même Dockerfile racine que
+  # « app », mais cible migrator — l'image runner (standalone Next.js)
+  # ne contient ni drizzle-kit ni le dossier drizzle/, contrairement à
+  # l'image migrator qui embarque node_modules complets + drizzle/.
+  # Exécuté après db, avant app (voir depends_on) ; « no » : conteneur
+  # one-shot qui s'arrête en fin de migration.
+  migrate:
+    build:
+      context: ..
+      target: migrator
+    image: midaserp/registre-migrator:latest
+    command: ["npm", "run", "db:migrate"]
+    environment:
+      DATABASE_URL: postgres://${REGISTRE_DB_USER:-midaserp}:${DB_PASSWORD:?DB_PASSWORD doit être défini (infra/.env.registre)}@db:5432/${REGISTRE_DB_NAME:-midaserp}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - default
+    restart: "no"
+
+  app:
+    build:
+      context: ..
+      # NEXT_PUBLIC_* sont figées dans le bundle client au moment du
+      # build (voir Dockerfile et README "Observabilité") ; vides par
+      # défaut = SDK Sentry/OpenReplay inactifs.
+      args:
+        NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+        NEXT_PUBLIC_SENTRY_RELEASE: ${NEXT_PUBLIC_SENTRY_RELEASE:-}
+        NEXT_PUBLIC_SENTRY_ENVIRONMENT: ${NEXT_PUBLIC_SENTRY_ENVIRONMENT:-}
+        NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE: ${NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE:-1.0}
+        NEXT_PUBLIC_OPENREPLAY_PROJECT_KEY: ${NEXT_PUBLIC_OPENREPLAY_PROJECT_KEY:-}
+        NEXT_PUBLIC_OPENREPLAY_INGEST_POINT: ${NEXT_PUBLIC_OPENREPLAY_INGEST_POINT:-}
+    image: midaserp/registre:latest
+    environment:
+      DATABASE_URL: postgres://${REGISTRE_DB_USER:-midaserp}:${DB_PASSWORD:?DB_PASSWORD doit être défini (infra/.env.registre)}@db:5432/${REGISTRE_DB_NAME:-midaserp}
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET doit être défini (infra/.env.registre, cf. .env.example)}
+      # Secrets central-only (jamais injectés sur un conteneur client,
+      # cf. AGENTS.md) : quota Brevo, paire Ed25519 de l'API publique,
+      # clé interne des clés d'API, webhook Stripe.
+      BREVO_QUOTA_CLE_INTERNE: ${BREVO_QUOTA_CLE_INTERNE:-}
+      CLES_API_CLE_INTERNE: ${CLES_API_CLE_INTERNE:-}
+      API_PUBLIQUE_CLE_PRIVEE: ${API_PUBLIQUE_CLE_PRIVEE:-}
+      API_PUBLIQUE_CLE_PUBLIQUE: ${API_PUBLIQUE_CLE_PUBLIQUE:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      # Secret partagé avec les conteneurs clients (store modules
+      # activer/executer), même valeur partout.
+      REGISTRE_SECRET: ${REGISTRE_SECRET:-}
+      # Notification email du retour utilisateur (optionnel, voir .env.example).
+      BREVO_CLE_API_TRANSACTIONNEL: ${BREVO_CLE_API_TRANSACTIONNEL:-}
+      FEEDBACK_EMAIL_DESTINATAIRE: ${FEEDBACK_EMAIL_DESTINATAIRE:-}
+      FEEDBACK_EMAIL_EXPEDITEUR: ${FEEDBACK_EMAIL_EXPEDITEUR:-}
+      # Feature flags (Unleash) : joignable par son nom de service sur le
+      # réseau default du projet (infra/docker-compose.yml, même projet).
+      UNLEASH_URL: ${UNLEASH_URL:-http://unleash:4242/api/}
+      UNLEASH_API_TOKEN: ${UNLEASH_API_TOKEN:-}
+      # Intégrations optionnelles : absentes = dégradation silencieuse
+      # (AGENTS.md), valeurs vide par défaut.
+      WEBHOOKS_DISPATCH_SECRET: ${WEBHOOKS_DISPATCH_SECRET:-}
+      CONNECTEURS_PROSPECTION_CLE: ${CONNECTEURS_PROSPECTION_CLE:-}
+      DEEPL_API_KEY: ${DEEPL_API_KEY:-}
+      VITRINE_LANGUES_CIBLES: ${VITRINE_LANGUES_CIBLES:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
+    volumes:
+      # Pages publiques du store (photos), persistées hors de l'image.
+      - registre_uploads_data:/app/public/uploads
+      # Modules WASM du store déposés après revue (jamais servis en
+      # statique, voir AGENTS.md "Docker multi-target").
+      - registre_wasm_modules_data:/app/wasm-modules
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    # Laisse le temps à l'arrêt propre (src/instrumentation.ts) de fermer
+    # le pool PostgreSQL après la fin des requêtes en cours.
+    stop_grace_period: 15s
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      # Réseau interne du projet (db, redis, migrate)…
+      - default
+      # …et réseau partagé avec Traefik : sans lui, le reverse-proxy
+      # (infra/docker-compose.yml) ne voit pas le conteneur et ne route
+      # pas le domaine. Découverte par labels ci-dessous.
+      - web
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=midaserp_web
+      - traefik.http.routers.registre.rule=Host(`${REGISTRE_DOMAINE:-registre.${DOMAINE_RACINE:-midaserp.com}}`)
+      - traefik.http.routers.registre.entrypoints=websecure
+      - traefik.http.routers.registre.tls.certresolver=midaserp
+      - traefik.http.services.registre.loadbalancer.server.port=3000
+    restart: unless-stopped
+
+networks:
+  # Même réseau que le fichier de base (nommé midaserp_web) : déclaré ici
+  # pour que la surcouche reste lisible seule ; fusion compose, aucune
+  # création concurrente — le projet compose unique (les deux -f) le
+  # crée à la première exécution.
+  web:
+    name: midaserp_web
+  # Réseau interne par défaut du projet : aucune publication de port sur
+  # l'hôte, le trafic entrant passe exclusivement par Traefik.
+  default: {}
+
+volumes:
+  registre_db_data:
+  registre_redis_data:
+  registre_uploads_data:
+  registre_wasm_modules_data:

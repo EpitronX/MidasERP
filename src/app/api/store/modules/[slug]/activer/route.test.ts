@@ -46,6 +46,7 @@ const verifierDroitMock = vi.mocked(verifierDroit);
 
 const SLUG = "module-gratuit-test";
 const SECRET_REGISTRE = "registre-secret-test-unitaire";
+const CLIENT_ID_APPELANT = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
 function creerRequest({
   corps,
@@ -71,19 +72,29 @@ function creerRequest({
   });
 }
 
+function headersValides(
+  extra?: Record<string, string>,
+): Record<string, string> {
+  return {
+    "x-registre-secret": SECRET_REGISTRE,
+    "x-client-id": CLIENT_ID_APPELANT,
+    ...extra,
+  };
+}
+
 const params = { params: Promise.resolve({ slug: SLUG }) };
 
 const moduleGratuit = {
-  id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+  id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   prixMensuelCentimes: null,
 } as unknown as { id: string; prixMensuelCentimes: number | null };
 
 const deploiement = {
-  clientId: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+  clientId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
 } as unknown as { clientId: string };
 
 const abonnementCree = {
-  id: "cccccccc-cccc-cccc-cccc-cccccccccccc",
+  id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
   clientId: deploiement.clientId,
   moduleId: moduleGratuit.id,
   prixMensuelCentimes: 0,
@@ -153,6 +164,50 @@ describe("POST /api/store/modules/[slug]/activer", () => {
     expect(await reponse.json()).toEqual({ error: "Non authentifié" });
   });
 
+  it("renvoie 400 quand l'en-tete X-CLIENT-ID est absent", async () => {
+    vi.stubEnv("REGISTRE_SECRET", SECRET_REGISTRE);
+
+    const reponse = await POST(
+      creerRequest({
+        corps: { clientId: deploiement.clientId, sousDomaine: "moncollectif" },
+        headers: { "x-registre-secret": SECRET_REGISTRE },
+      }),
+      params,
+    );
+
+    expect(reponse.status).toBe(400);
+    expect(await reponse.json()).toEqual({
+      error: "En-tête X-CLIENT-ID manquant",
+    });
+  });
+
+  it("renvoie 403 quand X-CLIENT-ID ne correspond pas au sous-domaine", async () => {
+    vi.stubEnv("REGISTRE_SECRET", SECRET_REGISTRE);
+    // Module gratuit trouve, deploiement trouve (clientId = bbbb...),
+    // mais l'en-tête X-CLIENT-ID contient un autre clientId.
+    // UUID valide (version 4, variant RFC4122) different de CLIENT_ID_APPELANT.
+    const autreClientId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+    vi.mocked(dbMock.limit)
+      .mockResolvedValueOnce([moduleGratuit]) // select modules
+      .mockResolvedValueOnce([deploiement]); // select deploiements (clientId = bbbb...)
+
+    const reponse = await POST(
+      creerRequest({
+        corps: { clientId: deploiement.clientId, sousDomaine: "moncollectif" },
+        headers: {
+          "x-registre-secret": SECRET_REGISTRE,
+          "x-client-id": autreClientId,
+        },
+      }),
+      params,
+    );
+
+    expect(reponse.status).toBe(403);
+    expect(await reponse.json()).toEqual({
+      error: "Non autorisé : le sous-domaine ne vous appartient pas",
+    });
+  });
+
   it("renvoie 404 quand le sous-domaine est inconnu (header correct)", async () => {
     vi.stubEnv("REGISTRE_SECRET", SECRET_REGISTRE);
     // Module gratuit trouve, deploiement introuvable.
@@ -162,8 +217,11 @@ describe("POST /api/store/modules/[slug]/activer", () => {
 
     const reponse = await POST(
       creerRequest({
-        corps: { sousDomaine: "sous-domaine-inconnu" },
-        headers: { "x-registre-secret": SECRET_REGISTRE },
+        corps: {
+          clientId: deploiement.clientId,
+          sousDomaine: "sous-domaine-inconnu",
+        },
+        headers: headersValides(),
       }),
       params,
     );
@@ -179,8 +237,8 @@ describe("POST /api/store/modules/[slug]/activer", () => {
 
     const reponse = await POST(
       creerRequest({
-        corps: { sousDomaine: "moncollectif" },
-        headers: { "x-registre-secret": SECRET_REGISTRE },
+        corps: { clientId: deploiement.clientId, sousDomaine: "moncollectif" },
+        headers: headersValides(),
       }),
       params,
     );
@@ -203,8 +261,8 @@ describe("POST /api/store/modules/[slug]/activer", () => {
 
     const reponse = await POST(
       creerRequest({
-        corps: { sousDomaine: "moncollectif" },
-        headers: { "x-registre-secret": SECRET_REGISTRE },
+        corps: { clientId: deploiement.clientId, sousDomaine: "moncollectif" },
+        headers: headersValides(),
       }),
       params,
     );
@@ -225,8 +283,8 @@ describe("POST /api/store/modules/[slug]/activer", () => {
 
     const reponse = await POST(
       creerRequest({
-        corps: { sousDomaine: "moncollectif" },
-        headers: { "x-registre-secret": SECRET_REGISTRE },
+        corps: { clientId: deploiement.clientId, sousDomaine: "moncollectif" },
+        headers: headersValides(),
       }),
       params,
     );
@@ -241,7 +299,7 @@ describe("POST /api/store/modules/[slug]/activer", () => {
     const reponse = await POST(
       creerRequest({
         jsonInvalide: true,
-        headers: { "x-registre-secret": SECRET_REGISTRE },
+        headers: headersValides(),
       }),
       params,
     );
@@ -256,7 +314,7 @@ describe("POST /api/store/modules/[slug]/activer", () => {
     const reponse = await POST(
       creerRequest({
         corps: {},
-        headers: { "x-registre-secret": SECRET_REGISTRE },
+        headers: headersValides(),
       }),
       params,
     );
@@ -265,5 +323,28 @@ describe("POST /api/store/modules/[slug]/activer", () => {
     const corps = await reponse.json();
     expect(corps).toHaveProperty("error");
     expect(typeof corps.error).toBe("string");
+  });
+
+  it("renvoie 403 quand le clientId du corps ne correspond pas au sous-domaine (anti-IDOR, defense en profondeur)", async () => {
+    vi.stubEnv("REGISTRE_SECRET", SECRET_REGISTRE);
+    // Module gratuit trouve, deploiement trouve, mais clientId du corps different.
+    // UUID valide (version 4, variant RFC4122) different de CLIENT_ID_APPELANT.
+    const autreClientId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+    vi.mocked(dbMock.limit)
+      .mockResolvedValueOnce([moduleGratuit]) // select modules
+      .mockResolvedValueOnce([deploiement]); // select deploiements (clientId = bbbb...)
+
+    const reponse = await POST(
+      creerRequest({
+        corps: { clientId: autreClientId, sousDomaine: "moncollectif" },
+        headers: headersValides(),
+      }),
+      params,
+    );
+
+    expect(reponse.status).toBe(403);
+    expect(await reponse.json()).toEqual({
+      error: "Accès refusé : clientId ne correspond pas au sous-domaine",
+    });
   });
 });

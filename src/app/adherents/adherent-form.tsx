@@ -38,6 +38,9 @@ export default function AdherentForm({
         contactId: contactId || null,
         dateAdhesion,
         alerte,
+        // Le PATCH exige le numéro de version lu (verrouillage optimiste,
+        // champVersion) : on ne l'envoie qu'en édition, jamais en création.
+        ...(adherent ? { version: adherent.version } : {}),
       }),
     });
 

@@ -39,6 +39,10 @@ export default function EcheanceForm({ echeance }: { echeance?: Echeance }) {
         sens,
         recurrence: recurrence || null,
         actif,
+        // PATCH : champVersion (validation.ts) exige le numéro de version lu,
+        // sinon la route répond 400 à chaque édition — le POST n'a pas besoin
+        // de ce champ, d'où le spread conditionnel sur `echeance`.
+        ...(echeance ? { version: echeance.version } : {}),
       }),
     });
 

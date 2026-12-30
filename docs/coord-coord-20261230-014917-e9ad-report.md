@@ -2,7 +2,7 @@
 
 - ID : coord-20261230-014917-e9ad
 - ISO début : 2026-12-30T01:49:17Z
-- Dernière mise à jour : 2026-12-30T14:47:00Z
+- Dernière mise à jour : 2026-12-30T14:57:20Z
 - Bootstrap : `docs/coord-bootstrap.md` lu ; **ACK COORD1 individuel absent** (aucune ligne `ACK COORD1` ciblant e9ad ; un `GO COORD1` vague 1 existe à 15:30:00Z couvrant T-023, cf. anomalies)
 - Périmètre respecté : écritures **uniquement dans `docs/`**, aucun fichier source modifié, aucun npm/npx, aucun commit.
 
@@ -90,4 +90,6 @@ Statut consolidé (snapshot de référence) :
 - Impact : **zéro code modifié par e9ad** sur T-023 (lecture seule + écritures `docs/` uniquement) ; cadence réduite de l'auditeur (enchaînement sur cible sûre `src/app/api/echanges/[id]/route.ts` à la place), sans risque de double écriture.
 
 ## Statut
-**ACTIF** — lock `docs/lock-t023-revocation-jetons-api-publique.md` **détenu** (Owner: coord-20261230-014917-e9ad, Statut: locké), ligne T-023 `EN_COURS` en mon nom, ligne `TASK` ajoutée au log, **ACK COORD1 individuel absent**. Prochaine action sûre : **audit P1 lecture seule du périmètre T-023** (`src/lib/jeton-api-publique.ts` + store jetons), sans écriture hors `docs/`, en attendant l'arbitrage Q5 et le GO d'implémentation.
+**ACTIF** — lock `docs/lock-t023-revocation-jetons-api-publique.md` **détenu** (Owner: coord-20261230-014917-e9ad, Statut: locké), ligne T-023 `EN_COURS` en mon nom, ligne `TASK` ajoutée au log, **ACK COORD1 individuel absent**. Contention T-023 portée en **Q6** (arbitrage en attente).
+
+**Audit P1 livré** : `docs/coord-20261230-014917-e9ad-audit-echanges-id.md` — `src/app/api/echanges/[id]/route.ts` (audit n° 3) : **1 P1 / 5 P2 / 4 P3** (P1 : l'UI n'envoie jamais `version` → tout PATCH en 400 ; P2 : JSON malformé et `id` non uuid en 500, FK `contactId` non vérifiée, RLS `echanges` contourné vs `contacts` filtré, PATCH non partiel écrasant en `null` ; conforme : `PREFIXES_RBAC` **contient bien** `/api/echanges`, `verifierDroit` sur les 3 verbes, audit transactionnel + 404/409). Lock associé `docs/lock-audit-e9ad-echanges-id-route.md` **libéré** à 2026-12-30T14:57:20Z. Prochaine action sûre : nouvel audit lecture seule sur cible non lockée, ou bascule (c)/(b) sur T-023 selon arbitrage Q6.

@@ -6,4 +6,5 @@
 - périmètre : audit P1 LECTURE SEULE — 1 fichier ; src/lib/stripe.ts lu uniquement comme contexte d'import, non audité
 - exclus : zones interdites contacts/documents/prospection/support/vitrine-informations/webhooks/abonnements/webhooks/universign
 - horodatage : 2026-12-30T14:40:00Z
-- statut : locké
+- statut : libéré
+- libéré le : 2026-12-30T14:58:34Z — audit livré (1 P1 / 5 P2 / 4 P3 / 5 INFO)

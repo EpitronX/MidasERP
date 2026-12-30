@@ -441,3 +441,36 @@ Résumé : conventions respectées (verifierDroit, validerCorps, erreurs JSON, �
 Q37 — PATCH existe-t-il par choix produit ? LUI expose un éditeur complet ce qui contredit l'append-only documenté. Traiter routes + UI (remplacer "éditer" par "ajouter une révocation") ou invariant caduc ?
 Q38 — DELETE hard par admin assumé ? Documenter comme exception auditée ou migration additive suppression logique.
 Q39 — rbac-middleware sur /api/consentements applique-t-il un scopage par ligne (RLS) à prendre en compte ? Non lu — à confirmer ou auditer séparément.
+
+
+## Audit de repli P1 — src/app/api/echanges/[id]/route.ts + src/app/api/echanges/route.ts (hors tâche, périmètre non locké)
+
+Périmètre lu : routes cibles + autorisation.ts, ecriture-auditee.ts, api.ts, validation.ts, schema-metier.ts (echanges), rls.ts. Lecture seule, 0 modification, 0 commit.
+
+Résumé : conventions de base respectées (verifierDroit en tête, zod, verrou optimiste version, audit transactionnel complet, deny-by-default). Problème structurel : absence totale de périmètre par ligne alors que le gestionnaire est un rôle filtré RLS (portefeuille) — divulgation/modification transversales de l'historique de contact hors portefeuille. PATCH écrase silencieusement les champs omis.
+
+### P1 (1)
+1. Pas de périmètre par ligne sur echanges : contournement du RLS "portefeuille" du gestionnaire (echanges/[id]/route.ts:11,15,25,36,56-57 + echanges/route.ts:10,13,18, preuve croisée rls.ts:8-10,18,31-37, autorisation.ts:109-112, schema-metier.ts:426-433) : verifierDroit contrôle rôle×table seulement ; aucun clauseResponsable dans le GET liste, aucun conditionAcces à modifierAvecAudit, aucun filtre sur supprimerParId ; or ROLES_FILTRES inclut gestionnaire/mc (rls.ts:18) limités à leur portefeuille. Table sans colonne responsableId → filtrage impossible en l'état. Impact : gestionnaire peut lire resume (PII/notes, 2000 car.) + contactId de TOUS les contacts de l'organisation (GET liste = vecteur de masse), modifier/supprimer des échanges hors portefeuille, réattacher un échange à n'importe quel contactId. Recommandation : soit colonne responsableId (migration additive) + conditionAcces/filtres, soit (moins coûteux) jointure contacts.responsable_id dans le where et conditionAcces (or isNull(responsable_id), eq(responsable_id, session.userId)) avec 404 hors-périmètre ; en attendant documenter comme choix explicite. Voir Q40.
+
+### P2 (2)
+1. PATCH écrase silencieusement tout champ omis (echanges/[id]/route.ts:36-40 + validation.ts:241-245) : contactId/canal/resume tous .nullable().optional() avec ?? null → PATCH partiel remet contactId et canal à NULL. Perte silencieuse de lien contact + canal (audit trace mais le dommage est fait). Recommandation : clés présentes seulement ("contactId" in d) ou remplacement total documenté.
+2. contactId non vérifié côté existence → 500 sur écriture (routes :27-31/:36-40 + ecriture-auditee.ts:34-52,70-117) : uuid valide mais absent de contacts = violation FK non rattrapée (seul supprimerAvecAudit utilise estViolationContrainteFk, :152). Recommandation : rattraper FK dans creerAvecAudit/modifierAvecAudit → 409 ou pré-vérification.
+
+### P3 (3)
+1. id non validé uuid → 500 (route.ts:14-15,28,56-57) ; pattern uuid existe déjà (validation.ts:506).
+2. Corps non-JSON → 500 au lieu de 400 (route.ts:30 + sœur :21).
+3. GET /api/echanges sans pagination ni limite (echanges/route.ts:13-14) : table non bornée, agrège le P1 (divulgation en masse) ; pas de filtre contactId.
+
+### INFO
+- INFO A : commentaire autorisation.ts:225 ("pilotage lecture seule comme echanges/contacts") vs MATRICE echanges sans aucun droit pilotage/mc/editeur → commentaire périmé ou droit manquant ; refus volontaire des données perso pour mc (autorisation.ts:10-11).
+- INFO B : GET renvoie la ligne brute dont contactId (uuid FK) — AUCUNE PII de contact jointe ni exposée ; lien vers zone contacts purement référentiel.
+- INFO C : audit conforme sur les 3 écritures (creerAvecAudit/modifierAvecAudit/supprimerAvecAudit transactionnels, avant/après).
+- INFO D : verrou optimiste correct (champVersion exigé, 409 avec actuel) ; version 0 acceptée mais toujours 409, sans effet.
+- INFO E : aucune transition de statut (pas de colonne statut).
+- INFO F : date non modifiable (defaultNow seul) — pas de falsification d'historique.
+- INFO G : CSRF non vérifiable ici (attributs cookie SameSite dans auth.ts non lu, hors budget).
+
+### Questions pour COORD1 (de cet audit)
+Q40 — Scoping par ligne echanges : omission ou choix explicite (historique partagé entre gestionnaires) ? Si omission : responsableId (migration) ou jointure contacts.responsable_id dans where/conditionAcces (impact lecture + PATCH + DELETE) ?
+Q41 — PATCH : mise à jour partielle (corriger P2) ou remplacement total documenté ? L'état actuel (silencieux) est le pire des deux.
+Q42 — pilotage doit-il avoir lecture sur echanges (commentaire autorisation.ts:225) ou corriger le commentaire ?

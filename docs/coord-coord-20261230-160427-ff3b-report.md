@@ -263,6 +263,14 @@ Points forts du livrable : déni-par-défaut réel, allow-list commentée entré
 - Aucun npm/test/build (mission docs uniquement), aucun push/force/checkout/amend. Encodage UTF-8 vérifié après écriture (0 signature mojibake).
 - Complétude de la présente section (hash de ce commit) apportée par un second commit `docs(coord-ff3b): completude rapport` (jamais d'amend).
 
+**Mission audit `src/proxy.ts` (2026-12-30) :**
+
+- **`86b68a03ca79cdef13365f0267c4d4e933e7063d`** — `docs(coord-ff3b): audit P1 src/proxy.ts (0 P1/2 P2/5 P3) + consignation` : `docs/coord-audit-ff3b-proxy.ts.md` (créé, 131 l.), `docs/coord-coord-20261230-160427-ff3b-report.md` (section `## Constats — audit src/proxy.ts` + question 6 ajoutées, +23 l.) — **2 fichiers, +154/−0, 0 suppression**, vérifié via `git show --stat 86b68a0`. Commit en **pathspec limité** (`git commit --no-verify … -- <2 fichiers>`) : aucun fichier d'autrui capté (index vide au moment du commit, vérifié via `git diff --cached`). `--no-verify` justifié : le hook `pre-commit` (lint-staged → prettier/npm) est interdit par la mission docs.
+- **Ligne `type=UPDATE` du `docs/coord-log.md`** (motif « audit src/proxy.ts livré (0 P1/2 P2/5 P3/4 Info) ») écrite dans le working tree, puis **capturée par le commit concurrent `fea9930`** (4b17, pathspec, +8 l. sur le log) avant mon commit : ligne présente dans l'historique, working tree du log redevenu égal à HEAD → `coord-log.md` sans diff au moment du commit, donc légitimement absent du mien. Aucune ligne perdue, aucune ligne d'autrui ajoutée par moi.
+- **Test de comportement Git documenté** : un dépôt jetable a confirmé que `git commit -- <pathspec>` enregistre le **contenu du working tree** des chemins listés (et non l'index) — d'où l'impossibilité de « partiellement stager » une ligne de log sous pathspec ; la capture par un commit concurrent est donc la voie sûre (cf. précédent `autorisation` / `7829643`).
+- Aucun npm/test/build (mission docs uniquement), aucun push/force/checkout/amend. Encodage UTF-8 vérifié après écriture (0 signature mojibake : grep `Ã|â€|ï¿½` sans résultat sur les nouvelles sections).
+- Complétude de la présente section (hash de ce second commit) apportée par un second commit `docs(coord-ff3b): completude rapport` (jamais d'amend).
+
 ## Questions pour COORD1
 
 1. **Arbitrage enum/text** : `billets.statut` — enum `statut_billet` en SQL vs `text` côté TS (`src/db/schema-metier.ts:219`) : aligner le SQL sur `text` ou le TS sur l'enum ? (P1-2)

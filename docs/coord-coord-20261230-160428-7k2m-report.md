@@ -437,3 +437,29 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 16 : 2 P1 / 5 P2 / 13 P3 / 14 Info.**
 **Total cumulé (42 audits livrés) : 39 P1 / 107 P2 / 164 P3 / 196 Info.**
+
+## Constats — vague 17 (audits lecture seule)
+
+### Audit 47 — `src/app/api/health/route.ts` : 1 P1 / 1 P2 / 2 P3 / 6 Info
+
+- **P1-1** (confirmé côté route) — `/api/health` dans `CHEMINS_PUBLICS`, chaque GET anonyme prend une connexion du pool postgres.js (max 10) sans rate-limit → DoS de disponibilité générale. Correction : limiteur dédié (`health:<ip>`, ~60/min) + singleflight.
+- P2-1 — pas de `Cache-Control: no-store` (cache = alerte `HealthCheckHorsLigne` retardée).
+- P3 — 0 test du mapping `ok→200 / degrade→503`, handler sans try/catch global.
+- Info : corps minimal sans fuite ✓, `force-dynamic` redondant mais inoffensif, coût `select 1` léger borné à 2 s, en-têtes sécurité via `next.config.ts` ✓, `startsWith` → `/api/healthfoo` (404 public).
+
+### Audit 48 — `src/app/api/communaute/auth/inscription/route.ts` : 1 P1 / 3 P2 / 4 P3 / 3 Info
+
+- **P1-1** — `route.ts:40-48` : 409 « e-mail déjà utilisé » **mort** (enveloppe `DrizzleQueryError`, `code` sur `.cause`) → 500, même racine que les ~27 sites. Correctif transverse unique dans `src/lib/erreurs-postgres.ts` (GO requis).
+- P2-1 — **aucun rate-limit sur l'inscription** alors que `connexion` et `login` sont freinés (création de masse de comptes + oracle d'e-mails). P2-2 — `request.json()` avant le try → 500. P2-3 — 0 test.
+- P3 — pas d'audit de création de compte, e-mail non normalisé en casse (`validation.ts:586`), `motDePasse`/`email` sans `.max()`, message 409 = oracle d'énumération.
+- Info : **rôle par défaut `contributeur` seulement, admin impossible depuis l'inscription** ✓ (contexte réfuté), cookie `session_communaute` httpOnly/secure/lax/12h ✓, `verifierDroit` non applicable (routes auth sans session) ✓.
+
+### Audit 49 — `src/app/api/admin/modules/route.ts` : 1 P1 / 3 P2 / 2 P3 / 2 Info
+
+- **P1-1** — `route.ts:79-103` (POST) et `:132-143` (PATCH) : aucune écriture audité (ni `creerAvecAudit`, ni `consignerAudit`) → catalogue/prix/statuts du store central sans aucune traçabilité.
+- P2-1 — `/api/admin` **absent de `PREFIXES_RBAC`** (confirmé) → filet central inopérant, route sur contrôle unique. P2-2 — POST non transactionnel (2 inserts) + course slug → 500 au lieu du 409. P2-3 — 0 test de route.
+- P3 — `request.json()` → 500, PATCH `statut: "approuve"` sans stamp `valideLe` (tri store incohérent selon le chemin d'approbation).
+- Info : `verifierDroit` deny-by-default conforme (administrateur seul) ✓, validation zod stricte + 409 slug ✓, aucun DELETE (choix produit probable), GET sans pagination (catalogue admin).
+
+**Total vague 17 : 3 P1 / 7 P2 / 8 P3 / 11 Info.**
+**Total cumulé (45 audits livrés) : 42 P1 / 114 P2 / 172 P3 / 207 Info.**

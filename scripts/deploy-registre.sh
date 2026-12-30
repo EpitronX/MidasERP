@@ -1,45 +1,39 @@
 #!/usr/bin/env bash
-# Déploie le registre central sur le VPS, en deux temps :
-#   1. infra/docker-compose.yml : reverse-proxy Traefik (certificats ACME
-#      Let's Encrypt) + instance Unleash partagée (feature flags) ;
-#   2. docker-compose.yml à la racine (+ surcouche générée
-#      infra/docker-compose.registre.yml) : db, migrate, minio, app, cron,
-#      sauvegarde de l'application du registre.
-#
-# Remarque de topologie (constatée dans le dépôt) : infra/docker-compose.yml
-# ne contient que Traefik + Unleash (services `traefik`, `unleash-db`,
-# `unleash` — pas de `db`, `redis` ni `app`), et aucun manifeste de
-# déploiement du registre central n'existait (voir docs/lacunes-secrets.md).
-# La surcouche générée ci-dessous comble l'écart : elle rejoint le réseau
-# `midaserp_web` partagé avec Traefik et route le domaine racine vers le
-# port 3000 de l'app, sur le modèle de docker-compose.prod.yml utilisé pour
-# les conteneurs clients. Le fichier est régénéré à chaque exécution.
+# Déploie le registre central (Traefik + Unleash + base Unleash) sur le VPS,
+# une seule fois par serveur, à partir de infra/docker-compose.yml
+# (services : traefik, unleash-db, unleash).
 #
 # Usage :
-#   scripts/deploy-registre.sh <domaine-racine> <email-acme> <db-password> <session-secret>
+#   scripts/deploy-registre.sh <domaine-racine> <email-acme> \
+#     <unleash-db-pwd> <unleash-api-token> <unleash-domaine>
 # Exemple :
-#   scripts/deploy-registre.sh midaserp.com contact@midaserp.com \
-#     "$(openssl rand -hex 24)" "$(openssl rand -hex 32)"
+#   scripts/deploy-registre.sh midaserp.com admin@midaserp.com - - unleash.midaserp.com
 #
-# Prérequis : Docker avec le plugin compose, openssl, curl ; enregistrement
-# DNS du domaine racine (et de flags.<domaine>) pointant vers ce serveur.
+# Secrets : passer "-" (ou chaîne vide) pour <unleash-db-pwd> ou
+# <unleash-api-token> génère une valeur aléatoire via openssl et l'affiche
+# une fois (à reporter dans le .env de chaque conteneur client, cf.
+# infra/.env.example et docker-compose.prod.yml). Une valeur fournie est
+# utilisée telle quelle.
 #
-# Secrets requis, générés via openssl s'ils ne sont ni dans l'environnement
-# ni dans infra/.env (les valeurs déjà préservées dans infra/.env le
-# restent, pour ne pas invalider une instance Unleash existante) :
-#   - UNLEASH_DB_PASSWORD, UNLEASH_API_TOKEN, UNLEASH_DOMAINE (infra) ;
-#   - WEBHOOKS_DISPATCH_SECRET (docker-compose.yml, webhooks sortants).
-# Non générés ici : BREVO_QUOTA_CLE_INTERNE et API_PUBLIQUE_CLE_PRIVEE,
-# secrets réservés au registre que le dépôt n'injecte encore dans aucun
-# compose (voir docs/lacunes-secrets.md ; les ajouter aux fichiers clients
-# serait une faute de sécurité) — à provisionner séparément.
+# Les quatre variables attendues par infra/docker-compose.yml
+# (ACME_EMAIL, UNLEASH_DB_PASSWORD, UNLEASH_API_TOKEN, UNLEASH_DOMAINE)
+# sont exportées vers « docker compose -f infra/docker-compose.yml
+# up -d --build ». Elles sont aussi persistées dans infra/.env (ignoré par
+# git) pour permettre des relances manuelles de compose, sans écraser les
+# clés déjà présentes.
 #
-# Santé : GET /api/licence/verifier (route registre, cf.
-# src/app/api/licence/verifier/route.ts). 400 « clientId manquant » prouve
-# que la route répond, 404 que la base répond aussi ; 5xx/timeout = échec.
+# Prérequis : Docker + plugin Compose, curl, openssl (si génération),
+# enregistrement DNS de <unleash-domaine> (et du domaine racine) vers ce
+# serveur — sinon l'ACME Let's Encrypt échoue (cf. infra/README.md).
 #
-# Codes de sortie : 0 = déploiement + santé OK, 1 = échec docker ou santé,
-# 2 = usage ou prérequis invalide.
+# Santé : Traefik sur :80 (redirection vers :443) et :443 (TLS), puis
+# Unleash sur https://<unleash-domaine>/api/admin/health (endpoint natif).
+#
+# Codes de sortie :
+#   0 = déploiement + health checks OK
+#   1 = échec de « docker compose up » ou d'un health check
+#   2 = usage ou prérequis invalide (arguments, docker, openssl, curl)
+
 set -euo pipefail
 
 log_info() { printf '[%s] INFO  %s\n' "$(date +%H:%M:%S)" "$*"; }
@@ -47,32 +41,50 @@ log_error() { printf '[%s] ERREUR %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
 
 usage() {
   cat >&2 <<USAGE
-Usage : $0 <domaine-racine> <email-acme> <db-password> <session-secret>
-  ex.  : $0 midaserp.com contact@midaserp.com <mot-de-passe-db> <secret-session>
-Codes de sortie : 0 succès, 1 échec, 2 usage/prérequis invalide.
+Usage : $0 <domaine-racine> <email-acme> <unleash-db-pwd> <unleash-api-token> <unleash-domaine>
+  ex.  : $0 midaserp.com admin@midaserp.com - - unleash.midaserp.com
+  ("-\" pour un secret = génération openssl automatique)
+Lance : docker compose -f infra/docker-compose.yml up -d --build
+Santé : traefik :80/:443 puis unleash /api/admin/health
+Codes de sortie : 0 succès, 1 échec docker/santé, 2 usage/prérequis invalide.
 USAGE
 }
 
-if [ "$#" -ne 4 ]; then
+# --- Validation des entrées ------------------------------------------------
+if [ "$#" -ne 5 ]; then
+  log_error "5 arguments attendus, $# reçus"
   usage
   exit 2
 fi
 
-DOMAINE_RACINE="${1:?domaine-racine manquant}"
-ACME_EMAIL="${2:?email-acme manquant}"
-DB_PASSWORD="${3:?db-password manquant}"
-SESSION_SECRET="${4:?session-secret manquant}"
+DOMAINE_RACINE="$1"
+ACME_EMAIL="$2"
+UNLEASH_DB_PASSWORD="$3"
+UNLEASH_API_TOKEN="$4"
+UNLEASH_DOMAINE="$5"
 
 case "$DOMAINE_RACINE" in
-  *://*) log_error "domaine-racine sans schéma attendu, reçu : $DOMAINE_RACINE"; usage; exit 2 ;;
+  *://*) log_error "domaine-racine sans schéma attendu, reçu : $DOMAINE_RACINE"; exit 2 ;;
 esac
-
-DEPOT_RACINE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-INFRA_ENV="$DEPOT_RACINE/infra/.env"
-SURCOUCHE="$DEPOT_RACINE/infra/docker-compose.registre.yml"
+if ! printf '%s' "$DOMAINE_RACINE" | grep -Eq '^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; then
+  log_error "domaine-racine invalide : $DOMAINE_RACINE"
+  exit 2
+fi
+if ! printf '%s' "$ACME_EMAIL" | grep -Eq '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'; then
+  log_error "email-acme invalide : $ACME_EMAIL"
+  exit 2
+fi
+if ! printf '%s' "$UNLEASH_DOMAINE" | grep -Eq '^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; then
+  log_error "unleash-domaine invalide : $UNLEASH_DOMAINE"
+  exit 2
+fi
+if [ "$UNLEASH_DOMAINE" != *".$DOMAINE_RACINE" ] && [ "$UNLEASH_DOMAINE" != "$DOMAINE_RACINE" ]; then
+  log_error "unleash-domaine ($UNLEASH_DOMAINE) hors du domaine racine ($DOMAINE_RACINE)"
+  exit 2
+fi
 
 # --- Prérequis ------------------------------------------------------------
-for outil in docker openssl curl; do
+for outil in docker curl openssl; do
   if ! command -v "$outil" >/dev/null 2>&1; then
     log_error "préalable manquant : $outil"
     exit 2
@@ -83,157 +95,86 @@ if ! docker compose version >/dev/null 2>&1; then
   exit 2
 fi
 
-# --- Secrets --------------------------------------------------------------
-# lire_valeur <fichier> <cle> <defaut> : valeur dans le fichier s'il existe
-# et contient la clé, sinon le défaut.
-lire_valeur() {
-  local fichier="$1" cle="$2" defaut="$3" valeur=""
-  if [ -f "$fichier" ]; then
-    valeur="$(grep -E "^${cle}=" "$fichier" | tail -n 1 | cut -d= -f2- || true)"
-  fi
-  if [ -n "$valeur" ]; then
-    printf '%s' "$valeur"
-  else
-    printf '%s' "$defaut"
-  fi
-}
+DEPOT_RACINE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+COMPOSE_FILE="$DEPOT_RACINE/infra/docker-compose.yml"
+INFRA_ENV="$DEPOT_RACINE/infra/.env"
 
-UNLEASH_DB_PASSWORD="${UNLEASH_DB_PASSWORD:-$(lire_valeur "$INFRA_ENV" UNLEASH_DB_PASSWORD "")}"
-[ -n "$UNLEASH_DB_PASSWORD" ] || UNLEASH_DB_PASSWORD="$(openssl rand -hex 24)"
+if [ ! -f "$COMPOSE_FILE" ]; then
+  log_error "fichier compose introuvable : $COMPOSE_FILE"
+  exit 2
+fi
 
-UNLEASH_API_TOKEN="${UNLEASH_API_TOKEN:-$(lire_valeur "$INFRA_ENV" UNLEASH_API_TOKEN "")}"
-[ -n "$UNLEASH_API_TOKEN" ] || UNLEASH_API_TOKEN="default:production.$(openssl rand -hex 24)"
+# --- Secrets (génération openssl si "-" ou vide) --------------------------
+if [ -z "$UNLEASH_DB_PASSWORD" ] || [ "$UNLEASH_DB_PASSWORD" = "-" ]; then
+  UNLEASH_DB_PASSWORD="$(openssl rand -hex 24)"
+  log_info "UNLEASH_DB_PASSWORD généré via openssl : $UNLEASH_DB_PASSWORD"
+fi
+if [ -z "$UNLEASH_API_TOKEN" ] || [ "$UNLEASH_API_TOKEN" = "-" ]; then
+  UNLEASH_API_TOKEN="default:production.$(openssl rand -hex 24)"
+  log_info "UNLEASH_API_TOKEN généré via openssl : $UNLEASH_API_TOKEN"
+fi
+if [ "${#UNLEASH_DB_PASSWORD}" -lt 12 ]; then
+  log_error "unleash-db-pwd trop court (${#UNLEASH_DB_PASSWORD} caractères, minimum 12)"
+  exit 2
+fi
 
-UNLEASH_DOMAINE="${UNLEASH_DOMAINE:-$(lire_valeur "$INFRA_ENV" UNLEASH_DOMAINE "")}"
-[ -n "$UNLEASH_DOMAINE" ] || UNLEASH_DOMAINE="flags.$DOMAINE_RACINE"
-
-WEBHOOKS_DISPATCH_SECRET="${WEBHOOKS_DISPATCH_SECRET:-}"
-[ -n "$WEBHOOKS_DISPATCH_SECRET" ] || WEBHOOKS_DISPATCH_SECRET="$(openssl rand -hex 24)"
-
-# --- infra/.env (interpolation docker compose du fichier d'infra) ---------
-# Conserve les autres clés du fichier existant, remplace seulement celles
-# que ce script pilote.
-ecrire_infra_env() {
-  local fichier="$INFRA_ENV" reste
-  reste="$(mktemp)"
-  if [ -f "$fichier" ]; then
-    grep -v -E '^(ACME_EMAIL|UNLEASH_DB_PASSWORD|UNLEASH_API_TOKEN|UNLEASH_DOMAINE)=' \
-      "$fichier" > "$reste" || true
-  fi
-  {
-    cat "$reste"
-    printf '\n# Généré par scripts/deploy-registre.sh (valeurs conservées si déjà présentes).\n'
-    printf 'ACME_EMAIL=%s\n' "$ACME_EMAIL"
-    printf 'UNLEASH_DB_PASSWORD=%s\n' "$UNLEASH_DB_PASSWORD"
-    printf 'UNLEASH_API_TOKEN=%s\n' "$UNLEASH_API_TOKEN"
-    printf 'UNLEASH_DOMAINE=%s\n' "$UNLEASH_DOMAINE"
-  } > "$fichier"
-  rm -f "$reste"
-}
-ecrire_infra_env
+# --- infra/.env (relances manuelles de compose) ---------------------------
+# Conserve les clés déjà présentes, remplace seulement celles que ce
+# script pilote : ne pas invalider une instance Unleash existante.
+if [ -f "$INFRA_ENV" ]; then
+  grep -v -E '^(ACME_EMAIL|UNLEASH_DB_PASSWORD|UNLEASH_API_TOKEN|UNLEASH_DOMAINE)=' \
+    "$INFRA_ENV" > "$INFRA_ENV.reste" || true
+else
+  : > "$INFRA_ENV.reste"
+fi
+{
+  cat "$INFRA_ENV.reste"
+  printf '\n# Généré par scripts/deploy-registre.sh.\n'
+  printf 'ACME_EMAIL=%s\n' "$ACME_EMAIL"
+  printf 'UNLEASH_DB_PASSWORD=%s\n' "$UNLEASH_DB_PASSWORD"
+  printf 'UNLEASH_API_TOKEN=%s\n' "$UNLEASH_API_TOKEN"
+  printf 'UNLEASH_DOMAINE=%s\n' "$UNLEASH_DOMAINE"
+} > "$INFRA_ENV"
+rm -f "$INFRA_ENV.reste"
+chmod 600 "$INFRA_ENV" 2>/dev/null || true
 log_info "infra/.env écrit (ACME_EMAIL=$ACME_EMAIL, UNLEASH_DOMAINE=$UNLEASH_DOMAINE)"
 
-# --- Surcouche Traefik de l'application registre --------------------------
-# Modèle repris de docker-compose.prod.yml (conteneurs clients) : le
-# conteneur rejoint le réseau externe midaserp_web et reçoit un routeur
-# Traefik sur le domaine racine ; les ports publiés de l'app sont retirés
-# pour que rien ne contourne le reverse-proxy (XFF maîtrisé, cf. README).
-ecrire_surcouche() {
-  cat > "$SURCOUCHE" <<'YAML'
-# Généré par scripts/deploy-registre.sh — régénéré à chaque déploiement,
-# ne pas éditer à la main. Surcouche du registre central : routage Traefik
-# du domaine racine vers l'app (docker-compose.yml), sur le modèle de
-# docker-compose.prod.yml.
-services:
-  app:
-    ports: !reset []
-    networks:
-      - default
-      - web
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=midaserp_web
-      - traefik.http.routers.registre.rule=Host(`DOMAINE_RACINE_SUBSTITUE`)
-      - traefik.http.routers.registre.entrypoints=websecure
-      - traefik.http.routers.registre.tls.certresolver=midaserp
-      - traefik.http.services.registre.loadbalancer.server.port=3000
+# --- Déploiement -----------------------------------------------------------
+export ACME_EMAIL UNLEASH_DB_PASSWORD UNLEASH_API_TOKEN UNLEASH_DOMAINE
 
-networks:
-  web:
-    name: midaserp_web
-    external: true
-YAML
-  # Substitution du domaine (placeholder échappé dans le heredoc pour que
-  # compose n'ait pas à interpoler lui-même le nom de routeur).
-  sed -i.bak "s|DOMAINE_RACINE_SUBSTITUE|${DOMAINE_RACINE}|" "$SURCOUCHE"
-  rm -f "${SURCOUCHE}.bak"
-}
-ecrire_surcouche
-log_info "surcouche écrite : infra/docker-compose.registre.yml"
-
-# --- Étape 1 : infra (Traefik + Unleash) ----------------------------------
-log_info "étape 1/3 : infra/docker-compose.yml (traefik, unleash)"
-if ! docker compose -f "$DEPOT_RACINE/infra/docker-compose.yml" up -d --build; then
-  log_error "échec du démarrage de l'infra (Traefik/Unleash)"
+log_info "docker compose -f infra/docker-compose.yml up -d --build"
+if ! docker compose -f "$COMPOSE_FILE" up -d --build; then
+  log_error "échec de « docker compose up -d --build »"
   exit 1
 fi
 
-# --- Étape 2 : application du registre ------------------------------------
-log_info "étape 2/3 : docker-compose.yml + surcouche (db, migrate, app…)"
-if ! \
-  DB_PASSWORD="$DB_PASSWORD" \
-  SESSION_SECRET="$SESSION_SECRET" \
-  WEBHOOKS_DISPATCH_SECRET="$WEBHOOKS_DISPATCH_SECRET" \
-  UNLEASH_API_TOKEN="$UNLEASH_API_TOKEN" \
-  UNLEASH_URL="${UNLEASH_URL:-http://unleash:4242/api/}" \
-  docker compose -p registre \
-    -f "$DEPOT_RACINE/docker-compose.yml" \
-    -f "$SURCOUCHE" \
-    up -d --build; then
-  log_error "échec du démarrage de l'application du registre"
-  exit 1
-fi
-
-# --- Étape 3 : santé ------------------------------------------------------
-# 30 essais × (requête ≤ 10 s + 5 s d'attente) : laisse le temps à Postgres,
-# aux migrations (service migrate) et à l'obtention du certificat ACME.
-URL_SANTE="https://$DOMAINE_RACINE/api/licence/verifier"
-log_info "étape 3/3 : health check $URL_SANTE"
-
-sante_domaine() {
-  local i code
-  for i in $(seq 1 30); do
-    code="$(curl -sS -m 10 -o /dev/null -w '%{http_code}' "$URL_SANTE" 2>/dev/null || true)"
-    case "$code" in
-      200|400|404)
-        log_info "santé OK : HTTP $code sur /api/licence/verifier (essai $i)"
+# --- Health checks (3 essais max, backoff 1 s / 2 s) -----------------------
+# attendre <nom> <url> <codes-attendus...> : 3 requêtes ≤ 10 s chacune,
+# backoff 1 s puis 2 s. curl -w renvoie 000 si la connexion échoue.
+attendre() {
+  local nom="$1" url="$2"
+  shift 2
+  local essai code c
+  code="000"
+  for essai in 1 2 3; do
+    code="$(curl -sS -m 10 -o /dev/null -w '%{http_code}' "$url" 2>/dev/null || true)"
+    [ -n "$code" ] || code="000"
+    for c in "$@"; do
+      if [ "$code" = "$c" ]; then
+        log_info "santé $nom OK : HTTP $code sur $url (essai $essai)"
         return 0
-        ;;
-    esac
-    sleep 5
+      fi
+    done
+    if [ "$essai" -lt 3 ]; then sleep "$essai"; fi
   done
+  log_error "santé $nom ÉCHEC sur $url (dernier code : $code, attendu : $*)"
   return 1
 }
 
-if sante_domaine; then
-  log_info "déploiement du registre terminé : https://$DOMAINE_RACINE"
-  exit 0
-fi
+log_info "health checks : traefik :80/:443 puis unleash /api/admin/health"
+attendre "traefik :80"  "http://localhost:80/"  200 301 302 || exit 1
+attendre "traefik :443" "https://localhost:443/" 200 301 302 404 || exit 1
+attendre "unleash" "https://$UNLEASH_DOMAINE/api/admin/health" 200 || exit 1
 
-# Diagnostic : l'app est-elle saine côté Docker ? (le healthcheck interne
-# de `app` appelle /api/health)
-log_error "aucune réponse valide de $URL_SANTE après ~150 s"
-log_error "diagnostics : docker compose -p registre ps"
-docker compose -p registre ps 2>&1 | sed 's/^/    /' >&2 || true
-CID_APP="$(docker compose -p registre ps -q app 2>/dev/null || true)"
-if [ -n "$CID_APP" ]; then
-  ETAT_APP="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' \
-    "$CID_APP" 2>/dev/null || true)"
-  log_error "conteneur app : $ETAT_APP"
-  if [ "$ETAT_APP" = "healthy" ]; then
-    log_error "l'app est saine : vérifier l'enregistrement DNS de $DOMAINE_RACINE (80/443 vers ce serveur) et les logs Traefik (docker logs traefik)"
-  else
-    log_error "voir les logs : docker logs $(docker compose -p registre ps -q app 2>/dev/null || echo app)"
-  fi
-fi
-exit 1
+log_info "déploiement du registre terminé : https://$DOMAINE_RACINE (unleash : https://$UNLEASH_DOMAINE)"
+exit 0

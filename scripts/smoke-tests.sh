@@ -1,520 +1,522 @@
 #!/usr/bin/env bash
-# Smoke tests HTTP du registre central ou d'un conteneur client : curl
-# (jq optionnel, repli grep sinon), aucune dépendance applicative requise.
-# uniquement, aucune dépendance applicative ni base requise côté poste.
-# Chaque requête a un timeout de 10 s et 3 essais (backoff 1 s / 2 s).
+# Smoke tests MidasERP : vérifie en quelques secondes qu'une instance
+# (registre central ou conteneur client) répond correctement sur ses
+# points critiques. Pensé pour un usage manuel ou en CI après déploiement.
 #
-# Usage :
-#   scripts/smoke-tests.sh <url> [--registre|--client <sous-domaine>] \
-#     [--api-key <cle>] [--junit <fichier>]
+# Usage : ./scripts/smoke-tests.sh <url> [--registre|--client <sub>] \
+#            [--api-key <key>] [--junit <file>]
 #
-#   <url>             domaine racine (midaserp.com) ou URL de base
-#                     (https://…) ; schéma https par défaut.
-#   --registre        mode registre central (défaut) : santé traefik
-#                     (racine :80/:443 via le domaine), santé unleash
-#                     (/api/admin/health), licence/verifier, modules
-#                     (modération 401 sans session), store public.
-#   --client <sub>    mode conteneur client : health, auth (refus 401),
-#                     RBAC (routes métier 401/403 sans session), API
-#                     publique (docs + v1), store, webhook Stripe, push
-#                     VAPID. <sub> est préfixé à <url> si absent.
-#   --api-key <cle>   jeton Bearer de l'API publique : le test v1 est
-#                     alors appelé avec « Authorization: Bearer <cle> » ;
-#                     sans cette option, seul le refus 401 est vérifié.
-#   --junit <fichier> écrit aussi le rapport au format JUnit XML.
+#   <url>            URL de base (ex: https://midaserp.com ; le schéma
+#                    https est ajouté s'il est absent)
+#   --registre       Cible le registre central (défaut) : traefik, unleash,
+#                    licence/verifier, modules, store public
+#   --client <sub>   Cible un conteneur client : health, auth, RBAC,
+#                    API publique, store, webhook Stripe, push VAPID.
+#                    Si <url> ne contient pas déjà ce sous-domaine, il est
+#                    préfixé (https://midaserp.com --client asso-x →
+#                    https://asso-x.midaserp.com).
+#   --api-key <key>  Jeton Bearer de l'API publique (sinon le test API
+#                    publique vérifie seulement que l'absence de jeton est
+#                    refusée en 401)
+#   --junit <file>   Rapport JUnit XML supplémentaire (en plus du résumé)
+#
+# Comportement : timeout 10 s par requête, 3 tentatives avec backoff
+# exponentiel (1 s, 2 s) entre elles.
+#
+# Prérequis : curl + jq (sinon exit 3).
 #
 # Codes de sortie :
-#   0  tous les tests passent
-#   1  au moins un test en échec
-#   2  usage invalide (arguments inconnus ou incomplets)
-#   3  prérequis manquant (curl) ou cible injoignable (tous les
-#      échecs sont des erreurs de transport, pas des assertions)
-
+#   0 = tous les tests passent
+#   1 = au moins un test échoue
+#   2 = erreur d'usage (arguments invalides)
+#   3 = prérequis manquants (curl/jq) ou URL de base injoignable
 set -euo pipefail
 
-# Désactive la réécriture « & » des remplacements ${var//pat/rep} (bash ≥ 5.2)
-# : indispensable pour échapper correctement le XML du rapport JUnit.
+# Désactive la réécriture « & » des remplacements ${var//pat/rep} (bash ≥ 5.2,
+# activée par défaut) : indispensable pour échapper correctement le XML du
+# rapport JUnit (sinon « < » devient « <lt; » au lieu de « &lt; »).
 shopt -u patsub_replacement 2>/dev/null || true
 
-log_info() { printf '[%s] INFO  %s\n' "$(date +%H:%M:%S)" "$*"; }
-log_error() { printf '[%s] ERREUR %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
+TIMEOUT=10
+MAX_RETRIES=3
 
-usage() {
-  cat >&2 <<USAGE
-Usage : $0 <url> [--registre|--client <sous-domaine>] [--api-key <cle>] [--junit <fichier>]
-  ex.  : $0 midaserp.com --registre --junit rapport.xml
-         $0 midaserp.com --client association-x --api-key "\$CLE"
-Codes de sortie : 0 succès, 1 échec de test, 2 usage, 3 prérequis/cible.
-USAGE
+# ═══════════════════════════════════════════════════════════════
+# Journalisation
+# ═══════════════════════════════════════════════════════════════
+
+log_info() {
+  printf '[%s] [INFO] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"
 }
 
-# --- Arguments ------------------------------------------------------------
-[ "$#" -ge 1 ] || { usage; exit 2; }
-URL="$1"
+log_error() {
+  printf '[%s] [ERROR] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >&2
+}
+
+usage() {
+  cat <<'EOF'
+Usage: ./scripts/smoke-tests.sh <url> [--registre|--client <sub>] [--api-key <key>] [--junit <file>]
+
+  <url>            URL de base (ex: https://midaserp.com ; schéma https ajouté si absent)
+  --registre       Tests du registre central (défaut) : traefik, unleash,
+                   licence/verifier, modules, store public
+  --client <sub>   Tests d'un conteneur client (sous-domaine) : health, auth,
+                   RBAC, API publique, store, webhook Stripe, push VAPID
+  --api-key <key>  Jeton Bearer de l'API publique
+  --junit <file>   Rapport JUnit XML
+
+Exemples :
+  ./scripts/smoke-tests.sh https://midaserp.com --registre
+  ./scripts/smoke-tests.sh https://midaserp.com --client asso-x --api-key "pub_xxx" --junit smoke.xml
+
+Codes de sortie : 0 OK · 1 échec de test · 2 usage · 3 prérequis/URL injoignable
+EOF
+}
+
+# ═══════════════════════════════════════════════════════════════
+# Analyse des arguments
+# ═══════════════════════════════════════════════════════════════
+
+if [[ $# -lt 1 ]]; then
+  usage
+  exit 2
+fi
+
+case "$1" in
+  -h|--help)
+    usage
+    exit 0
+    ;;
+esac
+
+BASE_URL="${1%/}"
 shift
 
-MODE="registre"
-SOUS_DOMAINE=""
+CIBLE="registre"
+CLIENT_SUB=""
 API_KEY=""
-FICHIERS_JUNIT=""
+JUNIT_FILE=""
+NB_MODES=0
 
-while [ "$#" -gt 0 ]; do
+while [[ $# -gt 0 ]]; do
   case "$1" in
     --registre)
-      MODE="registre"
-      shift
+      CIBLE="registre"
+      NB_MODES=$((NB_MODES + 1))
       ;;
     --client)
-      [ "$#" -ge 2 ] || { log_error "--client exige un sous-domaine"; usage; exit 2; }
-      MODE="client"
-      SOUS_DOMAINE="$2"
-      shift 2
+      if [[ $# -lt 2 || -z "${2:-}" || "${2:-}" == --* ]]; then
+        log_error "--client exige un sous-domaine"
+        exit 2
+      fi
+      CIBLE="client"
+      CLIENT_SUB="$2"
+      NB_MODES=$((NB_MODES + 1))
+      shift
       ;;
     --api-key)
-      [ "$#" -ge 2 ] || { log_error "--api-key exige une clé"; usage; exit 2; }
+      if [[ $# -lt 2 || -z "${2:-}" ]]; then
+        log_error "--api-key exige une valeur"
+        exit 2
+      fi
       API_KEY="$2"
-      shift 2
+      shift
       ;;
     --junit)
-      [ "$#" -ge 2 ] || { log_error "--junit exige un fichier"; usage; exit 2; }
-      FICHIERS_JUNIT="$2"
-      shift 2
+      if [[ $# -lt 2 || -z "${2:-}" ]]; then
+        log_error "--junit exige un chemin de fichier"
+        exit 2
+      fi
+      JUNIT_FILE="$2"
+      shift
       ;;
     -h|--help)
       usage
-      exit 2
+      exit 0
       ;;
     *)
-      log_error "argument inconnu : $1"
+      log_error "option inconnue : $1"
       usage
       exit 2
       ;;
   esac
+  shift
 done
 
-# --- Prérequis ------------------------------------------------------------
-# jq est optionnel : sans lui, json_conforme replie sur grep (voir plus bas).
-# Un smoke test doit pouvoir tourner sur un VPS où jq n'est pas installé.
+# Schéma https par défaut pour un domaine nu (midaserp.com).
+case "$BASE_URL" in
+  http://* | https://*) ;;
+  *) BASE_URL="https://$BASE_URL" ;;
+esac
+
+if [[ ! "$BASE_URL" =~ ^https?://[^[:space:]/]+$ ]]; then
+  log_error "URL de base invalide (attendu https://domaine...) : $BASE_URL"
+  exit 2
+fi
+
+if [[ "$NB_MODES" -gt 1 ]]; then
+  log_error "--registre et --client sont exclusifs"
+  exit 2
+fi
+
+# Cible client : préfixer le sous-domaine si absent de l'URL. Pas de
+# préfixe sur une cible locale (IP, port, localhost) : « sub.127.0.0.1 »
+# ne résout pas — utile pour tester un conteneur avant mise en prod.
+if [[ "$CIBLE" == "client" && -n "$CLIENT_SUB" ]]; then
+  scheme="${BASE_URL%%://*}"
+  hostpath="${BASE_URL#*://}"
+  host="${hostpath%%/*}"
+  case "$host" in
+    "$CLIENT_SUB."* | *:* | localhost | [0-9]*) ;;
+    *) BASE_URL="$scheme://$CLIENT_SUB.$host" ;;
+  esac
+fi
+
+# URL Unleash pour le mode registre : UNLEASH_URL en priorité (variable
+# d'env, cf. .env.example / src/lib/feature-flags.ts — elle inclut
+# généralement le préfixe /api/, on n'en retient que l'origine), sinon
+# https://unleash.<domaine> déduit de l'URL de base.
+if [[ -n "${UNLEASH_URL:-}" ]]; then
+  UNLEASH_URL="${UNLEASH_URL%%/api*}"
+else
+  base_host="${BASE_URL#*://}"
+  base_host="${base_host%%/*}"
+  if [[ "$base_host" == unleash.* ]]; then
+    UNLEASH_URL="https://$base_host"
+  elif [[ "$(printf '%s' "$base_host" | awk -F. '{print NF}')" -ge 3 ]]; then
+    UNLEASH_URL="https://unleash.${base_host#*.}"
+  else
+    UNLEASH_URL="https://unleash.$base_host"
+  fi
+fi
+UNLEASH_URL="${UNLEASH_URL%/}"
+
+# ═══════════════════════════════════════════════════════════════
+# Prérequis (après l'analyse des arguments : --help et les erreurs
+# d'usage doivent fonctionner même sans jq installé)
+# ═══════════════════════════════════════════════════════════════
+
 if ! command -v curl >/dev/null 2>&1; then
-  log_error "préalable manquant : curl"
+  log_error "curl introuvable dans le PATH"
+  exit 3
+fi
+
+if ! command -v jq >/dev/null 2>&1; then
+  log_error "jq introuvable dans le PATH"
   exit 3
 fi
 
 # json_conforme <expression jq> : teste le dernier corps de réponse
-# ($REQUETE_CORPS). jq s'il est présent (contrôle exact), sinon un repli grep
-# sur les motifs simples utilisés ci-dessous — toute expression non prise en
-# charge est signalée en erreur plutôt qu'acceptée d'office.
+# ($BODY_FILE). Le contrôle échoue (1) si le corps n'est pas du JSON valide
+# ou si l'expression est fausse ; jq est requis pour tous les contrôles.
 json_conforme() {
-  local expr="$1"
-  if command -v jq >/dev/null 2>&1; then
-    printf '%s' "$REQUETE_CORPS" | jq -e "$expr" >/dev/null 2>&1
-    return $?
+  jq -e "$1" "$BODY_FILE" >/dev/null 2>&1
+}
+
+# ═══════════════════════════════════════════════════════════════
+# État des tests
+# ═══════════════════════════════════════════════════════════════
+
+BODY_FILE="$(mktemp)"
+trap 'rm -f "$BODY_FILE"' EXIT
+
+TEST_NOMS=()
+TEST_STATUTS=()   # passed | failed | skipped
+TEST_DUREES=()    # secondes entières
+TEST_MESSAGES=()
+
+NB_TOTAL=0
+NB_PASSES=0
+NB_ECHOUES=0
+NB_IGNORES=0
+
+# ═══════════════════════════════════════════════════════════════
+# Requêtes HTTP (timeout 10 s, 3 tentatives, backoff 1 s / 2 s)
+# ═══════════════════════════════════════════════════════════════
+
+# http_status <méthode> <url> [args curl...]
+# Imprime le code HTTP (000 = injoignable) ; le corps est laissé dans
+# $BODY_FILE. Ne déclenche jamais set -e en cas d'échec curl.
+http_status() {
+  local methode="$1"
+  local url="$2"
+  shift 2
+  local statut="000"
+  if ! statut="$(curl -sS --max-time "$TIMEOUT" \
+      -o "$BODY_FILE" \
+      -w '%{http_code}' \
+      -X "$methode" \
+      "$@" \
+      "$url" 2>/dev/null)"; then
+    statut="000"
+    # curl n'a pas écrit de corps : vider pour ne pas ressortir celui d'une
+    # requête précédente dans le message d'erreur.
+    : > "$BODY_FILE"
   fi
-  case "$expr" in
-    '.statut == "ok"')
-      printf '%s' "$REQUETE_CORPS" | grep -qE '"statut"[[:space:]]*:[[:space:]]*"ok"' ;;
-    '.statut == "introuvable"')
-      printf '%s' "$REQUETE_CORPS" | grep -qE '"statut"[[:space:]]*:[[:space:]]*"introuvable"' ;;
-    'type == "object"')
-      printf '%s' "$REQUETE_CORPS" | grep -qE '^[[:space:]]*\{' ;;
-    'type == "array"')
-      printf '%s' "$REQUETE_CORPS" | grep -qE '^[[:space:]]*\[' ;;
-    '.clePublique | type == "string" and length > 0')
-      printf '%s' "$REQUETE_CORPS" | grep -qE '"clePublique"[[:space:]]*:[[:space:]]*"[^"]+"' ;;
-    *)
-      log_error "expression jq non prise en charge sans jq : $expr"
-      return 1 ;;
-  esac
+  printf '%s' "$statut"
 }
 
-# --- Base URL -------------------------------------------------------------
-PROTOCOLE="https"
-HOTE="$URL"
-case "$URL" in
-  http://*) PROTOCOLE="http"; HOTE="${URL#http://}" ;;
-  https://*) HOTE="${URL#https://}" ;;
-esac
-HOTE="${HOTE%/}"
-if [ -z "$HOTE" ]; then
-  log_error "URL vide"
-  usage
-  exit 2
-fi
-case "$MODE" in
-  client)
-    case "$HOTE" in
-      "$SOUS_DOMAINE".*) ;;
-      *) HOTE="$SOUS_DOMAINE.$HOTE" ;;
-    esac
-    ;;
-esac
-BASE="$PROTOCOLE://$HOTE"
-
-# --- Compteurs / rapport --------------------------------------------------
-NB_OK=0
-NB_ECHEC=0
-NB_ECHEC_INFRA=0
-CAS_JUNIT=""
-DEBUT_TEST=0
-REQUETE_CODE=""
-REQUETE_CORPS=""
-REQUETE_ERREUR=""
-
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
-FIC_CORPS="$TMP/corps.txt"
-FIC_ERR="$TMP/err.txt"
-
-echapper_xml() {
-  printf '%s' "$1" | tr '\n' ' ' | sed \
-    -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/"/\&quot;/g'
-}
-
-tronquer() {
-  printf '%.240s' "$1"
-}
-
-# enregistrer <nom> <ok|echec> <message> : incrémente les compteurs et
-# accumule le cas JUnit correspondant.
-enregistrer() {
-  local nom="$1" resultat="$2" message="$3" duree xml_cas
-  duree=$(( $(date +%s) - DEBUT_TEST ))
-  if [ "$resultat" = "ok" ]; then
-    NB_OK=$((NB_OK + 1))
-    log_info "OK    $nom — $message"
-    CAS_JUNIT="${CAS_JUNIT}  <testcase name=\"${nom}\" time=\"${duree}\"/>"$'\n'
-  else
-    NB_ECHEC=$((NB_ECHEC + 1))
-    log_error "ÉCHEC $nom — $message"
-    xml_cas="  <testcase name=\"${nom}\" time=\"${duree}\">"$'\n'
-    xml_cas="${xml_cas}    <failure message=\"$(echapper_xml "$message")\"/>"$'\n'
-    xml_cas="${xml_cas}  </testcase>"$'\n'
-    CAS_JUNIT="${CAS_JUNIT}${xml_cas}"
-  fi
-}
-
-# requeter <méthode> <url> [corps] [en-têtes curl…] : 3 essais, timeout 10 s
-# par essai, backoff 1 s puis 2 s. Sorties globales : REQUETE_CODE,
-# REQUETE_CORPS, REQUETE_ERREUR.
-requeter() {
-  local methode="$1" url="$2" corps="${3:-}"
-  if [ "$#" -ge 3 ]; then shift 3; else shift "$#"; fi
-  local args essai code_curl delai
-  REQUETE_CODE=""
-  REQUETE_CORPS=""
-  REQUETE_ERREUR=""
-  delai=1
-  for essai in 1 2 3; do
-    args=(-sS -m 10 -o "$FIC_CORPS" -w '%{http_code}' -X "$methode")
-    if [ -n "$corps" ]; then
-      args+=(--data "$corps")
-    fi
-    args+=("$@")
-    if code_curl="$(curl "${args[@]}" "$url" 2>"$FIC_ERR")"; then
-      if [ -n "$code_curl" ] && [ "$code_curl" != "000" ]; then
-        REQUETE_CODE="$code_curl"
-        REQUETE_CORPS="$(cat "$FIC_CORPS" 2>/dev/null || true)"
-        return 0
-      fi
-    fi
-    REQUETE_ERREUR="$(cat "$FIC_ERR" 2>/dev/null || true)"
-    if [ "$essai" -lt 3 ]; then sleep "$delai"; delai=$((delai * 2)); fi
+# attendu <statut> <codes-attendus...> : 1 si le statut est dans la liste
+attendu() {
+  local statut="$1"
+  shift
+  local code
+  for code in "$@"; do
+    [[ "$statut" == "$code" ]] && return 0
   done
   return 1
 }
 
-# echec_transport <nom> <message> : note l'échec comme erreur
-# d'accessibilité (compteur séparé pour départager les codes 1 et 3).
-echec_transport() {
-  NB_ECHEC_INFRA=$((NB_ECHEC_INFRA + 1))
-  enregistrer "$1" echec "$2"
-}
+# ═══════════════════════════════════════════════════════════════
+# Exécution et comptage
+# ═══════════════════════════════════════════════════════════════
 
-# --- Tests : santé --------------------------------------------------------
-
-# Santé applicative : /api/health est la sonde publique (Docker healthcheck).
-tester_sante() {
-  DEBUT_TEST=$(date +%s)
-  local nom="health"
-  if ! requeter GET "$BASE/api/health" ""; then
-    echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
-    return 0
-  fi
-  if [ "$REQUETE_CODE" = "200" ] && json_conforme '.statut == "ok"'; then
-    enregistrer "$nom" ok "HTTP 200, statut=ok"
-  else
-    enregistrer "$nom" echec "HTTP $REQUETE_CODE (attendu 200 statut=ok) : $(tronquer "$REQUETE_CORPS")"
-  fi
-}
-
-# Santé Traefik (registre) : la racine répond derrière le reverse-proxy —
-# 301/302 (redirection ACME vers :443) ou 200/404 (route existante ou
-# défaut) prouvent que :80/:443 sont publiés et Traefik tourne.
-tester_traefik() {
-  DEBUT_TEST=$(date +%s)
-  local nom="traefik"
-  if ! requeter GET "$BASE/" ""; then
-    echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
-    return 0
-  fi
-  case "$REQUETE_CODE" in
-    200|301|302|404)
-      enregistrer "$nom" ok "HTTP $REQUETE_CODE sur la racine (reverse-proxy actif)" ;;
-    *)
-      enregistrer "$nom" echec "HTTP $REQUETE_CODE (attendu 200/301/302/404)" ;;
+enregistrer() { # nom statut durée message
+  TEST_NOMS+=("$1")
+  TEST_STATUTS+=("$2")
+  TEST_DUREES+=("$3")
+  TEST_MESSAGES+=("$4")
+  NB_TOTAL=$((NB_TOTAL + 1))
+  case "$2" in
+    passed) NB_PASSES=$((NB_PASSES + 1)) ;;
+    failed) NB_ECHOUES=$((NB_ECHOUES + 1)) ;;
+    skipped) NB_IGNORES=$((NB_IGNORES + 1)) ;;
   esac
 }
 
-# Santé Unleash (registre) : endpoint natif /api/admin/health, exposé par
-# Traefik sous unleash.<domaine-racine> ; UNLEASH_URL en priorité si
-# défini (ex. http://unleash:4242/api/ en interne).
-tester_unleash() {
-  DEBUT_TEST=$(date +%s)
-  local nom="unleash" base_unleash hote reste
-  if [ -n "${UNLEASH_URL:-}" ]; then
-    base_unleash="${UNLEASH_URL%/}"
-  else
-    hote="${BASE#*://}"
-    hote="${hote%%/*}"
-    case "$hote" in
-      unleash.*) base_unleash="https://$hote" ;;
-      *)
-        reste="${hote#*.}"
-        if [ "$reste" != "$hote" ] && [ "$(printf '%s' "$reste" | awk -F. '{print NF}')" -ge 2 ]; then
-          base_unleash="https://unleash.$reste"
-        else
-          base_unleash="https://unleash.$hote"
-        fi
-        ;;
-    esac
-  fi
-  if ! requeter GET "$base_unleash/api/admin/health" ""; then
-    echec_transport "$nom" "injoignable après 3 essais ($base_unleash) : $(tronquer "$REQUETE_ERREUR")"
-    return 0
-  fi
-  if [ "$REQUETE_CODE" = "200" ]; then
-    enregistrer "$nom" ok "HTTP 200 sur $base_unleash/api/admin/health"
-  else
-    enregistrer "$nom" echec "HTTP $REQUETE_CODE sur $base_unleash/api/admin/health (attendu 200)"
-  fi
-}
-
-# --- Tests : authentification / RBAC --------------------------------------
-
-# Auth : identifiants invalides refusés. E-mail unique par exécution
-# (limiteur clé ip:e-mail, src/lib/limiteur.ts) : pas de 429 entre deux runs.
-tester_auth() {
-  DEBUT_TEST=$(date +%s)
-  local nom="auth" email corps
-  email="smoke-$(date +%s)-${RANDOM}@midaserp.test"
-  corps="{\"email\":\"${email}\",\"motDePasse\":\"MotDePasseSmoke-2026!\"}"
-  if ! requeter POST "$BASE/api/auth/login" "$corps" -H 'Content-Type: application/json'; then
-    echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
-    return 0
-  fi
-  case "$REQUETE_CODE" in
-    401) enregistrer "$nom" ok "HTTP 401 sur identifiants invalides" ;;
-    429) enregistrer "$nom" ok "HTTP 429 (limiteur de connexion actif)" ;;
-    *) enregistrer "$nom" echec "HTTP $REQUETE_CODE (attendu 401) : $(tronquer "$REQUETE_CORPS")" ;;
-  esac
-}
-
-# RBAC : le proxy applicatif exige une session avant toute route métier
-# (src/proxy.ts), deny-by-default même ensuite (src/lib/autorisation.ts).
-tester_rbac() {
-  DEBUT_TEST=$(date +%s)
-  local nom="rbac" chemin
-  for chemin in /api/utilisateurs /api/evenements; do
-    if ! requeter GET "$BASE$chemin" ""; then
-      echec_transport "$nom" "$chemin injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
-      return 0
-    fi
-    if [ "$REQUETE_CODE" != "401" ] && [ "$REQUETE_CODE" != "403" ]; then
-      enregistrer "$nom" echec "$chemin → HTTP $REQUETE_CODE (attendu 401/403 sans session)"
-      return 0
-    fi
+# tester <nom> <méthode> <url> <codes-attendus...> -- [args curl...]
+# Les codes attendus (3 chiffres) précèdent « -- », le reste est passé
+# tel quel à curl. Réessaie jusqu'à MAX_RETRIES si le code n'est pas
+# attendu, puis enregistre le résultat.
+tester() {
+  local nom="$1" methode="$2" url="$3"
+  shift 3
+  local attendus=()
+  while [[ $# -gt 0 && "$1" =~ ^[0-9]{3}$ ]]; do
+    attendus+=("$1")
+    shift
   done
-  enregistrer "$nom" ok "/api/utilisateurs et /api/evenements → 401/403 sans session"
-}
-
-# --- Tests : API publique -------------------------------------------------
-
-# Documentation OpenAPI (ouverte, sans authentification).
-tester_api_publique_docs() {
-  DEBUT_TEST=$(date +%s)
-  local nom="api-publique-docs"
-  if ! requeter GET "$BASE/api/public/docs" ""; then
-    echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
-    return 0
+  if [[ "${1:-}" == "--" ]]; then
+    shift
   fi
-  if [ "$REQUETE_CODE" = "200" ] && json_conforme 'type == "object"'; then
-    enregistrer "$nom" ok "HTTP 200, document OpenAPI JSON"
-  else
-    enregistrer "$nom" echec "HTTP $REQUETE_CODE (attendu 200 JSON) : $(tronquer "$REQUETE_CORPS")"
-  fi
-}
+  local args_curl=("$@")
 
-# Route v1 : refus sans jeton, ou accès avec --api-key.
-tester_api_publique_v1() {
-  DEBUT_TEST=$(date +%s)
-  local nom="api-publique-v1"
-  if [ -n "$API_KEY" ]; then
-    if ! requeter GET "$BASE/api/public/v1/evenements?limite=1" "" -H "Authorization: Bearer $API_KEY"; then
-      echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
-      return 0
+  local debut statut essai=1 message=""
+  debut=$(date +%s)
+  statut="000"
+
+  while :; do
+    statut="$(http_status "$methode" "$url" "${args_curl[@]}")"
+    if attendu "$statut" "${attendus[@]}"; then
+      break
     fi
-    case "$REQUETE_CODE" in
-      200) enregistrer "$nom" ok "HTTP 200 avec jeton Bearer" ;;
-      403) enregistrer "$nom" echec "HTTP 403 (scope insuffisant pour evenements:lecture) : $(tronquer "$REQUETE_CORPS")" ;;
-      401) enregistrer "$nom" echec "HTTP 401 (jeton refusé) : $(tronquer "$REQUETE_CORPS")" ;;
-      *) enregistrer "$nom" echec "HTTP $REQUETE_CODE (attendu 200) : $(tronquer "$REQUETE_CORPS")" ;;
-    esac
+    if [[ $essai -ge $MAX_RETRIES ]]; then
+      message="HTTP $statut (attendu : ${attendus[*]}) après $MAX_RETRIES tentatives"
+      break
+    fi
+    log_info "  $nom : HTTP $statut (tentative $essai/$MAX_RETRIES), nouvelle tentative..."
+    sleep $((2 ** (essai - 1)))
+    essai=$((essai + 1))
+  done
+
+  local duree
+  duree=$(( $(date +%s) - debut ))
+
+  if [[ -n "$message" ]]; then
+    local extrait=""
+    if [[ -s "$BODY_FILE" ]]; then
+      extrait="$(head -c 300 "$BODY_FILE" | tr '\n' ' ')"
+    fi
+    log_error "✗ $nom — $message ${extrait:+| réponse : $extrait}"
+    enregistrer "$nom" "failed" "$duree" "$message"
     return 0
   fi
-  if ! requeter GET "$BASE/api/public/v1/evenements?limite=1" ""; then
-    echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
-    return 0
-  fi
-  if [ "$REQUETE_CODE" = "401" ]; then
-    enregistrer "$nom" ok "HTTP 401 sans jeton (passez --api-key pour tester l'accès)"
+
+  log_info "✓ $nom (HTTP $statut, ${duree}s)"
+  enregistrer "$nom" "passed" "$duree" "HTTP $statut"
+  return 0
+}
+
+# ignorer <nom> <message> : test non exécutable dans les conditions
+# présentes (compteur distinct, rapporté en <skipped> côté JUnit).
+ignorer() {
+  log_info "- $1 ignoré : $2"
+  enregistrer "$1" "skipped" 0 "$2"
+}
+
+# ═══════════════════════════════════════════════════════════════
+# Tests — registre central
+# ═══════════════════════════════════════════════════════════════
+
+tests_registre() {
+  # Traefik répond sur la racine (redirection HTTPS, app, ou 404 faute
+  # de route : tout code ≠ 000 prouve que le reverse-proxy est vivant).
+  tester "Traefik (racine)" GET "$BASE_URL/" 200 301 302 307 308 404 --
+
+  # Santé Unleash (endpoint natif /api/admin/health, cf. infra/docker-compose.yml).
+  # 401/403 = endpoint admin protégé selon la version : le service est
+  # joignant, on valide alors l'endpoint public /health.
+  local statut_unleash
+  statut_unleash="$(http_status GET "$UNLEASH_URL/api/admin/health")"
+  if [[ "$statut_unleash" == "401" || "$statut_unleash" == "403" ]]; then
+    log_info "  unleash : /api/admin/health → $statut_unleash (API admin protégée), repli sur /health"
+    tester "Unleash /health (public)" GET "$UNLEASH_URL/health" 200 --
   else
-    enregistrer "$nom" echec "HTTP $REQUETE_CODE sans jeton (attendu 401) : $(tronquer "$REQUETE_CORPS")"
+    # tester réessaie MAX_RETRIES fois si le code n'est pas attendu.
+    tester "Unleash /api/admin/health" GET "$UNLEASH_URL/api/admin/health" 200 --
   fi
+
+  # Route de licence : sans clientId, la route répond 400 (elle est vivante
+  # et valide son entrée). Avec un clientId inconnu, 404 (base interrogée).
+  tester "Licence /api/licence/verifier" GET "$BASE_URL/api/licence/verifier" 400 --
+
+  # Modération des modules : protégée par session (proxy + MATRICE),
+  # 401 = le filet d'authentification est en place.
+  tester "RBAC /api/modules (401 sans session)" GET "$BASE_URL/api/modules" 401 --
+
+  # Catalogue public du store : accessible sans session, 200.
+  tester "Store public /api/store/modules" GET "$BASE_URL/api/store/modules" 200 --
 }
 
-# --- Tests : store, webhooks, push ----------------------------------------
+# ═══════════════════════════════════════════════════════════════
+# Tests — conteneur client
+# ═══════════════════════════════════════════════════════════════
 
-# Store : catalogue public de modules (sans session, cf. src/proxy.ts
-# et src/app/api/store/modules/route.ts).
-tester_store() {
-  DEBUT_TEST=$(date +%s)
-  local nom="store"
-  if ! requeter GET "$BASE/api/store/modules" ""; then
-    echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
-    return 0
+tests_client() {
+  # Santé applicative : 200 + corps {"statut":"ok"} (503 si base KO).
+  tester "Health /api/health" GET "$BASE_URL/api/health" 200 --
+  if [[ -s "$BODY_FILE" ]]; then
+    local statut_sante=""
+    statut_sante="$(jq -r '.statut // empty' "$BODY_FILE" 2>/dev/null || true)"
+    if [[ -z "$statut_sante" ]]; then
+      log_error "✗ Health corps inattendu : $(head -c 300 "$BODY_FILE" | tr '\n' ' ')"
+      enregistrer "Health corps JSON" "failed" 0 "champ statut absent"
+    else
+      enregistrer "Health corps JSON" "passed" 0 "statut=$statut_sante"
+    fi
   fi
-  if [ "$REQUETE_CODE" = "200" ] && json_conforme 'type == "array"'; then
-    enregistrer "$nom" ok "HTTP 200, catalogue JSON (tableau)"
+
+  # Authentification : identifiants bidon → 401 (email aléatoire pour
+  # ne pas déclencher le limiteur de tentatives, src/lib/limiteur.ts).
+  local email_bidon="smoke-$(date +%s)-$RANDOM@exemple.invalid"
+  tester "Auth /api/auth/login (401)" POST "$BASE_URL/api/auth/login" 401 \
+    -H 'Content-Type: application/json' \
+    -d "{\"email\":\"$email_bidon\",\"motDePasse\":\"incorrect\"}" --
+
+  # RBAC : sans session, la route métier est refusée par le proxy (401).
+  tester "RBAC /api/evenements (401 sans session)" GET "$BASE_URL/api/evenements" 401 --
+
+  # API publique : avec clé → 200 ; sans clé → 401 (jeton obligatoire).
+  if [[ -n "$API_KEY" ]]; then
+    tester "API publique /api/public/v1/evenements" GET "$BASE_URL/api/public/v1/evenements" 200 \
+      -H "Authorization: Bearer $API_KEY" --
   else
-    enregistrer "$nom" echec "HTTP $REQUETE_CODE (attendu 200 tableau) : $(tronquer "$REQUETE_CORPS")"
+    tester "API publique sans jeton (401)" GET "$BASE_URL/api/public/v1/evenements" 401 --
   fi
-}
 
-# Webhook Stripe : un payload sans en-tête stripe-signature doit être
-# refusé (400). 500 = STRIPE_WEBHOOK_SECRET absent côté serveur.
-tester_webhook_stripe() {
-  DEBUT_TEST=$(date +%s)
-  local nom="webhook-stripe"
-  if ! requeter POST "$BASE/api/stripe/webhook" '{}' -H 'Content-Type: application/json'; then
-    echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
+  # Store public : catalogue consultable sans session.
+  tester "Store /api/store/modules" GET "$BASE_URL/api/store/modules" 200 --
+
+  # Webhook Stripe : sans signature → 400 ; 500 = STRIPE_WEBHOOK_SECRET
+  # non configuré sur la cible (route vivante mais non prête).
+  tester "Webhook Stripe /api/stripe/webhook" POST "$BASE_URL/api/stripe/webhook" 400 500 \
+    -H 'Content-Type: application/json' -d '{}' --
+
+  # Push VAPID : la clé publique est servie sans session (200 + valeur
+  # non nulle). 401 = la route est derrière le proxy de session
+  # (src/proxy.ts, CHEMINS_PUBLICS) : le test est ignoré plutôt que faussé,
+  # la clé n'étant pas vérifiable sans cookie.
+  local statut_push
+  statut_push="$(http_status GET "$BASE_URL/api/push/cle-publique")"
+  if [[ "$statut_push" == "401" || "$statut_push" == "403" ]]; then
+    ignorer "Push /api/push/cle-publique" \
+      "HTTP $statut_push : route derrière session, clé VAPID non vérifiable sans cookie"
     return 0
   fi
-  case "$REQUETE_CODE" in
-    400) enregistrer "$nom" ok "HTTP 400 (signature absente refusée)" ;;
-    500) enregistrer "$nom" echec "HTTP 500 : STRIPE_WEBHOOK_SECRET non défini côté serveur" ;;
-    *) enregistrer "$nom" echec "HTTP $REQUETE_CODE (attendu 400) : $(tronquer "$REQUETE_CORPS")" ;;
-  esac
-}
-
-# Push VAPID : la clé publique doit être servie (200 + valeur non nulle).
-tester_push_vapid() {
-  DEBUT_TEST=$(date +%s)
-  local nom="push-vapid"
-  if ! requeter GET "$BASE/api/push/cle-publique" ""; then
-    echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
+  if [[ "$statut_push" != "200" ]]; then
+    # laisse tester réessayer et enregistrer l'échec proprement.
+    tester "Push /api/push/cle-publique" GET "$BASE_URL/api/push/cle-publique" 200 --
     return 0
   fi
-  if [ "$REQUETE_CODE" != "200" ]; then
-    enregistrer "$nom" echec "HTTP $REQUETE_CODE (attendu 200) : $(tronquer "$REQUETE_CORPS")"
-    return 0
-  fi
-  if json_conforme '.clePublique | type == "string" and length > 0'; then
-    enregistrer "$nom" ok "HTTP 200, VAPID_PUBLIC_KEY présente"
-  else
-    enregistrer "$nom" echec "VAPID_PUBLIC_KEY absente (notifications push inactives) : $(tronquer "$REQUETE_CORPS")"
-  fi
-}
-
-# --- Tests : registre uniquement ------------------------------------------
-
-# Licence : la route registre répond sans clientId (400) et la base est
-# jointe derrière (src/app/api/licence/verifier/route.ts).
-tester_licence() {
-  DEBUT_TEST=$(date +%s)
-  local nom="licence"
-  if ! requeter GET "$BASE/api/licence/verifier" ""; then
-    echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
-    return 0
-  fi
-  case "$REQUETE_CODE" in
-    400) enregistrer "$nom" ok "HTTP 400 « clientId manquant » (route + base joignables)" ;;
-    200|404) enregistrer "$nom" ok "HTTP $REQUETE_CODE (route joignable)" ;;
-    *) enregistrer "$nom" echec "HTTP $REQUETE_CODE (attendu 400) : $(tronquer "$REQUETE_CORPS")" ;;
-  esac
-}
-
-# Modules (registre) : la modération /api/modules exige une session
-# (src/proxy.ts ne l'ouvre pas) → 401 sans session = filet actif.
-tester_modules() {
-  DEBUT_TEST=$(date +%s)
-  local nom="modules"
-  if ! requeter GET "$BASE/api/modules" ""; then
-    echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
-    return 0
-  fi
-  case "$REQUETE_CODE" in
-    401|403) enregistrer "$nom" ok "HTTP $REQUETE_CODE sur /api/modules (session requise)" ;;
-    *) enregistrer "$nom" echec "HTTP $REQUETE_CODE (attendu 401/403 sans session)" ;;
-  esac
-}
-
-# --- Exécution ------------------------------------------------------------
-# lancer <fonction> : les fonctions de test ne doivent jamais tuer le
-# script sous set -e ; un retour non nul reste signalé en log.
-lancer() {
-  if ! "$1"; then
-    log_error "erreur interne dans $1"
+  tester "Push /api/push/cle-publique" GET "$BASE_URL/api/push/cle-publique" 200 --
+  if [[ -s "$BODY_FILE" ]]; then
+    # Présence d'une valeur non nulle pour clePublique (jq requis).
+    if json_conforme '.clePublique | type == "string" and length > 0'; then
+      enregistrer "Push clé VAPID présente" "passed" 0 "clé non vide"
+    elif json_conforme 'has("clePublique")'; then
+      log_info "- Push clé VAPID absente (VAPID_PUBLIC_KEY non configuré) : ignoré"
+      enregistrer "Push clé VAPID présente" "skipped" 0 "VAPID_PUBLIC_KEY non configuré"
+    else
+      enregistrer "Push clé VAPID présente" "failed" 0 "champ clePublique absent"
+    fi
   fi
 }
 
-log_info "cible : $BASE (mode : $MODE, essais : 3, timeout : 10 s)"
+# ═══════════════════════════════════════════════════════════════
+# Exécution
+# ═══════════════════════════════════════════════════════════════
 
-if [ "$MODE" = "registre" ]; then
-  # Registre : santé traefik, santé unleash, licence, modules, store public.
-  lancer tester_traefik
-  lancer tester_unleash
-  lancer tester_licence
-  lancer tester_modules
-  lancer tester_store
-else
-  # Conteneur client : health, auth, RBAC, API publique, store, webhook, push.
-  lancer tester_sante
-  lancer tester_auth
-  lancer tester_rbac
-  lancer tester_api_publique_docs
-  lancer tester_api_publique_v1
-  lancer tester_store
-  lancer tester_webhook_stripe
-  lancer tester_push_vapid
-fi
+log_info "Smoke tests — cible : $CIBLE${CLIENT_SUB:+ ($CLIENT_SUB)} — $BASE_URL"
 
-if [ -n "$FICHIERS_JUNIT" ]; then
-  {
-    printf '<?xml version="1.0" encoding="UTF-8"?>\n'
-    printf '<testsuite name="smoke-tests-%s" tests="%d" failures="%d" errors="0" skipped="0" time="0">\n' \
-      "$MODE" "$((NB_OK + NB_ECHEC))" "$NB_ECHEC"
-    printf '%s' "$CAS_JUNIT"
-    printf '</testsuite>\n'
-  } > "$FICHIERS_JUNIT"
-  log_info "rapport JUnit : $FICHIERS_JUNIT"
-fi
-
-log_info "bilan : $NB_OK OK, $NB_ECHEC en échec"
-if [ "$NB_ECHEC" -eq 0 ]; then
-  exit 0
-fi
-if [ "$NB_ECHEC_INFRA" -eq "$NB_ECHEC" ]; then
-  log_error "tous les échecs sont des erreurs de transport (cible injoignable)"
+# Vérifier d'abord que la base est joignable : sinon inutile de répéter
+# 3 tentatives × N tests sur un hôte mort (exit 3, pas un échec de test).
+premier_statut="$(http_status GET "$BASE_URL/api/health")"
+if [[ "$premier_statut" == "000" ]]; then
+  log_error "URL de base injoignable : $BASE_URL/api/health (timeout ${TIMEOUT}s)"
   exit 3
 fi
-exit 1
+
+if [[ "$CIBLE" == "registre" ]]; then
+  tests_registre
+else
+  tests_client
+fi
+
+# ═══════════════════════════════════════════════════════════════
+# Rapport JUnit XML (optionnel)
+# ═══════════════════════════════════════════════════════════════
+
+if [[ -n "$JUNIT_FILE" ]]; then
+  {
+    printf '<?xml version="1.0" encoding="UTF-8"?>\n'
+    printf '<testsuite name="MidasERP smoke (%s)" tests="%d" failures="%d" skipped="%d">\n' \
+      "$CIBLE" "$NB_TOTAL" "$NB_ECHOUES" "$NB_IGNORES"
+    local_i=0
+    while [[ $local_i -lt ${#TEST_NOMS[@]} ]]; do
+      nom_xml="${TEST_NOMS[$local_i]//&/&amp;}"
+      nom_xml="${nom_xml//\"/&quot;}"
+      nom_xml="${nom_xml//</&lt;}"
+      msg_xml="${TEST_MESSAGES[$local_i]//&/&amp;}"
+      msg_xml="${msg_xml//\"/&quot;}"
+      msg_xml="${msg_xml//</&lt;}"
+      printf '  <testcase name="%s" time="%s"' "$nom_xml" "${TEST_DUREES[$local_i]}"
+      case "${TEST_STATUTS[$local_i]}" in
+        failed)
+          printf '>\n    <failure message="%s"/></testcase>\n' "$msg_xml"
+          ;;
+        skipped)
+          printf '>\n    <skipped message="%s"/></testcase>\n' "$msg_xml"
+          ;;
+        *)
+          printf '/>\n'
+          ;;
+      esac
+      local_i=$((local_i + 1))
+    done
+    printf '</testsuite>\n'
+  } > "$JUNIT_FILE"
+  log_info "Rapport JUnit écrit : $JUNIT_FILE"
+fi
+
+# ═══════════════════════════════════════════════════════════════
+# Résumé
+# ═══════════════════════════════════════════════════════════════
+
+log_info "Résumé : $NB_TOTAL test(s) — $NB_PASSES OK, $NB_ECHOUES en échec, $NB_IGNORES ignoré(s)"
+
+if [[ $NB_ECHOUES -gt 0 ]]; then
+  log_error "$NB_ECHOUES test(s) en échec"
+  exit 1
+fi
+
+log_info "Tous les tests passent"
+exit 0

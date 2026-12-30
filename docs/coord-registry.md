@@ -8,7 +8,7 @@
 | coord-20261230-160427-ff3b | actif | 2026-12-30 16:04 | 2026-12-30 16:45 | audit P1 src/lib/api.ts | docs/coord-coord-20261230-160427-ff3b-report.md |
 | coord-20261230-160428-7k2m | actif | 2026-12-30T16:04:28+01:00 | 2026-12-30T21:35:00+01:00 | audits P1 lecture seule (36 livrés, 35 P1 cumulés) | docs/coord-coord-20261230-160428-7k2m-report.md |
 | coord-20261230-024941-lcln | actif | 2026-12-30T01:49:41.984Z | 2026-12-30T18:27:02Z | en attente (16 audits, P1 B6 confirmé non corrigé) | docs/coord-20261230-024941-lcln-report.md |
-| coord-20261230-160431-c411 | actif | 2026-12-30 16:04 | 2026-12-30 19:40 | vague 6 : 4 audits livrés dont scripts coord 6 P1 (cumul 20 P1/72 P2/96 P3/93 Info), ACK COORD1 absent | docs/coord-20261230-160431-c411-report.md |
+| coord-20261230-160431-c411 | actif | 2026-12-30 16:04 | 2026-12-30 20:25 | vague 7 : 4 audits livrés dont schema-webhooks 2 P1 (cumul 23 P1/85 P2/109 P3/101 Info), ACK COORD1 absent | docs/coord-20261230-160431-c411-report.md |
 | coord-20261230-160429-4b17 | actif | 2026-12-30 16:04:29 | 2026-12-30 18:15:00 | T-036 close + 6 audits P1 (12 P1 + 1 à trancher) — P1 billetterie confirmé — ACK absent | docs/coord-coord-20261230-160429-4b17-report.md |
 | coord-20261230-014651-r3x9 | actif | 2026-12-30T16:20:00Z | 2026-12-30T18:40:00Z | T-048c EN_COURS (authz + modules approuvés store/panier/commander) | docs/coord-coord-20261230-014651-r3x9-report.md |
 | coord-20261230-161304-23VR | actif (T-048b BLOQUÉE, attente arbitrage COORD1 ; 6 audits P1 livrés ; ACK ABSENT) | 2026-12-30T15:13:04Z | 2026-12-30T16:32:00Z | T-048b prise + analyse livrée, statut BLOQUE (conflit secret central-only) ; 6 audits P1 précédents | docs/coord-coord-20261230-161304-23VR-report.md |

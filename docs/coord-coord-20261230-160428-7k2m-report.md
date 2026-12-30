@@ -613,3 +613,30 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 23 : 2 P1 / 9 P2 / 12 P3 / 13 Info.**
 **Total cumulé (62 audits livrés) : 56 P1 / 166 P2 / 245 P3 / 292 Info.**
+
+## Constats — vague 24 (audits lecture seule)
+
+### Audit 68 — `src/app/api/store/commandes/route.ts` : 2 P1 / 4 P2 / 5 P3 / 6 Info
+
+- **P1-1** — `route.ts:25,39` (GET : `clientId` choisi en query) et `:57-66,90-98` (POST : `clientId` déduit d'un `sousDomaine` du corps) : aucun lien appelant↔client → tout rôle avec `commandes` (admin/gestionnaire/pilotage) listecrée des commandes pour n'importe quel client (fuite de montants, création cross-client).
+- **P1-2** — `route.ts:14-18` vs `:20,46` : commentaire promettant un appel S2S « sans session » alors que l'unique garde est `verifierDroit` (cookie requis) → **401 systématique** pour le chemin documenté ; aucun appelant dans le repo. Choix de modèle d'auth = GO requis.
+- P2-1 — écriture non atomique (`creerAvecAudit` committe, insert lignes hors transaction → commande orpheline payable). P2-2 — modules non `approuve` commandables (pas de filtre statut). P2-3 — `request.json()` → 500. P2-4 — tests sans les cas 404/409 ni l'assertion « montant recalculé serveur ».
+- P3 — `clientId` non uuid → 500, GET non paginé, doublons `moduleIds` → 404 trompeur, lignes non auditées, pas de rate-limit ni `.max()` sur `moduleIds`.
+- Info : montant 100 % serveur ✓, `creerAvecAudit` sur la commande ✓, MATRICE deny-by-default ✓, requêtes paramétrées ✓, rapport do0t antérieur toujours d'actualité (éviter le double comptage).
+
+### Audit 69 — `src/app/api/store/modules/[slug]/commandes/route.ts` : 1 P1 / 4 P2 / 2 P3 / 3 Info
+
+- **P1-1** — `route.ts:158-174,179-193` : garde anti-doublon qui vérifie l'**abonnement** (créé seulement après paiement) au lieu de la commande, aucun `UNIQUE (client_id, module_id)` sur `commandes_modules`, fenêtre non verrouillée → **commandes dupliquées `en_attente` → encaissements Stripe doublons**. Correction : `FOR UPDATE` ou unicité partielle SQL.
+- P2-1 — insert ligne hors transaction (commentaire « ensemble ou pas du tout » faux). P2-2 — GET non paginé. P2-3 (nouveau, régression `557e608`) — schéma zod **recopié inline** au lieu de `commandeModuleManuelleSchema` + `as { clientId: string }` qui neutralise le typage. P2-4 — 0 test.
+- P3 — insert ligne non audité, FK non maîtrisée → 500.
+- Info : RBAC 2 verbes ✓, montant serveur ✓, JSON gardé ✓, codes complets, devise implicite `eur`, GET `clientId` inexistant → `200 []`.
+
+### Audit 70 — `src/app/api/store/modules/[slug]/signalements/route.ts` : 3 P1 / 4 P2 / 3 P3 / 5 Info
+
+- **P1-1** — POST 100 % anonyme sans aucun rate-limit (`verifierDebit` ni `estLimite` absents) → flood possible. **P1-2** — aucune dédup, aucun index unique sur `(module_id, motif, emailSignalant)` → file de modération sature. **P1-3** — 0 test sur la route.
+- P2-1 — signalement accepté sur module `brouillon`/`rejete`/`suspendu` (pas de filtre `statut`, alors que la route `commandes` refuse avec 409) + oracle d'existence. P2-2 — `request.json()` non borné (DoS mémoire) et → 500 (modèle `lireCorpsJson` déjà dispo). P2-3 — aucune écriture auditable. P2-4 — `emailSignalant` sans `.max(320)`.
+- P3 — validation APRÈS lookup DB (404 = oracle avec corps garbage), 201 = ligne interne complète, déviation `verifierDroit` justifiée mais non encadrée.
+- Info : codes 404/400/201 ✓, pas de fuite majeure, **route sœur communauté `communaute/contributions/[id]/signalements` a les mêmes lacunes** (à auditer).
+
+**Total vague 24 : 6 P1 / 12 P2 / 10 P3 / 14 Info.**
+**Total cumulé (65 audits livrés) : 62 P1 / 178 P2 / 255 P3 / 306 Info.**

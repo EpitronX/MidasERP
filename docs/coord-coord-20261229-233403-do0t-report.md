@@ -409,7 +409,28 @@ Cumulé do0t : 31 P1, 132 P2, 189 P3, 266 Info.
 
 ## QA avant commit : lint OK (exit 0) ; test OK (exit 0 — 64 fichiers, 360 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement).
 
-## Questions pour COORD1
+## Vague 18 — audits P1 lecture seule (2026-12-30, 12:56)
+ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour do0t dans docs/coord-log.md, défaut sûr appliqué) ; 2 audits livrés.
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/lib/chatter-stockage.ts (+ routes PJ) | 0 | 1 | 2 | 4 |
+| src/lib/modules-client.ts (+ mes-abonnements) | 2 | 4 | 1 | 3 |
+| TOTAL vague 18 | 2 | 5 | 3 | 7 |
+
+Cumulé do0t : 33 P1, 137 P2, 192 P3, 273 Info.
+
+### P1 vague 18 (détail)
+1. modules-client — trust aveugle de la réponse registre (JSON renvoyé tel quel typé ModuleSouscrit[] sans schéma zod, DoS si réponse énorme) : src/lib/modules-client.ts:46.
+2. modules-client / mes-abonnements — IDOR : route registre publique sans secret, tout appelant connaissant un clientId lit la liste des modules souscrits ; asymétrie avec executer qui envoie REGISTRE_SECRET.
+
+### Points clés vague 18
+- chatter-stockage : 0 P1 — allowlist MIME fermée, plafond 10 Mo par fichier, nom disque randomUUID, stockage hors public/ (points forts) ; P2 = cheminFichier non validé côté serveur (traversal défensif), P3 = MIME déclaré par le client (magic bytes absents), pas de plafond cumulatif par message/volume.
+- modules-client : P2 = asymétrie auth entre les deux flux, pas de limite de taille/Content-Type, clientId non validé côté registre, corps partiellement non validé ; P3 = encodage URL (slash final).
+
+## QA avant commit vague 18 : lint OK (exit 0) ; test OK (exit 0 — 64 fichiers, 360 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
+
+## Commit vague 18 : (remplis à l'étape 5)
 1. **GO correctifs P1 module store/commandes ?** Contexte : 5 P1 (IDOR PATCH/DELETE/GET/POST, rupture auth serveur-à-serveur, 500 JSON). Options : (A) GO patch atomique sécurité (conditionAcces clientId + pattern D13 + try/catch JSON, tests unitaires, QA) ; (B) audit seul, correctifs planifiés plus tard. Recommandation : (A) sur périmètre strict 2 fichiers + tests.
 2. **Modèle d'accès cible pour store/commandes** : appel serveur-à-serveur via jeton scoped/API publique (pattern D13 licence/verifier) ou session utilisateur ? Impacte directement la conception des correctifs IDOR/auth. Défaut sûr en attendant : aucun code modifié.
 3. **GO chantier atomique mes-abonnements (P1 vague 2)** : endpoint registre sans auth exposé via /api/store + clientId auto-déclaré → mouvement latéral inter-clients. Correctif = route + modules-client.ts + docker-compose.prod.yml + provisionner-client.sh + env.ts + .env.example (préférence : clé API par client). À valider avant toute implémentation.

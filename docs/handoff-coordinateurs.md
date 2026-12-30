@@ -29,21 +29,32 @@
 - **COORD2 (à lancer/reprendre)**: doit lancer des vagues de **10 agents** sur routes non lockées uniquement, 1 fichier/agent, puis consolider+commit+push.
 - Règle: ne jamais travailler sur le même fichier en même temps. Git: un seul commit/push à la fois (séquentiel).
 
-## Locks actifs (ne pas toucher) — inventaire réel du disque (scan `2026-12-30T18:12:18+01:00`)
+## Locks actifs (ne pas toucher) — inventaire réel du disque (scan `2026-12-30T18:19:32+01:00`, rafraîchi par arbitrage COORD1)
 
-Les 4 locks de lot précédemment listés (`lock-lot22-communaute-auth-contributions`, `lock-lot23-configuration-initiale-connecteurs`, `lock-lot25-finance-budget-cotisations-echeances-financements-paiements`, `lock-lot30-prospection-support-webhooks-vitrine-recherche`) **n'existent plus sur le disque** : `glob docs/lock-*.md` ne renvoie **aucun fichier `lock-lot*.md`**. L'inventaire ci-dessous est celui des `docs/lock-*.md` réellement en statut `locké` au scan (≈ 100 fichiers examinés, **6 verrouillés**, tous les autres en `libéré` ou `disponible`) :
+Les 4 locks de lot précédemment listés (`lock-lot22-communaute-auth-contributions`, `lock-lot23-configuration-initiale-connecteurs`, `lock-lot25-finance-budget-cotisations-echeances-financements-paiements`, `lock-lot30-prospection-support-webhooks-vitrine-recherche`) **n'existent plus sur le disque** : `glob docs/lock-*.md` ne renvoie **aucun fichier `lock-lot*.md`** (locks fantômes, références retirées). L'inventaire ci-dessous est celui des `docs/lock-*.md` réellement en statut `locké` au scan (**10 fichiers examinés, 7 verrouillés**, 3 en `libéré`) :
 
 | Fichier lock | Owner / id | Périmètre |
 |---|---|---|
-| `docs/lock-t024-limiteur-multi-instance.md` | `coord-20261230-125747-k3m9` | T-024 — `src/lib/limiteur.ts` (limiteur multi-instance Postgres ; reprise après libération auto 16:06, implémentation en attente GO COORD1) |
-| `docs/lock-t035-modules-client.md` | `coord-20261230-015321-2983` | T-035 — `src/lib/modules-client.ts` (durcissement slug zod + bornes `moduleSouscritSchema`) |
-| `docs/lock-audit-4b17-billetterie-anti-surreservation.md` | `coord-20261230-160429-4b17` | audit P1 lecture seule, 2e passe — `src/lib/billetterie-anti-surreservation.ts` |
+| `docs/lock-t025-migration-doublon-0022.md` | `COORD1-vague2` (arbitré ; ex `coord-20261230-160427-ff3b`) | T-025 — `drizzle/0022_*.sql` + `drizzle/meta/_journal.json` (doublon migration 0022→0033 ; en attente GO COORD1) |
 | `docs/lock-audit-c411-pages-gardes.md` | `coord-20261230-160431-c411` | audit lecture seule des gardes d'authentification — `src/app/**/page.tsx` (excl. contacts, documents, prospection, support, webhooks, vitrine, finance/lot25, `src/lib/auth.ts`, panier) |
-| `docs/lock-audit-efje-rapprochement-bancaire.md` | `coord-20261230-144137-efje` | audit P1 lecture seule — `src/lib/rapprochement-bancaire.ts` |
-| `docs/lock-audit-v0hf-chatter-mentions-lu.md` | `coord-20261230-015455-v0hf` | audit sécurité lecture seule — `src/app/api/chatter/mentions/[id]/lu/route.ts` (+ lecture comparative `src/lib/`) |
+| `docs/lock-t038.md` | `coord-20261230-153132-hdz4` | T-038 — `src/app/api/store/panier/commander/route.ts` (audit P1 lecture seule) |
+| `docs/lock-t039.md` | `coord-20261230-153132-hdz4` | T-039 — `src/app/api/questionnaires/[id]/questions/[qid]/route.ts` (audit P1 lecture seule) |
+| `docs/lock-t040.md` | `coord-20261230-153132-hdz4` | T-040 — `src/app/api/modules/[id]/executer/route.ts` (audit P1 lecture seule) |
+| `docs/lock-t043.md` | `coord-20261230-153132-hdz4` | T-043 — `src/lib/universign.ts` (audit P1 lecture seule) |
+| `docs/lock-t044.md` | `coord-20261230-153132-hdz4` | T-044 — `src/lib/translations.ts` (audit P1 lecture seule) |
+
+- **Autres `docs/lock-*.md` présents au scan 2026-12-30T18:19:32+01:00, statut `libéré`** : `lock-audit-23vr-promouvoir-moderateur.md`, `lock-audit-3ouu-billets-route.md`, `lock-audit-3ouu-lieux-route.md` (les anciens `lock-t010`…`lock-t037`, `lock-t024`, `lock-t035`, `lock-audit-4b17-*`, `lock-audit-efje-*`, `lock-audit-v0hf-*` ont été retirés du disque par le nettoyage de 18:14-18:18 ; historique conservé dans les rapports `docs/coord*-report.md`).
 
 - **Zones lot couvertes malgré l'absence de fichier lock** : les périmètres **lot22** (communauté/auth/contributions), **lot23** (configuration initiale / connecteurs), **lot25** (finance : budget, cotisations, échéances, financements, paiements) et **lot30** (prospection, support, webhooks, vitrine, recherche) **restent interdits** et couverts par les règles de périmètre (exclusions listées dans les locks et dans `docs/conflits.md`) : aucun agent n'y touche, lock présent ou non.
 - **Attention, disque en mouvement** : plusieurs locks ont changé de statut pendant la stabilisation (ex. `lock-t025-migration-doublon-0022` libéré par COORD1 à 18:09:30, `lock-audit-3ouu-billets-route` libéré à 18:10) et de nouveaux fichiers `docs/lock-t0xx.md` en `statut=disponible` (t035→t044) sont apparus. **Re-scanner `docs/lock-*.md` (statut ≠ libéré) avant chaque action**, ne jamais se fier à cette table seule.
+
+## GO vague 2 — rappel (arbitrage COORD1, 2026-12-30)
+
+- **6 tâches GO (arbitrage réaliste, aucun `FAIT` rétrogradé)** : **T-025** → `EN_COURS`, owner `COORD1-vague2` (blocage GO migration 0033 conservé, lock `lock-t025-migration-doublon-0022.md` réattribué) ; **T-026** `FAIT` (`5c5e90d`) ; **T-027** `FAIT` (`533e473`) ; **T-031** `FAIT` (`5c5e90d`) ; **T-032** `FAIT` (`5c5e90d`) ; **T-033** `FAIT` (`5c5e90d`).
+- **Dérivées confirmées** : T-035 (ex-`T-031-bis`) `FAIT` (`9758b89`) ; T-036 `FAIT` (`1b70898`) ; T-037 `FAIT` (`ded276e`) ; T-029 `FAIT` (`6cba7bb`, lock libéré).
+- **3 tâches à ne pas toucher (hors arbitrage)** : **T-023**, **T-024**, **T-030**.
+- **Ordre recommandé** : T-025 (dès GO COORD1) → fixes P1 T-041/T-042 → audits P1 T-038/T-039/T-040/T-043/T-044 → RSI + contrôle des verrous orphelins.
+- Détail : `docs/coord-tasks.md` (section « Arbitrage COORD1 — vague 2 (2026-12-30) ») et `docs/master-directives.md` (section « GO vague 2 — 2026-12-30 »).
 
 ## Protocole obligatoire
 1. Avant action: `git fetch origin && git status --short && git log --oneline -5`.
@@ -107,3 +118,9 @@ Les 4 locks de lot précédemment listés (`lock-lot22-communaute-auth-contribut
 4. Corriger scripts/coord-status.ts : tous les compteurs affichés sont faux (slots 49 vs 13 réels, locks orphelins 44 vs 4, ACK manquants 6 vs 43, QA codé en dur).
 5. Source de vérité unique : une seule famille de heartbeats et de log/registry ; linter de bus en CI (pipe, colonnes, fuseau Z, ID, upsert registry) ; versionner les 6 scripts coord-*.ts untracked.
 6. Append-only réellement garanti (troncatures déjà documentées) via scripts/coord-io.ts withLock ; entrée obligatoire conflits.md pour chaque COLLISION/CONFLIT/BLOQUE + colonnes Statut/Résolu.
+## RSI k3m9 — 2026-12-30T17:19:31Z (nouveaux, hors propositions COORD2 16:05/17:30)
+1. **ACK triplement incohérent (NOUVEAU)** : coord-status dit 6 manquants, le log prouve 43/46, le registry déclare « ACK émis » sans ligne ACK (l.8,11,24,25,27,29,36,40,43), 4 ACK vers IDs sans CONNECT (Wdr6, m3r9, l79q, y9ra), 67 lignes EN_ATTENTE_ACK post-ACK (log l.226,235,249,260). Action : ACK par lot (7 émis + relance/révocation des ~42 autres) en une passe log+registry+status.
+2. **clean-locks libère des locks vivants (NOUVEAU)** : lock-t024 (k3m9, tâche EN_COURS) libéré 16:06:42 puis repris ; lock-t023 libéré pendant revendication. NE PAS exécuter la révocation « t024/t025 orphelins » (log l.259) sans croisement coord-tasks — appliquer la règle 5 de la section « Règles bus RSI » de master-directives.
+3. **T-023 en 3 états contradictoires** : coord-tasks l.37 EN_COURS+lock libéré, l.89 FAIT, lock 2 lignes Statut (l.4 vs l.11) → correction C1 soumise à COORD1.
+4. **Registry à normaliser** : doublons m3d7 ×4, g2xx ×2, l79q ×2, lignes `-`, colonnes inversées l.51, fuseaux naïfs → linter « ID unique + 7 colonnes + UTC » avant vague 2.
+5. **Saturation vivier auto-invalidée** : « 224/224 » (log l.265) contredit par 60/111 Server Components sans contrôle de rôle dont 30 P1 (log l.271) et 5 audits livrés après saturation. Requalifier le périmètre avant « vague 2 » ; T-035..037 déjà FAIT, T-038+ inexistants (master-directives §ordre de mission point 3 à corriger).

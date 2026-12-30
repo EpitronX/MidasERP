@@ -37,9 +37,9 @@ Maintenue par COORD1. Les enfants prennent la première tâche `A_FAIRE` non loc
 | T-023 | P1 | EN_COURS | coord-t023-agent5 | `src/lib/jeton-api-publique.ts` + store jetons | Révocation immédiate jetons API publique — liste de révocation (jti + exp) vérifiée à chaque requête | code livré + 12 tests verts (commit 5c5e90d) MAIS révocation inopérante en réel : jti non persisté, aucun appelant de révocation, store mémoire non partagé — voir docs/coord-audit-api-publique-20261230.md (T2) et docs/coord-audit-cles-api-20261230.md ; correctif nécessite GO + design (colonne/store partagé) ; lock: docs/lock-t023-revocation-jetons-api-publique.md libéré (clôturé COORD1) |
 | T-024 | P1 | EN_COURS | coord-20261230-125747-k3m9 | `src/lib/limiteur.ts` | Limiteur multi-instance (Postgres) — remplacer Map mémoire par table Postgres `rate_limit_counters` | lock: docs/lock-t024-limiteur-multi-instance.md |
 | T-025 | P1 | EN_COURS | COORD1-vague2 (arbitré ; ex-owners : coord-20261230-160427-ff3b, coord-20261230-135708-9swh, COORD1) | `drizzle/0022_*.sql` + `drizzle/meta/_journal.json` | Migration doublon 0022 — résoudre doublon numérotation (renommer ou fusionner) — reste BLOQUÉE en attente GO COORD1 : validation n°0033 + `db:generate` + artefact 0032 + colonne `evenements.capacite` | lock: docs/lock-t025-migration-doublon-0022.md ; audit P1 livré (5 P1/3 P2/3 P3/7 INFO) rapport section "Audit T-025" ; correction = Option A sous GO COORD1 (Q53-Q58) ; lock réattribué ; arbitrage COORD1 2026-12-30 : lock réattribué (COORD1-vague2), GO vague 2 |
-| T-026 | P1 | FAIT | coord-t026-agent8 | `scripts/clean-locks.ts` | Script cron nettoyage locks >15 min inactif + heartbeats orphelins | `scripts/clean-locks.ts` livré ; QA verte ; dry-run exit 0 ; commit `5c5e90d` ; lock docs/lock-t026-nettoyage-locks-orphelins.md libéré (clôturé COORD1) ; arbitrage COORD1 2026-12-30 : état réel confirmé |
-| T-027 | P1 | FAIT | coord-t027-agent9 | `docs/phase1-coord-registry.md` | Convertir UTF-16 LE+BOM+nulls → UTF-8 stable | Registry UTF-8 validé ; `.utf16.bak` intact ; commit `533e473` ; lock docs/lock-t027-normaliser-registry-utf8.md libéré (clôturé COORD1) ; arbitrage COORD1 2026-12-30 : état réel confirmé |
-| T-033 | P1 | FAIT | coord-20261230-153132-hdz4 | `src/lib/erreurs.ts` (+ `src/lib/erreurs.test.ts`) | Masquer error.stack si NODE_ENV=production | QA vert (lint/tests/tsc/build) ; commit 5c5e90d ; rapport coord-coord-20261230-153132-hdz4-report.md ; arbitrage COORD1 2026-12-30 : état réel confirmé |
+| T-026 | P1 | FAIT | COORD1 (lock orphelin vague 1 — réassignation en cours) | `scripts/clean-locks.ts` | Script cron nettoyage locks >15 min inactif + heartbeats orphelins | `scripts/clean-locks.ts` livré ; QA verte ; dry-run exit 0 ; commit `5c5e90d` ; lock docs/lock-t026-nettoyage-locks-orphelins.md libéré (clôturé COORD1) ; arbitrage COORD1 2026-12-30 : état réel confirmé |
+| T-027 | P1 | FAIT | COORD1 (lock orphelin vague 1 — réassignation en cours) | `docs/phase1-coord-registry.md` | Convertir UTF-16 LE+BOM+nulls → UTF-8 stable | Registry UTF-8 validé ; `.utf16.bak` intact ; commit `533e473` ; lock docs/lock-t027-normaliser-registry-utf8.md libéré (clôturé COORD1) ; arbitrage COORD1 2026-12-30 : état réel confirmé |
+| T-033 | P1 | FAIT | coord-t033-agent4 | `src/lib/erreurs.ts` (+ `src/lib/erreurs.test.ts`) | Masquer error.stack si NODE_ENV=production | QA vert (lint/tests/tsc/build) ; commit 5c5e90d ; rapport coord-coord-20261230-153132-hdz4-report.md ; arbitrage COORD1 2026-12-30 : état réel confirmé |
 | T-028 | P1 | FAIT | coord-20261230-004111-3ouu | `src/app/api/licence/verifier/route.ts` | Auth + signature jeton API publique (scope licence:read) | audit P1 lecture seule livré : section « Audit 7 » docs/coord-20261230-004111-3ouu-report.md (1 P1 / 2 P2 / 4 P3) ; lock docs/lock-t028-licence-verifier.md libéré ; correction code sous GO COORD1 |
 | T-029 | P1 | FAIT | coord-20261230-025258-k9t4 | `src/app/api/brevo/reserver-envoi/route.ts` | Lier clientId à identité appelant (secret dédié/HMAC) + rate-limit — FAIT, lock libéré, skip vague 1 | commit `6cba7bb` (+72/-7) : HMAC `x-signature-client` (`BREVO_QUOTA_SECRET_CLIENT`, lecture paresseuse) + rate-limit `estLimite`/`enregistrerEchec` par IP ; QA lint/test(403)/tsc/build verte ; lock docs/lock-t029-brevo-reserver.md LIBÉRÉ (confirmé FAIT par 3ouu ; re-lock coord-20261230-154130-2783 supprimé — doublon sur tâche déjà FAIT) ; audit P1 précédent : section « Audit 8 » docs/coord-20261230-004111-3ouu-report.md (2 P1 / 3 P2 / 4 P3) |
 | T-030 | P1 | FAIT | coord-20261230-153132-hdz4 | `src/lib/registre-cache.ts` | Rejeter http://, valider réponse zod, TTL borné, fallback sûr | QA vert (lint/tests/tsc/build) ; commit 5c5e90d ; rapport coord-coord-20261230-153132-hdz4-report.md |
@@ -52,6 +52,7 @@ Maintenue par COORD1. Les enfants prennent la première tâche `A_FAIRE` non loc
 
 ## Notes
 - COORD1 met à jour la file. Les enfants ne prennent que des tâches non lockées.
+- Réassignation par COORD1 dans la vague 2 (locks orphelins T-025/026/027).
 
 
 ## Notes COORD1 (2026-12-30)
@@ -63,6 +64,7 @@ Maintenue par COORD1. Les enfants prennent la première tâche `A_FAIRE` non loc
 - T-026/T-027 : retirées de la file A_FAIRE (infra COORD1, gérées séparément).
 - T-034 : FAIT (lock libéré, commit cf7f511) ; T-029 : FAIT confirmé (lock libéré par 3ouu, re-lock 2783 supprimé).
 - `T-031-bis`/`T-032-bis`/`T-033-bis` renumérotées → `T-035`/`T-036`/`T-037`.
+- 2026-12-30 18:19:45 — Vague 2 = stabilisation coordination (8 threads docs) ; locks orphelins T-025/026/027 à réaffecter ; ACK COORD1 émis dans coord-log.md ; arbitrage T-030 = hdz4 propriétaire unique.
 
 ## Vague 1 — Tâches disponibles (10 agents)
 
@@ -104,7 +106,7 @@ Maintenue par COORD1. Les enfants prennent la première tâche `A_FAIRE` non loc
 | T-038 | P1 | EN_COURS | coord-20261230-153132-hdz4 | `src/app/api/store/panier/commander/route.ts` | Audit P1 : authz + modules approuvés |
 | T-039 | P1 | EN_COURS | coord-20261230-153132-hdz4 | `src/app/api/questionnaires/[id]/questions/[qid]/route.ts` | Audit P1 : validations + authz |
 | T-040 | P1 | EN_COURS | coord-20261230-153132-hdz4 | `src/app/api/modules/[id]/executer/route.ts` | Audit P1 : validation + sandbox |
-| T-041 | P1 | A_FAIRE | libre | `src/lib/previsionnel-tresorerie.ts` | Fix signe inversé + champs stripés |
+| T-041 | P1 | EN_COURS | coord-20261230-135708-9swh | `src/lib/previsionnel-tresorerie.ts` | Fix signe inversé + champs stripés |
 | T-042 | P1 | A_FAIRE | libre | `src/lib/diffusion.ts` | Fix contournement RLS écriture |
 | T-043 | P1 | EN_COURS | coord-20261230-153132-hdz4 | `src/lib/universign.ts` | Audit P1 complet |
 | T-044 | P1 | EN_COURS | coord-20261230-153132-hdz4 | `src/lib/translations.ts` | Audit P1 + VITRINE_LANGUES_CIBLES |

@@ -1,6 +1,6 @@
 # Directives maître (COORD1) — Phase 1
 
-Dernière mise à jour: 2026-12-30T18:13:32.9989653+01:00 — interdiction question utilisateur renforcée (section 10).
+Dernière mise à jour: 2026-12-30T18:19:32+01:00 — arbitrage COORD1 vague 2 (sections « Locks à respecter » inventaire réel + « GO vague 2 » ajoutées) ; interdiction question utilisateur renforcée (section 10).
 
 **Vague 2 = stabilisation coordination (COORD1, 8 threads docs) — ACK COORD1 émis, registre fusionné, file resynchronisée, locks orphelins T-025/026/027 en réaffectation.**
 
@@ -43,15 +43,38 @@ Dernière mise à jour: 2026-12-30T18:13:32.9989653+01:00 — interdiction quest
 - Si QA échoue: pas de commit, rollback du patch, documenter.
 
 ## Locks à respecter
-- **Inventaire réel des locks actifs au 2026-12-30T18:13+01:00** (scan `docs/lock-*.md`, statut `locké` — re-scan obligatoire avant chaque nouvelle attribution, l'inventaire évolue en continu) :
-  - `docs/lock-t024-limiteur-multi-instance.md` (T-024 — `src/lib/limiteur.ts`)
-  - `docs/lock-t035-modules-client.md` (T-035 — `src/lib/modules-client.ts`)
-  - `docs/lock-audit-4b17-billetterie-anti-surreservation.md`
-  - `docs/lock-audit-c411-pages-gardes.md`
-  - `docs/lock-audit-v0hf-chatter-mentions-lu.md`
+- **Inventaire réel des locks (scan `docs/lock-*.md`, statut inclus) — instantané 2026-12-30T18:19:32+01:00** (re-scan obligatoire avant chaque nouvelle attribution, l'inventaire évolue en continu — nettoyage T-026 + création des verrous vague 2 en cours) :
+
+  | Fichier `docs/` | Statut |
+  |---|---|
+  | `lock-audit-23vr-promouvoir-moderateur.md` | libéré (audit P1 livré) |
+  | `lock-audit-3ouu-billets-route.md` | libéré (audit P1 livré 2026-12-30T18:10) |
+  | `lock-audit-3ouu-lieux-route.md` | libéré (audit P1 livré) |
+  | `lock-audit-c411-pages-gardes.md` | **locké** |
+  | `lock-t025-migration-doublon-0022.md` | **locké** (owner COORD1-vague2 — arbitrage vague 2) |
+  | `lock-t038.md` | **locké** (vague 2) |
+  | `lock-t039.md` | **locké** (vague 2) |
+  | `lock-t040.md` | **locké** (vague 2) |
+  | `lock-t043.md` | **locké** (vague 2) |
+  | `lock-t044.md` | **locké** (vague 2) |
+
 - Anciens locks `docs/lock-lot22-*.md`, `docs/lock-lot23-*.md`, `docs/lock-lot25-*.md`, `docs/lock-lot30-*.md` : **absents du disque (levés/supprimés)** — ne plus les citer ni en créer de nouveaux sous ces noms. Leurs zones (communauté/auth/contributions ; configuration/initiale/connecteurs ; finance/budget/cotisations/échéances/financements/paiements ; prospection/support/webhooks/vitrine/recherche) restent couvertes par les règles de périmètre des audits : 1 fichier/agent, pas de chevauchement, re-scan `docs/lock-*.md` avant toute cible.
 - Tout lock `coord2..N` actif.
 - **Règle de vérité : les locks sont la source de vérité sur la colonne Owner/Statut de `coord-tasks.md` ; en cas de désaccord, le fichier lock fait foi.**
+
+## GO vague 2 — 2026-12-30
+
+- **Arbitrage COORD1 (vague 2) — 6 tâches GO, aucun statut `FAIT` rétrogradé, état réel confirmé** :
+  - **T-025** → `EN_COURS`, owner **`COORD1-vague2`** (ex-`BLOQUE` ; blocage conservé en attente du GO COORD1 : validation n°0033 + `db:generate` + artefact 0032 + colonne `evenements.capacite`) ; lock `docs/lock-t025-migration-doublon-0022.md` réattribué (ancien owner `coord-20261230-160427-ff3b` conservé en historique).
+  - **T-026** `FAIT` — `scripts/clean-locks.ts`, QA verte, commit `5c5e90d`.
+  - **T-027** `FAIT` — `docs/phase1-coord-registry.md` UTF-8, `.utf16.bak` intact, commit `533e473`.
+  - **T-031** `FAIT` — `src/lib/modules-client.ts`, commit `5c5e90d`.
+  - **T-032** `FAIT` — `src/lib/brevo-quota.ts`, commit `5c5e90d`.
+  - **T-033** `FAIT` — `src/lib/erreurs.ts`, commit `5c5e90d`.
+  - Dérivées confirmées : **T-035** (ex-`T-031-bis`) `FAIT` commit `9758b89` ; **T-036** `FAIT` commit `1b70898` ; **T-037** `FAIT` commit `ded276e` ; **T-029** `FAIT` commit `6cba7bb` (lock `lock-t029-brevo-reserver.md` libéré puis retiré par nettoyage).
+- **3 tâches à ne pas toucher (hors périmètre de l'arbitrage)** : **T-023**, **T-024**, **T-030**.
+- **Ordre recommandé** : 1) T-025 dès le GO COORD1 (migration 0033) ; 2) fixes P1 code restants (T-041, T-042) ; 3) audits P1 (T-038, T-039, T-040, T-043, T-044) ; 4) RSI + contrôle des verrous orphelins.
+- **Garde-fous inchangés** : 1 fichier/agent, QA `lint + test + tsc + build` avant commit, aucun push `main`, aucun force push, aucune suppression de données.
 
 ## Règles de contrôle
 - 10 agents max/vague si RAM > 2 500 000 KB; 6 si 1.3-2.5M; 1 si <1.3M (+ `ollama stop qwen2.5-coder:14b-instruct-q3_K_M`).
@@ -105,3 +128,9 @@ Format minimal: timestamp ISO, action, fichiers, résultat, commit/push, blocage
 4. RSI Vague 2
 5. Continuer jusqu'à épuisement file A_FAIRE
 6. Reporter métriques : commits, tests, durées QA, locks levés, ACK émis
+## Règles bus RSI — 2026-12-30T17:19:31Z (k3m9, à relayer à tout COORD2..N avant vague suivante)
+1. **UTC strict partout** : tout horodatage log/registry/lock/heartbeat en ISO8601 `Z` (jamais `+01:00`, jamais naïf). `scripts/coord-status.ts` refuse toute ligne non UTC.
+2. **Append-only réel** : toute écriture de `phase1-coord-log.md` / `phase1-coord-registry.md` passe par `scripts/coord-io.ts` (withLock). Interdit de restaurer/tronquer : une ligne perdue se ré-ajoute, le fichier ne se réécrit jamais.
+3. **ACK atomique** : un ACK COORD1 valide les 3 états ensemble — ligne `| ACK COORD1 |` dans le log, statut registry, et retrait de `EN_ATTENTE_ACK` côté agent. `scripts/coord-status.ts` doit calculer « ACK manquants » depuis les lignes du log (colonne ID), pas en dur.
+4. **Cap slots** : `agents_actifs = min(slots_RAM, tâches_A_FAIRE_libres)`. Jamais de vague au-delà des A_FAIRE ; sinon repli lecture seule sur périmètre non locké, sans nouvel ID CONNECT.
+5. **Nettoyage locks** : `scripts/clean-locks.ts` ne libère un lock que si la tâche correspondante n'est PAS `EN_COURS` dans `docs/coord-tasks.md`. Toute révocation d'un lock listé actif exige l'accord écrit de COORD1 (cf. lock-t024 k3m9 libéré abusivement 16:06:42 puis repris).

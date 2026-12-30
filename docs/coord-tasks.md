@@ -25,6 +25,7 @@ Maintenue par COORD1. Les enfants prennent la première tâche `A_FAIRE` non loc
 | T-011 | P2 | FAIT | libre | `src/app/api/store/route.ts` | Créer route GET racine store (liste modules approuvés, pagination optionnelle) | Rapport audit + commit si implémentation ; Commit c8e062d — feat: ajoute route GET store racine (liste modules approuvés) |
 | T-012 | P2 | FAIT | libre | `src/app/api/admin/modules/route.ts` OU `src/app/api/modules/admin/route.ts` | Créer routes admin modules (GET liste, POST création, PATCH mise à jour) | Rapport audit + commit si implémentation ; Commit ea86e59 — feat: ajoute route GET admin/modules (liste complete tous statuts) |
 | T-013 | P2 | FAIT | libre | `src/app/api/store/commandes/[id]/lignes/route.ts` | Audit P1 lecture seule + tests unitaires | Rapport audit + commit tests ; Commit 57528a4 — test: ajoute tests unitaires route store commandes/[id]/lignes |
+| T-014 | P2 | FAIT | libre | src/app/api/store/modules/[slug]/revue/route.ts + signalements/[signalementId]/route.ts | Tests unitaires revue + signalements | Commits 843decc et 4864dba |
 
 ## Notes
 - COORD1 met à jour la file. Les enfants ne prennent que des tâches non lockées.

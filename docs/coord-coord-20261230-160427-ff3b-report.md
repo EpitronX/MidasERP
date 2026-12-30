@@ -93,6 +93,38 @@ Source fidèle : `docs/coord-audit-ff3b-api.ts.md` (livrable P1 lecture seule su
 
 **Antériorité** : `src/lib/api.ts` a déjà été audité dans la nuit par `docs/coord-coord-20261230-015556-9310-report.md:48-74` (0 P1 / 1 P2 / 6 P3). Le présent audit est **indépendant** (analyse refaite avant lecture du rapport antérieur) : convergences confirmées sur C1–C5, C7, C9 + **2 P3 nouveaux** (C6, C8).
 
+## Constats — audit src/lib/validation.ts
+
+Source fidèle : `docs/coord-audit-ff3b-validation.ts.md` (audit P1 lecture seule sur `src/lib/validation.ts`, 2026-12-30). **Décompte : 0 P1 / 6 P2 / 10 P3 / 6 Info**. Aucun P1 : aucun fail-open critique (bypass d'auth, injection de masse) dans le périmètre.
+
+| # | Sévérité | Fichier:ligne | Constat |
+|---|----------|---------------|---------|
+| P2-1 | P2 | `src/lib/validation.ts:7-9` | `dateSchema` valide le motif `AAAA-MM-JJ` sans valider le calendrier : `2027-02-30`, `2027-13-45` acceptés → 500 Postgres au lieu de 400, ou donnée sale si colonne `text` (12 champs date concernés) |
+| P2-2 | P2 | `src/lib/validation.ts:204-224` | `rapprochementLigneSchema.refine` n'impose l'exclusivité des liens que si `statut === "rapproche"` : `a_rapprocher`/`ignoree` acceptent encore `cotisationId`/`donId`/`referenceFacture` (contrairement au commentaire l.201-203) ; comptage `.filter((v) => v)` traite `""` comme absent |
+| P2-3 | P2 | `src/lib/validation.ts:260`, `:353` | `pagePubliqueSchema.date` et `documentMetaSchema.dateDocument` sont des chaînes libres au lieu de `dateSchema` → format libre atteint la couche persistante (500 ou donnée sale) |
+| P2-4 | P2 | `src/lib/validation.ts:27-33` | `webhookAbonnementSchema.url` : `z.string().trim().url()` sans restriction de schéma ni `.max()` — zod v4 accepte `javascript:`, `data:`, `file:` → vecteur stockage/XSS + surface SSRF élargie |
+| P2-5 | P2 | `src/lib/validation.ts:282-286` | `utilisateurSchema.motDePasse` : `.min(12).optional().or(z.literal(""))` accepte la chaîne vide → fail-open latent d'authentification si la route de création ne re-vérifie pas |
+| P2-6 | P2 | `src/lib/validation.test.ts` (12 tests, 8 schémas) | Couverture **8 schémas sur 68 exportés (~12 %)** ; aucun test des comportements fail-open (strip des clés inconnues, validité calendrier, `refine` du rapprochement, contenu du message d'erreur) |
+| P3-1 | P3 | ex. `:28, :38, :41, :78, :88, :129, :389, :406, :421, :455, :548, :596` | APIs dépréciées zod v4 : `.email()`, `.url()`, `.uuid()` (marquées `@deprecated` au profit de `z.email()`/`z.url()`/`z.uuid()`) |
+| P3-2 | P3 | `:139-140, :150, :169, :175-176, :230` | Montants sans bornes (`montantSaisi`, `montantCalcule`, `mouvementSchema.montant`, `echeanceSchema.montant`, `financementSchema.*`, `budgetSchema.montantPrevu`) → overflow `numeric` = 500 ou données aberrantes |
+| P3-3 | P3 | `:28, :255, :261, :269, :326, :423, :282-286` | Chaînes sans `.max()` (url webhook, mot de passe login, contenu page publique, texte vitrine, réponses questionnaire, scopes API, mot de passe utilisateur) |
+| P3-4 | P3 | `:93-99` vs `:671` ; `:101-110` vs `:677` | Incohérence SIRET/TVA : `contactSchema` exige `^\d{14}$` / motif TVA, `parametresEntiteSchema` accepte `max(20)`/`max(30)` libres (données de facturation) |
+| P3-5 | P3 | `:149, :177, :236` | Champs sens/statut/état en texte libre alors que le fichier utilise partout des `z.enum` fermés |
+| P3-6 | P3 | `:739-751` | `validerCorps` joint les messages sans chemin de champ (`issues.map(i => i.message).join(", ")`) et sans borne de longueur |
+| P3-7 | P3 | fichier entier (68 objets) | Aucun `.strict()` : mode `strip` par défaut — typos silencieusement ignorées (et strip à tester côté routes) |
+| P3-8 | P3 | `:455-460` (et `:508-513`) | `slug` : `.regex(...)` avant `.max(100)` → l'erreur de longueur n'est jamais remontée |
+| P3-9 | P3 | `:420-424` | `cleApiCreationSchema.scopes: z.array(z.string())` : éléments libres non bornés, contrôle de liste délégué à la route |
+| P3-10 | P3 | `:577-581` | `executionModuleClientSchema.entree: z.unknown()` : charge d'entrée libre et illimitée (borne dépend de la fonction exécutée) |
+| I-1 | Info | `:739-751` | Corps vide / JSON invalide : hors de la portée du helper (`request.json()` lève avant l'appel) — à vérifier côté routes |
+| I-2 | Info | `:739-751` | Typage `z.ZodType<T>` + union discriminée correct et strict en zod v4 ; aucune fuite `any`/`unknown` |
+| I-3 | Info | `zod/v4/core/schemas.js:686` | `z.number()` v4 rejette `NaN` **et** `Infinity` : pas de fail-open numérique |
+| I-4 | Info | `:7-9, :93-99, :104-107, :449` | Aucun ReDoS : toutes les regex du projet sont linéaires (`slugRegex` compris) |
+| I-5 | Info | `:733-737` + `configuration-initiale/import/route.ts:43-45` | Validation en deux temps : `lignes` laxiste mais chaque ligne re-validée ensuite — fail-open évité par conception |
+| I-6 | Info | `:276-288` | `utilisateurSchema.role` enum **sans `"editeur"`** : volontaire (AGENTS.md), à ne pas corriger |
+| I-7 | Info | routes (hors périmètre) | Rien ne prouve ici que chaque route consomme `validation.donnees` (strip de zod) plutôt que le corps brut — point de vigilance pour l'audit des routes (non compté dans le décompte 6 Info du livrable) |
+
+**Décompte : 0 P1 / 6 P2 / 10 P3 / 6 Info** (22 constats ; `I-7` listé mais rattaché aux routes, hors périmètre, non compté par le livrable).
+
 ## Commit
 
 - **`8c69e8037b2aed35a7be2e376f42a622750aed3a`** — `docs(coord-ff3b): enregistrement + audit T-025 doublon migration 0022 (2 P1) - QA PASS`

@@ -15,32 +15,14 @@
 - QA/checks déjà verts (lint/tests/typecheck/build, check:env/migrations/api).
 - Bruit local à ne pas commiter: `FIX_REPORT.md`, `next-env.d.ts`, `null`, `stderr.txt`, `stdout.txt`, `tsconfig.tsbuildinfo`, `scripts/*.diff`.
 
-## État rapide — Vague 1 lancée (2026-12-30T20:05:00Z)
+## État rapide — Vague 1 close, Vague 2 GO (2026-12-30T21:20:00Z)
 
-- **COORD2-RSI créé** : session `ses_d378e82f1ffeiw8rxGodz55yS4` (modèle `opencode-go/mimo-v2.6-flash`, bootstrap DHCP-like en cours)
-- **RAM gate** : 8,33 Go libre → **slots_cible = 10** validé
-- **ACK COORD1 émis par lot** pour 13 enfants (voir `phase1-coord-log.md` lignes `ACK COORD1` 20:05:00Z)
-- **Réponses aux questions** consignées dans `master-directives.md` (section "RÉPONSES COORD1 AUX ENFANTS — 2026-12-30T20:05:00Z")
-- **File A_FAIRE pour Vague 1** (3 pures + 7 audits/correctifs) :
-  - T-046b : `src/components/banniere-consentement-suivi.tsx` (NOUVEAU, `ui-next`)
-  - T-048d : `src/app/api/store/commandes/[id]/paiement/route.ts` (P1-C01, `db-api`)
-  - T-048h : `src/app/api/public/demandes-amelioration/route.ts` (P1-C16, `db-api`)
-  - 4 audits P1 lecture seule routes non lockées (`explore` ×4)
-  - 3 slots correctifs T-024/T-041/T-045/T-048a/T-048g (si locks libérés) ou audits supplémentaires
-- **Locks actifs respectés** (scan `docs/lock-*.md` statut `locké`) :
-  - `lock-t024-limiteur-multi-instance.md` → `src/lib/limiteur.ts` (T-024 EN_COURS k3m9)
-  - `lock-t025-migration-doublon-0022.md` → `drizzle/0022_*.sql` (T-025 BLOQUÉ GO COORD1)
-  - `lock-t046a-bouton-deconnexion.md` → `src/components/bouton-deconnexion.tsx` (T-046a FAIT e9ad)
-  - `lock-t048e-api-publique-ratelimit.md` → `src/lib/limiteur-api-publique.ts` + 11 routes `/api/public/*` (T-048e FAIT 5ba1d86, lock libéré)
-  - `lock-t048f-universign-webhook.md` → `src/app/api/webhooks/universign/route.ts` (T-048f EN_COURS l79q)
-  - `lock-audit-c411-pages-gardes.md` → pages RSC (audit en cours)
-- **Arbitrages rendus** :
-  - T-048b (BREVO_QUOTA_CLE_INTERNE) : **GO REFUSÉ** modification déploiement (secret central-only) → T-048b ANNULÉ modif, audit seul
-  - T-042 (diffusion.ts) : RÉSOLU, FAIT par e9ad, lock clôturé
-  - T-048e/l79q : périmètres distincts confirmés (lib vs route), R4 respecté
-  - T-025 : maintenu BLOQUÉ en attente GO `db:generate` + artefact 0032 + `evenements.capacite`
-  - Gré E06 : ré-vérification échantillon 5 pages RSC exigée avant vague fixes
-- **Prochaine action COORD1** : surveiller COORD2-RSI bootstrap + vague 1, puis RSI vague 1
+- **Vague 1 CLOSE** : 7 audits livrés (6 P1 confirmés + 5 réserves), 1 bloqué (r3x9 T-046b). RSI post-vague 1 déposé par COORD2-RSI (`coord-20261230-205000-rsi1`). ACK COORD1 émis.
+- **Arbitrages COORD1 publiés** dans `master-directives.md` (section ARBITRAGES POST VAGUE 1) : 7 points (r3x9 T-046b, e9ad T-048d, T-030 commit+tests, brevo central-only, POST v1 étendre, m3d7 relancer, BREVO_QUOTA_CLE_INTERNE central-only).
+- **Daemons coordination ACTIFS** : `coord-polling-daemon` (1 min) + `coord-automation-daemon` (5 min) créés dans TUI (shell, approval "Allow once").
+- **GO VAGUE 2 AUTORISÉ** : slots_cible=10 (RAM 8,33 Go). Tâches prêtes : T-041, T-045, T-046a, T-047, T-048a, T-048b (audit), T-048c, T-048e, T-048f, T-048g, T-048h.
+- **Prérequis Vague 2** : T-030 committé + tests `8fa390f`, T-041 QA verte.
+- **Prochaine action COORD1** : surveiller T-030 commit, lancer Vague 2.
 
 ## Répartition (éviter collisions)
 
@@ -163,3 +145,57 @@ Les 4 locks de lot précédemment listés (`lock-lot22-communaute-auth-contribut
 ## Questions COORD1 → parent (en attente, 2026-12-30)
 
 - Q-PARENT-01 en attente (migrations T-015/T-025) — défaut sûr : aucune exécution.
+
+## RSI COORD2 vague 1 — 2026-12-30T20:32:35Z
+
+- ID `coord-20261230-193444-10bb` — ACK COORD1 encore absent.
+- 13 sous-agents lancés (cap 10 simultanés respecté) ; 8 audits P1 livrés ; T-046b QA lint+tsc verte, non commité (GO attendu) ; T-048d interrompu sans écriture (lock e9ad) ; T-048h non lancée (lock COORD1-vague3) ; audit `licence/verifier` stoppé (lock T-048a k3m9).
+- Nouveaux P1 : `cles-api` ×3, `registre-cache` ×2, Brevo quota ×3, 2 P1 connus `mes-abonnements`/`sav/quota`.
+- Irritants : doublon locks T-048e, statut T-048h contradictoire, métriques `coord-status.ts` fausses, horodatages non UTC, ID registry hors regex, format bootstrap 6 vs 7 colonnes.
+- 5 questions COORD1 ouvertes (rapport §6). Aucun lock créé, aucun commit.
+
+---
+
+## Handoff COORD2-RSI Vague 1 (2026-12-30T20:35:00Z) — session `coord-20261230-194902-a7f3`
+
+> **APPEND UNIQUEMENT** (fin de fichier, aucune ligne existante modifiée). **Aucun commit** (ACK/GO absent). QA globale 6/6 verte : lint 0 erreur · test 596/596 (77 fichiers) · tsc 0 erreur · build 115/115 pages.
+
+### État par tâche (10 slots exécutés, 0 échec outil, 0 question utilisateur)
+
+| Slot | Agent   | Tâche                          | État                                                                                                                                                         | Suite                                  |
+| ---- | ------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
+| 1    | ui-next | T-046b bannière consentement   | **PRÊT À COMMIT** (WIP conservé, `layout.tsx` +5 lignes, lint/tsc OK, `openreplay.test` 12/12)                                                               | GO commit + arbitrage lock r3x9 / m3d7 |
+| 2    | db-api  | T-048d audit (lock e9ad actif) | **AUDIT FAIT — NON CONFORME**, P1-C01 confirmé (4 P1/8 P2/4 P3/4 INFO)                                                                                       | Fix sous GO + libération lock e9ad     |
+| 3    | db-api  | T-048h scope + plafond         | **LIVRÉ** (zéro édition, diff WIP couvre P1-C16, tests 8/8)                                                                                                  | GO commit groupé                       |
+| 4    | explore | audit routes `/api/public/*`   | **AUDIT FAIT** — 11/11 fichiers couverts (T-048e), 0 P1 périmètre, 1 P1 candidate, 4 P2                                                                      | Voir Q10                               |
+| 5    | explore | audit webhooks / abonnements   | **AUDIT FAIT** — prémisse fausse (CRUD sortant), route Stripe contrôlée (secret fail-closed OK, signature OK), mais `invoice.paid` sans dédup = P1 financier | Voir Q10                               |
+| 6    | explore | audit `registre-cache`         | **AUDIT FAIT** — 18/18, 3 P2 (5xx coupe la licence, pas de backoff, WIP sans test)                                                                           | Vague 2                                |
+| 7    | explore | audit `brevo-quota`            | **AUDIT FAIT** — 15/15, atomicité saine (`FOR UPDATE`), 0 P1 nouveau, 2 P2                                                                                   | Vague 2                                |
+| 8    | explore | audit `universign`             | **AUDIT FAIT** — 11/11, **2 P1** (aucun timeout 300 s undici ; réponses non bornées en taille)                                                               | Vague 2                                |
+| 9    | explore | audit T-041                    | **AUDIT INCOMPLET** — Bug A livré (`2c2993a`, 11/11) ; Bug B P1 = `echeanceSchema` strip `sens/recurrence/actif`                                             | Ouvrir T-041b (Q5)                     |
+| 10   | general | cohérence bus                  | **AUDIT FAIT** — 9 anomalies confirmées, 2 signalements infirmés                                                                                             | Voir Q3/Q9                             |
+
+### Ce qui est LIBRE (sans lock) et prêt à prendre en Vague 2
+
+- Fix **P1-C01** (`paiement` / `payee` sans preuve Stripe) — sous GO uniquement.
+- **T-041b** (`validation.ts` + 2 routes `/api/echeances`) — à ouvrir.
+- Corrections P1 **universign** (timeout + borne de taille de réponse).
+- Corrections P2 `registre-cache` (5xx → licence, backoff) et `brevo-quota` (typeStructure, restitution quota).
+- P1 candidates hors périmètre : `questionnaires/[id]/reponses` anonyme sans limiteur ; `invoice.paid` sans dédup.
+
+### Ce qui est LOCKÉ (ne pas toucher sans arbitrage)
+
+- `lock-t046b-banniere-r3x9.md` (T-046b, concurrence avec le WIP de cette session) + `lock-t048g-openreplay.md` (m3d7, accroche non faite).
+- Lock **e9ad** sur T-048d — révocation = accord écrit COORD1.
+- Locks orphelins/contradictoires : `lock-t048e-p21` (tâche FAIT), `lock-t049` / `lock-t050` (sans ligne de tâche), 3 orphelins ; doublons de tâches **T-048d** (A_FAIRE vs BLOQUE) et **T-048f** (FAIT vs EN_COURS).
+- WIP non committés d'autrui sur `demandes-amelioration` et routes publiques (`billets` / `evenements` / `contacts`) — **non écrasés, à ne pas écraser**.
+
+### À prendre en Vague 2 (recommandation)
+
+1. **Commit groupé** : T-048h + WIP `demandes-amelioration` + WIP routes publiques (sous GO, après QA verte).
+2. **Bascule T-046b** en FAIT après GO + arbitrage r3x9/m3d7.
+3. **T-041b** à ouvrir (P1 `echeanceSchema`).
+4. **Fix P1-C01** après libération du lock e9ad.
+5. **Purge du bus** : doublons registry (27/52), locks orphelins (6+), marqueurs `<<<<<<<`, dérive d'horodatage — voir Q3/Q9/Q12.
+
+**Contrôle de périmètre** : aucun fichier `src/**`, `drizzle/**`, `scripts/**` modifié ; aucun commit ; aucune branche changée ; aucun verrou créé ni supprimé.

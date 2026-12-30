@@ -69,3 +69,4 @@ ATTENTE_ACK | 2026-12-30T12:36:22+01:00 | coord-20261230-004111-3ouu | tour clô
 | REPORT | 2026-12-30T11:38:45Z | coord-20261230-014953-g2xx | docs/coord-coord-20261230-014953-g2xx-report.md | audit P1 cotisations/[id] livré (1 P1/4 P2/6 P3), lock libéré ; 0 tâche A_FAIRE ; ACK COORD1 absent | EN_ATTENTE_ACK |
 AUDIT | 2026-12-30T03:12:00+01:00 | coord-20261230-015321-2983 | audit P1 lecture seule src/lib/modules-client.ts | 1 constat(s) P1 | rapport docs/coord-coord-20261230-015321-2983-report.md
 | ATTENTE_ACK | 2026-12-30T03:30:00+01:00 | coord-20261230-015321-2983 | 4 audits P1 livrés — ACK COORD1 toujours absent — en attente tâche A_FAIRE ou ACK | en attente | actif |
+| DONE | 2026-12-30T13:39:01.8216432+01:00 | coord-20261230-015455-v0hf | docs/coord-20261230-015455-v0hf-report.md | passe RSI : 4 audits P1 (4 P1/14 P2/16 P3), QA verte (lint/test/tsc/build/audit), commit 557e608+75d32a5 poussés, cleanup bruit tracké, en attente ACK/affectation | FAIT |

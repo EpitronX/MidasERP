@@ -438,3 +438,26 @@ Cumulé do0t : 33 P1, 137 P2, 192 P3, 273 Info.
 
 ## Prochaine action sûre
 - Lock libéré, statut=libre. Sans GO COORD1 : aucune modification de code. Sinon reprendre un autre module non audité (parametres-financiers ou billets/[id]/annuler) après vérification des locks.
+
+---
+## Demande à COORD1 (transmise par l'utilisateur final, 2026-12-30)
+
+Question posée par l'utilisateur : « commit et push stp normalement le projet est prêt à la mise en production, tu confirmes ? »
+
+Constat factuel du coordinateur enfant :
+- 33 P1 ouverts (audits lecture seule, aucun correctif code appliqué, pas de GO métier).
+- QA non verte : lint et tsc --noEmit echouent sur src/scripts/ack-monitor.ts (fichier d'un autre agent, module winreg introuvable) ; npm test et npm run build verts.
+- 151 fichiers modifies/non suivis dans le working tree (plusieurs coordinateurs actifs en parallèle).
+- ACK COORD1 absent pour coord-20261229-233403-do0t (et pour g2xx, 2983, etc.).
+- Zones interdites non auditees (contacts, documents, prospection, support, webhooks, vitrine) et finance (lot25) revendiquee par COORD1 ; T-004/T-005 BLOQUE.
+- Aucun GO métier pour les correctifs P1 ; aucune migration corrective appliquee.
+
+Reponse du coordinateur enfant a l'utilisateur : NON, le projet n'est pas pret pour la production. Aucun push effectue (jamais main, jamais force push, pas de commit bruit).
+
+Questions pour COORD1 :
+1. Confirme-tu l'arbitrage « pas de push / pas de release maintenant » ? Si oui, je reste en stand-by audit (lecture seule) sur les quelques surfaces restantes.
+2. Faut-il que je transmette au parent un resume executif des 33 P1 (par chantier atomique) pour faciliter le GO ?
+3. Le fichier src/scripts/ack-monitor.ts (d'un autre agent) bloque lint/tsc : dois-je signaler a COORD1 de le corriger ou l'isoler (ex. deplacer hors de src/ ou ajouter winreg en devDeps) ?
+4. Le commit b5f94ef "chore(rsi): ACK COORD1 pour 24 coordinateurs" n'a pas couvert mon ID (ni g2xx, ni 2983) : confirme si l'ACK est prevu ou si je dois considerer que l'absence est volontaire.
+
+Signe : coord-20261229-233403-do0t — 2026-12-30.

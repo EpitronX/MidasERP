@@ -82,6 +82,11 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     gestionnaire: ["lecture", "ecriture"],
     pilotage: ["lecture"],
   },
+  commandes: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
   budget: {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
@@ -132,6 +137,14 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     gestionnaire: ["lecture", "ecriture"],
     mc: ["lecture"],
     // Lecture seule des statistiques, uniquement ce droit dans tout l'ERP.
+    pilotage: ["lecture"],
+  },
+  // Mentions du chatter (boîte de réception in-app) : lecture des mentions
+  // de l'utilisateur connecté via GET /api/chatter/mentions.
+  chatterMentions: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    mc: ["lecture"],
     pilotage: ["lecture"],
   },
   // Écriture ouverte à tous les rôles : toute erreur doit pouvoir être

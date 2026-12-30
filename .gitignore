@@ -35,3 +35,8 @@ stderr.txt
 stdout.txt
 null
 scripts/*.diff
+
+# infra/docker-compose.registre.yml est versionné : c'est la surcouche
+# applicative du registre central (app/db/redis/migrate + labels Traefik),
+# lue par docs/runbook-deploiement-prod.md. Seul infra/.env.registre
+# (secrets, couvert par « .env* » ci-dessus) reste local.

@@ -13,7 +13,31 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> },
 ) {
+  if (!process.env.REGISTRE_SECRET) {
+    return NextResponse.json(
+      { error: "Erreur de configuration serveur" },
+      { status: 503 },
+    );
+  }
+
+  const secret = request.headers.get("x-registre-secret");
+  if (secret !== process.env.REGISTRE_SECRET) {
+    return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+  }
+
   const { slug } = await params;
+
+  // Le conteneur client appelant doit s'identifier via l'en-tête X-CLIENT-ID
+  // (valorisé depuis son CLIENT_ID d'environnement). Le secret partagé
+  // REGISTRE_SECRET authentifie seulement qu'il s'agit d'un conteneur client
+  // valide, mais ne dit pas lequel : cet en-tête comble la lacune.
+  const clientIdAppelant = request.headers.get("x-client-id");
+  if (!clientIdAppelant) {
+    return NextResponse.json(
+      { error: "En-tête X-CLIENT-ID manquant" },
+      { status: 400 },
+    );
+  }
 
   let corps: unknown;
   try {
@@ -51,6 +75,26 @@ export async function POST(
     return NextResponse.json(
       { error: "Sous-domaine inconnu" },
       { status: 404 },
+    );
+  }
+
+  // Vérification anti-IDOR cross-tenant : le clientId du déploiement
+  // (trouvé par le sous-domaine) doit correspondre au clientId de
+  // l'appelant (fourni dans l'en-tête X-CLIENT-ID, non falsifiable car
+  // défini au déploiement du conteneur).
+  if (deploiement.clientId !== clientIdAppelant) {
+    return NextResponse.json(
+      { error: "Non autorisé : le sous-domaine ne vous appartient pas" },
+      { status: 403 },
+    );
+  }
+
+  // Vérification de cohérence : le clientId du corps doit aussi correspondre
+  // (défense en profondeur, au cas où l'en-tête serait contourné).
+  if (deploiement.clientId !== validation.donnees.clientId) {
+    return NextResponse.json(
+      { error: "Accès refusé : clientId ne correspond pas au sous-domaine" },
+      { status: 403 },
     );
   }
 

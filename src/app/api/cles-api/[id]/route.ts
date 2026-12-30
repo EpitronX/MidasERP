@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { clesApi } from "@/db/schema";
+import { verifierDroit } from "@/lib/autorisation";
 import { refuserSiCleInterneInvalide } from "@/lib/cle-interne";
 import { validerCorps } from "@/lib/validation";
 
@@ -20,6 +21,9 @@ export async function PATCH(
 ) {
   const refus = refuserSiCleInterneInvalide(request, "CLES_API_CLE_INTERNE");
   if (refus) return refus;
+
+  const refusDroit = verifierDroit(request, "clesApi", "ecriture");
+  if (refusDroit) return refusDroit;
 
   const { id } = await params;
   let corps: unknown;

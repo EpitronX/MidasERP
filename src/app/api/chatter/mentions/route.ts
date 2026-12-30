@@ -6,7 +6,7 @@ import {
   chatterMessages,
   utilisateurs,
 } from "@/db/schema-metier";
-import { obtenirSession } from "@/lib/autorisation";
+import { obtenirSession, verifierDroit } from "@/lib/autorisation";
 
 // Boîte de réception des mentions (centre de notifications in-app, choix
 // D-CHAT2) : les 50 plus récentes, lues et non lues, de l'utilisateur
@@ -16,6 +16,9 @@ export async function GET(request: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
   }
+
+  const refus = verifierDroit(request, "chatterMentions", "lecture");
+  if (refus) return refus;
 
   let mentions: Array<{
     id: string;

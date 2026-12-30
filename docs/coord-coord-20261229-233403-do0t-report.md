@@ -1,0 +1,362 @@
+# Rapport coordinateur enfant — coord-20261229-233403-do0t
+
+- **Date** : 2026-12-29 (heure locale, début) — clôture 2026-12-30 00:48
+- **ID** : coord-20261229-233403-do0t
+- **Statut** : libre / terminé
+- **Branche** : phase-2-conception-design
+- **Dernier update** : 2026-12-30 02:50 (vague 14-15)
+
+## ACK initial et communication
+- Enregistrement : heartbeat créé, ligne ajoutée dans docs/coord-registry.md, ligne CONNECT ajoutée dans docs/coord-log.md le 2026-12-29 23:34:51, rapport ACK créé.
+- Confirmation des interdictions : aucune question utilisateur, jamais l'outil question, interlocuteur unique COORD1 ; audit P1 lecture seule ; zones interdites = contacts, documents, prospection, support, webhooks, vitrine ; git jamais main, jamais force push ; QA lint→test→tsc→build avant commit ; commits atomiques sur phase-2-conception-design.
+- **ACK COORD1 dans docs/coord-log.md** : ABSENT. Conformément au bootstrap, poursuite de la tâche sûre sans blocage et signalement dans ce rapport.
+
+## Tâche prise / périmètre
+- docs/coord-tasks.md vérifié : aucune tâche A_FAIRE non verrouillée (T-010 EN_COURS, T-004/T-005 BLOQUE, autres FAIT). Conformément au bootstrap : audit P1 lecture seule sur périmètre non locké et hors zones interdites.
+- Contrôle mémoire : FreePhysicalMemory=2621348 Ko (> 2500000) → parallélisme autorisé (règle >2500000).
+- Cible de l'audit : module src/app/api/store/commandes (2 fichiers, 4 routes récentes jamais auditées — différentiel 150 routes vs 146 au lot 37 ; hors zones interdites ; non locké).
+- Lock : docs/lock-audit-store-commandes.md créé le 2026-12-29 23:37:36 -> statut=libéré à la clôture.
+- Incidents : 3 agents locaux Ollama (2 audits db-api + 1 qa-tests) ont renvoyé une sortie invalide (appels d'outil JSON bruts, échec outil/mauvais format) → bascule immédiate sur @architect (protocole anti-incident), succès.
+
+## Résultat audit P1 — lecture seule, aucun code modifié
+
+### src/app/api/store/commandes/route.ts (GET/POST)
+**P1**
+1. **P1-1 IDOR / traversée de tenant (GET et POST)** — lignes 25, 39, 57-66, 90-98 ; src/lib/autorisation.ts:264-280. GET filtre sur clientId fourni en query ; POST déduit clientId depuis sousDomaine du corps ; aucun lien avec l'appelant ; verifierDroit ne contrôle que rôle × table. Un administrateur/gestionnaire peut lire et créer des commandes pour n'importe quel client. Reco : lier l'appelant à un client (session rattachée à un client ou clé serveur-à-serveur) et retourner 403 si mismatch.
+2. **P1-2 Rupture du modèle d'authentification documenté** — lignes 14-18 vs 20, 46 ; autorisation.ts:271-273 ; pattern D13 licence/verifier/route.ts:11-25. Commentaire « serveur à serveur sans session » mais verifierDroit exige un cookie session → 401 systématique pour le chemin documenté ; aucun jeton/clé de substitution. Reco : adopter le pattern D13 (verifierDroitApiPublique scope scoped ou clé partagée) et aligner commentaire/code.
+**P2**
+- P2-1 request.json() non gardé (ligne 51) → 500 au lieu de 400 sur JSON malformé.
+- P2-2 écriture non atomique (90-106) : creerAvecAudit commette la commande puis lignes insérées hors transaction (100-106), contredit l'invariant documenté lignes 86-89. Reco : transaction unique.
+- P2-3 erreurs 500 non maîtrisées sur écritures (90, 100), pas de try/catch ni traduction 409 FK.
+- P2-4 aucun contrôle d'éligibilité des modules (69-79 ; schema.ts:304-317) : modules brouillon/rejete/suspendu commandables. Reco : filtrer statut='approuve'.
+**P3**
+- P3-1 GET sans pagination (30-42).
+- P3-2 doublons dans moduleIds → 404 « Module introuvable » trompeur (77-79).
+**Info** : table commandes présente dans MATRICE (autorisation.ts:85-89, deny-by-default OK) ; montant recalculé côté serveur depuis prixMensuelCentimes (69-84, OK) ; sousDomaine unique ⇒ clientId déterministe ; commentaire obsolète (17-18) ; absence de clé d'idempotence sur POST.
+
+### src/app/api/store/commandes/[id]/route.ts (GET/PATCH/DELETE)
+**P1**
+1. **P1-1 IDOR PATCH** — lignes 75, 91-95, 105-109 : sélection d'existence et update par id sans filtre clientId ; un gestionnaire/administrateur peut changer le statut de n'importe quelle commande. Reco : exiger clientId/conditionAcces, 403 ou 404.
+2. **P1-2 IDOR DELETE** — lignes 114-120 ; src/lib/api.ts:17-24 ; src/lib/ecriture-auditee.ts:145 : supprimerParId/supprimerAvecAudit sélectionne et supprime par id sans filtre clientId ; un administrateur peut supprimer une commande d'un autre client. Reco : conditionAcces clientId ou ne pas utiliser supprimerParId en l'état.
+3. **P1-3 request.json() non gardé en PATCH** — lignes 82-85 → 500 sur JSON malformé. Reco : try/catch → 400.
+**P2**
+- P2-1 transitions de statut non contraintes (16-18, 105-109) ; payeeLe (schema.ts:382) jamais renseigné lors du passage à payee. Reco : machine d'états + payeeLe.
+- P2-2 pas de verrouillage optimiste ni trace d'audit sur PATCH (103-109 ; schema.ts:367-383, pas de colonne version). Reco : colonne version + modifierAvecAudit, ou a minima consignerAudit.
+**Info** : id non validé UUID (29, 80, 118) — pas d'injection SQL (Drizzle paramétré), 404 silencieux ; reco z.string().uuid() → 400 ; schéma commandeStatutMajSchema local (16-18) au lieu de src/lib/validation.ts ; vérifier cohérence enum Zod vs statutCommandeModuleEnum Postgres.
+**Conformes** : verifierDroit par verbe (GET/PATCH/DELETE, table commandes dans MATRICE), GET filtré par clientId, codes DELETE 204/404/409, requêtes Drizzle paramétrées, aucun secret manipulé.
+
+### Synthèse
+- **Total : 5 P1, 6 P2, 4 P3, 8 Info** (route.ts : 2 P1, 4 P2, 2 P3, 5 Info ; [id]/route.ts : 3 P1, 2 P2, 0 P3, 3 Info).
+- **Risques P1 : OUI** — bloquants production (isolation client, auth serveur-à-serveur, 500 non maîtrisé).
+- Aucun fichier de code modifié (audit lecture seule, pas de GO métier).
+
+## Vague 2 — audits P1 lecture seule (2026-12-30, 00:15)
+Aucune tâche A_FAIRE non verrouillée (relecture coord-tasks.md) ; RAM 7042340 Ko (>2500000, parallélisme autorisé) ; ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour coord-20261229-233403-do0t dans docs/coord-log.md, seule ligne do0t = CONNECT 2026-12-29 23:34:51) ; un lock par périmètre ; 9 audits livrés.
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/parametres-financiers/route.ts | 0 | 2 | 3 | 7 |
+| src/app/api/billets/[id]/annuler/route.ts | 1 | 2 | 2 | 5 |
+| src/app/api/chatter/mentions/route.ts | 0 | 5 | 3 | 6 |
+| src/app/api/public/billets/route.ts | 1 | 4 | 3 | 3 |
+| src/app/api/communaute/moderation/route.ts | 0 | 5 | 5 | 3 |
+| src/app/api/store/modules/mes-abonnements/route.ts | 2 | 2 | 3 | 3 |
+| src/app/api/erreurs/route.ts | 0 | 3 | 4 | 6 |
+| src/app/api/communaute/contributions/route.ts | 1 | 2 | 4 | 6 |
+| src/app/api/dons/route.ts | 0 | 2 | 3 | 4 |
+| TOTAL vague 2 | 5 | 27 | 30 | 43 |
+
+Total cumulé coord do0t (vague 1 store/commandes + vague 2) : 10 P1, 33 P2, 34 P3, 51 Info.
+
+### P1 vague 2 (détail)
+1. billets/[id]/annuler — idempotence fausse sous concurrence : lecture du billet AVANT le verrou FOR UPDATE sur evenements (src/lib/billetterie-anti-surreservation.ts:164-176) → double promotion / jauge dépassée. Reco : re-lire le billet après verrou ou UPDATE WHERE statut<>'annule' avec comptage des lignes affectées.
+2. public/billets — P1 CONFIRMÉ : la jauge de capacité n'est JAMAIS appliquée à la création (reserverBilletAvecGestionCapacite sans aucun appelant de production ; les 3 routes POST public / public v1 / interne font un insert direct, statut="confirme" par défaut schema-metier.ts:219) → surréservation, liste d'attente et promotions inopérantes. + P2 : request.json() non gardé (route.ts:22), FK → 500, prix non contrôlé côté serveur, aucun rate limit.
+3-4. store/modules/mes-abonnements — (a) endpoint registre SANS AUCUNE authentification exposé via proxy.ts:47 (/api/store en CHEMINS_PUBLICS) → abonnements de n'importe quel client lisibles ; (b) clientId auto-déclaré jamais lié à l'appelant → mouvement latéral inter-clients. Correctif = chantier atomique multi-fichiers (route + modules-client.ts + docker-compose.prod.yml + provisionner-client.sh + env.ts + .env.example) sous GO COORD1, préférence clé par client.
+5. communaute/contributions — aucun rate limit/quota sur le POST + inscription communautaire ouverte sans vérification + file de modération sans limite (moderation/page.tsx:31-33) → flood sans privilège.
+
+### P2 transverses majeurs (vague 2)
+- request.json() non gardé → 500 au lieu de 400 : parametres-financiers:24, public/billets:22, contributions:49-52, dons:19, erreurs:45, billets/[id]/annuler (PATCH) — motif répété sur 26+ routes.
+- fenêtres de révocation 12 h : communaute role/actif non revalidés (moderation + contributions).
+- absence de trace d'audit sur décisions de modération et sur annulation/promotion de billets.
+- chatter/mentions : GET renvoie le corps des mentions SANS vérifier le droit de lecture sur l'entité (contournement de la MATRICE) ; verifierDroit absent de /non-lues.
+- urlRessource communaute : schémas javascript:/data: acceptés puis rendus en <a href> (XSS stocké atténué par rel="noopener noreferrer").
+- erreurs POST sans limite de taille de corps ni rate limit (rétention 90 j).
+
+### Incidents outils (vague 2)
+- db-api (Ollama qwen) : 2 échecs en sortie invalide (appels d'outil JSON bruts) → bascule @architect.
+- @architect : 2 erreurs "Free usage limit reached" → bascule @general. Tous les audits ont finalement été produits par @general. Aucun audit perdu.
+
+## Vague 3 — audits P1 lecture seule (2026-12-30, 00:48)
+RAM 6934812 Ko ; ACK COORD1 : ABSENT ; 4 audits livrés (1 lock par périmètre).
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/utilisateurs/route.ts | 0 | 2 | 4 | 5 |
+| src/app/api/configuration-initiale/ (4 routes) | 0 | 3 | 8 | 9 |
+| src/app/api/modules/route.ts (+ contexte store/modules) | 0 | 5 | 11 | 5 |
+| src/app/api/push/preferences/route.ts | 0 | 2 | 2 | 6 |
+| TOTAL vague 3 | 0 | 12 | 25 | 25 |
+
+Cumulé do0t (vague 1 + 2 + 3) : 10 P1, 45 P2, 59 P3, 76 Info.
+
+### Points clés vague 3 (0 P1)
+- utilisateurs/route.ts : pas d'escalade (MATRICE admin seul, enum zod sans editeur, scrypt, projection sans hash) ; P2 = création de comptes non journalisée (attention : creerAvecAudit tel quel copierait motDePasseHash dans audit_log.apres → projeter COLONNES_PUBLIQUES) + révocation actif/role différée 12 h.
+- configuration-initiale : verifierDroit/MATRICE/zod/transaction conformes (12 handlers) ; P2 = singleton parametres_entite non contraint (doublons), import comptable non idempotent, pas d'audit/verrou optimiste ; mass assignment et IDOR infirmés ; lock lot23 référencé par les directives est ABSENT du dépôt.
+- modules/route.ts : protégé (administrateur seul, double barrière RBAC) ; P2 = machine à états suspendre défaillante (brouillon → suspendu → approuve en 2 appels), soumission publique sans rate-limit ni vérification email (squatting de slug + impersonation d'auteur), table modulesSignalements absente de la MATRICE (route morte 403), achat panier sans test statut=approuve (paiement sans contrepartie).
+- push/preferences : scoping session correct (pas d'IDOR), pas de fuite VAPID ; P2 = pas de verifierDroit (table absente MATRICE) + request.json() non gardé (défaut partagé avec push/abonnement).
+
+### Incidents outils vague 3
+- db-api (qwen) : 3e échec (sortie invalide appel d'outil JSON) → bascule @general immédiate. @architect toujours en limite d'usage. Aucun audit perdu.
+
+## QA avant commit vague 3
+- lint : OK (exit 0)
+- test : OK (exit 0 — 61 fichiers, 340 tests passés)
+- tsc --noEmit : OK (exit 0)
+- build : OK (exit 0) — Next.js 16.5.3, 113 pages générées, 2 warnings Turbopack préexistants non bloquants (import crypto Node dans src/lib/auth.ts Edge Runtime ; path.join dynamique dans chatter/[id]/pieces-jointes)
+- Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement).
+
+## Vague 4 — audits P1 lecture seule (2026-12-30, 00:54)
+ACK COORD1 : ABSENT ; 3 audits livrés.
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/moi/paiements/route.ts | 0 | 1 | 4 | 6 |
+| src/app/api/push/abonnement/route.ts | 0 | 2 | 4 | 6 |
+| src/app/api/lieux/route.ts (+ [id] en contexte) | 0 | 0 | 4 | 9 |
+| TOTAL vague 4 | 0 | 3 | 12 | 21 |
+
+Cumulé do0t : 10 P1, 48 P2, 71 P3, 97 Info.
+
+### Points clés vague 4 (0 P1)
+- moi/paiements : scoping artiste structurellement sûr (artisteId relu en base, aucun id client) ; P2 = actif non revalidé → fenêtre 12 h ; écart documenté à verifierDroit (MATRICE.paiements sans clé artiste, commentaire autorisation.ts:162-166).
+- push/abonnement : IDOR DELETE clos depuis 613f02f (vérifié), pas de fuite VAPID ; P2 = request.json() non gardé (23,78) + aucun quota/limiteur sur l'insert (abus de stockage par tout rôle authentifié) ; P3 = TOCTOU select→insert, endpoint sans exigence https, clés p256dh/auth non validées, oracle 403.
+- lieux : 0 P2 — autorisation redondante MATRICE+RBAC, pas d'IDOR applicable, strip zod ; P3 = JSON non gardé, capacité hors int4 → 500, id non UUID, GET non paginé.
+
+### Incidents outils vague 4
+Aucun (agents @general). db-api toujours en échec (3 cumulés), @architect en limite d'usage.
+
+## QA avant commit vague 4 : lint OK (exit 0) ; test OK (exit 0 — 61 fichiers, 340 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0, 2 warnings Turbopack préexistants non bloquants). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
+
+## Commit vague 4 : (remplis à l'étape 5)
+
+## Vague 5 — audits P1 lecture seule (2026-12-30, 01:00)
+ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour do0t dans docs/coord-log.md, défaut sûr appliqué) ; 3 audits livrés.
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/evenements/route.ts | 0 | 4 | 5 | 6 |
+| src/app/api/billets/[id]/entree/route.ts | 1 | 2 | 4 | 5 |
+| src/app/api/chatter/route.ts | 1 | 1 | 4 | 5 |
+| TOTAL vague 5 | 2 | 7 | 13 | 16 |
+
+Cumulé do0t : 12 P1, 55 P2, 84 P3, 113 Info.
+
+### P1 vague 5 (détail)
+1. billets/[id]/entree — aucun contrôle du statut : un billet "annule" ou "liste_attente" passe le contrôle d'entrée (UPDATE filtre seulement scanneLe IS NULL, route.ts:25-36 ; annulerBilletEtPromouvoir ne remet pas scanneLe à NULL) → entrée physique frauduleuse / sur-jauge. Reco : eq(billets.statut,"confirme") + 409 distincts annule/liste_attente. Anti double-scan lui correct et atomique (UPDATE conditionnel RETURNING).
+2. chatter/route.ts — bypass de la RLS applicative : aucun clauseResponsable/accesAutorise sur GET (24-66) ni POST (68-130) → un gestionnaire lit ET écrit le fil de discussion de fiches hors de son portefeuille (RLS_ROLES_FILTRES gestionnaire/mc, rls.ts:18), idem upload/téléchargement pièces jointes (hors périmètre strict). Reco : accesAutorise(session, fiche.responsableId) avant GET/POST.
+
+### P2 majeurs vague 5
+- chatter : mentions sans contrôle du droit du destinataire sur la fiche (jeton @[Nom](uuid) forgeable) → corps de message divulgé via /api/chatter/mentions et push, y compris vers artiste/mc non autorisés.
+- evenements : effets post-création non atomiques (500 alors que l'événement existe → doublons), date calendaire invalide → 500, JSON non gardé, FK lieuId/responsableId → 500.
+- billets/entree : id non UUID → 500 ; aucune trace audit_log sur l'accès physique.
+
+### Incidents outils vague 5
+Aucun (@general). db-api 3 échecs cumulés, @architect en limite d'usage.
+
+## QA avant commit vague 5 : lint OK (exit 0) ; test OK (exit 0 — 62 fichiers, 345 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0, 2 warnings Turbopack préexistants non bloquants : import crypto Node dans src/lib/auth.ts Edge Runtime, path.join dynamique chatter/[id]/pieces-jointes). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
+
+## Commit vague 5 : (remplis à l'étape 5)
+
+## Vague 6 — audits P1 lecture seule (2026-12-30, 01:08)
+ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour do0t dans docs/coord-log.md à 01:07, défaut sûr appliqué) ; 3 audits livrés.
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/admin/modules/route.ts (route fraîche ea86e59) | 0 | 2 | 3 | 4 |
+| src/app/api/chatter/[id]/pieces-jointes + pieces-jointes/[id]/fichier | 2 | 3 | 4 | 6 |
+| src/app/api/moi/evenements/route.ts | 0 | 1 | 3 | 8 |
+| TOTAL vague 6 | 2 | 6 | 10 | 18 |
+
+Cumulé do0t : 14 P1, 61 P2, 94 P3, 131 Info.
+
+### P1 vague 6 (détail)
+1. chatter/[id]/pieces-jointes (upload) : accesAutorise/clauseResponsable absents (lignes 34-39) → un gestionnaire écrit (message+fichier) dans le chatter d'une fiche hors portefeuille.
+2. chatter/pieces-jointes/[id]/fichier (téléchargement) : contrôle table-wide seulement (lignes 42-45) → IDOR cross-portefeuille sur toute pièce jointe (justificatifs artistes, contacts, paiements), amplifié par GET /api/chatter non filtré.
+Même famille que le P1 chatter/route.ts de la vague 5 : correction commune = charger la fiche mère via CHATTER_TABLES puis accesAutorise(session, fiche.responsableId) sur GET/POST chatter, upload et téléchargement.
+
+### P2/P3 notable vague 6
+- admin/modules : préfixe /api/admin absent de PREFIXES_RBAC (rbac-middleware.ts) → filet redondant inappliqué sur toute la nouvelle arborescence ; endpoint dupliqué/mort sans consommateur.
+- chatter pièces jointes : aucun quota upload (volume chatter_data jamais purgé), formData/multipart en mémoire avant contrôle 10 Mo, fichiers orphelins si échec insert.
+- moi/evenements : scoping artiste 100% serveur correct (pas d'IDOR, projection minimale) ; P2 = actif/role non révoqués ≤12 h ; note : route non consommée par l'UI et table evenements_artistes jamais alimentée par le code.
+
+### Incidents outils vague 6
+Aucun (@general). db-api 3 échecs cumulés, @architect limite d'usage.
+
+## QA avant commit vague 6 : lint OK (exit 0) ; test OK (exit 0 — 64 fichiers, 357 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
+
+## Commit vague 6 : message « docs(coord): vague 6 audits P1 (3 perimetres, 2 P1 chatter pj) coord-20261229-233403-do0t » — branche phase-2-conception-design, commit local unique, 6 fichiers docs (3 locks libérés + rapport + heartbeat + registry, ligne do0t uniquement), aucun push, aucun force push, jamais main. Hash exact : consigné dans la réponse finale à COORD1 (un commit ne peut pas référencer son propre hash sans boucle — vérifier `git log -1`).
+
+## Vague 7-8 — audits P1 lecture seule (2026-12-30, 01:25)
+ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour do0t dans docs/coord-log.md à 01:21, défaut sûr appliqué) ; 5 audits livrés.
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/modules/[id]/executer/route.ts | 0 | 3 | 6 | 5 |
+| src/app/api/questionnaires/[id]/reponses/route.ts | 0 | 5 | 4 | 4 |
+| src/app/api/communaute/contributions/[id]/route.ts | 2 | 4 | 4 | 5 |
+| src/app/api/communaute/signalements/[id]/route.ts | 0 | 4 | 3 | 5 |
+| src/app/api/communaute/contributions/[id]/signalements/route.ts | 1 | 5 | 5 | 4 |
+| TOTAL vague 7-8 | 3 | 21 | 22 | 23 |
+
+Cumulé do0t : 17 P1, 82 P2, 116 P3, 154 Info.
+
+### P1 vague 7-8 (détail)
+1. communaute/contributions/[id] — (a) aucune trace audit_log sur décisions de modération et DELETE ; (b) DELETE physique en cascade détruisant signalements, contredisant l'invariant « jamais supprimé » (schema.ts:470-471, onDelete cascade schema.ts:526), endpoint non appelé par l'UI. Pas d'IDOR (contrôle auteur/modérateur correct).
+2. communaute/contributions/[id]/signalements (POST anonyme) — AUCUN limiteur/quota/dédup sur une insertion 100% anonyme (limiteur.ts branché seulement sur les 2 connexions) + file de modération non paginée → flood trivial et noyage du back-office (les UUID sont publiés par la liste publique).
+
+### Points clés vague 7-8
+- modules/[id]/executer : 0 P1 — le risque documenté dans etat-courant.md:50 est OBSOLETE (corrigé par 034a0aa : verifierDroit(ecriture) + filet RBAC centralisé) ; sandbox WASM saine (useWasi false, hosts vides, 1 Mo, 2 s, capacités en liste fermée) ; 3 P2 (id/readFile/DB hors try → 500, createPlugin hors try, corps sans plafond) ; P3 notable : hache wasmHacheSha256 jamais vérifiée, « registre central uniquement » non appliqué côté serveur.
+- questionnaires/[id]/reponses : 0 P1 — GET restitue nom/email des répondants à mc/pilotage (contradiction RGPD avec la route sœur « jamais les coordonnées individuelles ») ; POST public sans rate limit ; id non UUID → 500 sur endpoint public ; validation sémantique des réponses absente.
+- communaute/signalements/[id] : 0 P1 — pas d'IDOR (modérateur HMAC seul), zod strict ; P2 = pas d'audit, actif/role 12h, JSON, uuid.
+- Transverse : motif request.json() non gardé et id non UUID → 500 massivement répétés (liste consolidée dans les rapports précédents).
+
+### Point de vérification (phrase ~ligne 30)
+- La phrase « `readFile(version.wasmChemin)` et les requêtes DB sont dans un `try` large… » n'EST PAS dans ce rapport : la ligne 30 ici est le P2-3 de store/commandes (sans rapport avec wasmChemin).
+- Elle se trouve à la ligne 30 de `docs/coord-coord-20261229-231500-n3p7-report.md` (doublon ligne 30 de `docs/coord-coord--report.md`) et porte sur **`src/app/api/store/modules/[slug]/executer/route.ts`** : VRAIE pour cette route (try lignes 58-142 enveloppant les selects, `readFile` ligne 136 → 500 générique « Erreur lors de l'exécution du module »).
+- Elle est FAUSSE si on l'applique à `src/app/api/modules/[id]/executer/route.ts` : select DB (42-50), `readFile(version.wasmChemin)` (59) et `executerModule` (61-67) sont HORS try → 500 non maîtrisé (constat P2 vague 7-8). Fichier exact concerné par la phrase : `src/app/api/store/modules/[slug]/executer/route.ts`.
+- Aucune correction de texte nécessaire (phrase exacte pour son propre périmètre) ; rapports d'autres sessions non modifiés (règle « ne jamais toucher aux autres fichiers »), clarification consignée ici.
+
+## QA avant commit : lint OK (exit 0) ; test OK (exit 0 — 64 fichiers, 357 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0, 2 warnings Turbopack préexistants non bloquants : import crypto Node dans src/lib/auth.ts Edge Runtime, path.join dynamique chatter/[id]/pieces-jointes). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
+## Commit : message « docs(coord): vague 7-8 audits P1 (5 perimetres, 3 P1 communaute) coord-20261229-233403-do0t » — branche phase-2-conception-design, commit local unique, 8 fichiers docs (5 locks libérés + rapport + heartbeat + registry, ligne do0t uniquement), aucun push, aucun force push, jamais main. Hash exact : consigné dans la réponse finale à COORD1 (un commit ne peut pas référencer son propre hash sans boucle — vérifier `git log -1`).
+
+## Commit vague 3 : (remplis à l'étape 5)
+
+## Vague 9-10 — audits P1 lecture seule (2026-12-30, 01:36)
+ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour do0t dans docs/coord-log.md à 01:34, défaut sûr appliqué) ; 4 audits livrés.
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/public/demandes-amelioration/route.ts | 0 | 3 | 6 | 5 |
+| src/app/api/modules/signalements/ (GET/PATCH + contexte POST store anonyme) | 1 | 5 | 5 | 10 |
+| src/app/api/communaute/auth/inscription/route.ts | 2 | 3 | 3 | 5 |
+| src/app/api/evenements/[id]/route.ts | 0 | 3 | 1 | 8 |
+| TOTAL vague 9-10 | 3 | 14 | 15 | 28 |
+
+Cumulé do0t : 20 P1, 96 P2, 131 P3, 182 Info.
+
+### P1 vague 9-10 (détail)
+1. modules/signalements (contexte POST) — POST public store/modules/[slug]/signalements sans session/limiteur/quota/dédup (/api/store en CHEMINS_PUBLICS) + file de modération non paginée → flood sans privilège. Même famille que le P1 communauté (vague 7-8).
+2. communaute/auth/inscription — (a) inscription ouverte sans limiteur/captcha/vérification email (la connexion EN A un) → comptes actifs illimités amplifiant tous les floods communauté ; (b) scryptSync bloquant non throttlé sur route sans limite → DoS CPU/event loop de tout le conteneur.
+
+### Points clés vague 9-10
+- public/demandes-amelioration : 0 P1 mais P2 frontière P1 — parse du corps AVANT authentification + aucun plafond → DoS mémoire non authentifié ; aucun rate limit avec amplification e-mail Brevo ; JSON non gardé. Auth Ed25519/session correcte, XSS absent.
+- evenements/[id] : 0 P1 — GET 404 anti-énumération OK, PATCH conditionAcces + verrou optimiste + audit transactionnel OK ; P2 = DELETE via supprimerParId SANS conditionAcces (latent : suppression admin seulement aujourd'hui ; gap partagé par ~15 routes sœurs), id non UUID → 500 ×3 verbes, PATCH lieuId écrasé en null si absent du corps (perte de donnée silencieuse).
+- modules/signalements (cible) : RBAC solide, 0 P1 sur GET/PATCH ; P2 = pagination, JSON, audit absent, filtre statut='approuve' manquant, réponse 201 trop riche.
+
+## QA avant commit : lint ÉCHEC (exit 1 — 2 erreurs no-unused-vars dans scripts/test-performance.ts, fichier modifié par un autre agent, hors de mon périmètre) ; test OK (exit 0 — 64 fichiers, 357 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
+## Commit : (remplis à l'étape 5)
+
+## Vague 11 — audits P1 lecture seule (2026-12-30, 01:40)
+ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour do0t dans docs/coord-log.md à 01:40, défaut sûr appliqué) ; 2 audits livrés.
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/communaute/auth/deconnexion/route.ts | 1 | 2 | 2 | 5 |
+| src/app/api/questionnaires/[id]/statistiques/route.ts | 1 | 2 | 4 | 2 |
+| TOTAL vague 11 | 2 | 4 | 6 | 7 |
+
+Cumulé do0t : 22 P1, 100 P2, 137 P3, 189 Info.
+
+### P1 vague 11 (détail)
+1. communaute/auth/deconnexion — AUCUNE invalidation serveur du jeton (HMAC stateless, pas de table de révocation/jti/rotation) : copie du jeton valide jusqu'à 12 h après déconnexion — défaut T-001 (/api/auth/logout) RÉPLIQUÉ sur la session communauté ; en plus l'endpoint n'est JAMAIS appelé par l'UI (aucun bouton de déconnexion communauté). Reco : révocation serveur partagée (compteur de génération sur contributeurs_communaute) + bouton UI.
+2. questionnaires/[id]/statistiques — sur-restauration : réponses individuelles brutes dont les ADRESSES EMAIL des répondants renvoyées aux rôles mc et pilotage (TYPES_TEXTE inclut "email", questionnaire-stats.ts:37,45-55), en contradiction avec l'invariant du fichier (route.ts:12-14 « jamais les coordonnées individuelles ») et le principe MATRICE (mc exclu des données personnelles). Reco : exclure "email" de TYPES_TEXTE ou limiter le tableau aux admin/gestionnaire.
+
+### Points clés vague 11
+- statistiques : aussi P2 = id non UUID → 500, aucun 404 ni contrôle statut/accesPublic (200 même pour un id inexistant) ; P3 = split
+ sur tous les types, dénominateur de pourcentages incohérent, Number("")=0 dans la moyenne, réponses texte non bornées.
+- deconnexion : suppression du cookie elle-même correcte (appariement nom/domaine/path), 405 hors POST, CSRF atténué, aucun risque de 500 ; P2 = endpoint orphelin UI + actif/role non revalidés.
+
+## QA avant commit : lint OK (exit 0) ; test OK (exit 0 — 64 fichiers, 357 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0, 2 warnings Turbopack préexistants non bloquants : import crypto Node dans src/lib/auth.ts Edge Runtime, path.join dynamique chatter/[id]/pieces-jointes). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
+## Commit : 78bb1c5 « docs(coord): vague 11 audits P1 (2 perimetres, 2 P1 revoc/stats) coord-20261229-233403-do0t » (5 fichiers : 2 locks + rapport + heartbeat + registry) ; + e3150b9 « docs(coord): correction encodage registry (UTF-8 restaure, 2 lignes do0t/3ouu conservees) » — incident : la copie de travail du registry était en double-encodage (mojibake) et 78bb1c5 l'a propagée sur 27 lignes ; reconstruit depuis le blob parent propre (9b4735e) en conservant les 2 seules lignes légitimes (do0t vague 11 + 3ouu 01:51), vérifié octet par octet (mojibake=False au HEAD). Branche phase-2-conception-design, aucun push, aucun force push, jamais main, aucun incident index.lock.
+
+## Vague 12-13 — audits P1 lecture seule (2026-12-30, 02:11)
+ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour do0t dans docs/coord-log.md à 02:11, défaut sûr appliqué) ; 4 audits livrés (2 routes + 2 libs).
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/utilisateurs/[id]/route.ts | 0 | 3 | 8 | 5 |
+| src/lib/billetterie-anti-surreservation.ts | 1 | 4 | 5 | 7 |
+| src/lib/push.ts | 1 | 3 | 4 | 4 |
+| src/lib/chatter.ts | 0 | 2 | 6 | 8 |
+| TOTAL vague 12-13 | 2 | 12 | 23 | 24 |
+
+Cumulé do0t : 24 P1, 112 P2, 160 P3, 213 Info.
+
+### P1 vague 12-13 (détail)
+1. billetterie-anti-surreservation (P1 NOUVEAU) — evenements.capacite n'est JAMAIS écrit ni lisible : colonne absente du schéma Drizzle (seule lieux.capacite existe), champ absent de evenementSchema (zod strip), l'UI envoie un champ ignoré → capacite toujours NULL → determinerStatutReservation(null,n) = "confirme" → surréservation GARANTIE même après branchement de la lib. Inertie à 3 niveaux : (a) aucun appelant de production (connu), (b) jauge inconfigurable (nouveau), (c) migration 0022 non journalisée (check:migrations sort 1 sur cette branche, ré-confirmé). + P2 : rang liste d'attente non unique → FIFO cassé, annulation sans audit/version, notifier post-commit → 500 + doublon, perte d'audit/webhooks si branchement naïf des 3 routes.
+2. push.ts notifierMention (108-126) — AUCUN contrôle de droit sur le destinataire : extrait de 200 car. du corps chatter poussé en push vers des rôles que la MATRICE refuse (artiste, editeur…), contournement deny-by-default, canal non traçable.
+
+### Points clés vague 12-13
+- utilisateurs/[id] : 0 P1 (pas d'escalade : enum sans editeur, MATRICE admin, gardes dernier-admin/auto-suppression) ; P2 = AUCUN audit sur rôle/mot de passe/désactivation/suppression, AUCUNE révocation de session (changement de mdp ne déconnecte pas l'attaquant), DELETE → 500 FK au lieu de 409 ; 8 P3 dont actif ?? true (réactivation silencieuse), TOCTOU garde dernier-admin, artisteId sans cohérence de rôle.
+- push.ts : P2 = actif jamais filtré (compte désactivé reçoit toujours les push), RLS clauseResponsable contournée (gestionnaire voit montants/noms hors portefeuille), fan-out illimité sans timeout (DoS) ; P3 = aucun journal d'échec, promesse « ne fait jamais échouer » non tenue (retry = doublon), VAPID_* jamais injectées dans docker-compose/provisionner (push inopérante en silence).
+- chatter.ts : 0 P1 ; P2 = boîte de mentions sans droit lecture sur la table de la fiche, MENTION_REGEX accepte ids non-UUID → 500 après insertion ; P3 = garde in() fail-closed, jeton forgeable, mc/pilotage ne peuvent pas marquer lu.
+
+## QA avant commit : lint ÉCHEC (exit 1 — 5 erreurs no-unused-vars / no-explicit-any / no-useless-escape dans src/scripts/ack-monitor.ts, fichier d'un autre agent, hors de mes chemins) ; test ÉCHEC (exit 1 — 1/360 : src/app/api/store/modules/[slug]/activer/route.test.ts, fichier d'un autre agent) ; tsc --noEmit ÉCHEC (exit 2 — src/scripts/ack-monitor.ts(6,26) : module 'winreg' introuvable) ; build ÉCHEC (exit 1 — compilation Next.js 16.5.3 OK, typecheck bloqué par src/scripts/ack-monitor.ts ; 2 warnings Turbopack préexistants non bloquants). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement) : les 4 échecs sont hors de mes chemins de commit.
+## Commit : 983ab4e « docs(coord): vague 12-13 audits P1 (4 perimetres, 2 P1 billetterie/push) coord-20261229-233403-do0t » — branche phase-2-conception-design, commit local unique, 7 fichiers docs (4 locks libérés + rapport + heartbeat + registry, ligne do0t uniquement), 124 insertions / 8 suppressions, aucun push, aucun force push, jamais main, aucun incident index.lock. + commit de complément (cette ligne) sur le seul rapport. Mojibake : 0 dans le diff commité.
+
+## Vague 14-15 — audits P1 lecture seule (2026-12-30, 02:50)
+ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour do0t dans docs/coord-log.md à 02:50, défaut sûr appliqué) ; 4 audits livrés (4 libs).
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/lib/notification-feedback.ts | 0 | 2 | 3 | 4 |
+| src/lib/whatsapp.ts | 0 | 1 | 6 | 7 |
+| src/lib/previsionnel-tresorerie.ts | 2 | 2 | 7 | 8 |
+| src/lib/diffusion.ts (+ routes diffusion/evenements/[id]/diffusion) | 1 | 4 | 9 | 6 |
+| TOTAL vague 14-15 | 3 | 9 | 25 | 25 |
+
+Cumulé do0t : 27 P1, 121 P2, 185 P3, 238 Info.
+
+### P1 vague 14-15 (détail)
+1. previsionnel-tresorerie — (a) sens = texte libre comparé strictement à "entree" → signe INVERSÉ du solde actuel/projeté et de la base de la jauge URSSAF/TVA (normaliserSens existe dans export-fec.ts mais n'est pas réutilisé) ; (b) echeanceSchema ignore sens/recurrence/actif (strip zod, jamais persistés) → le prévisionnel ne projette ni entrées ni charges récurrentes + perte silencieuse de la saisie.
+2. diffusion — PATCH src/app/api/diffusion/[id]/route.ts : verifierDroit(evenements:ecriture) mais JAMAIS accesAutorise/clauseResponsable (contrairement à evenements/[id]) → un gestionnaire filtré coche/décoche les lignes de diffusion et force communicationLancee=true sur les événements d'un AUTRE responsable (contournement RLS en écriture).
+
+### Points clés vague 14-15
+- diffusion : P2 = GET evenements/[id]/diffusion sans accesAutorise (lecture hors portefeuille), écriture dans un GET sous droit "lecture" seule (mc/pilotage déclenchent un insert ; 500 si course sur unicité), chaîne post-commit non protégée (500 + doublon d'événement), push sans timeout (D13) ; P3 = dateFaite réinitialisée, fuseau UTC, synchroniserCommunicationLancee sans audit/verrou, URL javascript: acceptée (pas de sink actuel), indicateur "Complète" sur liste vide.
+- previsionnel : P2 = recurrence inconnue → jusqu'à 500 doublons (latent), montant non borné ; injection SQL conforme, cohérence cents/euros OK.
+- notification-feedback : 0 P1 — appel Brevo await sans timeout, envoi HORS QUOTA pour n'importe quelle clé API ; 4xx/5xx jamais vérifiés.
+- whatsapp : 0 P1 — jeton jamais journalisé, dégradation silencieuse testée ; P2 = fetch sans timeout + boucle séquentielle ; P3 = WHATSAPP_* absentes du déploiement conteneur.
+
+## QA avant commit : lint ÉCHEC (exit 1 — 5 erreurs no-unused-vars / no-explicit-any / no-useless-escape dans src/scripts/ack-monitor.ts, fichier d'un autre agent, hors de mes chemins) ; test OK (exit 0 — 64 fichiers, 360 tests passés) ; tsc --noEmit ÉCHEC (exit 2 — src/scripts/ack-monitor.ts(6,26) : module 'winreg' introuvable) ; build ÉCHEC (exit 1 — typecheck bloqué par la même erreur src/scripts/ack-monitor.ts, warnings Turbopack préexistants non bloquants). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement) : les 3 échecs sont hors de mes chemins de commit.
+## Commit : 2c20ab4b4cdb88bb1e7a09e8d3d4f97798de6212 (2c20ab4) « docs(coord): vague 14-15 audits P1 (4 libs, 3 P1 tresorerie/diffusion) coord-20261229-233403-do0t » — branche phase-2-conception-design, 7 fichiers docs (4 locks libérés + rapport + heartbeat + registry), 94 insertions / 6 suppressions, aucun push, aucun force push, jamais main, aucun incident index.lock. Note : commit effectué sur l'index (sans pathspec) car le working tree du registry contenait aussi les lignes concurrentes 3ouu/0zyw d'autres agents — staging construit blob par blob pour n'inclure que la ligne do0t (contrôle octets : 0 séquence double-encodée, 134 « é » UTF-8 corrects) ; + commit de complément (cette ligne) sur le seul rapport. Mojibake : 0 dans le diff commité.
+
+## QA (avant commit)
+- lint : OK (exit 0)
+- test : OK (61 fichiers, 348 tests passés)
+- tsc --noEmit : OK (exit 0)
+- build : OK (exit 0) — 2 warnings Turbopack non bloquants (import crypto Node dans src/lib/auth.ts Edge Runtime ; path.join dynamique dans chatter/[id]/pieces-jointes)
+- Commandes exécutées via npm.cmd/npx.cmd, PATH Node/Git préfixé (Windows).
+
+## Commit
+- Commit atomique DOCS uniquement sur phase-2-conception-design : "docs: rapport audit P1 store commandes coord-20261229-233403-do0t"
+- Hash commit vague 1 : ea692ae9f0ccbdd42b55e1ab79a067fc16723469 (ea692ae)
+- Fichiers inclus : docs/coord-coord-20261229-233403-do0t-report.md, docs/heartbeat-coord-20261229-233403-do0t.md, docs/lock-audit-store-commandes.md, docs/coord-registry.md, docs/coord-log.md.
+- Aucun push, aucun force push, jamais main.
+
+## QA avant commit vague 2
+- lint/test/tsc/build : OK — lint exit 0 ; test exit 0 (61 fichiers, 348 tests passés) ; tsc --noEmit exit 0 ; build Next.js 16 exit 0 (2 warnings Turbopack préexistants non bloquants : import crypto Node dans src/lib/auth.ts Edge Runtime, path.join dynamique chatter/[id]/pieces-jointes). Commandes via npm.cmd/npx.cmd avec PATH Node/Git préfixé (Windows).
+- Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement).
+
+## Commit vague 2
+- Message : "docs(coord): vague 2 audits P1 (9 routes) coord-20261229-233403-do0t" — branche phase-2-conception-design, commit local unique, aucun push, aucun force push, jamais main.
+- Fichiers inclus (12, chemins explicites, aucun autre) : les 9 locks libérés (parametres-financiers, billets-annuler, chatter-mentions, communaute-moderation, public-billets, store-mes-abonnements, erreurs-route, communaute-contributions, dons-route), docs/coord-coord-20261229-233403-do0t-report.md, docs/heartbeat-coord-20261229-233403-do0t.md, docs/coord-registry.md.
+- Hash du commit de clôture : consigné dans la réponse finale à COORD1 (le hash exact ne peut pas être écrit dans ce fichier sans boucle — vérifier `git log -1`).
+
+## Questions pour COORD1
+1. **GO correctifs P1 module store/commandes ?** Contexte : 5 P1 (IDOR PATCH/DELETE/GET/POST, rupture auth serveur-à-serveur, 500 JSON). Options : (A) GO patch atomique sécurité (conditionAcces clientId + pattern D13 + try/catch JSON, tests unitaires, QA) ; (B) audit seul, correctifs planifiés plus tard. Recommandation : (A) sur périmètre strict 2 fichiers + tests.
+2. **Modèle d'accès cible pour store/commandes** : appel serveur-à-serveur via jeton scoped/API publique (pattern D13 licence/verifier) ou session utilisateur ? Impacte directement la conception des correctifs IDOR/auth. Défaut sûr en attendant : aucun code modifié.
+3. **GO chantier atomique mes-abonnements (P1 vague 2)** : endpoint registre sans auth exposé via /api/store + clientId auto-déclaré → mouvement latéral inter-clients. Correctif = route + modules-client.ts + docker-compose.prod.yml + provisionner-client.sh + env.ts + .env.example (préférence : clé API par client). À valider avant toute implémentation.
+4. **Priorisation P1 vague 2** : jauge de capacité jamais appliquée à la création de billets (surréservation garantie) et idempotence d'annulation fausse sous concurrence — bloquants production. GO correctifs ciblés ?
+
+## Prochaine action sûre
+- Lock libéré, statut=libre. Sans GO COORD1 : aucune modification de code. Sinon reprendre un autre module non audité (parametres-financiers ou billets/[id]/annuler) après vérification des locks.

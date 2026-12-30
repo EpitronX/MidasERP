@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { contacts } from "@/db/schema-metier";
 import { estAutorise, type Role } from "@/lib/autorisation";
 import { verifierJetonSession } from "@/lib/auth";
+import { accesAutorise } from "@/lib/rls";
 import { idSchema } from "@/lib/validation";
 import ContactForm from "./contact-form";
 import Chatter from "@/components/chatter/chatter";
@@ -42,6 +43,17 @@ export default async function ContactPage({
     .limit(1);
 
   if (!contact) {
+    notFound();
+  }
+
+  // P1 scoping (arbitrage Q-C1, GO COORD1) : miroir page du patron API
+  // `src/app/api/evenements/[id]/route.ts:32-34` (et
+  // `src/app/api/contacts/[id]/export/route.ts:34`) — un contact d'un
+  // autre responsable est hors périmètre = 404 (notFound(), jamais 403,
+  // pour ne pas révéler l'existence). Rôles non filtrés
+  // (administrateur, pilotage, editeur) : accesAutorise = true, vue
+  // globale conservée (src/lib/rls.ts ROLES_FILTRES).
+  if (!accesAutorise(session, contact.responsableId)) {
     notFound();
   }
 

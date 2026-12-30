@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { contacts } from "@/db/schema-metier";
 import { estAutorise, type Role } from "@/lib/autorisation";
 import { verifierJetonSession } from "@/lib/auth";
+import { clauseResponsable } from "@/lib/rls";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,15 @@ export default async function ContactsPage() {
     redirect("/");
   }
 
-  const liste = await db.select().from(contacts);
+  // P1 scoping (arbitrage Q-C1, GO COORD1) : même périmètre que l'API
+  // sœur `src/app/api/contacts/route.ts:26` — les rôles filtrés
+  // (gestionnaire, mc, cf. src/lib/rls.ts ROLES_FILTRES) ne voient que
+  // leurs contacts (ou non assignés) ; administrateur/pilotage/editeur
+  // restent en vue globale (clauseResponsable = undefined).
+  const liste = await db
+    .select()
+    .from(contacts)
+    .where(clauseResponsable(session, contacts.responsableId));
 
   return (
     <main>

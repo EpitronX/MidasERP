@@ -47,6 +47,11 @@ export default function MouvementForm({
         rapproche,
         compteNum: compteNum || null,
         compteLib: compteLib || null,
+        // Le PATCH exige le verrouillage optimiste (champVersion) : renvoyer
+        // la version lue à l'ouverture du formulaire, sinon la route répond
+        // 400. Le POST n'attend pas ce champ, on ne l'envoie donc qu'en
+        // édition (spread conditionnel identique aux autres formulaires).
+        ...(mouvement ? { version: mouvement.version } : {}),
       }),
     });
 

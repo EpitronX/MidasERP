@@ -219,3 +219,52 @@
 12. Arbitrage RGPD : gate de consentement sur Sentry (cohérent avec OpenReplay) OU délibération « supervision d'erreurs strictement nécessaire » archivée dans D12/README ? À trancher avant tout code.
 13. GO pour `dataCollection: { userInfo/cookies/httpHeaders/urlQueryParams: false }` + correction du commentaire faux, de `README.md:565-568` et de `sentry.server.config.ts:15-17` ?
 14. Faut-il corriger le `ARG NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` sans défaut du `Dockerfile` (repli 0.1 en prod) et retirer `NEXT_PUBLIC_SENTRY_DSN` de `environment:` dans `docker-compose.prod.yml` ?
+
+---
+
+# Tour 5 — audit P1 de repli : `src/db/creer-editeur.ts`
+
+## Tâche / périmètre
+- Repli lecture seule : `src/db/creer-editeur.ts` (64 lignes, script `npm run db:creer-editeur` / `tsx`).
+- Éligibilité prouvée : `grep -il "creer-editeur" docs/lock-*.md` vide ; aucun lock actif ne couvre `src/db/*` (lock `23vr-creer-admin` cible un fichier différent) ; hors zones interdites ; jamais audité (1 seul commit `52e9745`, seules mentions = contexte dans mon rapport).
+- Lock d'audit : `docs/lock-audit-23vr-creer-editeur.md`, libéré en fin de tour.
+- Aucun fichier `src/` modifié, aucun commit code.
+
+## Constats
+
+### P1
+- P1-1 (L41-48) — Promotion/écrasement silencieux d'un compte existant, non journalisé (IDENTIQUE au P1-1 du tour 2 sur `creer-administrateur.ts`, quasi copie conforme) : si `EDITEUR_EMAIL` correspond à un compte existant (quel que soit son rôle, y compris compte désactivé), le script force `role: "editeur"`, `actif: true`, écrase `nom` et `motDePasseHash`, avec pour seul feedback `console.log("Mot de passe mis à jour…")`. Aucune écriture dans `audit_log` alors que `consignerAudit` existe « pour toute écriture critique ». L'ancien hash est définitivement perdu. Impact : `EDITEUR_EMAIL=<adresse d'un client>` promeut silencieusement un compte client en rôle MIDAS (lecture/écriture/suppression sur `erreursApplication` + `demandesAmelioration`, MATRICE `autorisation.ts`), sans trace. Recommandation : insert direct `db.insert(auditLog)` (utilisateurId null, chemin `script:db:creer-editeur`), confirmation explicite si rôle ≠ `editeur` (ex. `EDITEUR_CONFIRMER_PROMOTION=OUI`) ou refus code 1 avec ancien rôle affiché, message console rôle avant/après, `nom`/`actif` modifiés uniquement à la création.
+
+### P2
+- P2-2 (L15, 38, 52) — Email non validé ni normalisé : ni `.trim()`, ni `.toLowerCase()`, ni validation de format (le projet n'exporte pas `emailSchema` ; motif maison `z.string().trim().email()` de `utilisateurSchema`). `utilisateurs.email` est `unique` et la contrainte est sensible à la casse → `Admin@X.fr` vs `admin@x.fr` = compte fantôme inatteignable au login, ou échec unique non tracé. Recommandation : normaliser + valider avant `select`/`insert`, `exit(1)` sur échec ; idéalement extraire un `emailSchema` partagé (utilisable aussi par `creer-administrateur.ts` et le login).
+- P2-3 (L33 vs 44) — Aucun contrôle ni trace sur la cible : ce script est le SEUL chemin d'attribution du rôle `editeur` (exclu de l'UI : `utilisateurSchema.role` enum sans `editeur` ; MATRICE `utilisateurs` : écriture réservée à `administrateur`), donc toute personne avec shell + `DATABASE_URL` peut promouvoir n'importe qui sans barrière ni trace. Couplé à P1-1 : exiger domaine d'email explicite ou compte déjà `editeur` avant mise à jour.
+
+### P3
+- P3-4 (L35-55) — SELECT puis UPDATE/INSERT sans transaction ni verrou (TOCTOU ; échec propre sur contrainte `unique` en cas de concurrence ; probabilité faible pour un script one-shot).
+- P3-5 (L26-31) — Longueur ≥ 12 OK mais aucune complexité/entropie ; mot de passe transmis par variable d'env (visible dans `/proc`, `docker inspect`, historique shell).
+- P3-6 (L59-64) — `process.exit()` immédiat après opérations async : `exit(0)` peut tronquer le `console.log` en pipe/CI (opérateur ne voit pas « compte créé ») et coupe postgres.js sans fermeture gracieuse. Recommandation : `process.exitCode`.
+
+### Info
+- Info-7 : SQL 100 % paramétré (Drizzle `eq`/`.values`), aucun `sql` brut — conforme.
+- Info-8 : comparaison avec `creer-administrateur.ts` (tour 2) = structure identique ; le P1 s'applique tel quel aux DEUX scripts ; corrections à faire dans les deux, idéalement en extrayant une fonction partagée (`src/lib/comptes-bootstrap.ts`).
+- Info-9 : rôle `editeur` exclu de l'UI et de la MATRICE (design voulu) ; seul garde-fou réel = discrétion de l'opérateur → d'où l'importance de P1-1. Blast radius : `erreursApplication` + `demandesAmelioration` (lecture/écriture/suppression).
+- Info-10 : `src/lib/audit.ts` (`consignerAudit`) exige un `NextRequest` donc inutilisable tel quel depuis un script ; la table `audit_log` est insérable directement — infrastructure disponible mais inutilisée.
+- Info-11 : `EDITEUR_EMAIL`/`EDITEUR_MOT_DE_PASSE`/`EDITEUR_NOM` absents de `.env.example` (règle AGENTS.md) ; homonymes trompeurs `EDITEUR_RAISON_SOCIALE`/`ADRESSE`/`RCS`/`CONTACT` déjà présents et sans rapport → documenter les 3 variables commentées.
+- Info-12 : hash `scryptSync` + sel 16 octets + `timingSafeEqual` — robuste (calculé avant le `select`, inoffensif).
+- Info-13 : `EDITEUR_NOM ?? "Éditeur MIDAS"` écrase le nom réel d'un compte existant (inclus dans P1-1) → n'appliquer `nom` qu'à la création.
+- Git : arbre propre sur la cible, 1 seul commit `52e9745`, exécution via `tsx` (`package.json:22`).
+
+## QA
+- Aucun fichier `src/` modifié → QA code non requis. Re-QA du tree avant commit 5 : tests OK (446/446), `tsc --noEmit` OK, `npm.cmd run build` OK (Next 16.5.3, 115/115 pages) ; `npm.cmd run lint` ÉCHEC sur `scripts/coord-io.ts:15` (import `dirname` inutilisé) — fichier UNTRACKED d'un autre agent, hors périmètre 23VR, toujours en défaut, signalé à COORD1 (bloquant CI) ; mémoire 5238236 kB.
+
+## Commit
+- Commit 1 : `8679baf` (tour 1, T-037).
+- Commit 2 : `1b7a0fb` (tour 2, creer-administrateur).
+- Commit 3 : `979fd32` + `6ebddb1` (tour 3, sentry.server.config.ts).
+- Commit 4 : `2dcef7d` + `cd514bd` (tour 4, instrumentation-client.ts).
+- Commit 5 : à renseigner — `docs(coord): audit P1 src/db/creer-editeur.ts + clôture tour 5 (23VR)`.
+
+## Questions pour COORD1 (suite)
+15. GO pour corriger P1-1 des DEUX scripts de bootstrap (`creer-administrateur.ts` + `creer-editeur.ts`) : journal `audit_log` + confirmation avant promotion silencieuse + message rôle avant/après ? Extraction d'une fonction partagée `src/lib/comptes-bootstrap.ts` avec tests `vi.stubEnv` ?
+16. Faut-il documenter `ADMIN_*` et `EDITEUR_*` dans `.env.example` (règle « toute nouvelle variable ») en distinguant bien les homonymes `EDITEUR_RAISON_SOCIALE` etc. ?
+17. Reste-t-il une tâche A_FAIRE attribuable ou un STOP attendu ? Ma file ne propose plus que des tâches lockées/réservées COORD1 ; je continue les audits sûrs en attendant.

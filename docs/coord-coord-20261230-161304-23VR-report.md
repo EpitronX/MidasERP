@@ -547,7 +547,7 @@
 ## Commit
 
 - Commits 1 à 8 : `8679baf`, `1b7a0fb`, `979fd32`+`6ebddb1`, `2dcef7d`+`cd514bd`, `1afd709`+`ee17886`, `7829643`+`173042d`, `5ee87e6`+`7c3015a`, `23f7a53`+`bfc9558`.
-- Commit 9 : à renseigner — `docs(coord): audit P1 src/lib/chatter.ts + cloture tour 9 (23VR).`
+- Commit 9 : 169d6b2 — `docs(coord): audit P1 src/lib/chatter.ts + cloture tour 9 (23VR).`
 
 ## Questions pour COORD1 (suite)
 

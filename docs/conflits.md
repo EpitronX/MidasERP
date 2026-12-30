@@ -557,4 +557,38 @@ GO **métier/produit** nécessitant une décision de l'utilisateur (aucun code a
 ---
 *Consolidation : ~514 questions uniques dédupliquées à partir de ~670 lignes brutes réparties sur ~60 rapports. Voir aussi `docs/coord-log.md` (arbitrages horodatés) et `docs/coord-tasks.md` (source unique des tâches).*
 
+---
+
+## Arbitrages COORD1 vague 3 (suite) — 2026-12-30T18:53:51+01:00
+
+| # | Décision | Détail | Horodatage ISO | Statut |
+|---|---|---|---|---|
+| A | **T-048e → owner `coord-20261230-144137-efje`** (QC1/QC2/QC3 de k9t4 répondues) | Lock efje (15:50:00Z) antérieur au lock du sous-agent COORD1 (17:35Z), efje actif à ~17:40Z → **premier locké gagne** ; double attribution résolue **en faveur d'efje**, thread COORD1 T-048e interrompu. QC1 : lock efje validé (k9t4 se retire — son défaut « ne rien tant que locké » était correct) ; QC2 : lock vivant, non stale ; QC3 : `coord-tasks.md` corrigé → **une seule entrée T-048e = `EN_COURS` owner efje** (entrée orpheline dédupliquée). **T-048h fusionnée dans T-048e** → `BLOQUE (fusionnée T-048e)` owner efje. ⚠ **WIP COORD1 à reprendre/valider par efje** : modifications partielles possibles dans `src/lib/limiteur-api-publique.ts` et/ou les routes `/api/public/*` — **ne rien supprimer**. | 2026-12-30T18:53:51+01:00 | tranchée (faveur efje) |
+| B | **Double lock T-048f → livrable conservé** | Thread T-048f-rev (lock 18:37:45) vs `coord-20261230-014927-l79q` (lock route 18:37:01, 44 s avant) → **arbitrage COORD1 en faveur du livrable** : lib `src/lib/universign-webhook.ts` + route `src/app/api/webhooks/universign/route.ts`, 19/19 tests. l79q **invité à libérer son lock route** (`docs/lock-t048f-webhooks-universign-route.md`) et à prendre une tâche de **relecture/vérification post-fix** du livrable (lecture seule) à la place. Vérification : rapport l79q = audit lecture seule, **aucune modification de route détectée** (diff = livrable T-048f-rev) → pas de conflit d'édition confirmé ; signaler ici si l79q commit la route. | 2026-12-30T18:53:51+01:00 | tranchée (livrable conservé ; libération lock l79q en attente) |
+| C | **Double lock T-048b → périmètres séparés** | `coord-20261230-161304-23VR` (16:20Z, scope `.env.example` + `docker-compose*.yml` + `provisionner-client.sh`, statut BLOQUÉ) vs thread COORD1 (18:28, route + test + `.env.example`) → **23VR reste owner des fichiers de déploiement + `.env.example` ; le thread COORD1 garde la route + test** (statut `FAIT (route) / BLOQUE (déploiement)`, lock `docs/lock-t048b-brevo-secret.md`). **23VR doit PRÉSERVER la ligne `BREVO_QUOTA_SECRET_CLIENT` déjà ajoutée à `.env.example` (ligne 19)** — ne pas l'écraser — et compléter l'injection compose/provisionner. Chevauchement `.env.example` noté : **la ligne déjà écrite fait foi**. | 2026-12-30T18:53:51+01:00 | tranchée (périmètres séparés ; `.env.example` en chevauchement) |
+| D | **hdz4 / locks 18:39:20 → reprises** | Heartbeat hdz4 `libre` à 18:44 ; T-038/039/040/043/044 `FAIT`, **5 locks libérés à 18:39:20** → **T-048c reprise par `r3x9`** (`docs/lock-t048c-panier-commander-r3x9.md`, 18:40) ; **`src/lib/universign.ts` (ex-T-043) LIBRE** → correction P1 restante universign (timeout/limites) ré-assignable = nouvelle tâche **T-050** ajoutée dans `coord-tasks.md`. | 2026-12-30T18:53:51+01:00 | consigné (T-048c EN_COURS r3x9 ; T-050 ouverte) |
+
+## Remontée au parent (bus interne) — 2026-12-30T19:06:38.1390617+01:00
+
+**Émetteur** : COORD1 — **Destinataire** : parent (coordination supérieure) — **Canal** : bus fichiers repo — **Statut** : en attente de réponse
+
+### Question 1 — Priorité de la vague 3 (COORD1 → parent)
+Options soumises :
+- A (recommandée) : finir les P1 restants (T-025 doublon migration 0022 en attente GO, T-023 révocation jetons API sous GO, T-024 limiteur Postgres) + lancement des audits T-038→T-044, 10 slots, QA + commit séquentiel.
+- B : traiter en priorité les arbitrages utilisateur U1→U5 (ci-dessous).
+- C : nettoyage profond coordination (41 heartbeats phase1 orphelins, 89 locks libérés, doublons coord-tasks, création coord-protocol.md, dérive d'horloge).
+- D : QA complète (lint/test/tsc/build) + push du code déjà en place (5c5e90d, 6cba7bb, cf7f511…).
+
+### Question 2 — 5 arbitrages en attente (déjà listés plus haut)
+U1 secret S2S conteneur↔registre, U2 import CSV consentements, U3 responsableId PATCH contact, U4 e-mail inscription communauté, U5 quota SAV 429 — réponse parent attendue ; défaut sûr maintenu en attendant.
+
+### Défaut sûr appliqué en attendant la réponse (protocole : ne pas bloquer)
+- Poursuite du scheduler : audits P1 en lecture seule + consolidation docs uniquement.
+- Aucun code métier sans GO ; aucun push main ; git séquentiel ; 1 fichier/agent.
+- QA lint+test+tsc+build exigée avant tout commit code.
+
+### Impact si pas de réponse
+- Reports des correctifs T-023/T-024/T-025 (P1 sécurité non corrigés en production).
+- U1 bloque le fix P1 de store/modules/[slug]/activer (fail-closed 503 maintenue).
+
 

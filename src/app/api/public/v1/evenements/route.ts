@@ -10,6 +10,10 @@ import {
   reponseProbleme,
   verifierDroitApiV1,
 } from "@/lib/api-publique-v1";
+import {
+  lireCorpsJson,
+  verifierDebitProbleme,
+} from "@/lib/limiteur-api-publique";
 import { evenementSchema, validerCorps } from "@/lib/validation";
 import { declencherWebhook } from "@/lib/webhooks";
 
@@ -34,11 +38,15 @@ const OPTIONS = {
 } as const;
 
 export async function GET(request: NextRequest) {
+  const debit = verifierDebitProbleme(request, "public:v1:evenements:lecture");
+  if (debit) return debit;
+
   const refus = verifierDroitApiV1(request, "evenements", "lecture");
   if (refus) return refus;
 
   const requete = analyserRequeteListe(request.nextUrl.searchParams, OPTIONS);
-  if (!requete.ok) return reponseProbleme(requete.statut, requete.titre, requete.detail);
+  if (!requete.ok)
+    return reponseProbleme(requete.statut, requete.titre, requete.detail);
 
   const { tri, curseur, limite, champs } = requete;
   const colonne = tri.champ === "nom" ? evenements.nom : evenements.date;
@@ -82,15 +90,17 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const debit = verifierDebitProbleme(request, "public:v1:evenements:ecriture");
+  if (debit) return debit;
+
   const refus = verifierDroitApiV1(request, "evenements", "ecriture");
   if (refus) return refus;
 
-  let corps: unknown;
-  try {
-    corps = await request.json();
-  } catch {
-    return reponseProbleme(400, "Corps JSON invalide");
+  const lecture = await lireCorpsJson(request);
+  if (!lecture.ok) {
+    return reponseProbleme(lecture.statut, lecture.message);
   }
+  const corps = lecture.corps;
 
   const validation = validerCorps(evenementSchema, corps);
   if (!validation.succes) {

@@ -3,23 +3,32 @@ import { db } from "@/db";
 import { demandesAmelioration } from "@/db/schema-metier";
 import { reponseProbleme } from "@/lib/api-publique-v1";
 import { obtenirJetonApiPublique } from "@/lib/autorisation";
+import {
+  lireCorpsJson,
+  verifierDebitProbleme,
+} from "@/lib/limiteur-api-publique";
 import { notifierNouveauFeedback } from "@/lib/notification-feedback";
 import { demandeAmeliorationSchema, validerCorps } from "@/lib/validation";
 
 // API publique versionnee v1 : canal de demandes d'amelioration, ouvert a
 // toute cle API valide quel que soit son scope (comme /api/public/demandes-amelioration).
 export async function POST(request: NextRequest) {
+  const debit = verifierDebitProbleme(
+    request,
+    "public:v1:demandes-amelioration:ecriture",
+  );
+  if (debit) return debit;
+
   const jeton = obtenirJetonApiPublique(request);
   if (!jeton) {
     return reponseProbleme(401, "Jeton invalide, expire ou absent");
   }
 
-  let corps: unknown;
-  try {
-    corps = await request.json();
-  } catch {
-    return reponseProbleme(400, "Corps JSON invalide");
+  const lecture = await lireCorpsJson(request);
+  if (!lecture.ok) {
+    return reponseProbleme(lecture.statut, lecture.message);
   }
+  const corps = lecture.corps;
 
   const validation = validerCorps(demandeAmeliorationSchema, corps);
   if (!validation.succes) {
@@ -35,7 +44,10 @@ export async function POST(request: NextRequest) {
       utilisateurId: null,
       page: validation.donnees.page ?? null,
     })
-    .returning({ id: demandesAmelioration.id, statut: demandesAmelioration.statut });
+    .returning({
+      id: demandesAmelioration.id,
+      statut: demandesAmelioration.statut,
+    });
 
   await notifierNouveauFeedback({
     titre: validation.donnees.titre,
@@ -45,5 +57,8 @@ export async function POST(request: NextRequest) {
     auteurEmail: null,
   });
 
-  return NextResponse.json({ id: cree.id, statut: cree.statut }, { status: 201 });
+  return NextResponse.json(
+    { id: cree.id, statut: cree.statut },
+    { status: 201 },
+  );
 }

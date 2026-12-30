@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
 import { verifierDroitApiPublique } from "@/lib/autorisation";
+import { lireCorpsJson, verifierDebit } from "@/lib/limiteur-api-publique";
 import { evenementSchema, validerCorps } from "@/lib/validation";
 import { declencherWebhook } from "@/lib/webhooks";
 
@@ -11,19 +12,36 @@ import { declencherWebhook } from "@/lib/webhooks";
 // Mêmes schémas et mêmes tables que la route interne /api/evenements,
 // qui reste réservée à la session cookie.
 export async function GET(request: NextRequest) {
+  const debit = verifierDebit(request, "public:evenements:lecture");
+  if (debit) return debit;
+
   const refus = verifierDroitApiPublique(request, "evenements", "lecture");
   if (refus) return refus;
 
-  const liste = await db.select().from(evenements).orderBy(desc(evenements.date));
+  const liste = await db
+    .select()
+    .from(evenements)
+    .orderBy(desc(evenements.date));
 
   return NextResponse.json(liste);
 }
 
 export async function POST(request: NextRequest) {
+  const debit = verifierDebit(request, "public:evenements:ecriture");
+  if (debit) return debit;
+
   const refus = verifierDroitApiPublique(request, "evenements", "ecriture");
   if (refus) return refus;
 
-  const validation = validerCorps(evenementSchema, await request.json());
+  const lecture = await lireCorpsJson(request);
+  if (!lecture.ok) {
+    return NextResponse.json(
+      { error: lecture.message },
+      { status: lecture.statut },
+    );
+  }
+
+  const validation = validerCorps(evenementSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

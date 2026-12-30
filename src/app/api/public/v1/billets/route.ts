@@ -10,6 +10,10 @@ import {
   reponseProbleme,
   verifierDroitApiV1,
 } from "@/lib/api-publique-v1";
+import {
+  lireCorpsJson,
+  verifierDebitProbleme,
+} from "@/lib/limiteur-api-publique";
 import { billetSchema, validerCorps } from "@/lib/validation";
 import { declencherWebhook } from "@/lib/webhooks";
 
@@ -30,11 +34,15 @@ const OPTIONS = {
 } as const;
 
 export async function GET(request: NextRequest) {
+  const debit = verifierDebitProbleme(request, "public:v1:billets:lecture");
+  if (debit) return debit;
+
   const refus = verifierDroitApiV1(request, "billets", "lecture");
   if (refus) return refus;
 
   const requete = analyserRequeteListe(request.nextUrl.searchParams, OPTIONS);
-  if (!requete.ok) return reponseProbleme(requete.statut, requete.titre, requete.detail);
+  if (!requete.ok)
+    return reponseProbleme(requete.statut, requete.titre, requete.detail);
 
   const { tri, curseur, limite, champs } = requete;
   const comparer = tri.sens === "asc" ? gt : lt;
@@ -66,7 +74,10 @@ export async function GET(request: NextRequest) {
   const derniere = page.at(-1);
   const curseurSuivant =
     aSuivant && derniere
-      ? encoderCurseur({ valeur: derniere.dateAchat.toISOString(), id: derniere.id })
+      ? encoderCurseur({
+          valeur: derniere.dateAchat.toISOString(),
+          id: derniere.id,
+        })
       : null;
 
   return NextResponse.json(
@@ -78,15 +89,17 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const debit = verifierDebitProbleme(request, "public:v1:billets:ecriture");
+  if (debit) return debit;
+
   const refus = verifierDroitApiV1(request, "billets", "ecriture");
   if (refus) return refus;
 
-  let corps: unknown;
-  try {
-    corps = await request.json();
-  } catch {
-    return reponseProbleme(400, "Corps JSON invalide");
+  const lecture = await lireCorpsJson(request);
+  if (!lecture.ok) {
+    return reponseProbleme(lecture.statut, lecture.message);
   }
+  const corps = lecture.corps;
 
   const validation = validerCorps(billetSchema, corps);
   if (!validation.succes) {

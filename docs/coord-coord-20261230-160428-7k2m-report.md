@@ -539,3 +539,28 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 20 : 4 P1 / 7 P2 / 7 P3 / 11 Info (2 audits livrés, 1 arrêté sur lock).**
 **Total cumulé (53 audits livrés) : 52 P1 / 138 P2 / 206 P3 / 251 Info.**
+
+## Constats — vague 21 (audits lecture seule)
+
+### Audit 59 — `src/lib/modules-capacites.ts` : 0 P1 / 2 P2 / 4 P3 / 4 Info
+
+- P2-1 — rien n'oblige une capacité ajoutée à la liste à avoir une branche hôte sandbox correspondante (capacité « fantôme » silencieuse) → test itératif liste↔sandbox. P2-2 — `z.enum(CAPACITES_DISPONIBLES)` jamais testé (`validation.test.ts`).
+- P3 : aucun test dédié, `contexteClient` codé en dur dans `executer`, filtre de revue qui n'intersecte pas la liste fermée (défense en profondeur), Map « dernière `en_revue` gagne » incohérente avec le tri de la revue.
+- Info : source unique + deny-by-default réel en 3 points ✓, `text[] NOT NULL` (pas de null à gérer) ✓, UI échappée ✓, règle de classification déjà documentée en tête de fichier.
+
+### Audit 60 — `src/app/api/modules/[id]/wasm/route.ts` : 0 P1 / 7 P2 / 3 P3 / 6 Info
+
+- P2 (W1) — **contrôle d'intégrité mort** : `wasmHacheSha256` écrit (`route.ts:71`) jamais relu (2 occurrences dans tout `src/`) → TOCTOU disque, contrat `schema.ts:340` non tenu (gradé P2, cohérent K1/M25/SB4).
+- W2 — corps bufferisé avant contrôle de taille, pas de garde `Content-Length`. W3 — validation limitée à 4 octets, pas de `WebAssembly.validate`. W4 — anciens binaires jamais purgés (`unlink` absent, purge hebdo hors `wasm-modules`, commentaire « remplace » trompeur). W5 — écriture disque non compensée si l'update échoue. W6 — aucune audit du dépôt d'un binaire exécutable. W7 — zéro test sur toute la famille `api/modules/**`.
+- P3 — `id` non uuid → 500, `formData()` sans try → 500, 201 = ligne complète (fuite de `wasmChemin` absolu) + WHERE sans `eq(statut,"approuve")` + 201 vide possible.
+- Info : `verifierDroit` + filet RBAC + proxy = 3 niveaux ✓, chemin UUID hors `public/` ✓, codes 400×3/409/201, **route orpheline** (aucun appelant), tri `revuLe DESC` = `NULLS FIRST`.
+
+### Audit 61 — `src/app/api/store/modules/[slug]/executer/route.ts` : 1 P1 / 3 P2 / 4 P3 / 4 Info
+
+- **P1-1** — aucun `route.test.ts` alors que la matrice de codes (503/401/400/403×2/404×2/409×2/500/422) et les 2 gardes IDOR sont testables sur le modèle de la jumelle `activer/route.test.ts`.
+- P2-1 — `executerModule` appelé hors `try` (`route.ts:173-182`) + `createPlugin` hors du try interne → 500 non-JSON sur binaire corrompu. P2-2 — comparaison `secret !== REGISTRE_SECRET` non `timingSafeEqual` (contrairement au reste de la codebase). P2-3 — `entree` sans borne de taille.
+- P3 — aucune trace d'exécution, aucun limiteur, `readFile` en échec → 500 au lieu de 409, `deploiements.limit(1)` sans tri (non déterministe).
+- Info : auth `X-REGISTRE-SECRET`+`X-CLIENT-ID` conforme D13 ✓, double contrôle anti-IDOR ✓, filtre `approuve`→404 + abonnement→403 + WASM→409 confirmés ✓, matrice de codes complète avec 422 ✓.
+
+**Total vague 21 : 1 P1 / 12 P2 / 11 P3 / 14 Info.**
+**Total cumulé (56 audits livrés) : 53 P1 / 150 P2 / 217 P3 / 265 Info.**

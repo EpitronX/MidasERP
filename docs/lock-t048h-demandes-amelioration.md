@@ -3,8 +3,10 @@
 - tâche : **T-048h** (P1) — scope + plafond sur la route
   `src/app/api/public/demandes-amelioration/route.ts` (P1-C16)
 - owner : **COORD1-vague3**
-- statut : **locké**
+- statut : **libéré**
 - horodatage : 2026-12-30T20:20:00+01:00
+- note de clôture : T-048h livré, commit `b2f4f45`, 8/8 tests,
+  QA lint/tsc/build OK, clôturé COORD1
 - fichiers cibles :
   - `src/app/api/public/demandes-amelioration/route.test.ts` (**nouveau**,
     test colocalisé : critère QA « test dépassement plafond = refus »)

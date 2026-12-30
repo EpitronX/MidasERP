@@ -46,11 +46,6 @@ services:
     # en 127.0.0.1:5433. Jamais exposé sur 0.0.0.0 (pare-feu inchangé).
     ports:
       - "127.0.0.1:5433:5432"
-    # Port hôte limité à la loopback : outillage d'exploitation depuis le
-    # VPS (npm run db:creer-admin, db:seed, pg_dump — cf. runbook § 2.4),
-    # jamais exposé à Internet.
-    ports:
-      - "127.0.0.1:5433:5432"
     volumes:
       - registre_db_data:/var/lib/postgresql/data
     healthcheck:

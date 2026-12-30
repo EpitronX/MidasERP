@@ -768,3 +768,27 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 29 : 1 P1 / 6 P2 / 10 P3 / 13 Info.**
 **Total cumulé (80 audits livrés) : 73 P1 / 217 P2 / 302 P3 / 382 Info.**
+
+## Constats — vague 30 (audits lecture seule)
+
+### Audit 86 — `src/app/api/consentements/[id]/route.ts` : 3 P1 / 3 P2 / 1 P3 / 6 Info
+
+- **P1-1** — aucun `conditionAcces`/`accesAutorise` sur les 3 handlers alors que `gestionnaire` est un rôle filtré et que `consentements` n'a pas de colonne de périmètre → un gestionnaire lit/réécrit/supprime les preuves RGPD de TOUS les contacts (arbitrage Q-C1 « historique partagé » ouvert). **P1-2** — PATCH accepte `contactId`/`type`/`accorde` → réécriture d'une preuve append-only (inverse un retrait, ré-attribue une preuve, Q-C3/#125/#132). **P1-3** — DELETE hard sans motif RGPD exigé (Q-C4).
+- P2 — `id` non uuid → 500 (3 handlers), FK `contactId` → 500, **UI d'édition cassée** (PATCH exige `version`, le formulaire ne l'envoie pas → 400 systématique). P3 — 0 test de route.
+- Info : `verifierDroit` 8/8 handlers ✓, seul handler du projet avec le try/catch JSON de référence ✓, double filet RBAC ✓, mass-assignment strip ✓, écritures auditées (mais motif absent), concordance avec `coord-audit-consentements` + synthèse P1-A09/A10/G04.
+
+### Audit 87 — `src/app/mes-evenements/page.tsx` : 0 P1 / 1 P2 / 2 P3 / 4 Info
+
+- P2 — garde `role === "artiste"` absente (confirmée) : la page ne teste que la présence de session, la route jumelle refuse en 403 → URL directe = lecture des dates pour un gestionnaire/mc lié (nav masquée ≠ garde). Latent : table `evenements_artistes` jamais alimentée (0 écriture).
+- P3 — pas de redirection sans session (200 + « Aucune date »), liste non bornée.
+- Info : scopage `artisteId` relu en base ✓, duplication exacte page ≡ route (extraire une fonction `src/lib/`), échappement JSX OK, `session.role` disponible sans toucher à `auth.ts`.
+
+### Audit 88 — `src/app/api/lieux/route.ts` + `[id]/route.ts` : 0 P1 / 4 P2 / 6 P3 / 7 Info
+
+- Auth 3 niveaux conforme (4/4 handlers), MATRICE `lieux` deny-by-default ✓, **audit des écritures conforme** (`creerAvecAudit`/`modifierAvecAudit`/`supprimerAvecAudit`), zod strip ✓ — aucun P1.
+- P2 — `request.json()` non gardé → 500 (2 handlers, chantier transverse ~25 routes), 0 test de route, **409 FK probablement jamais atteint** (catch FK dans une transaction sans SAVEPOINT → COMMIT échoue 25P02 → 500 ; racine dans `ecriture-auditee.ts` verrouillé hdz4 → GO COORD1 requis).
+- P3 — GET non paginé/non trié avec `contact` (nom+tel tiers) alors que la page liste lit la DB directement, POST non idempotent (pas d'`UNIQUE(nom)`), `capacite` sans `.max()` (overflow PG), `id` non uuid → 500, 409 renvoie `actuel` complet.
+- Info : antériorité confirmée sans aucun correctif appliqué (e9ad/k9t4/3ouu/do0t), locks partagés à coordonner (`ecriture-auditee.ts`, `validation.ts`).
+
+**Total vague 30 : 3 P1 / 8 P2 / 9 P3 / 17 Info.**
+**Total cumulé (83 audits livrés) : 76 P1 / 225 P2 / 311 P3 / 399 Info.**

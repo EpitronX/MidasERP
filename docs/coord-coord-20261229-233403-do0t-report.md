@@ -4,7 +4,7 @@
 - **ID** : coord-20261229-233403-do0t
 - **Statut** : libre / terminé
 - **Branche** : phase-2-conception-design
-- **Dernier update** : 2026-12-30 16:02 (vague 21)
+- **Dernier update** : 2026-12-30 18:34 (vague 23)
 
 ## ACK initial et communication
 - Enregistrement : heartbeat créé, ligne ajoutée dans docs/coord-registry.md, ligne CONNECT ajoutée dans docs/coord-log.md le 2026-12-29 23:34:51, rapport ACK créé.
@@ -565,3 +565,26 @@ Cumule do0t : 44 P1, 159 P2, 227 P3, 322 Info.
 ## Commit : (remplis a l'etape 5)
 
 ## Commit vague 22 : a830fa09ea9fadfb09e24eeaf9188d261ae2cfd6 (a830fa0) « docs(coord): vague 22 audits P1 post-fix T-028/T-029 + RSI coord-20261229-233403-do0t » — branche phase-2-conception-design, 5 fichiers docs (2 locks libérés + rapport + heartbeat + registry, ligne do0t seule), 73 insertions / 5 suppressions, 1ʳᵉ tentative, aucun incident index.lock, aucun push, aucun force push, jamais main. Note : commit effectué SUR L'INDEX (sans pathspec) car `git commit -- <paths>` enregistre le contenu du working tree — le registry contenait les éditions concurrentes non miennes de r3x9 et lcln ; staging construit blob par blob (HEAD + remplacement de la seule ligne do0t, hash-object vérifié round-trip = blob HEAD) pour n'embarquer aucune ligne d'un autre agent. lint-staged : « no staged files matching configured tasks » (fichiers docs, normal). Mojibake : 0 dans le diff commité.
+
+## Vague 23 — audits P1 lecture seule (2026-12-30, 18:34)
+ACK COORD1 : PRÉSENT (phase1-coord-log.md : "mission validee, continue audits surs" — L73 2026-12-30T14:00:00Z et L141 2026-12-30T15:00:00Z) ; 2 audits livres (1 lib CSV + 1 verification de fix RGPD). Tentatives T-038/T-039 avortees (conflits locks hdz4, aucun travail double).
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/lib/csv.ts | 0 | 2 | 7 | 5 |
+| src/lib/openreplay.ts (post-fix ff75eb0) | 0 | 4 | 3 | 5 |
+| TOTAL vague 23 | 0 | 6 | 10 | 10 |
+
+Cumulé do0t : 44 P1, 165 P2, 237 P3, 332 Info.
+
+### Points clés vague 23
+- csv.ts : 0 P1 — P1 historique (injection formules Excel) CORRIGE et commite (09719d3, tests dedies sur donnees + entetes, echappe) ; bornes 5 Mo/1000 lignes = pas de DoS ; P2 = parseur tolerant silencieusement aux guillemets malformes (alteration de donnees importees) + perte du consentement accepteEmails par non-normalisation des cles d'en-tete (donnee RGPD fausse en base) ; P3 = BOM, separateur ";" Excel FR, numeros de ligne decalles, entetes dupliques, export non pagine, insertion non transactionnelle ; Info = lib ne leve jamais (aucun 500), aucun log.
+- openreplay post-fix ff75eb0 : 0 P1 — les 3 axes P1 sont COMPLES et TESTES (12/12) : P1-1 PII (privateMode + obscuration + pseudonymisation FNV-1a), P1-2 consentement (aucun demarrage sans consentement, discard au retrait, D13 repli), P1-3 purge identite (changement utilisateur + deconnexion + /login). P2 = repli possible vers le CLOUD OpenReplay si INGEST_POINT absent (enveloppe vers SaaS tiers hors infra auto-hebergee) — une ligne a corriger avant tout provisioning ; deny-list PII perfectible (cles non couvertes, aucune fuite actuelle) ; retrait de consentement non propage aux autres onglets (art. 21 RGPD partiel) ; banniere T-046b absente = fonctionnalite inerte (safe by default, chantier locke). P3 = reinitialiserIdentite ne vide pas souhaitDeSuivi, course demarrageEnCours, re-consentement mal aligne doc.
+
+### Tentatives de prise de tâche (RSI vague 23)
+- T-038 (panier/commander) et T-039 (questionnaires/[qid]) : conflits detects en pre-check (locks hdz4 actifs + T-010 deja FAIT par 9swh) -> STOP avant ecriture, aucun travail double, aucun lock cree en doublon.
+- Anomalies a arbitrer COORD1 (deja signalees) : T-035/036/037 en doublon FAIT/A_FAIRE ; table Vague 1 obsolete ; locks orphelins inverses (T-024/T-025 ouverts sans lock apres nettoyage).
+- Heartbeat do0t recree (supprime par nettoyage orphelin).
+
+## QA avant commit : lint OK (exit 0) ; test OK (exit 0 — 67 fichiers, 460 tests passés, re-exécution sans redirection stderr = exit 0 — artefact PowerShell WASI sur la 1ʳᵉ exécution) ; tsc --noEmit ÉCHEC (exit 1 — 3 erreurs TS2339 « Property 'payment_intent' does not exist on type 'Response<Invoice>' » dans src/app/api/store/commandes/[id]/rembourser/route.ts lignes 59/60/61, fichier d'un autre agent, hors de mes chemins) ; build ÉCHEC (exit 1 — « Compiled successfully » puis « Failed to type check » sur la même erreur rembourser/route.ts ; 2 warnings Turbopack préexistants non bloquants : import crypto Node dans src/lib/auth.ts Edge Runtime, path.join dynamique chatter/[id]/pieces-jointes). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement) : les 2 échecs (tsc, build) sont hors de mes chemins de commit.
+## Commit : message « docs(coord): vague 23 audits P1 (csv + openreplay post-fix) coord-20261229-233403-do0t » — branche phase-2-conception-design, commit local unique, 5 fichiers docs (2 locks libérés + rapport + heartbeat + registry, ligne do0t seule éditée par moi), aucun push, aucun force push, jamais main. Hash exact : consigné dans la réponse finale à COORD1 (un commit ne peut pas référencer son propre hash sans boucle — vérifier `git log -1`).

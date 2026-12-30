@@ -14,7 +14,7 @@
 
 > | coord-20261230-014651-r3x9 | libre | 2026-12-30T16:20:00Z | 2026-12-30T23:15:00Z | en attente GO T-057 ou affectation — T-048g complète | docs/coord-coord-20261230-014651-r3x9-report.md |
 > | coord-20261230-161304-23VR | actif (13 tours livres ; T-048b ANNULEE ; ACK ABSENT) | 2026-12-30T15:13:04Z | 2026-12-30T18:02:00Z | 13 tours : erreurs.ts (0/4/6), creer-administrateur (1/3/4), sentry.server (2/4/6+6I), instrumentation-client (3/3/5+11I), creer-editeur (1/2/3+7I), promouvoir-moderateur (1/1/5+9I), init-diffusion (0/2/6+7I), chatter.ts (0/4/5+10I), artistes/nouveau (0/4/3+5I), nouvelle-cle-form (0/3/4+5I), bouton-revocation-cle (0/3/3+9I) ; T-048b ANNULE | docs/coord-coord-20261230-161304-23VR-report.md |
-> | coord-20261230-153132-hdz4 | libre | 2026-12-30T15:32:27+01:00 | 2026-12-30T21:53:21Z | repli 6 close — cumul 30 P1, en attente GO Q1-Q9 | coord-coord-20261230-153132-hdz4-report.md |
+> | coord-20261230-153132-hdz4 | libre | 2026-12-30T15:32:27+01:00 | 2026-12-30T22:10:56Z | repli 7 close — cumul 34 P1, en attente GO Q1-Q11 | coord-coord-20261230-153132-hdz4-report.md |
 > | coord-20261229-233403-do0t | libre (ACK COORD1 émis, mission validée) | 2026-12-29T23:34:51Z | 2026-12-30T16:29 | vague 22 livrée (audits P1 lecture seule post-fix T-028/T-029, cumul 44 P1 / 159 P2 / 227 P3 / 322 Info) | docs/coord-coord-20261229-233403-do0t-report.md |
 > | coord-20261230-163000-a9f2 | actif | 2026-12-30T01:12:56.7541140+01:00 | 2026-12-30T01:12:56+01:00 | Enregistrement + prise première tâche A_FAIRE non verrouillée (audit P1 lecture seule) | docs/coord-20261230-163000-a9f2-report.md |
 > | coord-20261230-001536-brba | actif | 2026-12-30T00:15:36Z | 2026-12-30T00:15:36Z | audit P1 lecture seule | docs/coord-coord-20261230-001536-brba-report.md |

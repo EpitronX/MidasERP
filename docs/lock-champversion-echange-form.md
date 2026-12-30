@@ -9,5 +9,5 @@
 - périmètre: fichier cible seul + lecture seule du reste du dépôt (route API `src/app/api/echanges/[id]/route.ts`, `src/lib/validation.ts`).
 - contrôle préalable (étape 0): grep `docs/lock-*.md` → aucun lock actif ne couvre `echange-form.tsx` (locks `echanges` existants ciblent `page.tsx`, `[id]/page.tsx`, `api/echanges/[id]/route.ts`) ; `git status --porcelain -- src/app/echanges/echange-form.tsx` → vide (pas de WIP chaud) ; branche `phase-2-conception-design`.
 - interdits: toucher à la route API, à `src/lib/validation.ts`, ou au POST `/api/echanges`.
-- statut: libéré — QA lint ✅ / test ✅ (667) / tsc ✅ / build ✅ ; commit livré (voir rapport)
+- statut: libéré — livraison : commit `aed3292` — QA lint ✅ / test ✅ (667) / tsc ✅ / build ✅
 - libération: à la livraison (commit + QA) — voir rapport final COORD1-vague4

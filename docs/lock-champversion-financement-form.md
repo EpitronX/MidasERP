@@ -10,5 +10,5 @@
 - contrôle préalable (étape 1): grep `docs/lock-*.md` → aucun lock actif ne couvre `financement-form.tsx` (locks mentionnant « financement » : `lock-p1b-materiel-form-version` libéré, `lock-audit-hdz4-echeances-financements-id` libéré, `lock-audit-c411-mouvements-route` libéré) ; `git status --porcelain -- src/app/financements/` → vide (pas de WIP chaud).
 - interdits: toucher la route API, `src/lib/validation.ts`, le POST du formulaire.
 - statut: en cours
-- statut: libéré — livré : commit `fix(financements): champVersion envoye au PATCH` + QA lint/test/tsc/build OK
+- statut: libéré — livraison : commit `f71afd3` (`fix(financements): champVersion envoye au PATCH`) + QA lint/test/tsc/build OK
 - libération: à la livraison (commit + QA) — voir rapport final COORD1-vague4

@@ -4,7 +4,7 @@
 - **statut** : libéré
 - **owner** : COORD1-vague4
 - **créé** : 2026-12-30T23:29:43+01:00
-- **libéré** : 2026-12-30T23:32:00+01:00 — livraison : commit `fix(mouvements): champVersion envoye au PATCH` + QA lint/test/tsc/build OK
+- **libéré** : 2026-12-30T23:32:00+01:00 — livraison : commit `2baa04c` (`fix(mouvements): champVersion envoye au PATCH`) + QA lint/test/tsc/build OK
 - **cible unique** : `src/app/mouvements/mouvement-form.tsx` (écriture)
 - **lecture associée** : `src/app/api/mouvements/[id]/route.ts`, `src/lib/validation.ts` (jamais modifiés)
 - **branche** : `phase-2-conception-design`

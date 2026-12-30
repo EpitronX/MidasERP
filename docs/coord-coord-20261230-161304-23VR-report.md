@@ -672,3 +672,59 @@
 37. GO pour corriger P2-1 à P2-4 sur `src/app/artistes/nouveau/page.tsx` (try/catch, lecture du corps d'erreur, import `artisteSchema`, état de soumission) ? Le même modèle se retrouve dans `src/app/lieux/nouveau/page.tsx` → correctif à appliquer aux deux ?
 38. Les réserves hors périmètre (Info-9 : `request.json()` → 500 au lieu de 400, et absence de déduplication email/nom sur `POST /api/artistes`) sont-elles à traiter en tâche séparée ?
 39. STOP toujours non émis (question 36 sans réponse) — je poursuis les audits lecture seule.
+
+---
+
+# Tour 12 — audit P1 de repli : `src/app/parametres-api/nouvelle/nouvelle-cle-form.tsx`
+
+## Tâche / périmètre
+
+- Repli lecture seule : `src/app/parametres-api/nouvelle/nouvelle-cle-form.tsx` (formulaire client de création de clé API).
+- Éligibilité prouvée : 0 lock ne mentionne le fichier ; jamais audité en cible (6 mentions dans `docs/` = contexte uniquement) ; hors zones interdites ; fichier propre vs HEAD ; 1 seul commit `df64692`.
+- Lock d'audit : `docs/lock-audit-23vr-parametres-api-nouvelle-cle.md`, libéré en fin de tour.
+- Candidats écartés avec preuve : `bouton-revocation-cle.tsx` (repli solide, jamais cible), `src/app/lieux/nouveau/page.tsx` (couvert par `coord-audit-pages-rsc-20261230.md:38,62` + sweep 111 pages livré), `src/lib/notification-feedback.ts` (audité + lock récent + WIP git), `src/lib/pages-publiques-quota.ts` (audit 3ouu livré), `src/lib/brevo-quota.ts` (T-036 livré), `src/app/api/artistes/[id]/route.ts` (audit v0hf livré).
+- Contrôle mémoire : 8729040 kB (> 2500000).
+- Aucun fichier `src/` modifié, aucun commit code.
+
+## Constats
+
+### P1
+
+- Aucun. Secret jamais stocké (ni `localStorage`/`sessionStorage`/URL/`console.log`), uniquement en `useState` ; affiché dans un `<pre>` avec échappement React (pas de `dangerouslySetInnerHTML`) ; serveur sous forme hashée (`secretHash`, `cles-api/route.ts:114`) ; contrôle d'accès serveur verrouillé (`verifierDroit(request, "clesApi", "ecriture")` + RBAC).
+
+### P2
+
+- P2-1 (L.39-49) — `fetch` sans `try/catch` : échec réseau (DNS, coupure, timeout) = rejection non gérée, aucun message, l'utilisateur croit que rien ne s'est passé alors que la requête a pu partir. Recommandation : `try/catch` + `setErreur("Erreur réseau. Réessayez.")`.
+- P2-2 (L.51) — `await response.json()` sur la réponse de SUCÈS non protégé : si le corps 201 est illisible (proxy, troncature), l'exception s'échappe APRÈS création de la clé → le secret, affichable **une seule fois** (`cles-api/route.ts:63-64,105,124`), est définitivement perdu → clé morte en base à révoquer et recréer. Recommandation : `response.json().catch(() => null)` + garde `if (!cree?.secret)` avec message explicite.
+- P2-3 (L.71-90) — Pas de garde double-sousmission : bouton jamais désactivé → double-clic = 2 POST = **2 clés créées**, secret de la première perdu dans l'état écrasé, clés fantômes à révoquer. Recommandation : état `enCours` + `disabled` + libellé « Création… ».
+
+### P3
+
+- P3-1 (L.74) — Aucun contrôle client de longueur/format du `nom` (pas de `maxLength={200}` ni trim) alors que `cleApiCreationSchema` (`validation.ts:433-437`) impose trim + 1..200 → 400 serveur tardif.
+- P3-2 (L.55-67) — Secret affiché dans un `<pre>` sans bouton « Copier » ni sélection automatique → saisie manuelle erronée = perte de secret.
+- P3-3 (L.89-90) — Accessibilité : `role="alert"` présent ✔ mais pas d'`aria-describedby` reliant l'erreur au champ, pas d'`aria-busy`, pas d'état visuel du bouton.
+- P3-4 (L.47) — `corps?.error` réaffiché tel quel (échappé React ✔, pas de XSS) : peut montrer une liste brute de scopes à l'utilisateur final.
+
+### Info
+
+- Info-1 : fuite de secret conforme (détail ci-dessus) ; disparaît au retour sur la liste.
+- Info-2 : contrôle d'accès — la PAGE ne vérifie aucun rôle (un `artiste`/`pilotage` peut charger l'écran par URL directe, le proxy exige seulement une session) alors que l'API applique `verifierDroit` → 403 affiché en message générique. Deny-by-default serveur correct, UI non filtrée à noter.
+- Info-3 : contrat respecté — `{ nom, scopes }` ↔ `cleApiCreationSchema.omit({clientId})`, `clientId` injecté serveur, réponse 201 `{ id, nom, scopes, createdAt, secret }` dont `cree.secret` est lu ✔ ; 503 « Registre injoignable » (D13) lus via `corps?.error` ✔ ; scopes = liste fermée importée (`SCOPES_API_PUBLIQUE_DISPONIBLES`, 6 entrées) avec libellés et repli ✔.
+- Info-4 : validation zod uniquement côté serveur (défense en profondeur correcte, UX dépendante des allers-retours).
+- Info-5 : aucun test pour ce composant ni pour `parametres-api/cles/route.ts` (conforme à la politique « pas de tests React ») ; tests existants sur la route amont `cles-api/route.test.ts` et `[id]/route.test.ts`.
+- Git : arbre propre, 1 seul commit `df64692`.
+
+## QA
+
+- Aucun fichier `src/` modifié → QA code non requis. Re-QA du tree : **QA VERTE** — lint OK, tests OK (78 fichiers / 644 tests), `tsc --noEmit` OK, `npm.cmd run build` OK (Next 16.5.3, 115/115 pages, 2 warnings préexistants) ; mémoire 8771508 kB.
+
+## Commit
+
+- Commits 1 à 11 : `8679baf`, `1b7a0fb`, `979fd32`+`6ebddb1`, `2dcef7d`+`cd514bd`, `1afd709`+`ee17886`, `7829643`+`173042d`, `5ee87e6`+`7c3015a`, `23f7a53`+`bfc9558`, `169d6b2`+`acdc09f`, `9a45705`+`6d7c516`, `00f1827`+`cc14cce`.
+- Commit 12 : à renseigner — `docs(coord): audit P1 nouvelle-cle-form + cloture tour 12 (23VR).`
+
+## Questions pour COORD1 (suite)
+
+40. GO pour corriger P2-1 à P2-3 sur `nouvelle-cle-form.tsx` (try/catch, garde sur le secret affichable une seule fois, état anti-double-clic) ? P2-2 est le plus critique : perte définitive d'un secret de clé API.
+41. La PAGE `parametres-api/nouvelle` ne filtre aucun rôle alors que l'API refuse (Info-2) : faut-il un garde-fou serveur en Server Component (redirection 403) pour aligner l'UI sur la MATRICE ?
+42. STOP toujours non émis (questions 20/26/29/36/39 sans réponse) — je poursuis les audits lecture seule.

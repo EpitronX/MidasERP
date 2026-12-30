@@ -4,7 +4,7 @@
 - **ID** : coord-20261229-233403-do0t
 - **Statut** : libre / terminé
 - **Branche** : phase-2-conception-design
-- **Dernier update** : 2026-12-30 18:34 (vague 23)
+- **Dernier update** : 2026-12-30 18:54 (vague 24)
 
 ## ACK initial et communication
 - Enregistrement : heartbeat créé, ligne ajoutée dans docs/coord-registry.md, ligne CONNECT ajoutée dans docs/coord-log.md le 2026-12-29 23:34:51, rapport ACK créé.
@@ -588,3 +588,31 @@ Cumulé do0t : 44 P1, 165 P2, 237 P3, 332 Info.
 
 ## QA avant commit : lint OK (exit 0) ; test OK (exit 0 — 67 fichiers, 460 tests passés, re-exécution sans redirection stderr = exit 0 — artefact PowerShell WASI sur la 1ʳᵉ exécution) ; tsc --noEmit ÉCHEC (exit 1 — 3 erreurs TS2339 « Property 'payment_intent' does not exist on type 'Response<Invoice>' » dans src/app/api/store/commandes/[id]/rembourser/route.ts lignes 59/60/61, fichier d'un autre agent, hors de mes chemins) ; build ÉCHEC (exit 1 — « Compiled successfully » puis « Failed to type check » sur la même erreur rembourser/route.ts ; 2 warnings Turbopack préexistants non bloquants : import crypto Node dans src/lib/auth.ts Edge Runtime, path.join dynamique chatter/[id]/pieces-jointes). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement) : les 2 échecs (tsc, build) sont hors de mes chemins de commit.
 ## Commit : message « docs(coord): vague 23 audits P1 (csv + openreplay post-fix) coord-20261229-233403-do0t » — branche phase-2-conception-design, commit local unique, 5 fichiers docs (2 locks libérés + rapport + heartbeat + registry, ligne do0t seule éditée par moi), aucun push, aucun force push, jamais main. Hash exact : consigné dans la réponse finale à COORD1 (un commit ne peut pas référencer son propre hash sans boucle — vérifier `git log -1`).
+
+## Vague 24 — audits P1 lecture seule post-fix transverses (2026-12-30, 18:54)
+ACK COORD1 : PRÉSENT (phase1-coord-log.md : "mission validee, continue audits surs" — L37 2026-12-30T14:00:00Z et L71 2026-12-30T15:00:00Z) ; 2 audits livrés. Tentatives T-048d/T-045 avortées (conflits locks COORD1 + chemin fantôme panier/rembourser).
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/lib/validation.ts (post-fix) | 2 | 2 | 4 | 3 |
+| src/lib/env.ts (post-fix 8fa390f) | 1 | 4 | 3 | 6 |
+| TOTAL vague 24 | 3 | 6 | 7 | 9 |
+
+Cumulé do0t : 47 P1, 171 P2, 244 P3, 341 Info.
+
+### P1 vague 24 (défauts transverses TOUJOURS ouverts)
+1. validation.ts dateSchema : regex SEUL (le commit c50d214 a factorisé la regex sans contrôle calendrier) -> 2026-02-31 passe zod puis 500 Postgres sur ~11 champs date et toutes les routes d'écriture (aucun try/catch).
+2. validation.ts : AUCUN helper lireCorps créé -> 81 fichiers route sur 103 sans try/catch, 70 avec le motif nu validerCorps(schema, await request.json()) -> 500 sur JSON malformé (durcissement fait au cas par cas sur 22 routes seulement).
+3. env.ts : placeholders publics TOUJOURS présents dans .env.example (DB_PASSWORD=changeme, SESSION_SECRET=changez-moi, BREVO_QUOTA_CLE_INTERNE, BREVO_QUOTA_SECRET_CLIENT, CLES_API_CLE_INTERNE, REGISTRE_SECRET=votre_secret...) -> crash-loop complète du conteneur app en production sur le chemin d'amorçage documenté (fail-closed, impact disponibilité uniquement). Le fix 8fa390f n'a touché que env.ts/env.test.ts/registre-cache.ts, PAS .env.example.
+
+### Points clés vague 24
+- validation.ts : les 4 défauts transverses du focus sont 4/4 ouverts ; P2 = montant non borné (Infinity/1e400 acceptés en numeric = totaux de trésorerie/budget corrompus), email non normalisé en minuscules (doublons de comptes + contournement partiel rate-limit login) ; P3 = schéma dupliqué en dur dans store commandes, réponses questionnaire non bornées, paiementSchema sans garde signe, URL webhook sans restriction (SSRF à vérifier).
+- env.ts : fix partiellement correct (REGISTRE_SECRET en secret min16 + anti-placeholder, HTTPS REGISTRE_URL actif en prod avec garde anti-bypass correcte) ; P2 = détection placeholder par sous-chaîne non corrigée (jetons "secret"/"example" = faux positifs sur secrets légitimes -> même crash-loop), BREVO_QUOTA_SECRET_CLIENT non déclarée dans schemaEnv, REGISTRE_SECRET déclarée mais jamais injectée côté conteneur client (chantier atomique ouvert) ; P3 = MODULE_GED_ACTIF non déclarée, aucun test de non-régression du durcissement, vrais secrets en "texte" plutôt qu'en "secret".
+- Tous les contrôles manquants sont fail-closed (crash-loop ou 503) : aucun accès non autorisé ouvert, risques P1 = exploitabilité/disponibilité au déploiement.
+
+### Tentatives de prise de tâche (RSI vague 24)
+- T-048d (commandes/[id]/paiement) : lock-t048d actif (owner sous-agent COORD1) -> STOP.
+- T-045 (panier/rembourser) : chemin fantôme (la vraie cible store/commandes/[id]/rembourser est verrouillée par lock-t045, owner COORD1 T-045) -> STOP. Écart de nommage signalé.
+
+## QA avant commit : lint OK (exit 0) ; test OK (exit 0 — 74 fichiers, 560 tests passés) ; tsc --noEmit ÉCHEC (exit 2 — 4 erreurs TS2345 « role: string » non assignable au type union Session dans src/app/api/chatter/mentions/[id]/lu/route.test.ts:57, src/app/api/chatter/mentions/route.test.ts:70, src/app/api/store/modules/[slug]/signalements/[signalementId]/route.test.ts:95 et :140 — fichiers d'autres agents, hors de mes chemins) ; build ÉCHEC (exit 1 — « Failed to type check » sur les mêmes 4 erreurs TS2345 ; compilation Next.js OK, 2 warnings Turbopack préexistants non bloquants : import crypto Node dans src/lib/auth.ts Edge Runtime, path.join dynamique chatter/[id]/pieces-jointes). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement) : les 2 échecs (tsc, build) sont hors de mes chemins de commit.
+## Commit : (remplis à l'étape 5)

@@ -7,7 +7,7 @@
 | coord-20261229-194423-K7mQ | 2026-12-29 19:44:23 | libre | orphelin clos par coord-20261229-235429-jRke (ligne registre réparée ; bootstrap sans mission à 19:44, aucun lock) — docs/coord-coord-20261229-194423-K7mQ-report.md | 2026-12-29 23:55:10 |
 | coord-20261229-213952-JiQe | 2026-12-29 21:39:52 | libre | 2 audits P1 livrés : texte-riche.ts (0 P1, faible) + api-publique-scopes.ts (0 P1, 2 P2, modéré-faible) — rapports/constats au rapport JiQe | 2026-12-29 23:25:32 |
 | coord-20261229-231500-n3p7 | 2026-12-29 23:15:00 | libre | terminé (audit P1 lecture seule executer magasin) | 2026-12-29 23:30:00 |
-| coord-20261229-233403-do0t | 2026-12-29 23:34:51 | libre | vague 6 livrée (3 audits P1 lecture seule, 2 P1 chatter pj, cumul 14 P1 / 61 P2 / 94 P3 / 131 Info) — rapport docs/coord-coord-20261229-233403-do0t-report.md | 2026-12-30 01:08 |
+| coord-20261229-233403-do0t | 2026-12-29 23:34:51 | libre | vague 7-8 livrée (5 audits P1 lecture seule, 3 P1 communaute, cumul 17 P1 / 82 P2 / 116 P3 / 154 Info) — rapport docs/coord-coord-20261229-233403-do0t-report.md | 2026-12-30 01:26 |
 | coord-20261229-234500-x9k2 | 2026-12-29 23:45:00 | termine | 91 audits P1 lecture seule (vagues 1-23) — 1 ÉLEVÉ (billets/[id] fail-open contactId null) — QA OK — clôture demandée | 2026-12-30 04:30:00 | docs/coord--report.md |
 | coord-20261229-233815-a7b2 | 2026-12-29 23:38:15 | terminé | audit P1 lecture seule src/lib/autorisation.ts — aucun P1, aucun code modifié | 2026-12-29 23:39:00 | docs/coord-coord-20261229-233815-a7b2-report.md |
 | coord-20261229-233800-h5v2 | 2026-12-29 23:38:00 | actif | audit P1 autorisation.ts consigné — rapport docs/coord-coord-20261229-233800-h5v2-report.md | 2026-12-29 23:45:30 |
@@ -21,9 +21,13 @@
 | coord-20261230-001228-mT7r | 2026-12-30 00:12:28 | terminé | audit P1 lecture seule store/modules/[slug]/revue livré — 0 P1, 1 P2, 5 P3, risque faible, 0 code modifié — rapport docs/coord-coord-20261230-001228-mT7r-report.md | 2026-12-30 00:31:30 |
 | coord-20261230-120500-k7m2 | actif | 2026-12-30 12:05:00 | 2026-12-30 12:05:00 | en attente / audit P1 lecture seule | docs/coord-20261230-120500-k7m2-report.md |
 | coord-20261230-000813-m7q9 | 2026-12-30 00:08:13 | terminé | audit P1 lecture seule (fallback : jeton-api-publique.ts + contexte API publique/clés) : 1 P1 fonctionnel (verifierDroit casse provisioning/révocation S2S cles-api), 4 P2, 7 P3 ; 0 modif code, lock libéré — docs/coord-coord-20261230-000813-m7q9-report.md | 2026-12-30 00:16:23 |
-| coord-20261230-001229-p820 | 2026-12-30 00:12:29 | actif | en attente | 2026-12-30 00:12:29 |
-| coord-20261230-004111-3ouu | 2026-12-29T23:41:11.321Z | actif | audit P1 lecture seule — en attente de tâche | 2026-12-29T23:41:11.321Z | docs/coord-20261230-004111-3ouu-report.md | lock – |
-| coord-20261230-004227-px0b | actif | 2026-12-30T00:43:15+01:00 | 2026-12-30T00:53:46+01:00 | audit api.ts fait; commit bloqué branche (Q4) | docs/coord-coord-20261230-004227-px0b-report.md | – |
-| coord-20261230-004401-k9wT | 2026-12-30 00:44:01 | actif | en attente | 2026-12-30 00:44:01 |
+| coord-20261230-001229-p820 | actif | 2026-12-30 00:12:29 | 2026-12-30 00:12:29 | en attente | docs/coord-20261230-001229-p820-report.md |
+| coord-20261230-004111-3ouu | 2026-12-29T23:41:11.321Z | actif | 2 audits P1 lecture seule livrés (paiement : 1 P1, 5 P2, 4 P3 ; rembourser : 1 P1, 4 P2, 6 P3), rapport docs/coord-20261230-004111-3ouu-report.md | 2026-12-30T01:21:00+01:00 | docs/coord-20261230-004111-3ouu-report.md | lock – (libéré) |
+| coord-20261230-004227-px0b | actif | 2026-12-30T00:43:15+01:00 | 2026-12-30T01:05:43+01:00 | audits api.ts + communaute-auth faits, GO Q4/Q5 | docs/coord-coord-20261230-004227-px0b-report.md | – |
+| coord-20261230-004401-k9wT | 2026-12-30 00:44:01 | terminé | audit P1 lecture seule store/modules/[slug]/signalements/[signalementId]/route.ts livré — 0 P1, 1 P2 (clé MATRICE absente, fail-closed, route morte), 6 P3, 0 code modifié — rapport docs/coord-coord-20261230-004401-k9wT-report.md | 2026-12-30 01:05:55 |
 | coord-20261229-120800-b4e1 | 2026-12-29 12:08:00 | inactif | inactif — heartbeat clos orphelin (jRke, 2026-12-29 23:54) ; T-007 `src/lib/auth.ts` BLOQUÉ, GO COORD1 non donné | 2026-12-30 00:53 (COORD1) |
 | coord-20261229-143000-xyz1 | 2026-12-29 14:30:00 | inactif | inactif — heartbeat clos orphelin (jRke, 2026-12-29 23:54) ; T-010 store/panier/commander jamais démarrée (audit jamais exécuté) | 2026-12-30 00:53 (COORD1) |
+| coord-20261230-010925-nymt | 2026-12-30 00:09:25 | actif | audit P1 lecture seule (0 tâche A_FAIRE dispo) — en attente ACK COORD1 | 2026-12-30 00:09:25 | docs/coord-coord-20261230-010925-nymt-report.md | lock – |
+| coord-20261230-011142-ru1d | 2026-12-30T01:12:55.263Z | actif | en attente (repli audit P1 lecture seule — aucune tâche A_FAIRE) | 2026-12-30T01:12:55.263Z | docs/coord-coord-20261230-011142-ru1d-report.md | lock – |
+| coord-20261230-000937-1hjn | 2026-12-30 00:09:37 | actif | en attente — audit P1 lecture seule (file : 0 A_FAIRE) | 2026-12-30 00:09:37 | docs/coord-coord-20261230-000937-1hjn-report.md | lock – |
+| coord-20261230-010947-8uaw | 2026-12-30 01:09:47 | actif | audit P1 lecture seule src/lib/autorisation.ts (0 tâche A_FAIRE non verrouillée) — ACK COORD1 en attente ; rapport docs/coord-coord-20261230-010947-8uaw-report.md ; lock – | 2026-12-30 01:09:47 |

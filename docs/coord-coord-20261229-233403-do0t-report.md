@@ -4,7 +4,7 @@
 - **ID** : coord-20261229-233403-do0t
 - **Statut** : libre / terminé
 - **Branche** : phase-2-conception-design
-- **Dernier update** : 2026-12-30 01:08 (vague 6)
+- **Dernier update** : 2026-12-30 01:25 (vague 7-8)
 
 ## ACK initial et communication
 - Enregistrement : heartbeat créé, ligne ajoutée dans docs/coord-registry.md, ligne CONNECT ajoutée dans docs/coord-log.md le 2026-12-29 23:34:51, rapport ACK créé.
@@ -195,6 +195,39 @@ Aucun (@general). db-api 3 échecs cumulés, @architect limite d'usage.
 ## QA avant commit vague 6 : lint OK (exit 0) ; test OK (exit 0 — 64 fichiers, 357 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
 
 ## Commit vague 6 : message « docs(coord): vague 6 audits P1 (3 perimetres, 2 P1 chatter pj) coord-20261229-233403-do0t » — branche phase-2-conception-design, commit local unique, 6 fichiers docs (3 locks libérés + rapport + heartbeat + registry, ligne do0t uniquement), aucun push, aucun force push, jamais main. Hash exact : consigné dans la réponse finale à COORD1 (un commit ne peut pas référencer son propre hash sans boucle — vérifier `git log -1`).
+
+## Vague 7-8 — audits P1 lecture seule (2026-12-30, 01:25)
+ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour do0t dans docs/coord-log.md à 01:21, défaut sûr appliqué) ; 5 audits livrés.
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/modules/[id]/executer/route.ts | 0 | 3 | 6 | 5 |
+| src/app/api/questionnaires/[id]/reponses/route.ts | 0 | 5 | 4 | 4 |
+| src/app/api/communaute/contributions/[id]/route.ts | 2 | 4 | 4 | 5 |
+| src/app/api/communaute/signalements/[id]/route.ts | 0 | 4 | 3 | 5 |
+| src/app/api/communaute/contributions/[id]/signalements/route.ts | 1 | 5 | 5 | 4 |
+| TOTAL vague 7-8 | 3 | 21 | 22 | 23 |
+
+Cumulé do0t : 17 P1, 82 P2, 116 P3, 154 Info.
+
+### P1 vague 7-8 (détail)
+1. communaute/contributions/[id] — (a) aucune trace audit_log sur décisions de modération et DELETE ; (b) DELETE physique en cascade détruisant signalements, contredisant l'invariant « jamais supprimé » (schema.ts:470-471, onDelete cascade schema.ts:526), endpoint non appelé par l'UI. Pas d'IDOR (contrôle auteur/modérateur correct).
+2. communaute/contributions/[id]/signalements (POST anonyme) — AUCUN limiteur/quota/dédup sur une insertion 100% anonyme (limiteur.ts branché seulement sur les 2 connexions) + file de modération non paginée → flood trivial et noyage du back-office (les UUID sont publiés par la liste publique).
+
+### Points clés vague 7-8
+- modules/[id]/executer : 0 P1 — le risque documenté dans etat-courant.md:50 est OBSOLETE (corrigé par 034a0aa : verifierDroit(ecriture) + filet RBAC centralisé) ; sandbox WASM saine (useWasi false, hosts vides, 1 Mo, 2 s, capacités en liste fermée) ; 3 P2 (id/readFile/DB hors try → 500, createPlugin hors try, corps sans plafond) ; P3 notable : hache wasmHacheSha256 jamais vérifiée, « registre central uniquement » non appliqué côté serveur.
+- questionnaires/[id]/reponses : 0 P1 — GET restitue nom/email des répondants à mc/pilotage (contradiction RGPD avec la route sœur « jamais les coordonnées individuelles ») ; POST public sans rate limit ; id non UUID → 500 sur endpoint public ; validation sémantique des réponses absente.
+- communaute/signalements/[id] : 0 P1 — pas d'IDOR (modérateur HMAC seul), zod strict ; P2 = pas d'audit, actif/role 12h, JSON, uuid.
+- Transverse : motif request.json() non gardé et id non UUID → 500 massivement répétés (liste consolidée dans les rapports précédents).
+
+### Point de vérification (phrase ~ligne 30)
+- La phrase « `readFile(version.wasmChemin)` et les requêtes DB sont dans un `try` large… » n'EST PAS dans ce rapport : la ligne 30 ici est le P2-3 de store/commandes (sans rapport avec wasmChemin).
+- Elle se trouve à la ligne 30 de `docs/coord-coord-20261229-231500-n3p7-report.md` (doublon ligne 30 de `docs/coord-coord--report.md`) et porte sur **`src/app/api/store/modules/[slug]/executer/route.ts`** : VRAIE pour cette route (try lignes 58-142 enveloppant les selects, `readFile` ligne 136 → 500 générique « Erreur lors de l'exécution du module »).
+- Elle est FAUSSE si on l'applique à `src/app/api/modules/[id]/executer/route.ts` : select DB (42-50), `readFile(version.wasmChemin)` (59) et `executerModule` (61-67) sont HORS try → 500 non maîtrisé (constat P2 vague 7-8). Fichier exact concerné par la phrase : `src/app/api/store/modules/[slug]/executer/route.ts`.
+- Aucune correction de texte nécessaire (phrase exacte pour son propre périmètre) ; rapports d'autres sessions non modifiés (règle « ne jamais toucher aux autres fichiers »), clarification consignée ici.
+
+## QA avant commit : lint OK (exit 0) ; test OK (exit 0 — 64 fichiers, 357 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0, 2 warnings Turbopack préexistants non bloquants : import crypto Node dans src/lib/auth.ts Edge Runtime, path.join dynamique chatter/[id]/pieces-jointes). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
+## Commit : message « docs(coord): vague 7-8 audits P1 (5 perimetres, 3 P1 communaute) coord-20261229-233403-do0t » — branche phase-2-conception-design, commit local unique, 8 fichiers docs (5 locks libérés + rapport + heartbeat + registry, ligne do0t uniquement), aucun push, aucun force push, jamais main. Hash exact : consigné dans la réponse finale à COORD1 (un commit ne peut pas référencer son propre hash sans boucle — vérifier `git log -1`).
 
 ## Commit vague 3 : (remplis à l'étape 5)
 

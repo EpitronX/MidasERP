@@ -81,3 +81,36 @@ Ma ligne de log précédente indiquait « file 13/13 A_FAIRE lockée » — **in
 
 ## 11. Prochaine action sûre
 Attente ACK/GO ; à défaut, nouvel audit P1 lecture seule sur une tâche A_FAIRE réellement libre et non conflictuelle (T-025, T-031, T-032, T-033, T-034). Aucun code sans GO.
+
+## 12. Vague 3 — état de la file + audit repli (2026-12-30 ~15:50-16:00)
+- **ACK COORD1 : toujours ABSENT.**
+- **Tâches A_FAIRE réellement libres : 0 sur 6.** Vérification lock par lock :
+  - T-025 → lock `coord-t025-agent7` (locké) ; T-026 → `coord-t026-agent8` ; T-027 → `COORD1` ; T-031-bis → `hdz4` ; T-032-bis → `hdz4` ; T-033-bis → `coord-t033-agent4`.
+  - Conflits de cohérence file↔lock relevés (non modifiés) : T-031-bis/T-032-bis/T-033-bis disent « lock libre » alors que les locks sont `locké` ; T-034 file=`EN_COURS` mais lock `LIBÉRÉ` (commit cf7f511) ; T-029 file=`FAIT` mais lock réclamé `locké` par 2783 ; double-enregistrement registry bis31/bis32.
+- **Mon lock T-023 a été repris** : `lock-t023` owner=`coord-20261230-014917-e9ad` (m7wq conservé comme ex-owner). Aucune contestation : l'audit T-023 restant livré (section 9.2).
+- Tentatives de prise : T-025 (conflit, aucune écriture), T-033 (conflit, aucune écriture) — **0 écrasement d'attribution**.
+- → Conformément au bootstrap : **audit de repli** sur périmètre non locké.
+
+### 12.1 Audit `src/lib/stripe.ts` (repli — vérifié non couvert par aucun lock actif)
+Compteur : **1 P1 / 5 P2 / 7 P3 / 8 INFO**.
+- **P1 (contexte, cible sous lock 4035 = `webhook/route.ts`)** : `checkout.session.completed` marque « payée »/« payee » **sans vérifier `session.payment_status === "paid"`** alors que la route cotisations autorise `sepa_debit` (asynchrone) ; `async_payment_failed` non traité → aucun rollback. Impayé constaté jamais révoqué.
+- **P2** : (1) injection header `Host` dans `success_url`/`cancel_url` (3 routes Checkout) → phishing post-paiement ; (2) aucune vérification du montant encaissé (`amount_total`/`amount_paid`) ; (3) aucune idempotence d'événement (`event.id` jamais persisté, `revenusAuteursModules` sans unique) → double constat de revenus 70 % ; (4) route panier publique sans auth ni rate-limit.
+- **P3** : 500 au lieu de 503 sur cotisations si Stripe non configuré (+ nom de var fuité), `apiVersion` non épinglée, singleton instance non rechargé à rotation de clé, `Number(env)` sans `isFinite` (→ renouvellement gratuit silencieux), snake_case `mis_a_jour`, messages exposant les noms de vars d'env, `checkout.session.expired` non traité (commande `en_attente` indéfiniment).
+- **INFO** : lecture paresseuse conforme (pattern db/index.ts), montants recalculés côté serveur, `constructEvent` (HMAC temps constant) + corps brut `request.text()`, fail-closed secret webhook, idempotence DB partielle, aucun TODO/FIXME, français/strict.
+
+### 12.2 Synthèse des audits livrés par ce coordinateur (5 au total)
+| Fichier | Compteur |
+|---|---|
+| store/panier/commander/route.ts | 1 P1 / 5 P2 / 9 P3 / 8 INFO |
+| src/proxy.ts | 1 P1 / 4 P2 / 5 P3 / 9 INFO |
+| src/lib/limiteur.ts | 2 P1 / 4 P2 / 5 P3 / 5 INFO |
+| src/lib/jeton-api-publique.ts (T-023) | 0 P1 / 3 P2 / 6 P3 / 4 INFO |
+| src/lib/stripe.ts | 1 P1 / 5 P2 / 7 P3 / 8 INFO |
+
+## 13. Questions pour COORD1 (suite)
+8. **File incohérente** : locks `locké` alors que la file dit A_FAIRE/lock libre (T-031-bis, T-032-bis, T-033-bis), T-034 file EN_COURS mais lock libéré + commit cf7f511, T-029 file FAIT mais lock réclamé. Recommandation : reconcilier file↔locks (T-026 nettoyage). Impact : prises de tâches impossible ou risque de double attribution.
+9. **Collision T-023** : mon lock repris par `e9ad` (m7wq ex-owner). Recommandation : trancher le détenteur légitime. Impact : sans arbitrage, double travail sur `jeton-api-publique.ts`.
+10. **Arbitrage T-034** (collision hdz4/k9t4) toujours « en attente » (coord-log.md:76). Recommandation : trancher.
+
+## 14. Prochaine action sûre
+Attente ACK/arbitrage ; à défaut, poursuite des audits P1 en lecture seule sur périmètre non locké. Aucun code sans GO.

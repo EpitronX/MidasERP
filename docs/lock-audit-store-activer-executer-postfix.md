@@ -6,7 +6,7 @@
 | **Slug** | `audit-store-modules-activer-executer-postfix` |
 | **Cible** | `src/app/api/store/modules/[slug]/activer/route.ts` + `src/app/api/store/modules/[slug]/executer/route.ts` (post-fix) |
 | **Horodatage (date-heure locale)** | 2026-12-30 15:51:22 |
-| **Statut** | **LOCKÉ** — audit P1 en lecture seule |
+| **Statut** | libéré — libéré le 16:02 — audit P1 livré |
 
 ## Périmètre
 

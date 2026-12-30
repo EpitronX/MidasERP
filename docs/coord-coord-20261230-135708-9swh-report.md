@@ -474,3 +474,99 @@ Résumé : conventions de base respectées (verifierDroit en tête, zod, verrou 
 Q40 — Scoping par ligne echanges : omission ou choix explicite (historique partagé entre gestionnaires) ? Si omission : responsableId (migration) ou jointure contacts.responsable_id dans where/conditionAcces (impact lecture + PATCH + DELETE) ?
 Q41 — PATCH : mise à jour partielle (corriger P2) ou remplacement total documenté ? L'état actuel (silencieux) est le pire des deux.
 Q42 — pilotage doit-il avoir lecture sur echanges (commentaire autorisation.ts:225) ou corriger le commentaire ?
+
+## Audit de repli P1 — src/app/api/store/commandes/[id]/rembourser/route.ts (hors tâche, périmètre non locké)
+
+Périmètre lu : route cible + autorisation.ts, ecriture-auditee.ts, schema.ts (commandesModules), auth.ts + auth/login/route.ts (origine session.userId), sibling store/commandes/[id]/route.ts, scripts/test-integration.ts. Lecture seule, 0 modification, 0 commit.
+
+Résumé : route entièrement MORTE — contrôle d'appartenance ligne 44 compare commandesModules.clientId (clients.id) à session.userId (utilisateurs.id), espaces d'UUID distincts sans mapping en base → 403 systématique pour TOUS les rôles y compris admin. Bug identique à celui de paiement/route.ts confirmé ici. Contrôle conceptuellement incohérent : MATRICE staff vs acte propriétaire. UPDATE statut seul : aucun appel Stripe (pas de refund, pas d'annulation stripeSubscriptionId D5), aucun journal d'audit, garde de transition payee→remboursee pas dans le WHERE (TOCTOU). id non validé (non-UUID → 500). Aucune UI n'appelle la route.
+
+### P1 (2)
+1. P1-1 — Contrôle d'appartenance comparant deux espaces d'UUID : 403 systématique, route morte (route.ts:44) : preuve schema.ts:369-371 (FK clients.id), login/route.ts:75 (utilisateurs.id), schema.ts:206-211 (aucun lien clients↔utilisateurs documenté), creerJetonSession seulement login:75 et communaute-auth:16. Chaque POST → 403, y compris administrateur (commandes:ecriture autorisation.ts:85-89). Recommandation : supprimer lignes 44-49 (MATRICE staff = périmètre voulu) OU, si remboursement client requis, créer d'abord mapping utilisateurs↔clients (inexistant). Ne pas corriger sans décision produit (Q43/Q44).
+2. P1-2 (latent) — Incohérence conception : garde propriétaire alors que l'acte est staff (route.ts:14+44) : verifierDroit ouvre à admin/gestionnaire (staff) puis ligne 44 exige que la commande appartienne au compte du connecté → même avec UUID alignés, un gestionnaire ne pourrait jamais rembourser la commande d'un client tiers (cas d'usage exact). Les deux contrôles s'annulent → route inutilisable par conception.
+
+### P2 (3)
+1. P2-1 — Aucun journal d'audit sur transition financière (route.ts:58-68) : UPDATE nu, imports sans ecriture-auditee ; test-integration.ts:295-298 insert audit_log en SQL brut → le test passe alors que la route n'audite rien. Recommandation : db.transaction UPDATE + consignerAudit (table sans version, helper maison).
+2. P2-2 — TOCTOU : garde de transition absente du WHERE (route.ts:51-56 vs :58-61) : statut !== payee sur lecture séparée, UPDATE where(eq(id) seul) ; webhook et PATCH concurrents sur le même statut → remboursement "inventé". Recommandation : UPDATE ... WHERE id=? AND statut='payee' RETURNING ; 0 ligne → 409.
+3. P2-3 — Aucun remboursement Stripe réel ni annulation d'abonnement (route.ts:7-8,58-66) : grep refund = aucune écriture API Stripe → commande "remboursee" reste encaissée, abonnement récurrent continue (D5 invoice.paid) → divergence comptable. NON exploitable aujourd'hui (403) → P2, à traiter en P1 dès que P1-1 corrigé. Recommandation : si remboursement réel attendu → refunds.create idempotent + annulation subscription + transaction, sinon documenter "marqueur manuel après dashboard".
+
+### P3 (3)
+1. P3-1 — id non validé → 500 (route.ts:19,26-35).
+2. P3-2 — Vérification session dupliquée, code mort (route.ts:21-24).
+3. P3-3 — 200 corps vide si ligne disparaît entre lecture et écriture (route.ts:58-68) : if (!miseAJour) 404.
+
+### INFO
+- INFO-1 : droits réels conformes (MATRICE admin+ gestionnaire, deny-by-default, aucun rôle ad hoc).
+- INFO-2 : validation corps sans objet (route ne lit jamais request.json(), seul input = params.id couvert par P3-1).
+- INFO-3 : CSRF ok (cookie httpOnly + sameSite lax).
+- INFO-4 : aucun appelant UI (endpoint orphelin — masque le 403 en prod).
+- INFO-5 : idempotence dégradée correcte une fois corrigé (2e POST → 409).
+- INFO-6 : sibling GET [id]:31-48 filtre ?clientId= fourni par le client — même confusion client vs utilisateur, à garder pour le fix groupé.
+
+### Réponse clé : bug clientId vs userId CONFIRMÉ ici (route.ts:44), même nature que paiement/route.ts — déni de service de la route, pas une faille d'accès.
+
+### Questions pour COORD1 (de cet audit)
+Q43 — Intention du remboursement : marqueur manuel (dashboard Stripe d'abord) ou automatisé (refunds.create + annulation stripeSubscriptionId + désactivation abonnement) ? Décide si P2-3 devient P1 avec P1-1.
+Q44 — Modèle d'appartenance : staff only (suppression lignes 44-49, MATRICE suffit — recommandé) ou client propriétaire (nécessite mapping utilisateurs↔clients inexistant) ?
+Q45 — Périmètre du fix : rembourser seul ou fix groupé avec paiement/route.ts:44 (même bug, audit déjà fait) + transition atomique WHERE statut='payee' + consignerAudit ? Attention test-integration S-001 rejoue en SQL brut, ne couvre pas les routes HTTP → garde-fou de test spécifique nécessaire.
+Q46 — commandesModules version prévue à terme (migration additive) pour utiliser modifierAvecAudit tel quel ?
+
+## Audit de repli P1 — src/app/api/questionnaires/[id]/route.ts (hors tâche, périmètre non locké)
+
+Périmètre lu : route cible + autorisation.ts, api.ts, ecriture-auditee.ts, schema-metier.ts:510-569, validation.ts:285-304, route.test.ts, questionnaire-builder.tsx. Lecture seule, 0 modification, 0 commit.
+
+Résumé : auth correcte (verifierDroit sur les 3 méthodes, deny-by-default, 401/403/404 JSON, zod, DELETE via supprimerParId audité). Répondants sans accès (passent par /repondre/[id] + POST reponses). Deux défauts majeurs : PATCH = remplacement total silencieux (écrase statut→brouillon, accesPublic→false, description/modele→null) ; PATCH sans journal d'audit (unique des 15 routes [id]). DELETE cascade détruit les réponses PII sans garde ni trace, 409 FK inatteignable.
+
+### P1 (1)
+1. PATCH : champs non fournis écrasés avec valeurs par défaut — régression de statut + perte de données silencieuse (route.ts:44-50 + validation.ts:290-296) : .set() construit description||null, statut??brouillon, accesPublic??false, modele||null alors que le schéma les déclare .optional(). PATCH {"titre":"Nouveau"} → questionnaire publié silencieusement dépublié (accesPublic=false coupe les réponses publiques), description/modele perdus sans trace (pas d'audit). Test existant route.test.ts:143-146 est exactement le cas déclencheur (mock masque l'écriture). UI builder masque le bug en envoyant tout le corps. Recommandation : .set() dynamique distinguant undefined (absent) de null (effacement), ou PUT corps-complet si remplacement voulu. Voir Q47.
+
+### P2 (2)
+1. PATCH sans journal d'audit — anomalie vs tout le projet (route.ts:42-58) : db.update nu ; 14/15 routes [id] passent par modifierAvecAudit (evenements, billets, contacts, artistes, paiements…) ; asymétrie DELETE audité / PATCH non audité → le P1 est indétectable a posteriori, changement de publication malveillant sans trace. Recommandation : migrer vers modifierAvecAudit (+ reponseConflitVersion si version ajoutée).
+2. DELETE en cascade : destruction des réponses PII sans garde ni traçabilité, 409 FK inatteignable (route.ts:61-67 + schema-metier.ts:537,553,563,566 + ecriture-auditee.ts:144-163) : questions/reponses (repondantNom/Email = PII)/valeurs en onDelete cascade → purge en une transaction ; api.ts:31-37 promet 409 FK mais cascade = aucune violation → 409 structurellement mort ; audit ne journalise que la ligne questionnaire. Admin efface toutes les soumissions sans avertissement, trou d'audit. Recommandation : refuser si réponses existantes (compter dans la transaction → 409) ou statut=publie ; à défaut journaliser le décompte cascade.
+
+### P3 (4)
+1. id non validé uuid → 500 (route.ts:16,35,65 ; DELETE inclus).
+2. Corps non-JSON → 500 (route.ts:37) ; pattern peut être transversal.
+3. Pas de contrôle concurrence optimiste (route.ts:42-58) : ni version ni reponseConflitVersion → lost update entre onglets (amplifie le P1).
+4. Aucune machine à états sur statut (route.ts:47 + validation.ts:293) : transitions libres brouillon ↔ publie ↔ archive ; dépublier un questionnaire avec réponses actives possible.
+
+### INFO
+- 8 : pas d'IDOR ligne, conforme mono-organisation droits table-wide (mc/pilotage lecture, artiste absent 403, répondants sans session 401 ; lecture publique via /repondre/[id] page serveur).
+- 9 : GET renvoie ligne entière dont createdBy (uuid) et createdAt — aucune PII répondant ici.
+- 10 : GET non audité = conforme (audit sur écritures seulement).
+
+### Questions pour COORD1 (de cet audit)
+Q47 — PATCH remplacement total : décision produit (UI envoie tout le corps) ou bug à corriger en PATCH partiel ? Corriger change le comportement de tout appelant existant.
+Q48 — Suppression cascade des réponses : voulue (type Google Forms, purge définitive) ou 409 quand réponses existantes / questionnaire publié ?
+Q49 — Ajouter colonne version à questionnaires pour s'aligner modifierAvecAudit + reponseConflitVersion des 14 autres routes, ou écriture simple auditée ?
+
+## Audit de repli P1 — src/app/api/store/route.ts (hors tâche, périmètre non locké)
+
+Périmètre lu : route cible + autorisation.ts, schema.ts (extrait modules/enum), store/modules/route.ts (jumelle), src/proxy.ts + greps rbac-middleware/store/page.tsx. Lecture seule, 0 modification, 0 commit.
+
+Résumé : route correctement protégée (verifierDroit modules:lecture avant DB, MATRICE = administrateur seul, deny-by-default). FILTRE statut="approuve" BIEN PRÉSENT (ligne 25) → le constat T-010 n'est PAS reproduit ici. Champs exposés minimaux, identiques au catalogue public, pas de coût interne. Aucun input utilisateur → injection nulle. Défauts structurels : doublon exact d'une route publique sans aucun consommateur, whitelistée "sans connexion" dans le proxy — deux intentions contradictoires. Aucun P1 exploitable.
+
+### P1 — aucun
+
+### P2 (1)
+1. Incohérence périmètre public / route protégée (proxy vs route) (store/route.ts:11-13 ↔ proxy.ts:43-47) : proxy whitelist /api/store "visibles sans connexion" alors que la route impose session + MATRICE admin seul → anonyme reçoit 401, non-admin 403. Échec dans le bon sens aujourd'hui (aucune fuite) mais chemin de moindre résistance pour "réparer" = retirer verifierDroit → route DB publique sortie du contrôle session ET du RBAC centralisé. Recommandation : clarifier que la whitelist proxy sert aux sous-routes /api/store/* pas au chemin nu, ou supprimer la route ; NE PAS retirer /api/store de CHEMINS_PUBLICS (les sous-routes en dépendent).
+
+### P3 (4)
+1. Doublon exact d'une route publique, sans consommateur (code mort) (store/route.ts:15-28 ↔ store/modules/route.ts:10-23) : même select, même filtre approuve, même orderBy ; grep "/api/store" = 1 occurrence (proxy.ts:47), aucun fetch/Server Component/test ; /store/page.tsx lit la DB directement. Deux copies de la règle de publication = risque que seule une soit corrigée (T-010 a montré une omission dans ce parcours). Recommandation : supprimer ou déléguer à une fonction partagée après confirmation client externe.
+2. Commentaire trompeur "rôles" au pluriel, un seul rôle autorisé (store/route.ts:8-9) : modules.lecture = administrateur seul ; gestionnaire/mc/pilotage/editeur 403 alors que modulesSignalements leur accorde lecture.
+3. Pas de pagination (bornage absent) (store/route.ts:10,15-26) : commentaire assumé ; admin-only donc faible.
+4. Aucun test unitaire (pas de route.test.ts) : non-régression filtre approuve + refus 401/403 non couverte.
+
+### INFO
+- INFO-1 : conforme T-011 / non-reproduction de T-010 (filtre approuve strict identique à store/page.tsx et /api/store/modules).
+- INFO-2 : champs maîtrisés (pas auteurId/statut/cheminPackage/wasmChemin ; prixMensuelCentimes = prix public identique route jumelle).
+- INFO-3 : injection nulle (aucun searchParams/corps, Drizzle paramétré).
+- INFO-4 : auth avant DB (aucun appel DB anonyme).
+- INFO-5 : RBAC centralisé non appliqué sur /api/store* (proxy sort avant verifierRbacCentralise, rbac-middleware ne déclare que /api/modules) — couche de défense en moins, pas de faille (la route fait bien son propre contrôle).
+- INFO-6 : tri valideLe NULL en premier en DESC (approuvé sans valideLe en tête) — cosmétique.
+- INFO-7 : erreur DB non traduite en JSON (pas de try/catch) — cohérent jumelle, convention seulement.
+
+### Questions pour COORD1 (de cet audit)
+Q50 — Sort du doublon : supprimer GET /api/store (chemin nu), conserver (client externe hors repo à vérifier) ou la rendre publique pour aligner sur le proxy ? Décision bloquante pour P3-1/P2-1.
+Q51 — Droit modules.lecture : administrateur seul ou aligner sur modulesSignalements (gestionnaire/mc/pilotage lecture) pour rendre le commentaire vrai ?
+Q52 — Pagination : imposer maintenant ou dette assumée au vu du volume ?

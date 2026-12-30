@@ -4,7 +4,7 @@
 - **ID** : coord-20261229-233403-do0t
 - **Statut** : libre / terminé
 - **Branche** : phase-2-conception-design
-- **Dernier update** : 2026-12-30 15:37 (vague 20)
+- **Dernier update** : 2026-12-30 16:02 (vague 21)
 
 ## ACK initial et communication
 - Enregistrement : heartbeat créé, ligne ajoutée dans docs/coord-registry.md, ligne CONNECT ajoutée dans docs/coord-log.md le 2026-12-29 23:34:51, rapport ACK créé.
@@ -503,3 +503,28 @@ Cumulé do0t : 36 P1, 145 P2, 212 P3, 304 Info.
 
 ## QA avant commit : lint OK (exit 0) ; test OK (exit 0 — 64 fichiers, 364 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0 — Next.js 16.5.3, 115 pages générées, 2 warnings Turbopack préexistants non bloquants : import crypto Node dans src/lib/auth.ts Edge Runtime, path.join dynamique dans chatter/[id]/pieces-jointes). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement) : aucun échec QA à signaler.
 ## Commit : message « docs(coord): vague 20 audits P1 (nouvelle route commandes + fix registre-cache) coord-20261229-233403-do0t » — branche phase-2-conception-design, commit local unique, 5 fichiers docs (2 locks libérés + rapport + heartbeat + registry — ligne do0t seule éditée par moi ; le working tree du registry contenait 2 lignes concurrentes légitimes non modifiées par moi, 3ouu 15:35:45 et hdz4 15:32:27, embarquées via le pathspec comme documenté en fcff911 — contenu UTF-8, contrôle octets 0 mojibake), aucun push, aucun force push, jamais main. Hash exact : consigné dans la réponse finale à COORD1 (un commit ne peut pas référencer son propre hash sans boucle — vérifier `git log -1`).
+
+## Vague 21 — audits P1 lecture seule post-fix (2026-12-30, 16:02)
+ACK COORD1 : PRÉSENT (present dans docs/phase1-coord-log.md : "mission validee, continue audits surs" — L37 2026-12-30T14:00:00Z et L71 2026-12-30T15:00:00Z ; aucune ligne ACK au nom de do0t dans docs/coord-log.md, seule ligne do0t = CONNECT 2026-12-29 23:34:51) ; 2 audits livres (verification de correctifs).
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/lib/modules-client.ts + store/modules/mes-abonnements/route.ts | 2 | 4 | 4 | 6 |
+| src/app/api/store/modules/[slug]/activer + [slug]/executer (post-fix) | 2 | 3 | 4 | 6 |
+| TOTAL vague 21 | 4 | 7 | 8 | 12 |
+
+Cumulé do0t : 40 P1, 152 P2, 220 P3, 316 Info.
+
+### P1 vague 21 (verification de fixes — TOUJOURS OUVERTS)
+1. modules-client — trust aveugle de la reponse registre NON corrigé (modules-client.ts:45-46, JSON brut sans schema zod ; 5c2016c n'a ajoute les en-tetes que sur executerModuleDistant).
+2. mes-abonnements — IDOR NON corrigé (route jamais modifiee depuis 1d76de4, publique via proxy.ts:46-47, sans REGISTRE_SECRET, asymetrie avec executer/activer).
+3. activer/executer — comparaison secret !== process.env.REGISTRE_SECRET NON timing-safe (activer:24, executer:33), seul garde d'une route publique (proxy.ts:46-47).
+4. activer/executer — clientId auto-declare (en-tete X-CLIENT-ID libre) : correctifs IDOR 493fbb6/c41476d inefficaces face a un secret partagé identique chez tous les tenants ; un controle ajoute est une tautologie (executer:160-162).
+
+### Points clés vague 21
+- store activer/executer : 0 P1 sur la sandbox (useWasi false, hosts vides, 1 Mo/2 s, capacites en liste ferme, binaire approuve) et contrats d'erreur corrects (503/401/400/403/409/422) ; P2 = gate statut==="approuve" absent de activer (module gratuit non approuve activable), REGISTRE_SECRET toujours non cable (compose/provisionner), createPlugin hors try + erreur brute en 422 ; P3 = 0 test sur executer, commentaire faux, pas de rate-limit, catch silencieux.
+- modules-client : P2 = clientId non valide (uuid) -> 500, dateFin/dateDebut ignores (abonnements expires listes), fetch sans redirect error/no-store/borne taille, pas de rate limit ; P3 = concat URL, diagnostic non discriminant, borne de rendu, couverture test.
+- Recommandation COORD1 : reproduire le pattern T-029 (HMAC-SHA256 du clientId + timingSafeEqual, cf. reserver-envoi 6cba7bb) sur activer/executer + chantier atomique REGISTRE_SECRET (route + modules-client + compose + provisionner + env.ts + .env.example) pour les 2 P1 registre.
+
+## QA avant commit : lint OK (exit 0) ; test OK (exit 0 — 65 fichiers, 417 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0 — Next.js 16.5.3, 115 pages générées, 2 warnings Turbopack préexistants non bloquants : import crypto Node dans src/lib/auth.ts Edge Runtime, path.join dynamique dans chatter/[id]/pieces-jointes). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement) : aucun échec QA à signaler. (Note : une première exécution de `npm test` redirigée en 2>&1 a rendu exit 1 à cause du warning WASI en stderr — artefact PowerShell ; re-exécution sans redirection = exit 0, 417/417.)
+## Commit : message « docs(coord): vague 21 audits P1 post-fix (4 P1 toujours ouverts) coord-20261229-233403-do0t » — branche phase-2-conception-design, commit local unique, 5 fichiers docs (2 locks libérés + rapport + heartbeat + registry), aucun push, aucun force push, jamais main, 1ʳᵉ tentative. Note registry : `docs/coord-registry.md` a été SUPPRIMÉ par 5c5e90d (renommé `phase1-coord-registry.md`) puis recréé à 16:06 par un autre agent (424 o, ne contient aucune ligne do0t) → ma ligne do0t se trouve dans `docs/phase1-coord-registry.md`, staging construit blob par blob = version HEAD + seule ma ligne (lignes concurrentes e9ad/az2a/m7wq/efje du working tree NON embarquées) ; contrôle octets 0 mojibake. Hash exact : consigné dans la réponse finale à COORD1 (un commit ne peut pas référencer son propre hash sans boucle — vérifier `git log -1`).

@@ -8,7 +8,10 @@ Observer → Mesurer → Constater → Corriger → Valider → Consigner → R�
 
 ### 1. Observer
 - RAM gate : wmic OS get FreePhysicalMemory /Value
-- Gate RAM : >2 500 000 KB → 15 slots ; 1 300 000–2 500 000 KB → 8 ; <1 300 000 KB → 1 + arrêt Ollama
+- Gate RAM :
+  - > 2.5M KB : 10 agents max
+  - 1.3M - 2.5M KB : 6 agents max
+  - < 1.3M KB : 1 agent + ollama stop qwen2.5-coder:14b-instruct-q3_K_M + alerte
 - Gate canal : micro-sonde avant chaque vague (3 échecs consécutifs = suspension du canal)
 - État des locks : docs/coord-lock-*.md
 

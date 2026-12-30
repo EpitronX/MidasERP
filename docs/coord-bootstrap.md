@@ -28,7 +28,10 @@ Protocole file-based "DHCP-like" pour coordinateurs enfants interchangeables. Ch
 
 ## Règles
 - 1 agent = 1 fichier/module cible. Jamais 2 agents sur le même fichier.
-- RAM gate avant vague : `>2500000` = 15 agents ; `1300000-2500000` = 8 ; `<1300000` = 1 + `ollama stop qwen2.5-coder:14b-instruct-q3_K_M` + alerte dans le rapport.
+- RAM gate avant vague :
+  - > 2.5M KB : 10 agents max
+  - 1.3M - 2.5M KB : 6 agents max
+  - < 1.3M KB : 1 agent + ollama stop qwen2.5-coder:14b-instruct-q3_K_M + alerte
 - Local qwen : 1 fichier/appel ; échec/timeout/mauvais format => bascule immédiate @architect.
 - Windows : `npm.cmd`/`npx.cmd` uniquement, PATH Node/Git préfixé.
 - Aucun code métier sans GO COORD1. QA avant commit code. Git séquentiel. Jamais `main`. Jamais force push. Pas de commit bruit.

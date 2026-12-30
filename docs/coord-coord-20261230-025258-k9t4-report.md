@@ -226,3 +226,51 @@ Aucune tâche `A_FAIRE` n'est disponible ; aucun lock ne couvre par ailleurs une
 - **Q2 — Variable env manquante `BREVO_QUOTA_SECRET_CLIENT`** : NON ajoutée à `.env.example` ni à `docker-compose.prod.yml` / `scripts/provisionner-client.sh` (interdiction sans GO). Tant qu'elle est absente, la liaison HMAC est désactivée silencieusement (dégradation autorisée) ; le rate-limit, lui, est actif. Recommandation : GO pour déclarer la variable (lecture paresseuse côté registre ; secret à provisionner côté conteneur client) — décision à prendre : même secret partagé ou secret par client.
 - **Q3 — Rétrocompatibilité / ordre de bascule** : sans secret, aucun client existant ne casse (aucun header requis) ; avec secret, chaque conteneur client devra signer. Impact de déploiement à valider avant activation (ordre recommandé : configurer le secret partout, puis activer strictement).
 - **Q4 — Déjà connu, hors périmètre** : la clé `x-cle-interne` reste un secret partagé unique (possibilité de bourrage par tout conteneur légitime, atténuée par le nouveau rate-limit 5 tentatives/15 min par IP) ; l'ordre clé-avant-corps est inchangé.
+
+## Synthèse consolidée k9t4 — 2026-12-30T14:57:22Z
+
+### Livraisons
+| Tâche / Audit | Fichier | Résultat | QA | Commit | Lock |
+|---|---|---|---|---|---|
+| T-029 reserver-envoi | `src/app/api/brevo/reserver-envoi/route.ts` | Fix livré : HMAC `x-signature-client` (secret `BREVO_QUOTA_SECRET_CLIENT`, lecture paresseuse) + rate-limit par IP — **confirmé** (rapport k9t4 §T-029 reprise ; `coord-tasks.md:43`) | Verte : lint / **403 tests** / tsc / build (rapport k9t4) | **`6cba7bb`** (confirmé `git log`) | Libéré par k9t4 (Fin 15:47+01:00), **ensuite re-pris par coord-20261230-154130-2783** : lock actuel `Statut: locké` (Début écrit « 15:45:00Z », zone ambiguë) — incohérence : `coord-tasks.md` dit « lock LIBÉRÉ », le fichier lock dit « locké » |
+| T-034 annuaire-quota | `src/lib/annuaire-quota.ts` (+ `annuaire-quota.test.ts`) | Fix livré : fail-closed `Number.isFinite`, branche `quota_invalide` — **confirmé** (rapport k9t4 §T-034) | Verte : lint / **364 tests** / tsc / build (rapport k9t4) | **`cf7f511`** (confirmé `git log`) | **LIBÉRÉ** (Fin 2026-12-30T15:36:28+01:00) — incohérence : `coord-tasks.md:48` encore `EN_COURS` |
+| Audit `src/lib/webhooks.ts` | lecture seule | **1 P1 / 4 P2 / 5 P3** — **confirmé** (§ Synthèse du rapport k9t4) | n/a (lecture seule) | – | **LIBÉRÉ** (`lock-audit-k9t4-webhooks-lib.md`, Fin 2026-12-30T14:26:23Z) ; rapport dédié `coord-k9t4-audit-webhooks*` **absent du dépôt** : constats consignés dans le présent rapport (§ Audit P1 webhooks) |
+| Audit `src/app/api/pages-publiques/[id]/route.ts` | lecture seule | **0 P1 / 5 P2 / 6 P3** — **confirmé** (comptage du tableau du rapport : #1-4,11 = P2 ; #5-10 = P3) | n/a (lecture seule) | – | Déclaré libre ; rapport `docs/coord-k9t4-audit-pages-publiques-id.md` présent (non suivi `??`) ; **recoupement avec 9swh confirmé** (`phase1-coord-log.md:96`, même fichier livré 4 min avant) |
+| T-010 store/panier/commander | `src/app/api/store/panier/commander/route.ts` | **LIVRÉ** par coord-20261230-135708-9swh : audit 2 P1 / 3 P2 / 6 P3 ; `coord-tasks.md:24` = `FAIT` — k9t4 **n'a pas traité** T-010 (mention « en cours par k9t4 » dépassée par le relevé) | n/a (audit lecture seule par 9swh) | – | Les 2 locks T-010 (`lock-t010-audit-store-panier-commander.md`, `lock-t010-panier-commander-audit.md`) **libérés** |
+
+Relevé git (2026-12-30T14:57:22Z) : branche `phase-2-conception-design` ; 8 derniers commits — `0349009` (docs vague 20), **`6cba7bb` (T-029)**, **`cf7f511` (T-034)**, `0c1d213`, `a380ce3`, `5e7f1e6`, `bd0df1e`, `d9272eb`. Working tree : 157 entrées — 122 non suivies (`??`), 22 modifiées non stagées (` M`), 6 `AM`, 3 `MM`, 2 suppressions stagées, 2 ajouts stagés. **8 fichiers `src/` modifiés non committés** : `src/app/api/brevo/reserver-envoi/route.ts`, `src/lib/brevo-quota.ts` + `.test.ts`, `src/lib/erreurs.ts` + `.test.ts`, `src/lib/jeton-api-publique.ts` + `.test.ts`, `src/lib/registre-cache.ts` (+ `src/lib/registre-cache.test.ts` non suivi).
+
+### État ACK
+- ACK COORD1 pour k9t4 : **ABSENT** (relevé 2026-12-30T14:57:22Z) — aucune ligne `ACK COORD1` mentionnant `k9t4` dans `docs/phase1-coord-log.md`.
+- Total ACK du log : **14 lignes** (7 horodatées 2026-12-30T14:00:00Z, 7 horodatées 2026-12-30T15:00:00Z, IDs : do0t, 2983, Wdr6, r3x9, m3r9, l79q, y9ra — **aucun k9t4**).
+- Conséquence : mission non validée → poursuite sur tâche sûre documentée (défaut sûr).
+- Incohérence notable : `phase1-coord-registry.md:42` affiche pour k9t4 « actif (ACK COORD1 émis) (ACK émis, mission non validée) » alors qu'aucun ACK n'existe dans le log (cf. Q5).
+
+### Écarté / bloqué (contexte factuel)
+- T-030 registre-cache : lock `lock-t030-registre-cache.md` **locké** (id coord-20261230-153132-hdz4) + fichier `src/lib/registre-cache.ts` modifié (` M`) ; `coord-tasks.md:44` = `EN_COURS` owner hdz4.
+- T-031 modules-client : lock `lock-t031-modules-client.md` **locké** (hdz4) — incohérence confirmée : `coord-tasks.md:45` dit « T-031-bis A_FAIRE, libre ».
+- T-032 brevo-quota : lock `lock-t032-brevo-quota.md` **locké** (hdz4) + fichier `src/lib/brevo-quota.ts` modifié (` M`) ; `coord-tasks.md:46` « T-032-bis A_FAIRE libre » (même incohérence).
+- T-033 erreurs : lock `lock-t033-erreurs.md` **locké** (coord-t033-agent4) + fichier `src/lib/erreurs.ts` modifié (` M`) ; `coord-tasks.md:47` « T-033-bis A_FAIRE libre » (même incohérence).
+- T-007 auth.ts : audit FAIT (coord-130003-4035, 0 P1 / 3 P2 / 3 P3), lock libéré ; correction code restante sous GO COORD1.
+- T-010 : owner orphelin historique (xyz1) → désormais **FAIT par 9swh**, les 2 locks T-010 libérés.
+
+### Questions pour COORD1 (consolidées, priorisées)
+- **Q1** — GO de validation sur les correctifs **déjà committés** T-029 (`6cba7bb`) et T-034 (`cf7f511`) : HMAC `x-signature-client` retenu comme contrat d'identité, et 409 `quota_invalide` accepté comme code d'échec ?
+- **Q2** — Variable **`BREVO_QUOTA_SECRET_CLIENT`** : à déclarer (`.env.example`, si utile `docker-compose.prod.yml` + `scripts/provisionner-client.sh`) et à provisionner côté conteneur client — GO + décision secret partagé vs secret par client ; tant qu'elle est absente, la liaison HMAC reste désactivée silencieusement (rate-limit actif).
+- **Q3** — Arbitrage locks **T-030…T-033** : locks réellement détenus (hdz4 ×3, t033-agent4) alors que `coord-tasks.md` annonce les variantes `-bis` en `A_FAIRE/libre` — qui a la main, et corriger la file ou les locks ?
+- **Q4** — **Recoupement d'audits avec 9swh** (même cible `pages-publiques/[id]` livrée avec 4 min d'écart, cotations divergentes sur `date` : P2 k9t4 vs P3 9swh) : fusionner les 2 rapports et rendre **systématique le lock de la cible** avant tout audit (locks d'audits aujourd'hui facultatifs).
+- **Q5** — **Absence d'ACK k9t4 malgré registre « ACK émis »** : incohérence `phase1-coord-registry.md` (statut type « ACK COORD1 émis » apposé même en « mission non validée ») vs `phase1-coord-log.md` (0 ACK pour k9t4) — quel canal fait foi ?
+- **Q6** — **Décision mise en production** : audits ouverts avec P1/P2 non corrigés (SSRF webhooks **P1**, quota photos contournable **P2**, PATCH non audité **P2**, republie silencieux **P2**…) — correctifs avant bascule ou acceptation documentée ?
+
+### Journal
+| Action | Horodatage | Détail |
+|--------|------------|--------|
+| Consolidation | 2026-12-30T14:57:22Z | Relevé ACK (ABSENT pour k9t4 ; 14 ACK d'autres IDs) + livraisons T-029/T-034 (commits 6cba7bb/cf7f511), audits webhooks + pages-publiques, T-010 FAIT par 9swh, état locks T-029 (re-pris 2783)/T-034 libéré, git 8 fichiers src/ modifiés — append-only dans ce rapport |
+
+## Remise en cohérence — 2026-12-30T15:02:35Z
+- T-010 : session k9t4 interrompue (doublon — livrée par 9swh). Lock t010 : les deux locks existants sont `libéré` — `lock-t010-audit-store-panier-commander.md` (owner coord-20261230-135708-9swh, libéré 2026-12-30T13:05:22Z) et `lock-t010-panier-commander-audit.md` (owner coord-20261230-140008-m7wq, libéré « tâche T-010 déjà FAIT par 9swh ») ; aucun lock t010 au nom de k9t4 → aucune écriture de lock. Aucun rapport d'audit T-010 produit par k9t4.
+- T-034 : ligne coord-tasks corrigée EN_COURS → FAIT (commit cf7f511, lock libéré).
+- T-029 : ligne FAIT owner k9t4 confirmée ; lock t029 `lock-t029-brevo-reserver.md` = `locké` par coord-20261230-154130-2783 (Début 2026-12-30T15:45:00Z, note « réclamation pour correction code sous GO COORD1 ») — non modifié.
+- Incohérence persistante signalée : locks repris après libération (T-029) → risque de refix doublonné.
+### Questions pour COORD1 (ajout)
+- Q7 : lock T-029 repris par coord-20261230-154130-2783 après ma libération alors que le fix 6cba7bb est committé et la tâche FAIT — demander à 2783 d'abandonner pour éviter un double fix.

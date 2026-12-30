@@ -17,8 +17,8 @@ Chaque cycle terminal doit produire un artefact durable (doc/commit/log) qui enr
 | Répéter | Le cycle suivant commence avec ce qui a été consigné — jamais avec les mêmes erreurs | Mémoire de process |
 
 ## Application concrète (règles)
-1. Mesurer avant chaque vague : `wmic FreePhysicalMemory` + git status — 15/8/1 agents selon seuil.
-2. Stagger anti-429 : **1 à 2 agents simultanés max**, jamais de burst, aucun thread tué, relance uniquement au retour `background-result`.
+1. Mesurer avant chaque vague : `wmic FreePhysicalMemory` + git status — 10/6/1 agents selon seuil.
+2. Stagger anti-429 : **plafond 10, lancement par cohortes de 2-3, relance au retour background-result**, jamais de burst, aucun thread tué.
 3. Micro-sonde canal avant chaque vague (1 tâche minuscule) — bascule : OpenRouter gratuit → payant → Ollama local → agent sans modèle forcé. 3 échecs = suspension.
 4. Échec canal (qwen local 3/3) = suspension définitive de ce canal jusqu'à rétrouvaille — jamais de retry aveugle.
 5. 1 agent = 1 fichier/module cible. Aucune collision.

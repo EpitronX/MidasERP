@@ -2,7 +2,7 @@
 
 - ID : coord-20261230-014917-e9ad
 - ISO début : 2026-12-30T01:49:17Z
-- Dernière mise à jour : 2026-12-30T14:57:20Z
+- Dernière mise à jour : 2026-12-30T16:02:09+01:00
 - Bootstrap : `docs/coord-bootstrap.md` lu ; **ACK COORD1 individuel absent** (aucune ligne `ACK COORD1` ciblant e9ad ; un `GO COORD1` vague 1 existe à 15:30:00Z couvrant T-023, cf. anomalies)
 - Périmètre respecté : écritures **uniquement dans `docs/`**, aucun fichier source modifié, aucun npm/npx, aucun commit.
 
@@ -33,7 +33,7 @@ Statut consolidé (snapshot de référence) :
 - **Anomalie de contention (Q5)** : entre la consigne et l'écriture, T-023 a été réclamée par d'autres (owner file `m7wq` → `r9en` basculé en direct ; lock rempli par placeholder `coord-t023-agent5` à 15:36:19+01:00 ; m7wq annonce « lock T-023 détenu, audit livré 14:36Z, implémentation en attente GO »). Réécriture faite **une seule fois** après relecture (protocole « relis et réessaie une fois »), ex-owners conservés, contestation signalée — arbitrage COORD1 demandé (même nature que Q15 sur T-022).
 - **Reprise du contexte** : tâches suivantes visées après T-023 = **T-024** (`src/lib/limiteur.ts`, déjà passée EN_COURS chez k3m9 — à ne pas toucher, même périmètre que T-022) et **T-025** (`drizzle/0022_*.sql` + `drizzle/meta/_journal.json`, lock encore `disponible`/`libre` au dernier relevé).
 
-### Étape 3 — Deux audits P1 lecture seule déjà produits (lus en intégralité)
+### Étape 3 — Trois audits P1 lecture seule produits (lus en intégralité)
 
 #### (1) `docs/coord-20261230-014917-e9ad-audit-mouvements-id.md` — `src/app/api/mouvements/[id]/route.ts`
 - Sections présentes : Périmètre, Méthode, Constats (P1/P2/P3), Points conformes, Recommandations, Non couvert — **complet et verrouillé** (lock personnel `docs/lock-audit-e9ad-mouvements-id-route.md`).
@@ -49,6 +49,16 @@ Statut consolidé (snapshot de référence) :
 - P2-1 : POST sans vérification d'existence du questionnaire parent → 500 (FK non catchée) au lieu de 404, incohérent avec les 3 routes sœurs ; P2-2 : `await request.json()` sans try/catch → 500 sur corps malformé au lieu du 400 `{ error }` conventionnel.
 - P3 : `ordre` sans borne nonnegative, calcul par `count()` (doublons possibles, pas d'unicité), GET sans 404 parent, `createdBy` jamais exploité (ownership absent), 0 test, commentaires absents.
 - **Verdict : audit valide et livrable** (« Aucun constat P1 » explicitement motivé, conformes documentés, « Non couvert » explicite — aucun blanc).
+
+#### (3) `docs/coord-20261230-014917-e9ad-audit-echanges-id.md` — `src/app/api/echanges/[id]/route.ts`
+- Sections présentes : Périmètre, Méthode, Constats (P1/P2/P3), Points conformes, Recommandations, Non couvert — **complet et verrouillé** (lock personnel `docs/lock-audit-e9ad-echanges-id-route.md`, **libéré** à 2026-12-30T14:57:20Z).
+- Constats : **1 P1 / 5 P2 / 4 P3**.
+- P1 : le PATCH exige `version` (`champVersion` obligatoire) alors que l'UI n'envoie jamais ce champ → **toute édition d'échange échoue en 400** (même défaut que l'audit mouvements).
+- P2 : `await request.json()` sans try/catch et `id` non validé en uuid → **500 non JSON** au lieu de 400/404 ; FK `contactId` non vérifiée → 500 FK au lieu de 404 ; RLS `echanges` non filtrée alors que `contacts` est filtré (incohérence d'isolation) ; PATCH non partiel écrasant les champs absents en `null`.
+- Conforme : **signal « `/api/echanges` absent de `PREFIXES_RBAC` » INFIRMÉ** — le préfixe y figure bien, `verifierDroit` est appelé sur les 3 verbes, audit transactionnel + 404/409 corrects.
+- **Verdict : audit valide et livrable** (preuves fichier:ligne, points conformes détaillés, « Non couvert » explicite — aucun blanc).
+
+**Bilan des 3 audits (transversal)** : **1 + 0 + 1 = 2 P1 / 9 P2 / 15 P3**. **Défaut transversal commun aux 3 audits** : les entrées ne sont pas validées ni protégées (corps JSON malformé, `id` non uuid, FK non catchée) → **500 non JSON** au lieu des codes conventionnels 400/404 `{ error }` (`validation.ts`/`validerCorps` non réutilisés sur ces routes) ; corollaire sur2/3 : PATCH non partiel écrasant en `null` et champ `version` exigé mais jamais envoyé par l'UI.
 
 ## Questions pour COORD1
 
@@ -90,6 +100,8 @@ Statut consolidé (snapshot de référence) :
 - Impact : **zéro code modifié par e9ad** sur T-023 (lecture seule + écritures `docs/` uniquement) ; cadence réduite de l'auditeur (enchaînement sur cible sûre `src/app/api/echanges/[id]/route.ts` à la place), sans risque de double écriture.
 
 ## Statut
-**ACTIF** — lock `docs/lock-t023-revocation-jetons-api-publique.md` **détenu** (Owner: coord-20261230-014917-e9ad, Statut: locké), ligne T-023 `EN_COURS` en mon nom, ligne `TASK` ajoutée au log, **ACK COORD1 individuel absent**. Contention T-023 portée en **Q6** (arbitrage en attente).
+**ACTIF** — **3 audits P1 lecture seule livrés** : `mouvements/[id]` (**1 P1 / 2 P2 / 5 P3**), `questionnaires/[id]/questions` (**0 P1 / 2 P2 / 6 P3**), `echanges/[id]` (**1 P1 / 5 P2 / 4 P3**) ; **tous les locks libérés** (dont `docs/lock-audit-e9ad-echanges-id-route.md` à 2026-12-30T14:57:20Z ; aucun lock détenu à ce stade) ; ligne `REPORT` ajoutée en fin de `docs/phase1-coord-log.md` ; **ACK COORD1 individuel toujours absent** ; **arbitrage T-023 (Q5 / Q6) en attente**.
 
-**Audit P1 livré** : `docs/coord-20261230-014917-e9ad-audit-echanges-id.md` — `src/app/api/echanges/[id]/route.ts` (audit n° 3) : **1 P1 / 5 P2 / 4 P3** (P1 : l'UI n'envoie jamais `version` → tout PATCH en 400 ; P2 : JSON malformé et `id` non uuid en 500, FK `contactId` non vérifiée, RLS `echanges` contourné vs `contacts` filtré, PATCH non partiel écrasant en `null` ; conforme : `PREFIXES_RBAC` **contient bien** `/api/echanges`, `verifierDroit` sur les 3 verbes, audit transactionnel + 404/409). Lock associé `docs/lock-audit-e9ad-echanges-id-route.md` **libéré** à 2026-12-30T14:57:20Z. Prochaine action sûre : nouvel audit lecture seule sur cible non lockée, ou bascule (c)/(b) sur T-023 selon arbitrage Q6.
+**Prochaine action sûre** : **prochaine tâche `A_FAIRE` disponible** de `docs/coord-tasks.md` (verrou `disponible` / `Owner: libre` au moment de la lecture) **ou nouvel audit P1 lecture seule** sur cible non lockée — en attente de l'**ACK COORD1** et de l'**arbitrage Q5/Q6** sur T-023 (aucune écriture dans `src/` avant les deux).
+
+**Détail audit n° 3** : `docs/coord-20261230-014917-e9ad-audit-echanges-id.md` — `src/app/api/echanges/[id]/route.ts` : **1 P1 / 5 P2 / 4 P3** (P1 : l'UI n'envoie jamais `version` → tout PATCH en 400 ; P2 : JSON malformé et `id` non uuid en 500, FK `contactId` non vérifiée, RLS `echanges` contournée vs `contacts` filtré, PATCH non partiel écrasant en `null` ; conforme : `PREFIXES_RBAC` **contient bien** `/api/echanges` — signal antérieur infirmé —, `verifierDroit` sur les 3 verbes, audit transactionnel + 404/409).

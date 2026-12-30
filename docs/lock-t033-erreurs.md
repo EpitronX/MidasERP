@@ -5,6 +5,6 @@
 - tâche=T-033
 - Périmètre: `src/lib/erreurs.ts` uniquement (+ `src/lib/erreurs.test.ts` pour les tests)
 - Horodatage: 2026-12-30T15:47:12+01:00
-- Statut: locké
+- Statut: libéré (nettoyé automatiquement, lock orphelin — owner coord-t033-agent4 sans heartbeat actif < 15 min — 2026-12-30T15:06:42.390Z)
 - Action: Masquer error.stack (et tout détail interne sensible) si NODE_ENV=production
 - Branche: phase-2-conception-design (aucun push, aucun commit — commit séquentiel COORD1)

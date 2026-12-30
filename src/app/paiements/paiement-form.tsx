@@ -56,6 +56,9 @@ export default function PaiementForm({
         referenceFacture: referenceFacture || null,
         factureRecue,
         dateVersement: dateVersement || null,
+        // Le PATCH exige `champVersion` (verrouillage optimiste) : on renvoie
+        // la version lue à l'ouverture du formulaire. Absent du POST (création).
+        ...(paiement ? { version: paiement.version } : {}),
       }),
     });
 

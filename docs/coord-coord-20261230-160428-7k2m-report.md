@@ -1041,3 +1041,29 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 40 : 1 P1 neuf (+1 dédup E06 non recompté) / 8 P2 / 9 P3 / 17 Info.**
 **Total cumulé (112 audits livrés) : 102 P1 / 282 P2 / 433 P3 / 544 Info.**
+
+## Constats — vague 41 (audits lecture suite — pages « nouveau »)
+
+### Audit 119 — `src/app/lieux/nouveau/page.tsx` : 1 P1 / 2 P2 / 2 P3 / 2 Info
+
+- **P1-1** — aucun état `enCours`/`disabled` + aucune `UNIQUE(nom)` sur `lieux` → double-clic = **doublon de lieu persisté** silencieusement (pattern `module-actif.tsx` à recopier).
+- P2 — page `"use client"` sans garde de rôle (`mc`/`pilotage`/`artiste`/`editeur` atteignent le formulaire → 403 perdu en message générique), `fetch` sans try/catch (formulaire mort sur panne réseau).
+- P3 — message d'erreur unique masquant 401/403/400, `capacite` mal convertie (`NaN`/`Infinity`/`12,5`).
+- Info : échappement OK, garde serveur API correcte, **GO coordonnateur** demandé car le même modèle (`artistes/nouveau`) devra être corrigé en même temps.
+
+### Audit 120 — `src/app/consentements/nouveau/page.tsx` : 1 P1 / 1 P2 / 3 P3 / 3 Info
+
+- **P1** — `db.select({id,nom}).from(contacts)` avant toute vérification → **annuaire PII complet rendu sans session ni garde** sur une page RGPD (MATRICE `contacts`/`consentements:ecriture` = admin+gestionnaire) ; correction = garde `budget/nouveau` + `estAutorise("consentements","ecriture")` + `estAutorise("contacts","lecture")`.
+- P2 — annuaire non borné/non trié/non scoppé (`clauseResponsable` inapplicable sans la garde — les 2 correctifs vont ensemble).
+- P3 — état vide du select absent, champ `type` en saisie libre (deux libellés = deux catégories RGPD), erreur POST 401/403 non distinguée.
+- Info : échappement OK, création API auditable ✓, **sœurs `consentements/page` et `[id]/page` = même défaut (tâche séparée)**.
+
+### Audit 121 — `src/app/evenements/nouveau/page.tsx` : 1 P1 / 3 P2 / 3 P3 / 3 Info
+
+- **P1-1** — champ `capacite` envoyé mais **jamais persisté** : absent d'`evenementSchema` (zod strip) et de la route POST → `evenements.capacite` toujours NULL → **anti-sur réservation et liste d'attente inopérants** (la jauge n'est définissable depuis AUCUNE route). Correction : ajouter `capacite` au schéma + persistance (⚠️ `validation.ts` sous lock `t063-lirecorps` actif → coordination requise).
+- P2 — aucun sélecteur lieu/responsable (endpoints prêts mais jamais appelés → tous les événements créés avec NULL → RLS/diffusion sans responsable), double-clic non neutralisé (amplifié par les appels post-création avant réponse), fetch sans try/catch.
+- P3 — garde rôle absente (**arbitrage E06** : page sans donnée → P2/P3 selon lecture ; sœurs `budget/nouveau` et `cotisations/nouveau` ont une garde), `date` sans `min`, message sans status HTTP.
+- Info : échappement OK, pattern route conforme, a11y correcte.
+
+**Total vague 41 : 3 P1 / 6 P2 / 8 P3 / 8 Info.**
+**Total cumulé (115 audits livrés) : 105 P1 / 288 P2 / 441 P3 / 552 Info.**

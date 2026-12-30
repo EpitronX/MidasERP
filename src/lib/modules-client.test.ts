@@ -145,6 +145,40 @@ describe("listerModulesSouscritsDistant", () => {
       raison: "erreur_inconnue",
     });
   });
+
+  // T-035 (C1) : une REGISTRE_URL en clair est refusée avant tout appel
+  // réseau — aucune requête n'est émise.
+  it("refuse une URL de registre non https sans appeler fetch", async () => {
+    vi.stubEnv("REGISTRE_URL", "http://registre.test");
+    vi.stubEnv("CLIENT_ID", "client-1");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { listerModulesSouscritsDistant } = await charger();
+    expect(await listerModulesSouscritsDistant()).toEqual({
+      disponible: false,
+      raison: "url_non_https",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  // T-035 : test positif anti-régression — la garde https ne bloque pas
+  // une URL sécurisée, l'appel réseau a bien lieu.
+  it("appelle le registre quand l'URL est en https", async () => {
+    vi.stubEnv("REGISTRE_URL", "https://registre.test");
+    vi.stubEnv("CLIENT_ID", "client-1");
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue({ ok: true, json: async () => [] });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { listerModulesSouscritsDistant } = await charger();
+    expect(await listerModulesSouscritsDistant()).toEqual({
+      disponible: true,
+      modules: [],
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("executerModuleDistant", () => {
@@ -171,12 +205,10 @@ describe("executerModuleDistant", () => {
     stuberRegistre();
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValue({
-          ok: true,
-          json: async () => ({ sortie: { total: 3 } }),
-        }),
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ sortie: { total: 3 } }),
+      }),
     );
 
     const { executerModuleDistant } = await charger();
@@ -192,12 +224,10 @@ describe("executerModuleDistant", () => {
     stuberRegistre();
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValue({
-          ok: true,
-          json: async () => ({ resultat: { total: 3 } }),
-        }),
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ resultat: { total: 3 } }),
+      }),
     );
 
     const { executerModuleDistant } = await charger();
@@ -228,12 +258,10 @@ describe("executerModuleDistant", () => {
     stuberRegistre();
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValue({
-          ok: false,
-          json: async () => ({ error: "Non autorisé" }),
-        }),
+      vi.fn().mockResolvedValue({
+        ok: false,
+        json: async () => ({ error: "Non autorisé" }),
+      }),
     );
 
     const { executerModuleDistant } = await charger();
@@ -249,12 +277,10 @@ describe("executerModuleDistant", () => {
     stuberRegistre();
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValue({
-          ok: false,
-          json: async () => ({ error: { code: 500 } }),
-        }),
+      vi.fn().mockResolvedValue({
+        ok: false,
+        json: async () => ({ error: { code: 500 } }),
+      }),
     );
 
     const { executerModuleDistant } = await charger();
@@ -272,6 +298,42 @@ describe("executerModuleDistant", () => {
     expect(await executerModuleDistant("a", "executer")).toEqual({
       disponible: false,
       raison: "registre_injoignable",
+    });
+  });
+
+  // T-035 (C1) : ici le secret X-REGISTRE-SECRET serait envoyé dans les
+  // en-têtes — une URL en clair doit donc être refusée avant tout fetch.
+  it("refuse une URL de registre non https sans appeler fetch", async () => {
+    vi.stubEnv("REGISTRE_URL", "http://registre.test");
+    vi.stubEnv("CLIENT_ID", "client-1");
+    vi.stubEnv("REGISTRE_SECRET", "secret-1");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { executerModuleDistant } = await charger();
+    expect(await executerModuleDistant("a", "executer")).toEqual({
+      disponible: false,
+      raison: "url_non_https",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  // T-035 (C2) : la raison propagée est bornée (max 1000) — une chaîne
+  // d'erreur démesurée est rejetée par le schéma → repli documenté.
+  it("rejette une erreur de registre plus longue que la borne", async () => {
+    stuberRegistre();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        json: async () => ({ error: "x".repeat(1001) }),
+      }),
+    );
+
+    const { executerModuleDistant } = await charger();
+    expect(await executerModuleDistant("a", "executer")).toEqual({
+      disponible: false,
+      raison: "erreur_inconnue",
     });
   });
 });

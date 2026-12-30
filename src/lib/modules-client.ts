@@ -15,6 +15,11 @@ import { z } from "zod";
 // supplémentaire, type erroné, champ manquant, JSON illisible) déclenche
 // le repli documenté `erreur_inconnue` : aucune donnée non validée n'est
 // propagée vers l'UI et rien ne lève d'exception (D13 non bloquant).
+//
+// Garde https (T-035, C1) : une REGISTRE_URL déclarée en `http://` (ou
+// malformée) est refusée avant tout appel réseau, pour que ni le clientId
+// ni le secret X-REGISTRE-SECRET ne transitent jamais en clair. Raison
+// propagée : `url_non_https`.
 export type ResultatExecutionModuleClient =
   { disponible: true; sortie: unknown } | { disponible: false; raison: string };
 
@@ -49,8 +54,23 @@ const corpsExecutionSchema = z.strictObject({ sortie: z.json() });
 
 // Corps d'erreur standardisé du registre : { error: chaîne non vide }.
 // Une erreur absente ou non textuelle (p. ex. un objet injecté) est
-// remplacée par le défaut documenté `erreur_inconnue`.
-const corpsErreurSchema = z.strictObject({ error: z.string().min(1) });
+// remplacée par le défaut documenté `erreur_inconnue`. Longueur bornée à
+// 1000 caractères (T-035, C2) : une chaîne démesurée renvoyée par le
+// registre est elle aussi rejetée, pour ne jamais propager un volume
+// incontrôlé dans le champ `raison` affiché à l'UI.
+const corpsErreurSchema = z.strictObject({
+  error: z.string().min(1).max(1000),
+});
+
+// Copie de estUrlRegistreSecurisee (registre-cache.ts) — le secret
+// X-REGISTRE-SECRET ne doit jamais transiter en clair.
+function estUrlRegistreSecurisee(url: string): boolean {
+  try {
+    return new URL(url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
 // Liste les modules que ce client a réellement souscrits (payants via le
 // panier, ou activés gratuitement), pour la page "Modules actifs" du
@@ -62,6 +82,11 @@ export async function listerModulesSouscritsDistant(): Promise<ResultatListeModu
   const clientId = process.env.CLIENT_ID;
   if (!urlRegistre || !clientId) {
     return { disponible: false, raison: "non_configure" };
+  }
+
+  // Garde-fous https (T-035, C1) : aucun appel réseau sur une URL en clair.
+  if (!estUrlRegistreSecurisee(urlRegistre)) {
+    return { disponible: false, raison: "url_non_https" };
   }
 
   try {
@@ -102,6 +127,12 @@ export async function executerModuleDistant(
   const registreSecret = process.env.REGISTRE_SECRET;
   if (!urlRegistre || !clientId || !registreSecret) {
     return { disponible: false, raison: "non_configure" };
+  }
+
+  // Garde-fous https (T-035, C1) : aucun appel réseau sur une URL en
+  // clair — surtout ici, où le secret X-REGISTRE-SECRET serait envoyé.
+  if (!estUrlRegistreSecurisee(urlRegistre)) {
+    return { disponible: false, raison: "url_non_https" };
   }
 
   try {

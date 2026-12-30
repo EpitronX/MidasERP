@@ -8,17 +8,25 @@ import type { ModuleSouscrit } from "@/lib/modules-client";
 // src/lib/modules-sandbox.ts et /api/store/modules/[slug]/executer) :
 // affichés tels quels plutôt que remplacés par un message générique.
 const RAISONS_CONNUES: Record<string, string> = {
-  non_configure: "Le store de modules n'est pas disponible pour votre structure.",
+  non_configure:
+    "Le store de modules n'est pas disponible pour votre structure.",
   registre_injoignable:
     "Le store de modules est momentanément indisponible. Réessayez dans quelques instants.",
-  erreur_inconnue: "Une erreur inattendue est survenue. Réessayez dans quelques instants.",
+  erreur_inconnue:
+    "Une erreur inattendue est survenue. Réessayez dans quelques instants.",
+  url_non_https:
+    "Le registre central doit être joignable en HTTPS (REGISTRE_URL invalide).",
 };
 
 function messageErreur(brut: string): string {
   return RAISONS_CONNUES[brut] ?? `Ce module n'a pas pu être lancé : ${brut}`;
 }
 
-export default function ModuleActif({ module: module_ }: { module: ModuleSouscrit }) {
+export default function ModuleActif({
+  module: module_,
+}: {
+  module: ModuleSouscrit;
+}) {
   const [fonctionExportee, setFonctionExportee] = useState("executer");
   const [donnee, setDonnee] = useState("");
   const [enCours, setEnCours] = useState(false);
@@ -35,18 +43,23 @@ export default function ModuleActif({ module: module_ }: { module: ModuleSouscri
       try {
         entree = JSON.parse(donnee);
       } catch {
-        setErreur("La donnée saisie n'est pas reconnue (format attendu : JSON).");
+        setErreur(
+          "La donnée saisie n'est pas reconnue (format attendu : JSON).",
+        );
         return;
       }
     }
 
     setEnCours(true);
     try {
-      const reponse = await fetch(`/api/modules-actifs/${module_.slug}/executer`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fonctionExportee, entree }),
-      });
+      const reponse = await fetch(
+        `/api/modules-actifs/${module_.slug}/executer`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fonctionExportee, entree }),
+        },
+      );
       const corps = await reponse.json().catch(() => null);
 
       if (!reponse.ok) {

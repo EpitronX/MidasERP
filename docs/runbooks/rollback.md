@@ -65,7 +65,7 @@ docker compose -p client-<sub> exec -T db pg_dump -U midaserp -Fc midaserp \
   > /var/backups/midaserp/client-<sub>-pre-release-<ts>.dump
 ```
 
-Sans snapshot → **stop** : ne rien restaurer, escalader L3 (COIND1 + Direction).
+Sans snapshot → **stop** : ne rien restaurer, escalader L3 (COORD1 + Direction).
 
 ### 2.2 Procédure (chronomètre : 20 min)
 

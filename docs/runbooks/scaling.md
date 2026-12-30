@@ -71,7 +71,7 @@ Les sauvegardes partent sur S3 : le local ne doit garder que le working set.
 
 ### 2.4 Montée en place (sans downtime)
 
-1. Fenêtre hors usage + snapshot DB (`docs/runbooks/backup-restore.md` §2).
+1. Fenêtre hors usage + snapshot DB (`docs/runbooks/rollback.md` §2.1).
 2. Redimensionner le VPS chez l'hébergeur (reboot si exigé → maintenance statuspage).
 3. Redémarrer par ordre : `db` (healthy) → `migrate` → `app` → `cron`/`sauvegarde`.
 4. `scripts/smoke-tests.sh` + surveillance 30 min.

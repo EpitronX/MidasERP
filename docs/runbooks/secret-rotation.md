@@ -238,7 +238,7 @@ toujours un secret à la fois, avec vérification entre chaque.
 - [ ] Nouvelle valeur générée et écrite au **coffre** (pas dans le ticket)
 - [ ] Ancienne valeur conservée jusqu'à vérification finale
 - [ ] Fenêtre annoncée (clients concernés + interne) si impact visible
-- [ ] Snapshot frais si base concernée (`docs/runbooks/backup-restore.md` §7)
+- [ ] Snapshot frais si base concernée (`docs/runbooks/rollback.md` §2.1)
 
 ### 9.2 Après
 

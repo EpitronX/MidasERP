@@ -222,9 +222,9 @@ groups:
         annotations:
           summary: "Aucune sauvegarde réussie depuis 36 h"
           description: >-
-            Incident P1 (rétention en jeu) : docs/runbooks/backup-restore.md §4
-            (logs, déclenchement manuel §7). Une sauvegarde > 36 h sans
-            succès = incident selon ce runbook.
+            Incident P1 (rétention en jeu) : docs/runbooks/backup-restore.md §2
+            (vérification et relance manuelle) et §7 (RPO/RTO). Une sauvegarde
+            > 36 h sans succès = incident selon ce runbook.
           runbook_url: "docs/runbooks/backup-restore.md"
 
       - alert: SauvegardeJamaisExecutee
@@ -234,7 +234,7 @@ groups:
           severity: p2
         annotations:
           summary: "Le service sauvegarde n'a jamais tourné (variables absentes ?)"
-          description: "backup-restore.md §2 : SAUVEGARDE_* non renseignées = le script sort en 0 sans sauvegarder."
+          description: "backup-restore.md §1 : SAUVEGARDE_* non renseignées = le script sort en 0 sans sauvegarder."
 
       - alert: CronJobEchoue
         expr: midaserp_cron_dernier_code_sortie != 0
@@ -264,7 +264,7 @@ groups:
   # règles supposent un exporter TLS (ssl_exporter / script de lecture de
   # /letsencrypt/acme.json) ou les métriques exposées par votre exporter.
   # Adapter les noms si l'exporteur diffère ; à défaut, la vérification
-  # reste manuelle (scaling.md §5).
+  # reste manuelle (scaling.md §3).
   # ------------------------------------------------------------------
   - name: tls-traefik
     interval: 60s
@@ -276,7 +276,7 @@ groups:
           severity: p2
         annotations:
           summary: "Certificat TLS {{ $labels.subject }} expire dans < 15 j"
-          description: "ACME/Let's Encrypt renouvelle normalement ; sinon scaling.md §5 (DNS, acme.json 600, restart traefik)."
+          description: "ACME/Let's Encrypt renouvelle normalement ; sinon scaling.md §3 (DNS, acme.json 600, restart traefik)."
           runbook_url: "docs/runbooks/scaling.md"
 
       - alert: CertificatACMEEchoue

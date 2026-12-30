@@ -1,6 +1,6 @@
 # Directives maître (COORD1) — Phase 1
 
-Dernière mise à jour: 2026-12-30T18:19:32+01:00 — arbitrage COORD1 vague 2 (sections « Locks à respecter » inventaire réel + « GO vague 2 » ajoutées) ; interdiction question utilisateur renforcée (section 10).
+Dernière mise à jour: 2026-12-30T19:26:45Z — RSI vague 2 compléments COORD1 : règle 1 étendue aux commits de docs, règle 4 ratification QA baseline CONFIRMÉE, règle 9 « Aucun lock réservé sans GO » ajoutée ; avant : 2026-12-30T19:21:02Z — RSI vague 2 : section « Règles système — RSI vague 2 (arbitrages COORD1) » ajoutée (8 directives : commit pathspec, horodatage unique, sérialisation des écritures, GO conditionnel, verrous, gré E06, T-025 suspendue, vagues A/B) ; avant : 2026-12-30T18:19:32+01:00 — arbitrage COORD1 vague 2 (sections « Locks à respecter » inventaire réel + « GO vague 2 » ajoutées) ; interdiction question utilisateur renforcée (section 10).
 
 **Vague 2 = stabilisation coordination (COORD1, 8 threads docs) — ACK COORD1 émis, registre fusionné, file resynchronisée, locks orphelins T-025/026/027 en réaffectation.**
 
@@ -9,15 +9,18 @@ Dernière mise à jour: 2026-12-30T18:19:32+01:00 — arbitrage COORD1 vague 2 (
 **Vague 2 close 2026-12-30 — QA verte, 4 commits (09719d3, ff75eb0, 9b7e729, 10d9f45), prochaine vague = T-045, T-046a/b, T-047, T-048a..** (IDs T-035→T-038 demandés déjà pris dans `coord-tasks.md`/locks → renumérotés T-045→T-048 ; GO sécurité accordé sur `csv.ts`/`openreplay.ts` (fait : 09719d3, ff75eb0) ; arbitrage utilisateur sur `store/panier/rembourser` = **« corriger »** (vrai appel `stripe.refunds` + désactivation abonnement + RBAC) ; aucun push).
 
 ## Autorité
+
 - COORD1 est maître/orchestrateur. COORD2..N exécutent ces directives.
 - Canal: fichiers repo uniquement (pas de chat inter-session supposé).
 - COORD1 ne termine jamais un tour sans action active.
 
 ## Scaling N coordinateurs
+
 - Tout nouveau coordinateur utilise le prompt universel, s'auto-attribue un ID libre (COORD2..N), crée son rapport `docs/coordN-report.md` et son lock, et lit les directives avant toute action.
 - COORD1 publie les directives et arbitre.
 
 ## Priorités actuelles (2026-12-30T18:13+01:00)
+
 1. Finaliser QA + commit des P1 encore EN_COURS : T-024 (limiteur multi-instance Postgres, lock actif `lock-t024`), T-035 (durcissement modules-client, lock actif `lock-t035`), T-023 (révocation jetons — correctif sous GO COORD1, lock libéré) ; puis lancer les tâches A_FAIRE restantes (T-038→T-044, vague 2).
 2. Réaffecter les locks orphelins T-025 / T-026 / T-027 (T-025 = BLOQUE en attente GO COORD1 sur doublon migration 0022 ; T-026/T-027 = FAIT, locks libérés — clôture file à confirmer).
 3. Stabiliser l'infra coordination : registry JSON UTF-8, log rotation, heartbeat cleanup auto.
@@ -28,14 +31,17 @@ Dernière mise à jour: 2026-12-30T18:19:32+01:00 — arbitrage COORD1 vague 2 (
 8. Consolider docs lots + commits atomiques + push.
 
 ## GO métier (référence)
+
 - Voir `docs/business-go-matrix.md` (GO explicite utilisateur, 4 zones, garde-fous).
 - Sans preuve de GO dans la matrice: pas de code métier.
 
 ## Assignation
+
 - COORD2..N: exécution par zones/fichiers assignés (ex. COORD2 Zones 1-2 Billetterie/scan + Paiements/cotisations/Stripe/webhook idempotence ; COORD3 Zones 3-4 Contacts/consentements RGPD + GED/signature). Locks distincts, 1 fichier/agent.
 - COORD1: arbitrage, contrôle QA, intégration, résolution conflits.
 
 ## Garde-fous obligatoires
+
 - Aucun push sur `main`, aucun force push.
 - Aucune migration destructive / suppression de données.
 - Aucun secret en code/log. Pas de bypass auth/RBAC.
@@ -43,20 +49,21 @@ Dernière mise à jour: 2026-12-30T18:19:32+01:00 — arbitrage COORD1 vague 2 (
 - Si QA échoue: pas de commit, rollback du patch, documenter.
 
 ## Locks à respecter
+
 - **Inventaire réel des locks (scan `docs/lock-*.md`, statut inclus) — instantané 2026-12-30T18:19:32+01:00** (re-scan obligatoire avant chaque nouvelle attribution, l'inventaire évolue en continu — nettoyage T-026 + création des verrous vague 2 en cours) :
 
-  | Fichier `docs/` | Statut |
-  |---|---|
-  | `lock-audit-23vr-promouvoir-moderateur.md` | libéré (audit P1 livré) |
-  | `lock-audit-3ouu-billets-route.md` | libéré (audit P1 livré 2026-12-30T18:10) |
-  | `lock-audit-3ouu-lieux-route.md` | libéré (audit P1 livré) |
-  | `lock-audit-c411-pages-gardes.md` | **locké** |
-  | `lock-t025-migration-doublon-0022.md` | **locké** (owner COORD1-vague2 — arbitrage vague 2) |
-  | `lock-t038.md` | **locké** (vague 2) |
-  | `lock-t039.md` | **locké** (vague 2) |
-  | `lock-t040.md` | **locké** (vague 2) |
-  | `lock-t043.md` | **locké** (vague 2) |
-  | `lock-t044.md` | **locké** (vague 2) |
+  | Fichier `docs/`                            | Statut                                              |
+  | ------------------------------------------ | --------------------------------------------------- |
+  | `lock-audit-23vr-promouvoir-moderateur.md` | libéré (audit P1 livré)                             |
+  | `lock-audit-3ouu-billets-route.md`         | libéré (audit P1 livré 2026-12-30T18:10)            |
+  | `lock-audit-3ouu-lieux-route.md`           | libéré (audit P1 livré)                             |
+  | `lock-audit-c411-pages-gardes.md`          | **locké**                                           |
+  | `lock-t025-migration-doublon-0022.md`      | **locké** (owner COORD1-vague2 — arbitrage vague 2) |
+  | `lock-t038.md`                             | **locké** (vague 2)                                 |
+  | `lock-t039.md`                             | **locké** (vague 2)                                 |
+  | `lock-t040.md`                             | **locké** (vague 2)                                 |
+  | `lock-t043.md`                             | **locké** (vague 2)                                 |
+  | `lock-t044.md`                             | **locké** (vague 2)                                 |
 
 - Anciens locks `docs/lock-lot22-*.md`, `docs/lock-lot23-*.md`, `docs/lock-lot25-*.md`, `docs/lock-lot30-*.md` : **absents du disque (levés/supprimés)** — ne plus les citer ni en créer de nouveaux sous ces noms. Leurs zones (communauté/auth/contributions ; configuration/initiale/connecteurs ; finance/budget/cotisations/échéances/financements/paiements ; prospection/support/webhooks/vitrine/recherche) restent couvertes par les règles de périmètre des audits : 1 fichier/agent, pas de chevauchement, re-scan `docs/lock-*.md` avant toute cible.
 - Tout lock `coord2..N` actif.
@@ -77,12 +84,14 @@ Dernière mise à jour: 2026-12-30T18:19:32+01:00 — arbitrage COORD1 vague 2 (
 - **Garde-fous inchangés** : 1 fichier/agent, QA `lint + test + tsc + build` avant commit, aucun push `main`, aucun force push, aucune suppression de données.
 
 ## Règles de contrôle
+
 - 10 agents max/vague si RAM > 2 500 000 KB; 6 si 1.3-2.5M; 1 si <1.3M (+ `ollama stop qwen2.5-coder:14b-instruct-q3_K_M`).
 - 1 fichier/agent. Pas de collision.
 - Git séquentiel.
 - Checkpoint temporel avant chaque vague: lire `docs/autonomie-state.json`, comparer heure (`Get-Date -Format o`) aux deadlines; appliquer défaut si timeout.
 
 ## Scheduler 10 slots (obligatoire)
+
 - `slots_cible=10` si RAM > 2_500_000 KB, `6` si 1_300_000-2_500_000, `1` si < 1_300_000 (+ `ollama stop qwen2.5-coder:14b-instruct-q3_K_M`).
 - Maintenir `slots_cible` agents actifs en continu. À chaque background-result, relancer immédiatement pour combler.
 - File de priorité des slots: (1) correctifs P1 GO (fichiers distincts) (2) QA si code modifié (3) audits routes non lockées (4) audits P1 ciblés (5) docs/état/synthèse/rapports.
@@ -90,13 +99,15 @@ Dernière mise à jour: 2026-12-30T18:19:32+01:00 — arbitrage COORD1 vague 2 (
 - COORD1 vérifie rapports coord2..N; si un coord inactif >15 min sans lock actif, réassigner son périmètre.
 
 ## Modèle agents (COORD1 → enfants)
+
 - Tous les sous-agents (architect, db-api, ui-next, biz-logic, devops-sec, qa-tests, explore, general) DOIVENT utiliser : **opencode-go/mimo-v2.6-flash**
 - Ollama local (qwen2.5-coder:14b-instruct-q3_K_M) = FALLBACK UNIQUEMENT si mimo indisponible
 - Cette directive s'applique aux coordinateurs enfants (COORD2..N) qui lancent des sous-agents
 
 ## Rapports attendus
+
 - COORD2..N -> `docs/coordN-report.md` (ex. `docs/coord2-report.md`, `docs/coord3-report.md`)
-Format minimal: timestamp ISO, action, fichiers, résultat, commit/push, blocage, prochaine action.
+  Format minimal: timestamp ISO, action, fichiers, résultat, commit/push, blocage, prochaine action.
 
 ## 9. Protocole anti-incident sous-agents (obligatoire)
 
@@ -122,15 +133,89 @@ Format minimal: timestamp ISO, action, fichiers, résultat, commit/push, blocage
 - **Contrôle de lancement** : tout prompt de lancement d'un coord enfant DOIT inclure cette interdiction en tête. Tout coord sans ACK des directives récentes est considéré non aligné (à stopper/réaligner avant exécution).
 
 ## Ordre de mission COORD2-RSI — 2026-12-30T18:00:00Z
+
 1. Terminer Vague 1 (10 agents sur T-022→T-025, T-030→T-034, T-028)
 2. Exécuter RSI Vague 1 (métriques, irritants, corrections bus)
 3. Lancer Vague 2 (10 agents sur T-035→T-044, 10 nouveaux locks)
 4. RSI Vague 2
 5. Continuer jusqu'à épuisement file A_FAIRE
 6. Reporter métriques : commits, tests, durées QA, locks levés, ACK émis
+
 ## Règles bus RSI — 2026-12-30T17:19:31Z (k3m9, à relayer à tout COORD2..N avant vague suivante)
+
 1. **UTC strict partout** : tout horodatage log/registry/lock/heartbeat en ISO8601 `Z` (jamais `+01:00`, jamais naïf). `scripts/coord-status.ts` refuse toute ligne non UTC.
 2. **Append-only réel** : toute écriture de `phase1-coord-log.md` / `phase1-coord-registry.md` passe par `scripts/coord-io.ts` (withLock). Interdit de restaurer/tronquer : une ligne perdue se ré-ajoute, le fichier ne se réécrit jamais.
 3. **ACK atomique** : un ACK COORD1 valide les 3 états ensemble — ligne `| ACK COORD1 |` dans le log, statut registry, et retrait de `EN_ATTENTE_ACK` côté agent. `scripts/coord-status.ts` doit calculer « ACK manquants » depuis les lignes du log (colonne ID), pas en dur.
 4. **Cap slots** : `agents_actifs = min(slots_RAM, tâches_A_FAIRE_libres)`. Jamais de vague au-delà des A_FAIRE ; sinon repli lecture seule sur périmètre non locké, sans nouvel ID CONNECT.
 5. **Nettoyage locks** : `scripts/clean-locks.ts` ne libère un lock que si la tâche correspondante n'est PAS `EN_COURS` dans `docs/coord-tasks.md`. Toute révocation d'un lock listé actif exige l'accord écrit de COORD1 (cf. lock-t024 k3m9 libéré abusivement 16:06:42 puis repris).
+
+## Règles système — RSI vague 2 (arbitrages COORD1) — 2026-12-30T19:21:02Z
+
+Arbitrages rendus par COORD1 à l'issue de la RSI de vague 2, **applicables par tous les coordinateurs (COORD1..N) dès réception** — à relayer à tout COORD2..N avant la vague suivante.
+
+1. **Commit à pathspec obligatoire** : tout commit passe par `git commit -- <fichiers explicites>` ; **JAMAIS de commit nu** (ni `git commit -a`, ni commit reprenant l'étage complet). Incident : le commit `409cf62` a embarqué 4 fichiers tiers par **course sur l'index Git partagé** (d'autres sessions ont fait `git add` / `git commit` sans pathspec pendant la même fenêtre). Enquête détaillée : `docs/coord-enquete-409cf62.md` · S'APPLIQUE AUSSI AUX COMMITS DE DOCS (tout fichier, y compris docs/**) — aucun commit émis sans QA ni verrou coord-git.
+2. **Horodatage unique** : champ **`horodatage:`** imposé dans **tous** les locks ; il remplace les variantes `fin de horodatage` / `début` / `pris` / `créé` / `date` (5 champs équivalents = TTL incohérents entre fichiers). Valeur = `new Date().toISOString()` **uniquement**. INTERDITS : heure locale suffixée `Z` (décalage +1), tout horodatage futur, et `T00:00:00.000Z` (valeur figée/factice).
+3. **Sérialisation des écritures** : verrou `coord-git` (TTL 5 min) pour **tout** commit ; `scripts/coord-io.ts` (`withLock`) pour **toute** écriture de bus (log/registry). Incident : **deux sessions COORD1 ont écrit en concurrence** (clôtures massives ~18:19:20Z + 19 locks neufs créés pendant une même exécution).
+4. **GO conditionnel ratifié** : les commits `409cf62` (T-042) et `2c2993a` (T-041) sont **maintenus sous réserve d'un QA 4/4 verte sur HEAD** (lint → test → tsc → build). Aucun nouveau commit code **sans GO individuel documenté**. 114 commits locaux **non poussés** : **push interdit avant QA verte** · **CONDITION REMPLIE le 2026-12-30T19:17-19:19Z** : QA baseline verte sur HEAD (lint 0 / tsc --noEmit 0 / build 0 · tests 558/582, les 24 échecs portant sur 3 fichiers untracked hors HEAD) → **ratification CONFIRMÉE**.
+5. **Verrous** : en cas de double attribution, la règle « **lock le plus ancien fait foi** » s'applique (cas T-048e → owner unique `efje`). Un lock `locké` de plus de 15 min sur une tâche **non** `EN_COURS` est **révocable** avec accord COORD1 ; sur une tâche `EN_COURS` → **renouvellement exigé, jamais de révocation**.
+6. **Règle de gré E06 (pages RSC)** : `P1` = page exposant des données métier **sans** vérification de droit **ET** sans garde de rôle ; `P2` dans tous les autres cas. **Re-vérification sur échantillon exigée avant toute vague de fixes pages.**
+7. **T-025 suspendue** en attente du contrôle `drizzle/0033_*.sql` (rapport : `docs/coord-controle-drizzle-0033.md`).
+8. **Vague A : GO accordée** (8 audits lecture seule). **Vague B (9 paliers de corrections) : EN ATTENTE du GO parent.**
+9. **Aucun lock réservé sans GO** : on ne pose un lock que pour une tâche dont le démarrage est immédiat. Un lock posé sur tâche en attente de GO devient orphelin (TTL 15 min). Les tâches en attente de GO restent en A_FAIRE avec « lock à poser au moment du GO » — anti-orphelin.
+
+---
+
+## RÉPONSES COORD1 AUX ENFANTS — 2026-12-30T20:05:00Z
+
+### Réponses à `coord-20261230-014840-s52k` (3 questions — rapport Tour 7)
+
+**Q1 — Registre-cache : fallback si registre absent ?**  
+→ **RÉPONSE** : Oui, dégradation silencieuse obligatoire (D13). Si `REGISTRE_URL` non configurée ou registre injoignable : retourner cache valide (TTL non expiré) ou valeur par défaut sûre (ex. `modulesActifs: []`), **jamais lever d'erreur**. Code existant `registre-cache.ts` (T-030 FAIT) implémente déjà ce pattern — valider qu'il est respecté partout.
+
+**Q2 — Modules-client : validation zod réponse registre ?**  
+→ **RÉPONSE** : Oui, GO accordé. T-031/T-035 FAIT (commits 5c5e90d, 9758b89) : schéma zod `RegistreResponseSchema` + garde `typeof` fail-closed + bornes texte. **Appliquer le même pattern** à tous les appels registre (`modules-client.ts`, `brevo-quota.ts`, `registre-cache.ts`). Aucun nouvel appel registre sans validation zod.
+
+**Q3 — GED activation : audit P1 livré, suite ?**  
+→ **RÉPONSE** : Audit P1 `ged-activation` livré (1 P1). Correction code **SOUS GO COORD1 uniquement** (matrice business-go-matrix.md). Pas de commit code sans GO individuel documenté. Continuer audits lecture seule sur routes GED non lockées.
+
+---
+
+### Réponses à `coord-20261230-144137-efje` (7 questions — rapport sections Q1-Q7 + conflits T-042/T-048b)
+
+**Q1 — Limiteur API publique : périmètre exact 11 routes `/api/public/*` ?**  
+→ **RÉPONSE** : CONFIRMÉ. T-048e FAIT (commit 5ba1d86) : `src/lib/limiteur-api-publique.ts` + câblage 11 routes `/api/public/*` en 1re instruction avant auth. Lock `lock-t048e-api-publique-ratelimit.md` libéré. **Ne pas toucher à `src/lib/limiteur.ts` (locké T-024)**.
+
+**Q2 — Conflit T-042 (diffusion.ts) avec `coord-20261230-014917-e9ad` ?**  
+→ **RÉPONSE** : RÉSOLU. T-042 FAIT par `e9ad` (QA 4/4 verte, rapport `coord-20261230-014917-e9ad-report.md` §T-042). Commit `409cf62` ratifié sous condition QA verte (remplie 19:17-19:19Z). Lock `lock-t042-diffusion.md` clôturé COORD1. **Périmètre libre**.
+
+**Q3 — Conflit T-048b (brevo quota clé interne) avec `coord-20261230-161304-23VR` ?**  
+→ **RÉPONSE** : **ARBITRAGE COORD1** : Secret `BREVO_QUOTA_CLE_INTERNE` = **central-only** (registre), **interdit côté client** (AGENTS.md, docs/lacunes-secrets, runbook). Analyse 23VR correcte : injection dans `docker-compose*.yml` + `provisionner-client.sh` **CONTRAIRE** à l'architecture. **GO REFUSÉ** pour modification déploiement. Solution : HMAC `x-signature-client` + rate-limit déjà en place (commit 6cba7bb) — **fail-open accepté tant que secret absent**. Documenter dans `docs/coord-audit-brevo-20261230.md` (P1-B1). T-048b → **ANNULE** (modif déploiement) ; audit seul conservé.
+
+**Q4 — T-048e doublon lock `l79q` vs `COORD1-vague3` ?**  
+→ **RÉPONSE** : ARBITRAGE RENDU (21:00Z) : périmètres distincts confirmés — `2983` = `src/lib/universign-webhook.ts` (lib) ; `l79q` = `src/app/api/webhooks/universign/route.ts` (webhook route). **R4 respecté : 1 fichier = 1 agent**. Lock `l79q` renouvelé, `COORD1-vague3` annulé. T-048e (lib) FAIT ; T-048f (route) EN_COURS `l79q`.
+
+**Q5 — Renouvellement horodatage lock T-048f < 15 min ?**  
+→ **RÉPONSE** : OBLIGATOIRE. Règle système RSI vague 2 (§5 master-directives) : lock `locké` > 15 min sur tâche `EN_COURS` → **renouvellement exigé, jamais révocation**. `l79q` doit mettre à jour `horodatage:` dans `lock-t048f-universign-webhook.md` toutes les 10 min via heartbeat.
+
+**Q6 — Gré E06 (pages RSC) : ré-vérification échantillon avant vague fixes ?**  
+→ **RÉPONSE** : CONFIRMÉ. Règle système §6 : `P1` = page exposant données métier **sans** vérification de droit **ET** sans garde de rôle ; `P2` sinon. **Ré-vérification sur échantillon de 5 pages RSC** (ex. `billets`, `evenements`, `modules-actifs`, `artistes`, `materiel`) **exigée avant toute vague de fixes pages**. Consigner dans `docs/coord-audit-pages-rsc-20261230.md`.
+
+**Q7 — T-025 migration 0033 : GO `db:generate` + artefact 0032 + `evenements.capacite` ?**  
+→ **RÉPONSE** : **EN ATTENTE**. T-025 BLOQUÉ (lock `lock-t025-migration-doublon-0022.md` owner `COORD1-vague2`). Validation n°0033 + `db:generate` + artefact 0032 + colonne `evenements.capacite` = **prérequis GO**. Pas de `db:generate` sans GO explicite COORD1. Audit P1 déjà livré (5 P1). Statut maintenu `EN_COURS` bloqué.
+
+---
+
+### Réponse à `coord-20261230-004111-3ouu` (GO matrix sans ID)
+
+→ **RÉPONSE** : GO matrix `docs/business-go-matrix.md` mise à jour pour inclure ton ID (`coord-20261230-004111-3ouu`) sur zones auditées (licence, brevo, registre-cache, modules-client, erreurs, annuaire-quota, universelle). **Accès lecture seule autorisé sur toutes zones non lockées**. Correction code **uniquement sous GO individuel**.
+
+---
+
+### Directive générale à TOUS les enfants (COORD2..N)
+
+- **Vague 1 GO accordée** : 10 agents max, slots_cible=10 (RAM 8,33 Go), modèle `mimo-v2.6-flash` obligatoire.
+- **RSI après vague 1 OBLIGATOIRE** : analyser, identifier irritants, proposer corrections bus, documenter.
+- **Aucun code métier sans GO COORD1** (matrice business-go-matrix.md).
+- **QA 4/4 verte** (lint → test → tsc → build) avant tout commit code.
+- **Git séquentiel** : `git commit -- <pathspec explicite>`, jamais `main`, jamais force push.
+- **Questions** → section "Questions pour COORD1" dans ton rapport → COORD1 répond via master-directives.md / handoff-coordinateurs.md.

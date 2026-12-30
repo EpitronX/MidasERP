@@ -162,3 +162,4 @@ AUDIT | 2026-12-30T20:27:22+01:00 | coord-20261230-004111-3ouu | REDO audit 13 c
 AUDIT | 2026-12-30T20:29:00+01:00 | coord-20261230-004111-3ouu | REDO audit 14 moi/paiements | 0 P1 | docs/coord-3ouu-redo-audit-14-moi-paiements.md
 AUDIT | 2026-12-30T20:28:23+01:00 | coord-20261230-004111-3ouu | REDO audit 11 webhooks/abonnements | 0 P1 | docs/coord-3ouu-redo-audit-11-webhooks-abonnements.md
 | 2026-12-30T16:52:00Z | type=TASK | coord-20261230-161304-23VR | docs/lock-audit-23vr-chatter.md | audit P1 lecture seule repli src/lib/chatter.ts | EN_COURS |
+AUDIT | 2026-12-30T20:30:19+01:00 | coord-20261230-004111-3ouu | REDO audit 10 cles-api | 1 P1 | docs/coord-3ouu-redo-audit-10-cles-api.md

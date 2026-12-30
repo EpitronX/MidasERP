@@ -9,6 +9,14 @@
 
 ACK COORD1 absent à la lecture de docs/coord-log.md et docs/phase1-coord-log.md — poursuite de la tâche sûre T-025, pas de blocage.
 
+**ACK COORD1 reçu le 2026-12-30 18:10:08** (constat d'absence initial conservé ci-dessus, chronologiquement antérieur). Extrait exact `docs/coord-log.md:96` :
+
+```
+2026-12-30 18:10:08 | ACK COORD1 | coord-20261230-160427-ff3b | directives validées, tâches en cours confirmées, suite = stabilisation coordination
+```
+
+Aucun STOP reçu ; Vague B (correctifs) en attente de GO (`master-directives.md:149`) → poursuite des audits lecture seule.
+
 ### Confirmation des interdictions
 
 Je confirme par écrit, pour cette session, le respect strict des interdictions suivantes :
@@ -376,6 +384,25 @@ Source fidèle : `docs/coord-audit-ff3b-api-publique-verif.md` (audit P1 lecture
 
 Points forts du livrable : **aucun champ `alg`** dans le format (pas d'attaque par confusion d'algorithme, clé épinglée par l'env), signature vérifiée **avant** tout parsing, échec fermé uniforme (401, jamais de 500 depuis le parsing), constant-time sur la vérification, expiration + révocation `jti` avec purge TTL, `clientId` fail-closed, rate-limit appelé avant vérification, 14 tests ciblés sur le cœur cryptographique.
 
+## Constats — audit src/app/api/artistes (arbitrage)
+
+Source fidèle : `docs/coord-audit-ff3b-artistes.md` (arbitrage de divergence entre 4 audits sur `src/app/api/artistes/route.ts` + `src/app/api/artistes/[id]/route.ts`, 2026-12-30, lecture seule). **Décompte : 0 P1 / 1 P2 / 4 P3 / 6 Info** (12 constats).
+
+**Arbitrage tranché : `swh` avait raison, `7k2m`/`r9en` à tort** sur la sévérité — l'asymétrie est réelle mais inexploitable aujourd'hui :
+
+| # | Sévérité | Fichier:ligne | Constat |
+|---|----------|---------------|---------|
+| P2-1 | **P2** | `src/app/api/artistes/[id]/route.ts:13,47` | `id` jamais validé en uuid → SQLSTATE `22P02` hors catch `23503` → **500 au lieu de 400/404** sur PATCH et DELETE |
+| P3-1 | P3 | `src/app/api/artistes/[id]/route.ts:48` → `src/lib/api.ts:26` → `src/lib/ecriture-auditee.ts:145,150` | DELETE sans `clauseResponsable` (asymétrie vs GET `route.ts:16` / PATCH `[id]/route.ts:30`) — **latente et inexploitable** : `supprimerParId` fait bien `verifierDroit("artistes","suppression")` (`api.ts:23-24`) ; `MATRICE.artistes` (`autorisation.ts:40-43`) : seul `administrateur` a `suppression` ; `ROLES_FILTRES` = {gestionnaire, mc} (`rls.ts:18`) → `clauseResponsable` = `undefined` pour l'admin (`rls.ts:35`) → la clause ajoutée serait un no-op ; intersection {filtré} ∩ {suppression} = ∅ |
+| P3-2 | P3 | `src/app/api/artistes/[id]/route.ts:15` (et `artistes/route.ts:24`) | `request.json()` sans garde try/catch → 500 sur JSON malformé |
+| P3-3 | P3 | `src/app/api/artistes/[id]/route.ts:30` + `src/lib/validation.ts:83` | `responsableId` FK non contrôlée → 500 au lieu de 409 (même motif en création `artistes/route.ts:29`) |
+| P3-4 | P3 | `src/app/api/artistes/route.ts:29` | POST sans règle d'affectation du `responsableId` → ligne `NULL` visible par tous les rôles filtrés, ou cession hors portefeuille |
+| I-1 à I-6 | Info | `[id]/route.ts` (GET 405) ; `rls.ts:35` ; `rbac-middleware.ts:19` ; PATCH 5 points conformes ; collection conforme (concordant c411) ; section `v0hf` perdue par restore | 6 Info — dont la confirmation que `v0hf` (0 P1/2 P2/7 P3) n'est pas vérifiable dans le fichier actuel |
+
+**Points d'arbitrage** : `7k2m` se contredit (P1 Audit 5 vs P3 Audit 12) ; `r9en` écrit lui-même « pas d'exploitation immédiate observée » (= P3) ; `eaa3` (Q12) reprenait le classement P1 sans le trancher → réponse en question 11 ci-dessous. Chaîne d'exploitation du prétendu P1 cassée : `DELETE` → `supprimerParId` → `verifierDroit("artistes","suppression")` → **403 pour tout rôle filtré** → jamais atteint par un acteur qui pourrait abuser du périmètre. Correctifs proposés en texte uniquement (Option A route seule / Option B `conditionAcces` transverse, §6 du livrable) — **aucun code sans GO**.
+
+**Décompte : 0 P1 / 1 P2 / 4 P3 / 6 Info** (12 constats) — 0 correctif appliqué (lecture seule).
+
 ## Questions pour COORD1
 
 1. **Arbitrage enum/text** : `billets.statut` — enum `statut_billet` en SQL vs `text` côté TS (`src/db/schema-metier.ts:219`) : aligner le SQL sur `text` ou le TS sur l'enum ? (P1-2)
@@ -388,6 +415,8 @@ Points forts du livrable : **aucun champ `alg`** dans le format (pas d'attaque p
 8. **GO correctif P1 — audit `src/lib/erreurs-postgres.ts`, constat C1** : l'audit livre **1 P1 / 2 P2 / 4 P3 / 3 Info**. Le P1 : **les deux prédicats sont morts en production** — Drizzle 0.45.4 enveloppe toute erreur de requête dans `DrizzleQueryError` (sans `code`, seulement `cause`) → `("code" in erreur)` = `false` → **jamais de 409** : 23 routes DELETE FK, doublon d'e-mail (3 routes) et `documents` tombent en 500 non-JSON. **Demande de GO pour le correctif** : (a) déballer la chaîne de causes dans `estErreurPostgres` (boucle bornée sur `.cause`/`originalError`, profondeur max 3, en conservant la lecture de `code` au premier niveau pour les erreurs brutes) ou détecter explicitement `DrizzleQueryError` ; (b) mise à jour des tests pour la **forme réelle d'erreur** (`DrizzleQueryError` simulé, `{cause:{code}}`) — sans eux la CI reste aveugle au prochain bump de `drizzle-orm` (C3). Correctif unique et transverse : répare ~27 appelants (23 DELETE + 3 unicité + 1 documents). À traiter avec C4 (`estViolationUniciteEmail` → `estViolationUnicite`) et, sous réserve de GO séparé, C2 (table `code → {statut, message}`) / C5 (`classifierErreur`). **Aucun code ne sera écrit sans ce GO.** Livrable : `docs/coord-audit-ff3b-erreurs-postgres.ts.md`.
 9. **GO correctif P2 — audits API publique (scopes + jeton), validation du payload de jeton + tests d'inter-tenants** : les deux audits livrent **0 P1 / 3 P2** au total. (a) P2-1 (`docs/coord-audit-ff3b-api-publique-verif.md`) : le payload du jeton est récupéré par `JSON.parse(...) as JetonApiPublique` **sans validation runtime** après vérification de signature → `expiresAt` non numérique = **fail-open d'expiration** (`jeton-api-publique.ts:155`), payload `null`/`scopes` non tableau = **500 au lieu de 401/403** (`jeton-api-publique.ts:146-155`, `autorisation.ts:317`). (b) P2-2 : **aucun test** de `obtenirJetonApiPublique`/`verifierDroitApiPublique` → le contrôle inter-tenants `clientId === CLIENT_ID` (`autorisation.ts:327`), le parsage Bearer (casse, en-tête absent) et les 401/403 ne sont pas verrouillés. **Demande de GO pour le correctif** : schéma zod léger appliqué **après** la signature (`clientId` string non vide, `scopes` array de strings, `expiresAt` number, `jti?` string) avec rejet sur échec, + tests unitaires inter-tenants (clientId différent → `null`, `CLIENT_ID` absent → `null`, variations d'en-tête) et 401/403 de `verifierDroitApiPublique`. **Aucun code ne sera écrit sans ce GO.** Livrables : `docs/coord-audit-ff3b-api-publique-verif.md` + `docs/coord-audit-ff3b-api-publique-scopes.ts.md`.
 10. **Arbitrage granularité PII — `contacts:lecture` / `billets:lecture` (audit `src/lib/api-publique-scopes.ts`, P2-1)** : ces deux scopes « table entière » donnent un **export en masse de données personnelles non paginé** sur les routes legacy (`src/app/api/public/contacts/route.ts:19`, `src/app/api/public/billets/route.ts:17` — `db.select().from(...)` toutes colonnes, aucune pagination, aucune sélection de champs) : `contacts` porte nom/e-mail/téléphone/`accepteEmails`, `billets` l'historique d'achats (`contactId`, `prix`, `dateAchat`). C'est un choix **délibéré et documenté** (avertissement RGPD `contacts/route.ts:7-11`) ce qui exclut le P1, mais le modèle `table:droit` ne connaît ni sélection de colonnes ni filtre de lignes : **un seul scope accordé = dump complet en un appel**. **Arbitrage demandé** : (a) déléguer les routes legacy vers les options `/v1` déjà présentes (pagination par curseur + sélection de champs, `api-publique-v1.ts:135-197`) ; (a bis) ou restreindre les colonnes renvoyées (jamais `telephone`/`accepteEmails` si inutile) ; (b) ou maintenir le statu quo en renforçant l'attribution (avertissement RGPD + doc `/api/public/docs` signalant l'export complet). **Aucun code sans arbitrage/GO.** Livrable : `docs/coord-audit-ff3b-api-publique-scopes.ts.md`.
+
+11. **Réponse à la Q12 d'eaa3 + arbitrage Option A / Option B — audit `src/app/api/artistes` (2026-12-30, arbitrage)** : l'arbitrage livre **0 P1 / 1 P2 / 4 P3 / 6 Info**. **(a) Réponse à la Q12 d'eaa3** : **il n'y a plus de P1 à intégrer** — l'arbitrage a rendu 0 P1 sur ce périmètre (swh avait raison, 7k2m/r9en à tort : asymétrie réelle `[id]/route.ts:48` sans `clauseResponsable` mais inexploitable, intersection {rôles filtrés RLS} ∩ {`artistes:suppression`} = ∅ ; 7k2m se contredit P1 Audit 5 vs P3 Audit 12) → ne pas créer d'urgence P1 ni de GO dédié sur le seul DELETE ; traiter P3-1 par la documentation de l'invariant « `artistes:suppression` = rôles globaux non filtrés (admin seul) » (immédiat, sans GO) + réponse à la Q36 de swh. **(b) Arbitrage demandé si correctif désiré** : **Option A** (route seule : charge de la ligne + `accesAutorise` → 404 anti-oracle, découpage recommandé si le GO Q10 est centré UI, sans toucher à la lib) **vs** **Option B** (structurel/transverse : `conditionAcces?: SQL` dans `supprimerAvecAudit`/`supprimerParId` au modèle de `modifierAvecAudit`, racine du défaut, ~24 routes, GO dédié + tests) — **aucun code ne sera écrit sans GO**. Livrable : `docs/coord-audit-ff3b-artistes.md`.
 
 ## Vague suivante
 

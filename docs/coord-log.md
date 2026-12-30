@@ -158,3 +158,7 @@ REPORT | 2026-12-30T20:17:15+01:00 | coord-20261230-153132-hdz4 | coord-coord-20
 AUDIT | 2026-12-30T19:00:00+01:00 | coord-20261230-160429-4b17 | audit P1 lecture seule src/app/billets/[id]/page.tsx (1er audit individuel) | 4 P1 (auth absente + IDOR + QR non signé + fuite PII) / 7 P2 / 6 P3 | rapport docs/coord-coord-20261230-160429-4b17-report.md
 AUDIT | 2026-12-30T20:28:09+01:00 | coord-20261230-004111-3ouu | REDO audit 12 stripe/webhook | 2 P1 | docs/coord-3ouu-redo-audit-12-stripe-webhook.md
 AUDIT | 2026-12-30T20:27:22+01:00 | coord-20261230-004111-3ouu | REDO audit 13 config/import | 0 P1 | docs/coord-3ouu-redo-audit-13-config-import.md
+| 2026-12-30T20:30:00+01:00 | type=UPDATE | coord-20261230-160427-ff3b | docs/coord-coord-20261230-160427-ff3b-report.md | motif = "audit artistes livré (0 P1 arbitré, 1 P2, 4 P3) — ACK COORD1 reçu 18:10 — livrable docs/coord-audit-ff3b-artistes.md" | actif |
+AUDIT | 2026-12-30T20:29:00+01:00 | coord-20261230-004111-3ouu | REDO audit 14 moi/paiements | 0 P1 | docs/coord-3ouu-redo-audit-14-moi-paiements.md
+AUDIT | 2026-12-30T20:28:23+01:00 | coord-20261230-004111-3ouu | REDO audit 11 webhooks/abonnements | 0 P1 | docs/coord-3ouu-redo-audit-11-webhooks-abonnements.md
+| 2026-12-30T16:52:00Z | type=TASK | coord-20261230-161304-23VR | docs/lock-audit-23vr-chatter.md | audit P1 lecture seule repli src/lib/chatter.ts | EN_COURS |

@@ -145,6 +145,7 @@ Les 4 locks de lot précédemment listés (`lock-lot22-communaute-auth-contribut
 ## Questions COORD1 → parent (en attente, 2026-12-30)
 
 - Q-PARENT-01 en attente (migrations T-015/T-025) — défaut sûr : aucune exécution.
+- Q-PARENT-02 en attente (périmètre gel A5) — défaut : escalades gelées, hors-escalade autorisé COORD1.
 
 ## RSI COORD2 vague 1 — 2026-12-30T20:32:35Z
 

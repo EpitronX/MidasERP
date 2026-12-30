@@ -92,6 +92,7 @@ Dernière mise à jour: 2026-12-30T21:31:36Z — règle index git pathspec + ren
 
 - **Q-PARENT-01 — GO migrations T-015 / T-025** : « T-015 (migration Drizzle validée, exécution jamais faite) et T-025 (doublon `drizzle/0022_*` bloqué en attente : validation n°0033 + `db:generate` + artefact 0032 + colonne `evenements.capacite`) : le parent doit choisir entre (1) GO T-025 hors exécution, (2) GO complet avec exécution (`DATABASE_URL` + `db:migrate`), (3) report total avant mise en prod (runbook §2.4), (4) audit indépendant db-api d'abord. **Défaut sûr en attendant : AUCUNE exécution (option 3 par défaut), aucune migration lancée.** Réponse attendue dans cette section (le parent écrit ici) ou dans `docs/handoff-coordinateurs.md` ; COORD1 enchaînera dès réception. »
 - Q-PARENT-01 toujours en attente — défaut sûr inchangé : aucune migration exécutée.
+- **Q-PARENT-02 — Périmètre du gel A5** : l'escalade A5 (gel) indique 'aucun `src/**` modifié sans GO'. Précise-t-elle (a) le gel de TOUT le code applicatif, ou (b) uniquement les escalades A1–A5 (registre/chatter RLS/stripe/registre-cache) ? En l'attente, COORD1 applique (b) : les correctifs P1 hors escalade (pattern validé vague 3-4) restent autorisables par COORD1, et le code des escalades reste gelé. Réponse attendue ici ou dans `handoff-coordinateurs.md`.
 
 ## Règles système — RSI vague 3 (anti-incident) — 2026-12-30T19:56:36Z
 

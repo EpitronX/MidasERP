@@ -209,3 +209,32 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 - IRRITANTS : (1) pré-vérification de lock désormais systématique — 1 lock rencontré (T-024) correctement respecté ; (2) index git partagé : risque d'embarquer des fichiers d'autres agents (géré par add nominatif + vérification `diff --cached`) ; (3) recouvrements d'audits avec d'autres coordonnés (hdz4, 3ouu, 9swh) : signaler le recoupement plutôt que de compter deux fois ; (4) zones interdites non ouvertes : aucun incident ; (5) ACK toujours absent.
 - PROPOSITIONS (bus) : imposer le contrôle de lock étape 0 pour tous les enfants ; documenter la racine transverse « erreurs DrizzleQueryError / 22P02 / transitions d'état sans version+audit » comme tâche unique (voir Questions) ; conserver l'add nominatif comme pratique git standard.
 - DOCUMENTÉ : faits et preuves ci-dessus ; prochaine action sûre = poursuite des audits P1 lecture seule, aucune édition hors docs/ et rapport.
+
+## Constats — vague 8 (audits lecture seule)
+
+### Audit 20 — `src/lib/env.ts` : 0 P1 / 5 P2 / 5 P3 / 6 Info
+- P2-1 — 9 secrets typés `texte` au lieu du helper `secret` (`env.ts:70-107,133-147` : STRIPE_WEBHOOK_SECRET, API_PUBLIQUE_CLE_PRIVEE, VAPID_PRIVATE_KEY, WHATSAPP_TOKEN…) → placeholder/courte valeur acceptée sans erreur.
+- P2-2 — endpoints S3/MinIO (`:129,:136`) hors du contrôle HTTPS du `superRefine` (`:155-159`).
+- P2-3 — `BREVO_QUOTA_SECRET_CLIENT` utilisée en HMAC (`brevo/reserver-envoi/route.ts:57`) mais absente de `schemaEnv` ET de `.env.example`.
+- P2-4 — `DB_PASSWORD` validée par l'app (`env.ts:62`) alors que l'app ne lit que `DATABASE_URL` → crash-loop possible à tort (valeur d'exemple rejetée).
+- P2-5 — `verifierEnvAuDemarrage` (`:207-239`) sans aucun test.
+- P3 : `entierPositif` accepte `"0"`, `booleen` strict vs commentaire d'exemple, regex `taux` refuse la virgule, placeholders détectés par substring, `urlHttp` trop permissif.
+- Info : aucune fuite de valeur dans les erreurs ✓, 100 % des variables du schéma présentes dans `.env.example` ✓, lectures post-démarrage brutes `process.env`, conteneurs cron/scripts non validés, `superRefine` HTTPS sauté si `NODE_ENV` absent.
+
+### Audit 21 — `src/app/api/billets/route.ts` : 1 P1 / 4 P2 / 6 P3 / 7 Info
+- **P1-1** — `route.ts:29-34` : POST qui contourne `reserverBilletAvecGestionCapacite` (grep = 1 occurrence, la définition seule) → insert `creerAvecAudit` sans `statut` (défaut `confirme`), sans verrou, sans comptage, sans alerte 85 % → **surréservation dès que `capacite` est renseignée + liste d'attente/promotion mortes de bout en bout**.
+- P2-1 — `notifier()` hors try/catch après commit (`:36-40`) → 500 post-commit → rejeu = billet dupliqué + webhook perdu.
+- P2-2 — aucune prélecture de l'événement (uuid format seulement) → billets vendus sur événement annulé/terminé.
+- P2-3 — `GET` liste sans scopage par ligne alors que le détail impose le contrôle IDOR (`:15` vs `billets/[id]:31-40`) → un `mc` obtient tous les billets.
+- P2-4 — `prix` 100 % client, borné à `nonnegative()` sans `max`, aucune référence tarif côté serveur.
+- P3 : `request.json()` sans garde (500), FK 23503 non capturée (500), GET sans pagination ni projection, GET orphelin (0 appelant), aucune idempotence (double-clic = doublon), 0 test de route.
+- Info : auth/RBAC 3 niveaux conforme, audit transactionnel OK, zod strip empêche d'écrire `statut`/`version`, webhook sûr, lock T-025 (`drizzle/meta/_journal.json`) bloque la journalisation de `0033` = dépendance du correctif, colonne `capacite` absente du schéma Drizzle.
+
+### Audit 22 — `src/app/api/billets/[id]/route.ts` : 0 P1 / 2 P2 / 9 P3 / 5 Info
+- P2-1 — exemption `gestionnaire` + restriction `pilotage` du contrôle par ligne (`:16-17, :69-70, :117-118`) incohérentes avec `rls.ts` → décision produit à trancher (portefeuille vs vue d'équipe).
+- P2-2 — 0 test de route (modèle `cles-api/[id]/route.test.ts`).
+- P3 (9) — `DELETE` sans `verifierDroit` en tête, `[id]` non uuid → 500, `request.json()` sans garde, FK PATCH non capturée → 500, `contactId ?? null` efface le lien si omis, billet sans `contactId` = contrôle par ligne sans effet, « correctif IDOR » des écritures = code mort (`conditionAcces` jamais passé), DELETE d'un billet déjà scanné sans garde-fous, oracle 404/403 sur GET (404 avant le contrôle de portefeuille).
+- Info : `verifierDroit` par verbe conforme, `version`+audit corrects, transitions de statut inmodifiables par PATCH, contrôle GET réellement efficace pour `mc`, recouvrement partiel avec `coord-audit-billets-20261230.md` (B12-B23).
+
+**Total vague 8 : 1 P1 / 11 P2 / 20 P3 / 18 Info.**
+**Total cumulé (22 audits livrés) : 19 P1 / 55 P2 / 83 P3 / 103 Info.**

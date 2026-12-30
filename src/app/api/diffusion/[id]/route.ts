@@ -4,7 +4,12 @@ import { db } from "@/db";
 import { diffusion, evenements } from "@/db/schema-metier";
 import { obtenirSession, verifierDroit } from "@/lib/autorisation";
 import { accesAutorise } from "@/lib/rls";
-import { diffusionMajSchema, validerCorps } from "@/lib/validation";
+import {
+  diffusionMajSchema,
+  idSchema,
+  lireCorps,
+  validerCorps,
+} from "@/lib/validation";
 import {
   calculerAvancementDiffusion,
   synchroniserCommunicationLancee,
@@ -22,8 +27,17 @@ export async function PATCH(
   if (refus) return refus;
 
   const { id } = await params;
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
 
-  const validation = validerCorps(diffusionMajSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+
+  const validation = validerCorps(diffusionMajSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

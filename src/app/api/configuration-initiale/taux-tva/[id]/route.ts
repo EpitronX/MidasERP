@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { tauxTva } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
-import { tauxTvaSchema, validerCorps } from "@/lib/validation";
+import { idSchema, lireCorps, tauxTvaSchema, validerCorps } from "@/lib/validation";
 
 export async function PATCH(
   request: NextRequest,
@@ -12,17 +12,26 @@ export async function PATCH(
   const refus = verifierDroit(request, "tauxTva", "ecriture");
   if (refus) return refus;
 
-  const validation = validerCorps(tauxTvaSchema.partial(), await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+  const validation = validerCorps(tauxTvaSchema.partial(), lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
   const { id } = await params;
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
+
   const { taux, ...reste } = validation.donnees;
   const [resultat] = await db
     .update(tauxTva)
     .set({ ...reste, ...(taux !== undefined ? { taux: taux.toString() } : {}) })
-    .where(eq(tauxTva.id, id))
+    .where(eq(tauxTva.id, idValide.data))
     .returning();
 
   if (!resultat) {
@@ -43,10 +52,15 @@ export async function DELETE(
   if (refus) return refus;
 
   const { id } = await params;
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
+
   const [resultat] = await db
     .update(tauxTva)
     .set({ actif: false })
-    .where(eq(tauxTva.id, id))
+    .where(eq(tauxTva.id, idValide.data))
     .returning();
 
   if (!resultat) {

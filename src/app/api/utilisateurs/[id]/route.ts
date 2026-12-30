@@ -3,7 +3,7 @@ import { and, count, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { utilisateurs } from "@/db/schema-metier";
 import { obtenirSession, verifierDroit } from "@/lib/autorisation";
-import { utilisateurSchema, validerCorps } from "@/lib/validation";
+import { idSchema, lireCorps, utilisateurSchema, validerCorps } from "@/lib/validation";
 import { hasherMotDePasse } from "@/lib/auth";
 import { estViolationUniciteEmail } from "@/lib/api";
 
@@ -41,6 +41,11 @@ export async function PATCH(
 
   const { id } = await params;
 
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
+
   // Comptes "editeur" (équipe MIDAS) hors de cet écran : jamais modifiables
   // depuis l'application (voir creer-editeur.ts).
   const [existant] = await db
@@ -52,7 +57,12 @@ export async function PATCH(
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });
   }
 
-  const validation = validerCorps(utilisateurSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+
+  const validation = validerCorps(utilisateurSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
@@ -111,6 +121,11 @@ export async function DELETE(
   if (refus) return refus;
 
   const { id } = await params;
+
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
 
   // Comptes "editeur" (équipe MIDAS) hors de cet écran : jamais
   // supprimables depuis l'application (voir creer-editeur.ts).

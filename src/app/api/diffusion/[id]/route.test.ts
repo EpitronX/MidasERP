@@ -54,13 +54,18 @@ const verifierDroitMock = vi.mocked(verifierDroit);
 const obtenirSessionMock = vi.mocked(obtenirSession);
 
 function construireRequete(corps?: unknown): NextRequest {
-  return new NextRequest("http://localhost/api/diffusion/d1", {
-    method: "PATCH",
-    ...(corps !== undefined ? { body: JSON.stringify(corps) } : {}),
-  });
+  return new NextRequest(
+    "http://localhost/api/diffusion/550e8400-e29b-41d4-a716-446655440000",
+    {
+      method: "PATCH",
+      ...(corps !== undefined ? { body: JSON.stringify(corps) } : {}),
+    },
+  );
 }
 
-const params = { params: Promise.resolve({ id: "d1" }) };
+const params = {
+  params: Promise.resolve({ id: "550e8400-e29b-41d4-a716-446655440000" }),
+};
 const corpsValide = { statut: "fait", url: "https://example.org/comm" };
 
 beforeEach(() => {

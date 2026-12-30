@@ -50,20 +50,23 @@ Dernière mise à jour: 2026-12-30T21:31:36Z — règle index git pathspec + ren
 
 ## Locks à respecter
 
-- **Inventaire réel des locks (scan `docs/lock-*.md`, statut inclus) — instantané 2026-12-30T18:19:32+01:00** (re-scan obligatoire avant chaque nouvelle attribution, l'inventaire évolue en continu — nettoyage T-026 + création des verrous vague 2 en cours) :
+- **Inventaire réel des locks (scan `docs/lock-*.md`, statut inclus) — re-scan chaud RSI vague 4, 2026-12-30 23:19+01:00** : 176 fichiers `docs/lock-*.md`, **7 `locké`** / 168 `libéré` ou `annulé` / 1 sans champ statut (`lock-rapport-bus-horodatages-20261230.md` = rapport, pas un verrou). Re-scan obligatoire avant chaque nouvelle attribution (l'inventaire évolue en continu).
 
-  | Fichier `docs/`                            | Statut                                              |
-  | ------------------------------------------ | --------------------------------------------------- |
-  | `lock-audit-23vr-promouvoir-moderateur.md` | libéré (audit P1 livré)                             |
-  | `lock-audit-3ouu-billets-route.md`         | libéré (audit P1 livré 2026-12-30T18:10)            |
-  | `lock-audit-3ouu-lieux-route.md`           | libéré (audit P1 livré)                             |
-  | `lock-audit-c411-pages-gardes.md`          | **locké**                                           |
-  | `lock-t025-migration-doublon-0022.md`      | **locké** (owner COORD1-vague2 — arbitrage vague 2) |
-  | `lock-t038.md`                             | **locké** (vague 2)                                 |
-  | `lock-t039.md`                             | **locké** (vague 2)                                 |
-  | `lock-t040.md`                             | **locké** (vague 2)                                 |
-  | `lock-t043.md`                             | **locké** (vague 2)                                 |
-  | `lock-t044.md`                             | **locké** (vague 2)                                 |
+  | Fichier `docs/`                        | Statut    | Owner                             | Périmètre / tâche                                                      |
+  | -------------------------------------- | --------- | --------------------------------- | ---------------------------------------------------------------------- |
+  | `lock-audit-23vr-artiste-form.md`      | **locké** | coord-20261230-161304-23VR        | audit `src/app/artistes/[id]/artiste-form.tsx`                         |
+  | `lock-audit-ff3b-pages-publiques.md`   | **locké** | coord-20261230-160427-ff3b        | audit `src/app/pages-publiques/**` (2 pages RSC)                       |
+  | `lock-audit-hdz4-communaute.md`        | **locké** | coord-20261230-153132-hdz4        | audit session/auth communauté (cookie `session_communaute`)            |
+  | `lock-t024-limiteur-multi-instance.md` | **locké** | coord-20261230-125747-k3m9 (k3m9) | T-024 `EN_COURS` — `src/lib/limiteur.ts`                               |
+  | `lock-t025-migration-doublon-0022.md`  | **locké** | COORD1 (COORD1-vague2)            | T-025 `EN_COURS` — `drizzle/0022_*.sql` + `drizzle/meta/_journal.json` |
+  | `lock-t055-erreurs-route.md`           | **locké** | coord-20261230-160431-c411        | T-055 `EN_COURS` — `src/app/api/erreurs/route.ts`                      |
+  | `lock-t056.md`                         | **locké** | coord-20261230-135708-9swh        | T-056 `EN_COURS` — `src/lib/erreurs.ts` (audit lecture seule)          |
+
+- **Écarts avec l'inventaire précédent — instantané 2026-12-30T18:19:32+01:00, PÉRIMÉ (remplacé par le re-scan ci-dessus ; trace conservée ici)** :
+  - `lock-t038.md`, `lock-t039.md`, `lock-t040.md`, `lock-t043.md`, `lock-t044.md` : **ABSENTS du disque** (locks purgés par nettoyage ; les tâches T-038/T-039/T-040/T-043/T-044 sont `FAIT` en file) — ne plus les citer.
+  - `lock-audit-c411-pages-gardes.md` : désormais **`libéré`** (audit 111 pages livré 2026-12-30T19:05:00+01:00) — le périmètre pages publiques est tenu par `lock-audit-ff3b-pages-publiques.md` (`locké`, ff3b).
+  - `lock-t025-migration-doublon-0022.md` : toujours **`locké`** (inchangé).
+  - `lock-audit-23vr-promouvoir-moderateur.md`, `lock-audit-3ouu-billets-route.md`, `lock-audit-3ouu-lieux-route.md` : désormais `libéré` (audit livré).
 
 - Anciens locks `docs/lock-lot22-*.md`, `docs/lock-lot23-*.md`, `docs/lock-lot25-*.md`, `docs/lock-lot30-*.md` : **absents du disque (levés/supprimés)** — ne plus les citer ni en créer de nouveaux sous ces noms. Leurs zones (communauté/auth/contributions ; configuration/initiale/connecteurs ; finance/budget/cotisations/échéances/financements/paiements ; prospection/support/webhooks/vitrine/recherche) restent couvertes par les règles de périmètre des audits : 1 fichier/agent, pas de chevauchement, re-scan `docs/lock-*.md` avant toute cible.
 - Tout lock `coord2..N` actif.

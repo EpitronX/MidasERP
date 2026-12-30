@@ -328,7 +328,7 @@ Cumulé do0t : 27 P1, 121 P2, 185 P3, 238 Info.
 - whatsapp : 0 P1 — jeton jamais journalisé, dégradation silencieuse testée ; P2 = fetch sans timeout + boucle séquentielle ; P3 = WHATSAPP_* absentes du déploiement conteneur.
 
 ## QA avant commit : lint ÉCHEC (exit 1 — 5 erreurs no-unused-vars / no-explicit-any / no-useless-escape dans src/scripts/ack-monitor.ts, fichier d'un autre agent, hors de mes chemins) ; test OK (exit 0 — 64 fichiers, 360 tests passés) ; tsc --noEmit ÉCHEC (exit 2 — src/scripts/ack-monitor.ts(6,26) : module 'winreg' introuvable) ; build ÉCHEC (exit 1 — typecheck bloqué par la même erreur src/scripts/ack-monitor.ts, warnings Turbopack préexistants non bloquants). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement) : les 3 échecs sont hors de mes chemins de commit.
-## Commit : (remplis à l'étape 5)
+## Commit : 2c20ab4b4cdb88bb1e7a09e8d3d4f97798de6212 (2c20ab4) « docs(coord): vague 14-15 audits P1 (4 libs, 3 P1 tresorerie/diffusion) coord-20261229-233403-do0t » — branche phase-2-conception-design, 7 fichiers docs (4 locks libérés + rapport + heartbeat + registry), 94 insertions / 6 suppressions, aucun push, aucun force push, jamais main, aucun incident index.lock. Note : commit effectué sur l'index (sans pathspec) car le working tree du registry contenait aussi les lignes concurrentes 3ouu/0zyw d'autres agents — staging construit blob par blob pour n'inclure que la ligne do0t (contrôle octets : 0 séquence double-encodée, 134 « é » UTF-8 corrects) ; + commit de complément (cette ligne) sur le seul rapport. Mojibake : 0 dans le diff commité.
 
 ## QA (avant commit)
 - lint : OK (exit 0)

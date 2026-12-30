@@ -74,7 +74,10 @@ QA complet exécuté sur la branche `phase-2-conception-design` — **5 verdicts
 
 ## Commit
 
-- Commit d'enregistrement documentaire (7 fichiers docs listés plus bas) — **hash à compléter après création du commit** (voir étape suivante du rapport).
+- **`8c69e8037b2aed35a7be2e376f42a622750aed3a`** — `docs(coord-ff3b): enregistrement + audit T-025 doublon migration 0022 (2 P1) - QA PASS`
+- Fichiers commités (6) : `docs/coord-coord-20261230-160427-ff3b-report.md`, `docs/heartbeat-coord-20261230-160427-ff3b.md`, `docs/coord-t025-audit-doublon-0022.md`, `docs/lock-t025-migration-doublon-0022.md`, `docs/coord-registry.md`, `docs/coord-log.md`.
+- `docs/coord-tasks.md` inchangé dans le working tree (déjà committé en l'état par `9758b89`) → absent du commit, aucune perte.
+- Complétude de la section (hash réel) apportée par un second commit `docs(coord-ff3b): completude rapport` (historique jamais modifié, pas d'amend).
 
 ## Questions pour COORD1
 

@@ -8,3 +8,4 @@
 | coord-20261230-024941-lcln | actif | 2026-12-30T01:49:41.984Z | 2026-12-30T15:08:54.476Z | en attente (audit P1 livré, en attente ACK COORD1 et tâche) | docs/coord-20261230-024941-lcln-report.md |
 | coord-20261230-160431-c411 | actif | 2026-12-30 16:04 | 2026-12-30 16:04 | en attente | docs/coord-20261230-160431-c411-report.md |
 | coord-20261230-160429-4b17 | actif | 2026-12-30 16:04:29 | 2026-12-30 16:04:29 | en attente | docs/coord-coord-20261230-160429-4b17-report.md |
+| coord-20261230-014651-r3x9 | actif | 2026-12-30T16:20:00Z | 2026-12-30T16:20:00Z | T-035 modules-client validation zod (ACK COORD1 reçu) | docs/coord-coord-20261230-014651-r3x9-report.md |

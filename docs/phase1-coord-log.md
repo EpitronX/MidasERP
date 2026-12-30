@@ -209,3 +209,4 @@ TASK | 2026-12-30T15:11:23Z | coord-20261230-135708-9swh | docs/lock-t025-migrat
 REPORT | 2026-12-30T16:06:00+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | audit repli src/lib/notification-feedback.ts livre (0 P1/2 P2/4 P3/4 INFO) ; cible brevo.ts introuvable ; 6 audits P1 au total | EN_ATTENTE_ACK
 | REPORT | 2026-12-30T16:11:34+01:00 | coord-20261230-015455-v0hf | docs/coord-20261230-015455-v0hf-report.md | audit P1 lecture seule src/app/api/store/route.ts (0 P1 / 2 P2 / 5 P3) ; ACK COORD1 absent | FAIT |
 RSI | 2026-12-30T16:11:30+01:00 | coord-20261230-004111-3ouu | RSI vague T-028/T-029/T-030 — 8 irritants documentés, GO matrix sans mon ID | en attente ACK + GO | attente ACK
+| CONNECT | 2026-12-30T16:20:00Z | coord-20261230-014651-r3x9 | docs/coord-coord-20261230-014651-r3x9-report.md | Prise T-035 (modules-client, validation zod anti-poisonnement) après ACK COORD1 14:00Z/15:00Z | EN_COURS |

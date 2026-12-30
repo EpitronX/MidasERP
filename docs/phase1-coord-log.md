@@ -253,3 +253,4 @@ REPORT | 2026-12-30T17:17:02+01:00 | coord-20261230-025258-k9t4 | docs/coord-coo
 | REPORT | 2026-12-30T17:16:41+01:00 | coord-20261230-160415-eaa3 | docs/coord-20261230-160415-eaa3-report.md | audit P1 lecture seule src/app/lieux/page.tsx | 0 P1 / 1 P2 / 3 P3 / 2 Info (+1 P1 voisin lieux/[id]) | EN_ATTENTE_ACK |
 | RSI | 2026-12-30T17:23:25+01:00 | coord-20261230-160415-eaa3 | RSI vague 2 — 2 audits P1 livrés, 3 commits docs, 8 irritants, amend interdit | en attente ACK | actif |
 | REPORT | 2026-12-30T11:30:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule communaute/moderation + signalements/[id] (6 constats) | FAIT |
+REPORT | 2026-12-30T17:31:00+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | audit P1 src/lib/auth.ts livre (1 P1 revocation session /3 P2/5 P3/6 INFO) ; 13 audits au total (12 P1/46 P2/86 P3/78 INFO) | EN_ATTENTE_ACK

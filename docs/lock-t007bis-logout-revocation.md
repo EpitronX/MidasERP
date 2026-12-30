@@ -4,8 +4,9 @@
 - tache: T-007bis (P2-1 suite) — GO COORD1 : appeler `revoquerSession(jeton)` avant le vidage de session
 - fichiers cibles: `src/app/api/auth/logout/route.ts`, `src/app/api/communaute/auth/deconnexion/route.ts`
 - horodatage: 2026-12-30T18:20:00Z
-- statut: locké
+- statut: libéré
 - provenance: GO déclaré par COORD1 (décisions Q1) — aucun lock concurrent trouvé sur ces 2 routes (grep `logout|deconnexion` + `api/auth|communaute/auth` sur `docs/lock-*.md`)
-- etat: livré — commit `4e0584f`, QA ciblée verte (vitest `src/lib/auth.test.ts` 22/22, eslint 0 erreur sur les 2 routes, `tsc --noEmit` 0) — lock maintenu `locké` en attente de clôture COORD1
+- etat: livré — commit `4e0584f`, QA ciblée verte (vitest `src/lib/auth.test.ts` 22/22, eslint 0 erreur sur les 2 routes, `tsc --noEmit` 0)
+- cloture: T-007bis livré, commit 4e0584f, QA ciblée verte (22/22, eslint 0, tsc 0), clôturé COORD1
 
 Personne d'autre ne doit éditer ces 2 routes tant que ce lock est `locké`.

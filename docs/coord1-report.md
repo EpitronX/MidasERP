@@ -61,3 +61,26 @@ Consolidation de fin de vague (git séquentiel : aucun commit par les sous-agent
 11. **build** : warnings Edge Runtime — à trancher (attendu ou à corriger).
 12. **artefact** : fichier `0` anormal constaté — à investiguer.
 13. **vitrine** : fixs `validation.ts` (`.max`) + upsert atomique — GO.
+
+## Vague 1 bis — ré-qualification T-023 — 2026-12-30T17:29:06+01:00
+
+**Constat croisé — 2 audits indépendants, même conclusion (révocation inopérante en conditions réelles)** :
+
+- `docs/coord-audit-api-publique-20261230.md` — **constat T2 (P1)** : la vérification des `jti` révoqués est câblée (`src/lib/jeton-api-publique.ts:164-167`) mais **rien ne l'alimente** — `revoquerJetonApiPublique` (`jeton-api-publique.ts:72`) = **0 appelant hors tests** (grep : définition + `jeton-api-publique.test.ts` uniquement) ; aucun `jti` persisté (grep `\bjti\b` dans `src/` → uniquement `jeton-api-publique.ts` + son test) ; payload signé **sans `cleId`** (`jeton-api-publique.ts:112-117` : `jti`, `clientId`, `scopes`, `expiresAt` seulement) ; store de révocation = `Map` **mémoire par process** (`jeton-api-publique.ts:41-51`) donc **non partagé** registre central (qui révoque) ↔ conteneurs clients (qui vérifient).
+- `docs/coord-audit-cles-api-20261230.md` — **constat T3 « Interaction T-023 » (confirmation indépendante à date)** : `PATCH /api/cles-api/[id]:42-51` ne fait que `UPDATE cles_api SET revoqueeLe` et **n'appelle jamais** `revoquerJetonApiPublique` ; **aucune colonne** `jti`/`cle_id` sur `cles_api` (`src/db/schema.ts:233-244`) ; le `jti` est bien émis (`jeton-api-publique.ts:113`) mais **jamais persisté** ; même débloqué, le PATCH ne ciblerait que `revoqueeLe` → fenêtre de 1 h sur les jetons en circulation.
+
+**Preuves** : `docs/coord-audit-api-publique-20261230.md` (constat **T2**, synthèse « T2 — révocation T-023 inopérante ») ; `docs/coord-audit-cles-api-20261230.md` (constat **T3** « Interaction T-023 vérifiée » + synthèse interactions, qui signale explicitement `coord-tasks.md` lignes 37 et 89 à ré-qualifier).
+
+**Impact** :
+
+- Un jeton volé **survit jusqu'à 1 h à la révocation de sa clé** (fenêtre documentée `schema.ts:230-232`) — exactement la menace que T-023 devait neutraliser.
+- Une clé compromise est **non révocable en réel** : le `PATCH` de révocation est lui-même bloqué par la chaîne à double verrou contradictoire (**401 → 503** côté client, constat **T1** de l'audit cles-api) → `revoqueeLe` reste `NULL`, la clé continue d'émettre des jetons pendant tout le délai d'intervention.
+
+**Recommandation COORD1** : ne **PAS** marquer T-023 `FAIT` (ré-qualifiée `EN_COURS` dans `docs/coord-tasks.md:37`, owner `coord-t023-agent5` conservé) ; **ouvrir une tâche corrective dédiée — en attente GO**, design à trancher :
+
+1. persister une **colonne `jti` révoquée** (+ `cle_id`) à l'émission **OU** mettre en place un **webhook de révocation** ;
+2. store de révocation **partagé Postgres** (au-delà de T-024) ;
+3. `cleId` ajouté au payload signé ;
+4. **rattachement clé→jti** (permettre la révocation « toutes les clés d'un client »).
+
+Aucune tâche ajoutée au tableau `docs/coord-tasks.md` (création réservée à COORD1). Note de consolidation `coord-tasks.md:89` (`T-023 → FAIT`) laissée telle quelle — décision de ré-qualification de cette note historique réservée à COORD1.

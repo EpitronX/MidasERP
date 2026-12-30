@@ -15,8 +15,9 @@
 # docs/runbook-deploiement-prod.md, section « Pré-requis ». Ignoré par git
 # (règle .env* de .gitignore) : jamais commité. Ce fichier sert deux fois :
 #   - source d'interpolation pour compose (--env-file ci-dessus) ;
-#   - env_file des conteneurs : toutes les variables y sont injectées
-#     telles quelles dans app/db/redis/migrate.
+#   - env_file du service app : toutes les variables y sont injectées
+#     telles quelles (db/redis/migrate reçoivent leur configuration par
+#     l'interpolation ci-dessus).
 #
 # Réseau : le conteneur app rejoint midaserp_web (créé par
 # infra/docker-compose.yml, déclaré externe ici — cette surcouche se lance
@@ -25,19 +26,26 @@
 # réseau default du projet (implicite, aucun service exposé sur l'hôte).
 #
 # Ordre de démarrage : db (healthy) → migrate (terminé) → app ;
-# redis (healthy) avant app. Aucun service n'est publié sur un port de
-# l'hôte : tout passe par Traefik (:80/:443).
+# redis (healthy) avant app. Seul le port loopback de db (127.0.0.1:5432)
+# est publié, pour l'outillage hôte (création du 1er admin, seed, pg_dump
+# du runbook) ; le reste du trafic passe par Traefik (:80/:443).
 services:
   db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: midaserp
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini (voir infra/.env.registre)}
-      POSTGRES_DB: midaserp
+      # POSTGRES_DB : base créée à l'initialisation, alignée sur la base
+      # de DATABASE_URL du modèle runbook §2.2 (« registre »). DB_PASSWORD
+      # est la même valeur que celle encodée dans DATABASE_URL (env_file
+      # de app/migrate), d'où l'interpolation ici.
+      POSTGRES_USER: ${POSTGRES_USER:-midaserp}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini (voir infra/.env.registre, runbook §2.2)}
+      POSTGRES_DB: ${POSTGRES_DB:-registre}
     volumes:
       - registre_db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U midaserp -d midaserp"]
+      # $$ : échappement compose — expansion dans le conteneur, où les
+      # variables POSTGRES_* sont définies par environment ci-dessus.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-midaserp} -d $${POSTGRES_DB:-registre}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -68,8 +76,10 @@ services:
     # CMD de la cible (npx drizzle-kit migrate) surchargée pour passer par
     # le script npm équivalent, comme dans docker-compose.yml racine.
     command: npm run db:migrate
-    environment:
-      DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir infra/.env.registre)}@db:5432/midaserp
+    env_file:
+      # DATABASE_URL du modèle runbook §2.2 (hôte « db », base « registre ») :
+      # source unique, la même que celle de app et des outils db:*.
+      - .env.registre
     depends_on:
       db:
         condition: service_healthy
@@ -90,14 +100,14 @@ services:
         NEXT_PUBLIC_OPENREPLAY_PROJECT_KEY: ${NEXT_PUBLIC_OPENREPLAY_PROJECT_KEY:-}
         NEXT_PUBLIC_OPENREPLAY_INGEST_POINT: ${NEXT_PUBLIC_OPENREPLAY_INGEST_POINT:-}
     # Variables applicatives du registre : toutes celles de
-    # infra/.env.registre (secrets central-only, Unleash, Brevo, VAPID,
-    # observabilité…). DATABASE_URL/SESSION_SECRET sont re-déclarées en
-    # environment ci-dessous pour échouer tôt si elles manquent.
+    # infra/.env.registre (DATABASE_URL du modèle runbook §2.2, SESSION_SECRET,
+    # secrets central-only, Unleash, Brevo, VAPID, observabilité…).
+    # SESSION_SECRET est re-déclarée en environment pour échouer tôt si elle
+    # manque à l'interpolation (--env-file), plutôt qu'au premier login.
     env_file:
       - .env.registre
     environment:
-      DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir infra/.env.registre)}@db:5432/midaserp
-      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET doit être défini (voir infra/.env.registre)}
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET doit être défini (voir infra/.env.registre, runbook §2.2)}
     volumes:
       # Fichiers uploadés et binaires WASM du store, persistés hors de
       # l'image (mêmes montages que docker-compose.yml racine, volumes
@@ -146,9 +156,9 @@ networks:
   midaserp_web:
     name: midaserp_web
     external: true
-  # Réseau par défaut du projet (implicite) : db/redis/migrate/app s'y
-  # voient par nom de service.
-  default:
+  # Réseau par défaut du projet : db/redis/migrate/app s'y voient par
+  # nom de service.
+  default: {}
 
 volumes:
   registre_db_data:

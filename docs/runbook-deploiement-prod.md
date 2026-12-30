@@ -13,9 +13,12 @@ conteneur client dédié (`docker-compose.yml` + `docker-compose.prod.yml`,
 **Fenêtre de maintenance** : 02:00–04:00 UTC, **2 h maximum**. Au-delà → déclenchement
 du rollback (§ 7). Canal pendant la fenêtre : `#go-live-<version>` + appel vidéo.
 
-**Variables d'exécution** : les commandes Compose du registre passent par
-`--env-file infra/.env.registre` (généré à l'étape 1) — sans lui, Compose lit
-`infra/.env` et s'arrête sur `DB_PASSWORD doit être défini`.
+**Variables d'exécution** : `infra/.env.registre` (généré § 2.2) sert **deux fois** :
+`--env-file` pour l'interpolation `${…}` (ACME_EMAIL, UNLEASH_*, DOMAINE_RACINE,
+REGISTRE_DOMAINE) et `env_file` des services `db` / `migrate` / `app` pour les clés
+runtime (POSTGRES_*, DATABASE_URL, SESSION_SECRET, secrets central-only). Fichier
+**obligatoire** : Compose refuse de démarrer tant qu'il est absent, et sans
+`POSTGRES_PASSWORD` le service `db` s'arrête au premier démarrage.
 
 ---
 
@@ -64,7 +67,7 @@ Créer **avant** tout déploiement (sinon l'ACME échoue, cf. `infra/README.md`)
 | Variable | Portée | Génération |
 |---|---|---|
 | `ACME_EMAIL` | registre (infra) | e-mail de contact Let's Encrypt |
-| `DB_PASSWORD` | registre (base `registre`) | `openssl rand -hex 24` |
+| `DB_PASSWORD` | registre (base `midaserp`) | `openssl rand -hex 24` |
 | `SESSION_SECRET` | registre (app) | `openssl rand -hex 32` |
 | `BREVO_QUOTA_CLE_INTERNE` | **registre uniquement** | `openssl rand -hex 24` |
 | `CLES_API_CLE_INTERNE` | registre **et** chaque client (même valeur) | `openssl rand -hex 24` |
@@ -147,7 +150,12 @@ openssl pkey -in /root/cle-api-privee.pem -pubout -out /root/cle-api-publique.pe
   printf 'REGISTRE_DOMAINE=%s\n'      "$REGISTRE_DOMAINE"
   printf '\n# Base et sessions (registre)\n'
   printf 'DB_PASSWORD=%s\n'           "$DB_PASSWORD"
-  printf 'DATABASE_URL=postgres://midaserp:%s@db:5432/registre\n' "$DB_PASSWORD"
+  # POSTGRES_* : lues par le service « db » via env_file (infra/docker-
+  # compose.registre.yml) ; doivent rester alignées avec DATABASE_URL.
+  printf 'POSTGRES_USER=midaserp\n'
+  printf 'POSTGRES_PASSWORD=%s\n'      "$DB_PASSWORD"
+  printf 'POSTGRES_DB=registre\n'
+  printf 'DATABASE_URL=postgres://midaserp:%s@127.0.0.1:5432/midaserp\n' "$DB_PASSWORD"
   printf 'SESSION_SECRET=%s\n'        "$SESSION_SECRET"
   printf '\n# Clés internes du registre\n'
   printf 'BREVO_QUOTA_CLE_INTERNE=%s\n' "$BREVO_QUOTA_CLE_INTERNE"
@@ -195,11 +203,14 @@ docker compose --env-file infra/.env.registre \
 ### 2.4 Bootstrap de la base du registre (admin + grille tarifaire)
 
 Depuis le clone du dépôt **sur l'hôte** (Node 22, base publiée en loopback
-`127.0.0.1:5432`) :
+`127.0.0.1:5433`, cf. `infra/docker-compose.registre.yml`) :
 
 ```bash
 cd /opt/midaserp && npm ci
-set -a; . infra/.env.registre; set +a    # fournit DATABASE_URL
+set -a; . infra/.env.registre; set +a    # fournit DB_PASSWORD
+# L'URL du fichier pointe vers le nom de service « db », résolu uniquement
+# dans le réseau compose : la remplacer pour tout script lancé sur l'hôte.
+export DATABASE_URL="postgres://midaserp:${DB_PASSWORD}@127.0.0.1:5433/registre"
 
 ADMIN_EMAIL=admin@midaserp.com \
 ADMIN_MOT_DE_PASSE='<≥ 12 caractères, au coffre>' \

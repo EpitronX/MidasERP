@@ -780,7 +780,7 @@
 ## Commit
 
 - Commits 1 à 12 : `8679baf`, `1b7a0fb`, `979fd32`+`6ebddb1`, `2dcef7d`+`cd514bd`, `1afd709`+`ee17886`, `7829643`+`173042d`, `5ee87e6`+`7c3015a`, `23f7a53`+`bfc9558`, `169d6b2`+`acdc09f`, `9a45705`+`6d7c516`, `00f1827`+`cc14cce`, `41048e4`+`6a147bb`+`b492223`.
-- Commit 13 : à renseigner — `docs(coord): audit P1 bouton-revocation-cle + cloture tour 13 (23VR).`
+- Commit 13 : `1b595f7` — `docs(coord): audit P1 bouton-revocation-cle + cloture tour 13 (23VR).`
 
 ## Questions pour COORD1 (suite)
 

@@ -241,7 +241,7 @@ npm run db:seed                          # grille paliers_tarifs + compte Brevo 
    set -a; . infra/.env.registre; set +a
    docker compose --env-file infra/.env.registre \
      -f infra/docker-compose.yml -f infra/docker-compose.registre.yml \
-     exec -T db psql -U midaserp -d registre <<'SQL'
+     exec -T db psql -U midaserp -d midaserp <<'SQL'
    INSERT INTO clients (nom, type_structure, email)
    VALUES ('Association X', 'association', 'contact@association-x.fr')
    RETURNING id;
@@ -388,8 +388,10 @@ Préparation J-1 (chronométrée sur staging) : figer l'image en cours de servic
 repli, avant le build de la nouvelle version.
 
 ```bash
-# J-1 (avant déploiement) : l image qui tourne devient la solution de repli
-docker tag midaserp-registre:latest midaserp-registre:v<version>-rollback
+# J-1 (avant déploiement) : les images en service deviennent la solution
+# de repli (tags lus par infra/docker-compose.registre.yml, ${REGISTRE_TAG})
+docker tag registre-app:latest registre-app:rollback
+docker tag registre-migrate:latest registre-migrate:rollback
 
 # ── Déclenchement ──────────────────────────────────────────────
 # 1. Couper le trafic (mode maintenance Traefik / page statique)        [~1 min]
@@ -425,7 +427,7 @@ $CF exec -T db pg_dump -U midaserp -Fc registre \
 
 # 2. Arrêt application + restauration (décision COORD1 + DBA)           [~10 min]
 $CF stop app
-$CF exec -T db pg_restore -U midaserp -d registre --clean --if-exists \
+$CF exec -T db pg_restore -U midaserp -d midaserp --clean --if-exists \
   < /var/backups/midaserp/registre-pre-go-live-<timestamp>.dump
 
 # 3. Redémarrage version précédente (§ 7.2, étapes 2 à 4)              [~5 min]

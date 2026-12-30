@@ -1,0 +1,269 @@
+{
+  "comment": "Dashboards Grafana MidasERP. Import manuel : Grafana > Dashboards > Import > JSON, ou provisioning depuis ce fichier. Source des métriques : Prometheus du socle d'observabilité ; seuils croisés avec monitoring/alerting-rules.yml. Folder recommande : MidasERP.",
+  "folder": "MidasERP",
+  "dashboards": [
+    {
+      "uid": "midaserp-traefik",
+      "title": "MidasERP - Traefik (edges)",
+      "timezone": "browser",
+      "refresh": "30s",
+      "tags": ["midaserp", "traefik"],
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Requetes / s (global)",
+          "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+          "targets": [{ "expr": "sum(rate(traefik_service_requests_total[5m]))", "legendFormat": "req/s" }]
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Taux 5xx",
+          "gridPos": { "h": 6, "w": 6, "x": 6, "y": 0 },
+          "fieldConfig": { "defaults": { "unit": "percentunit", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 0.01 }] } } },
+          "targets": [{ "expr": "sum(rate(traefik_service_requests_total{code=~\"5..\"}[5m])) / sum(rate(traefik_service_requests_total[5m]))", "legendFormat": "5xx" }]
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Latence P95",
+          "gridPos": { "h": 6, "w": 6, "x": 12, "y": 0 },
+          "fieldConfig": { "defaults": { "unit": "s", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 0.2 }] } } },
+          "targets": [{ "expr": "histogram_quantile(0.95, sum by (le) (rate(traefik_service_requests_duration_seconds_bucket[5m])))", "legendFormat": "p95" }]
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "Certificats TLS restants < 7 j",
+          "gridPos": { "h": 6, "w": 6, "x": 18, "y": 0 },
+          "targets": [{ "expr": "count((traefik_certificate_expiry_unixtime - time()) < 7 * 24 * 3600)", "legendFormat": "certs" }]
+        },
+        {
+          "id": 5,
+          "type": "timeseries",
+          "title": "Debit par code HTTP",
+          "gridPos": { "h": 9, "w": 12, "x": 0, "y": 6 },
+          "targets": [
+            { "expr": "sum by (code) (rate(traefik_service_requests_total[5m]))", "legendFormat": "{{code}}" }
+          ]
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "Latence par quantile (p50 / p95 / p99)",
+          "gridPos": { "h": 9, "w": 12, "x": 12, "y": 6 },
+          "fieldConfig": { "defaults": { "unit": "s" } },
+          "targets": [
+            { "expr": "histogram_quantile(0.50, sum by (le) (rate(traefik_service_requests_duration_seconds_bucket[5m])))", "legendFormat": "p50" },
+            { "expr": "histogram_quantile(0.95, sum by (le) (rate(traefik_service_requests_duration_seconds_bucket[5m])))", "legendFormat": "p95" },
+            { "expr": "histogram_quantile(0.99, sum by (le) (rate(traefik_service_requests_duration_seconds_bucket[5m])))", "legendFormat": "p99" }
+          ]
+        },
+        {
+          "id": 7,
+          "type": "timeseries",
+          "title": "Requetes par service (routeur Traefik)",
+          "gridPos": { "h": 9, "w": 24, "x": 0, "y": 15 },
+          "targets": [{ "expr": "sum by (service) (rate(traefik_service_requests_total[5m]))", "legendFormat": "{{service}}" }]
+        }
+      ]
+    },
+    {
+      "uid": "midaserp-app",
+      "title": "MidasERP - Application (health, auth, store, webhooks)",
+      "timezone": "browser",
+      "refresh": "30s",
+      "tags": ["midaserp", "app"],
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Sante /api/health",
+          "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+          "fieldConfig": { "defaults": { "mappings": [{ "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "OK", "color": "green" } } }] } },
+          "targets": [{ "expr": "min_over_time(up{job=\"midaserp-app\"}[2m])", "legendFormat": "health" }]
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Taux d'erreur 5xx (app)",
+          "gridPos": { "h": 6, "w": 6, "x": 6, "y": 0 },
+          "fieldConfig": { "defaults": { "unit": "percentunit", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 0.01 }] } } },
+          "targets": [{ "expr": "sum(rate(traefik_service_requests_total{code=~\"5..\",service=~\".*app.*\"}[5m])) / sum(rate(traefik_service_requests_total{service=~\".*app.*\"}[5m]))", "legendFormat": "5xx" }]
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Logins / min",
+          "gridPos": { "h": 6, "w": 6, "x": 12, "y": 0 },
+          "targets": [{ "expr": "sum(increase(midaserp_auth_logins_total[1m]))", "legendFormat": "logins" }]
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "Commandes store / h",
+          "gridPos": { "h": 6, "w": 6, "x": 18, "y": 0 },
+          "targets": [{ "expr": "sum(increase(midaserp_store_commandes_total[1h]))", "legendFormat": "commandes" }]
+        },
+        {
+          "id": 5,
+          "type": "timeseries",
+          "title": "Requetes auth vs. routes authentifiees",
+          "gridPos": { "h": 9, "w": 12, "x": 0, "y": 6 },
+          "targets": [
+            { "expr": "sum(rate(midaserp_auth_attempts_total[5m]))", "legendFormat": "tentatives auth" },
+            { "expr": "sum(rate(midaserp_auth_refus_total[5m]))", "legendFormat": "refus RBAC (401/403)" }
+          ]
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "Webhooks (Stripe, registre, Universign) : recus / echecs",
+          "gridPos": { "h": 9, "w": 12, "x": 12, "y": 6 },
+          "targets": [
+            { "expr": "sum by (source) (rate(midaserp_webhooks_recus_total[5m]))", "legendFormat": "recus {{source}}" },
+            { "expr": "sum by (source) (rate(midaserp_webhooks_echecs_total[5m]))", "legendFormat": "echecs {{source}}" }
+          ]
+        },
+        {
+          "id": 7,
+          "type": "timeseries",
+          "title": "Store : commandes, abonnements, paiements en erreur",
+          "gridPos": { "h": 9, "w": 12, "x": 0, "y": 15 },
+          "targets": [
+            { "expr": "sum(increase(midaserp_store_commandes_total[1h]))", "legendFormat": "commandes/h" },
+            { "expr": "sum(increase(midaserp_paiements_echecs_total[1h]))", "legendFormat": "paiements echecs/h" }
+          ]
+        },
+        {
+          "id": 8,
+          "type": "timeseries",
+          "title": "Taches cron (traduction, purge, sauvegarde)",
+          "gridPos": { "h": 9, "w": 12, "x": 12, "y": 15 },
+          "targets": [
+            { "expr": "midaserp_cron_last_run_success", "legendFormat": "{{job_name}} success" },
+            { "expr": "time() - midaserp_cron_last_run_timestamp", "legendFormat": "age derniere execution {{job_name}}" }
+          ]
+        }
+      ]
+    },
+    {
+      "uid": "midaserp-db",
+      "title": "MidasERP - Base de donnees (connexions, requetes, taille)",
+      "timezone": "browser",
+      "refresh": "30s",
+      "tags": ["midaserp", "postgres"],
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Connexions utilisees",
+          "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+          "fieldConfig": { "defaults": { "unit": "percentunit", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 0.6 }, { "color": "red", "value": 0.8 }] } } },
+          "targets": [{ "expr": "sum(pg_stat_activity_count) / on(instance) pg_settings_max_connections", "legendFormat": "utilisation" }]
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Requetes / s",
+          "gridPos": { "h": 6, "w": 6, "x": 6, "y": 0 },
+          "targets": [{ "expr": "sum(rate(pg_stat_database_xact_commit[5m]) + rate(pg_stat_database_xact_rollback[5m]))", "legendFormat": "txn/s" }]
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Taille base",
+          "gridPos": { "h": 6, "w": 6, "x": 12, "y": 0 },
+          "fieldConfig": { "defaults": { "unit": "decbytes", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 10737418240 }, { "color": "red", "value": 21474836480 }] } } },
+          "targets": [{ "expr": "sum(pg_database_size_bytes)", "legendFormat": "taille" }]
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "Transaction en rollback",
+          "gridPos": { "h": 6, "w": 6, "x": 18, "y": 0 },
+          "targets": [{ "expr": "sum(rate(pg_stat_database_xact_rollback[5m]))", "legendFormat": "rollback/s" }]
+        },
+        {
+          "id": 5,
+          "type": "timeseries",
+          "title": "Connexions par etat (actives, idle, idle in transaction)",
+          "gridPos": { "h": 9, "w": 12, "x": 0, "y": 6 },
+          "targets": [{ "expr": "sum by (state) (pg_stat_activity_count)", "legendFormat": "{{state}}" }]
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "Temps de requete (p95) + locks en attente",
+          "gridPos": { "h": 9, "w": 12, "x": 12, "y": 6 },
+          "fieldConfig": { "defaults": { "unit": "ms" } },
+          "targets": [
+            { "expr": "histogram_quantile(0.95, sum by (le) (rate(pg_stat_statements_seconds_bucket[5m])))", "legendFormat": "p95 requete" },
+            { "expr": "sum(pg_locks_count{mode=\"Lock\"})", "legendFormat": "locks" }
+          ]
+        },
+        {
+          "id": 7,
+          "type": "timeseries",
+          "title": "Taille des tables principales (top 10)",
+          "gridPos": { "h": 9, "w": 24, "x": 0, "y": 15 },
+          "targets": [{ "expr": "topk(10, pg_stat_user_tables_n_live_tup)", "legendFormat": "{{relname}}" }]
+        }
+      ]
+    },
+    {
+      "uid": "midaserp-unleash",
+      "title": "MidasERP - Unleash (feature flags, clients)",
+      "timezone": "browser",
+      "refresh": "60s",
+      "tags": ["midaserp", "unleash"],
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Unleash joignable",
+          "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+          "fieldConfig": { "defaults": { "mappings": [{ "type": "value", "options": { "0": { "text": "DOWN (repli defaut)", "color": "orange" }, "1": { "text": "OK", "color": "green" } } }] } },
+          "targets": [{ "expr": "min_over_time(up{job=\"unleash\"}[5m])", "legendFormat": "unleash" }]
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Nombre de flags actifs",
+          "gridPos": { "h": 6, "w": 6, "x": 6, "y": 0 },
+          "targets": [{ "expr": "unleash_feature_flags_total", "legendFormat": "flags" }]
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Clients (conteneurs) connects",
+          "gridPos": { "h": 6, "w": 6, "x": 12, "y": 0 },
+          "targets": [{ "expr": "count(unleash_client_last_seen_timestamp > time() - 300)", "legendFormat": "clients actifs" }]
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "Requetes API flags en erreur",
+          "gridPos": { "h": 6, "w": 6, "x": 18, "y": 0 },
+          "targets": [{ "expr": "sum(rate(unleash_api_requests_total{code=~\"5..\"}[5m]))", "legendFormat": "5xx/s" }]
+        },
+        {
+          "id": 5,
+          "type": "timeseries",
+          "title": "Derniere synchro par client",
+          "gridPos": { "h": 9, "w": 12, "x": 0, "y": 6 },
+          "fieldConfig": { "defaults": { "unit": "s" } },
+          "targets": [{ "expr": "time() - unleash_client_last_seen_timestamp", "legendFormat": "{{client_app_name}}" }]
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "Evaluations de flags / s",
+          "gridPos": { "h": 9, "w": 12, "x": 12, "y": 6 },
+          "targets": [{ "expr": "sum(rate(unleash_feature_toggle_evaluations_total[5m]))", "legendFormat": "eval/s" }]
+        }
+      ]
+    }
+  ]
+}

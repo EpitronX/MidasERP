@@ -67,7 +67,7 @@ Créer **avant** tout déploiement (sinon l'ACME échoue, cf. `infra/README.md`)
 | Variable | Portée | Génération |
 |---|---|---|
 | `ACME_EMAIL` | registre (infra) | e-mail de contact Let's Encrypt |
-| `DB_PASSWORD` | registre (base `registre`) | `openssl rand -hex 24` |
+| `DB_PASSWORD` | registre (base `midaserp`) | `openssl rand -hex 24` |
 | `SESSION_SECRET` | registre (app) | `openssl rand -hex 32` |
 | `BREVO_QUOTA_CLE_INTERNE` | **registre uniquement** | `openssl rand -hex 24` |
 | `CLES_API_CLE_INTERNE` | registre **et** chaque client (même valeur) | `openssl rand -hex 24` |

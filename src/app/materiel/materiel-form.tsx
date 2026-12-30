@@ -31,6 +31,9 @@ export default function MaterielForm({ item }: { item?: Materiel }) {
         etat: etat || null,
         localisation: localisation || null,
         alerte,
+        // PATCH : champVersion (validation.ts) exige le numéro de version lu,
+        // pour le verrouillage optimiste — absent → 400 systématique.
+        ...(item ? { version: item.version } : {}),
       }),
     });
 

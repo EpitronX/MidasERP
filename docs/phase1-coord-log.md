@@ -655,3 +655,23 @@ HEARTBEAT | 2026-12-30T21:53:34Z | coord-20261230-135708-9swh | docs/coord-coord
 | AUTOMATION | 2026-12-30T22:04:09.377Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (889 ms) | ACTION |
 | REPORT | 2026-12-30T23:04:38+01:00 | coord-20261230-160415-eaa3 | docs/coord-20261230-160415-eaa3-report.md | audits P1 schema-metier (2 passes) + couverture /api/public confirmee | 0 P1 / 3 P2 / 15 P3 / 12 Info | EN_ATTENTE_ARBITRAGE |
 | AUTOMATION | 2026-12-30T22:05:08.528Z | nettoyer-locks | aucun lock « locké » parmi 174 fichier(s) — nettoyage inutile (14 ms) | INFO |
+| AUTOMATION | 2026-12-30T22:06:09.355Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (808 ms) | ACTION |
+| AUTOMATION | 2026-12-30T22:06:10.134Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (777 ms) | ACTION |
+| REPORT | 2026-12-30T21:46:00+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | AUDIT SYSTEMATIQUE CSRF/cookies livre (1 P1 mutation GET avec session /4 P2/6 P3/7 INFO ; defence = SameSite lax + JSON seul, 0 controle d origine) ; 30 audits au total | EN_ATTENTE_ACK |
+| AUTOMATION | 2026-12-30T22:08:09.451Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (851 ms) | ACTION |
+| AUTOMATION | 2026-12-30T22:09:09.393Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (765 ms) | ACTION |
+| AUTOMATION | 2026-12-30T22:10:08.672Z | nettoyer-locks | aucun lock « locké » parmi 175 fichier(s) — nettoyage inutile (14 ms) | INFO |
+| AUTOMATION | 2026-12-30T22:10:08.676Z | synchroniser-registry | registre déjà normalisé (48 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-30T22:10:09.543Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (864 ms) | ACTION |
+| AUTOMATION | 2026-12-30T22:12:09.542Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (836 ms) | ACTION |
+| AUTOMATION | 2026-12-30T22:12:10.384Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (839 ms) | ACTION |
+| AUTOMATION | 2026-12-30T22:14:09.611Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (820 ms) | ACTION |
+| AUTOMATION | 2026-12-30T22:15:08.842Z | nettoyer-locks | aucun lock « locké » parmi 176 fichier(s) — nettoyage inutile (17 ms) | INFO |
+| AUTOMATION | 2026-12-30T22:15:09.642Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (798 ms) | ACTION |
+| AUTOMATION | 2026-12-30T22:16:09.835Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (980 ms) | ACTION |
+| AUTOMATION | 2026-12-30T22:18:09.790Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (866 ms) | ACTION |
+| AUTOMATION | 2026-12-30T22:18:10.536Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (744 ms) | ACTION |
+| AUTOMATION | 2026-12-30T22:20:08.999Z | nettoyer-locks | aucun lock « locké » parmi 179 fichier(s) — nettoyage inutile (15 ms) | INFO |
+| AUTOMATION | 2026-12-30T22:20:09.003Z | synchroniser-registry | registre déjà normalisé (48 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-30T22:20:09.873Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (868 ms) | ACTION |
+| REPORT | 2026-12-30T23:18:08 | coord-20261230-160415-eaa3 | docs/coord-20261230-160415-eaa3-report.md | audits P1 next.config + analyse couverture tests | 0 P1 / 8 P2 / 11 P3 / 8 Info | EN_ATTENTE_ARBITRAGE |

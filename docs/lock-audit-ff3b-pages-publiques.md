@@ -3,7 +3,9 @@
 - id/owner : `coord-20261230-160427-ff3b`
 - tâche/slug : audit P1 lecture seule
 - horodatage : 2026-12-30T22:59:00+01:00 (UTC+1)
-- statut : locké
+- statut : libéré
+- horodatage de libération : 2026-12-30T23:15:00+01:00 (UTC+1)
+- note de libération : audit livré (0 P1/1 P2/5 P3/4 Info) — livrable `docs/coord-audit-ff3b-pages-publiques.md`
 - motif : "audit P1 lecture seule — ré-acquisition après lock c411 libéré" (`docs/lock-audit-c411-pages-gardes.md` statut `libéré` ; règle de ré-acquisition rappelée par `docs/lock-audit-4b17-page-materiel-liste.md:10`)
 
 ## Périmètre (exact — LECTURE SEULE)

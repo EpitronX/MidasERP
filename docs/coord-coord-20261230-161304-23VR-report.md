@@ -212,7 +212,7 @@
 - Commit 1 : `8679baf` (tour 1, T-037).
 - Commit 2 : `1b7a0fb` (tour 2, creer-administrateur).
 - Commit 3 : `979fd32` + `6ebddb1` (tour 3, sentry.server.config.ts).
-- Commit 4 : à renseigner — `docs(coord): audit P1 src/instrumentation-client.ts + clôture tour 4 (23VR)` (renseigné après exécution, cf. commit final du rapport).
+- Commit 4 : 2dcef7d — `docs(coord): audit P1 src/instrumentation-client.ts + clôture tour 4 (23VR)` (renseigné après exécution, cf. commit final du rapport).
 
 ## Questions pour COORD1 (suite)
 11. GO pour appliquer T-033 côté client : `beforeSend`/`beforeSendTransaction` réutilisant `masquerSecrets` sur `src/instrumentation-client.ts` + `src/sentry.server.config.ts` + `src/app/global-error.tsx` ?

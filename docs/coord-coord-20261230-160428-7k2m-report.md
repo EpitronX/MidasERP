@@ -689,3 +689,30 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 26 : 1 P1 / 8 P2 / 8 P3 / 16 Info.**
 **Total cumulé (71 audits livrés) : 65 P1 / 199 P2 / 277 P3 / 335 Info.**
+
+---
+
+## Constats — vague 27 (audits lecture seule — pages RSC sans garde)
+
+### Audit 77 — `src/app/artistes/page.tsx` : 2 P1 / 1 P2 / 1 P3 / 4 Info
+
+- **P1-1** — session/role **jamais vérifiés** (imports limités à link/db/schema) : `mc`, `artiste`, `pilotage`, `editeur` lisent la liste en URL directe (noms, statuts sociaux, UUID en href) alors que l'API homologue leur renvoie 403. **P1-2** — `db.select()` sans aucun `.where` alors que l'API applique `clauseResponsable` → le gestionnaire voit le portefeuille de ses collègues.
+- P2-1 — `select()` complet (8/11 colonnes chargées, jamais rendues — pas de fuite navigateur avérée, risque latent + RGPD). P3-1 — requête non bornée ni triée (`force-dynamic`).
+- Info : échappement JSX OK, accès anonyme exclu (proxy), **déjà couvert eaa3/ff3b/7k2m → dédup conflit #372 avant correction**.
+
+### Audit 78 — `src/app/artistes/[id]/page.tsx` : 1 P1 / 2 P2 / 3 P3 / 5 Info
+
+- **P1-1** — `page.tsx:15-25` : session jamais lue, aucun `accesAutorise` → la fiche (nom/email/téléphone/statut social) s'ouvre en 200 pour un gestionnaire hors portefeuille alors que l'API renvoie 404 (contexte confirmé). **Dédup obligatoire** : 7k2m P1-3, eaa3 C1/C2, c411 P2, conflits #31/#372 ouverts → ne pas recompter sans arbitrage.
+- P2-1 — aucun contrôle de rôle côté page (MATRICE contournée par URL ; calibration P1 vs P2 divergente c411/ff3b → P2 retenu en alignement majoritaire). P2-2 — ligne complète sérialisée dans le payload RSC (`telephone`, `justificatifStatut` non affichés mais présents ; correctif déjà écrit par eaa3).
+- P3 — `id` non uuid → 500, `<Chatter>` sans branche 403 (« Chargement… » éternel), 0 test.
+- Info : auth globale OK via `proxy.ts` (Next 16, pas `middleware.ts` — piège documenté), requête `.limit(1)` bornée, échappement OK, écritures bien protégées (PATCH `clauseResponsable`, DELETE admin seul), 2 constats seulement réellement nouveaux.
+
+### Audit 79 — `src/app/evenements/[id]/page.tsx` : 2 P1 / 2 P2 / 3 P3 / 6 Info
+
+- **P1-1** — `page.tsx:18-26` : aucun `accesAutorise`/`clauseResponsable` → fiche complète (nom, date, statut, communication, checklist, Chatter) en 200 pour un gestionnaire hors portefeuille alors que l'API fait 404. **P1-2** — aucun `estAutorise(role, "evenements", "lecture")` côté page → `artiste`/`editeur` lisent la fiche (MATRICE les exclut).
+- P2-1 — GET `api/evenements/[id]/diffusion` sans `accesAutorise` (livre plateformes/statuts/URLs pour n'importe quel id) — **route hors périmètre → à transmettre**. P2-2 — PATCH `api/diffusion/[id]` sans appartenance de la ligne au portefeuille → écriture croisée + recalcul `communicationLancee` sur l'événement d'autrui — **hors périmètre → à transmettre**.
+- P3 — boutons Enregistrer/Suppression affichés aux rôles lecture seule, double-clic sur la checklist, libellé d'état potentiellement `undefined`.
+- Info : auth OK via proxy (contexte « page sans session » réfuté), échappement OK, PII faible, requêtes bornées, **recouvrement avec 4b17 (2 P1) et eaa3 → fusionner avant correction**.
+
+**Total vague 27 : 5 P1 / 5 P2 / 7 P3 / 15 Info.**
+**Total cumulé (74 audits livrés) : 70 P1 / 204 P2 / 284 P3 / 350 Info.**

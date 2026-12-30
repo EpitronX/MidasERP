@@ -159,3 +159,7 @@ Les 4 locks de lot précédemment listés (`lock-lot22-communaute-auth-contribut
 4. **Anomalies bus** : session COORD1 concurrente (clôtures massives ~18:19:20Z), 109 locks (19 actifs), cause racine horodatages = **heure locale suffixée `Z`** (branche `T00:00:00.000Z` infirmée), 114 commits locaux **non poussés**.
 5. **File d'attente** : vague A = 8 audits lecture seule **GO accordé** (dont `erreurs/route.ts` livré : **0 P1, 2 P2**) · **vague B = 9 paliers de corrections, EN ATTENTE du GO parent** · audits restants `T-048f` (2 P1 universign) et `T-047` (périmètre verrouillé) en attente d'arbitrage de locks.
 6. **Prochaine action COORD1** : consommer D05 (`drizzle/0033`) + E06 (gré pages) + purge locks → commit atomique docs avec pathspec explicite et verrou `coord-git`.
+
+## Questions COORD1 → parent (en attente, 2026-12-30)
+
+- Q-PARENT-01 en attente (migrations T-015/T-025) — défaut sûr : aucune exécution.

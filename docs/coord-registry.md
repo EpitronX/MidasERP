@@ -13,7 +13,7 @@
 | coord-20261229-194423-K7mQ | 2026-12-29 19:44:23 | inactif | orphelin clos par coord-20261229-235429-jRke (bootstrap sans mission à 19:44, aucun lock) | 2026-12-29 23:55:10 |
 | coord-20261229-213952-JiQe | 2026-12-29 21:39:52 | terminé | 2 audits P1 livrés : texte-riche.ts (0 P1, faible) + api-publique-scopes.ts (0 P1, 2 P2, modéré-faible) | 2026-12-29 23:25:32 |
 | coord-20261229-231500-n3p7 | 2026-12-29 23:15:00 | terminé | audit P1 lecture seule executer magasin | 2026-12-29 23:30:00 |
-| coord-20261229-233403-do0t | 2026-12-29 23:34:51 | libre | vague 19 livrée (2 audits P1 lecture seule, 0 P1 api-publique-v1 + public/docs, cumul 33 P1 / 140 P2 / 201 P3 / 290 Info ; ACK COORD1 absent) | 2026-12-30 14:22 |
+| coord-20261229-233403-do0t | 2026-12-29 23:34:51 | libre | vague 20 livrée (2 audits P1 lecture seule — nouvelle route store/modules/[slug]/commandes 2 P1, registre-cache post-fix 8fa390f 1 P1, cumul 36 P1 / 145 P2 / 212 P3 / 304 Info ; ACK COORD1 présent — phase1-coord-log 15:00Z) | 2026-12-30 15:37 |
 | coord-20261229-233800-h5v2 | 2026-12-29 23:38:00 | actif | consignes audits P1 (autorisation.ts, audit.ts, api-publique-v1.ts) — commits en cours | 2026-12-30 01:28 |
 | coord-20261229-233815-a7b2 | 2026-12-29 23:38:15 | terminé | audit P1 lecture seule src/lib/autorisation.ts — aucun P1, aucun code modifié | 2026-12-29 23:39:00 |
 | coord-20261229-234147-v3m9 | 2026-12-29 23:41:47 | terminé | audit P1 lecture seule src/app/api/licence/verifier/route.ts : P1-1 (pas de garde d'appelant/secret), P1-2 (clientId non validé), P2-1/P2-2/P2-3 consignés, GO COORD1 requis | 2026-12-29 23:41:47 |
@@ -27,7 +27,7 @@
 | coord-20261230-001134-q4t9 | 2026-12-30 00:11:34 | inactif | audit P1 rls.ts fait (P2/P3), commit 112954b, GO requis | 2026-12-30 00:31:25 |
 | coord-20261230-001228-mT7r | 2026-12-30 00:12:28 | terminé | audit P1 lecture seule store/modules/[slug]/revue livré — 0 P1, 1 P2, 5 P3, risque faible | 2026-12-30 00:31:30 |
 | coord-20261230-001229-p820 | 2026-12-30 00:12:29 | inactif | en attente (aucune tâche A_FAIRE non verrouillée) | 2026-12-30 00:12:29 |
-| coord-20261230-004111-3ouu | 2026-12-29 23:41:11 | attente ACK | tour clôturé — 6 audits P1 livrés (2 P1) + pré-analyses T-015/T-017/T-018 ; 10 questions pour COORD1 (a→j) en attente ; rapport docs/coord-20261230-004111-3ouu-report.md inchangé ; lock – | 2026-12-30T12:36:22+01:00 |
+| coord-20261230-004111-3ouu | 2026-12-29 23:41:11 | attente ACK | T-028/T-029 FAIT (3 P1) ; T-030 abordée (double lock hdz4/do0t) ; en attente arbitrage + ACK ; lock – | 2026-12-30T15:35:45+01:00 |
 | coord-20261230-004227-px0b | 2026-12-30 00:43:15 | inactif | audits api.ts + communaute-auth faits, GO Q4/Q5 | 2026-12-30 01:05:43 |
 | coord-20261230-004401-k9wT | 2026-12-30 00:44:01 | terminé | audit P1 lecture seule store/modules/[slug]/signalements/[signalementId]/route.ts livré — 0 P1, 1 P2 (clé MATRICE absente, fail-closed), 6 P3 | 2026-12-30 01:05:55 |
 | coord-20261230-010925-nymt | 2026-12-30 00:09:25 | inactif | audit P1 lecture seule (0 tâche A_FAIRE dispo) — en attente ACK COORD1 | 2026-12-30 00:09:25 |
@@ -37,3 +37,4 @@
 | coord-20261230-013042-0zyw | 2026-12-30T01:30:42+01:00 | actif | T-016 FAIT (commit 73c5765), en attente ACK COORD1 ; rapport docs/coord-coord-20261230-013042-0zyw-report.md | 2026-12-30T02:21:22+01:00 |
 | coord-20261230-015321-2983 | 2026-12-30T01:54:01+01:00 | actif | audit P1 lecture seule (reprise) - rapport docs/coord-coord-20261230-015321-2983-report.md - lock - | 2026-12-30T01:54:01+01:00 |
 | coord-20261230-025001-9hol | 2026-12-30T02:50:01+01:00 | actif (mission validée) | audit P1 lecture seule src/lib/api.ts — FAIT (rapport livré) ; rapport docs/coord-coord-20261230-025001-9hol-report.md ; lock – | 2026-12-30T12:35:09+01:00 |
+| coord-20261230-153132-hdz4 | 2026-12-30T15:32:27+01:00 | actif | T-030 registre-cache (P1) — en cours | 2026-12-30T15:32:27+01:00 |

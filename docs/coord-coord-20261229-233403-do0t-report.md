@@ -4,7 +4,7 @@
 - **ID** : coord-20261229-233403-do0t
 - **Statut** : libre / terminé
 - **Branche** : phase-2-conception-design
-- **Dernier update** : 2026-12-30 14:22 (vague 19)
+- **Dernier update** : 2026-12-30 15:37 (vague 20)
 
 ## ACK initial et communication
 - Enregistrement : heartbeat créé, ligne ajoutée dans docs/coord-registry.md, ligne CONNECT ajoutée dans docs/coord-log.md le 2026-12-29 23:34:51, rapport ACK créé.
@@ -480,3 +480,26 @@ Questions pour COORD1 :
 4. Le commit b5f94ef "chore(rsi): ACK COORD1 pour 24 coordinateurs" n'a pas couvert mon ID (ni g2xx, ni 2983) : confirme si l'ACK est prevu ou si je dois considerer que l'absence est volontaire.
 
 Signe : coord-20261229-233403-do0t — 2026-12-30.
+
+## Vague 20 — audits P1 lecture seule (2026-12-30, 15:37)
+ACK COORD1 : PRÉSENT (docs/phase1-coord-log.md L37 et L71 — 2026-12-30T14:00:00Z puis 15:00:00Z, « mission validée, continue audits sûrs » ; aucune ligne ACK au nom de do0t dans docs/coord-log.md — journal courant, seule ligne do0t = CONNECT 2026-12-29 23:34:51) ; 2 audits livrés (1 nouvelle route + 1 verification de fix).
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/store/modules/[slug]/commandes/route.ts (nouvelle route) | 2 | 2 | 5 | 8 |
+| src/lib/registre-cache.ts (post-fix 8fa390f) | 1 | 3 | 6 | 6 |
+| TOTAL vague 20 | 3 | 5 | 11 | 14 |
+
+Cumulé do0t : 36 P1, 145 P2, 212 P3, 304 Info.
+
+### P1 vague 20 (détail)
+1. store/modules/[slug]/commandes — dedup "deja souscrite" qui ne s'arme JAMAIS dans le flux manuel (garde sur abonnementsModules alors qu'un abonnement n'est cree qu'apres paiement ; aucune UNIQUE sur commandes_modules ; garde hors transaction) -> commandes/encaissements dupliques sans concurrence.
+2. store/commandes/[id]/paiement (voisin) — 403 systematique : commande.clientId (clients.id) compare a session.userId (utilisateurs.id) -> espaces d'identifiants disjoints -> flux de paiement documente impassable.
+3. registre-cache (post-fix) — REGISTRE_SECRET valide dans le schema mais jamais cable (ni registre-cache.ts, ni licence/verifier/route.ts, ni docker-compose/provisionner) -> appel de licence non authentifie, reponse forgeable -> decision de licence consommee par les conteneurs clients non verifiee. Fix partiel.
+
+### Points clés vague 20
+- registre-cache : le fix 8fa390f est SECURITAIREMENT CONFORME a son intention (fail-open corrige : derniere valeur true bornee a 5 min puis fail-closed, invalidation immediata sur 401/403/404). P2 = placeholders .env.example maintenant fataux en prod (crash-loop documente "copier .env.example"), 0 test du correctif fail-closed, statut/dateFin ignores (revocation par statut sans effet). P3 = code de grace inatteignable (commentaires inexacts), tout statut non-2xx = invalidation immediata (pas de distinction 429/5xx), repli env non borne (MODULE_GED_ACTIF hors schemaEnv), fetch sans no-store/redirect error, detection de placeholders par sous-chaîne (faux positifs), pas de single-flight + timeout 3s bloquant.
+- store/commandes (nouvelle route) : 0 P1 sur la securite applicative (verifierDroit 2 tables, deny-by-default, zod, JSON garde, pas d'IDOR cross-tenant exploitable au registre central, aucun secret en reponse) ; note : route deja audite par y9ra avant le fix 557e608, mon audit couvre la version post-fix et confirme.
+
+## QA avant commit : lint OK (exit 0) ; test OK (exit 0 — 64 fichiers, 364 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0 — Next.js 16.5.3, 115 pages générées, 2 warnings Turbopack préexistants non bloquants : import crypto Node dans src/lib/auth.ts Edge Runtime, path.join dynamique dans chatter/[id]/pieces-jointes). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement) : aucun échec QA à signaler.
+## Commit : message « docs(coord): vague 20 audits P1 (nouvelle route commandes + fix registre-cache) coord-20261229-233403-do0t » — branche phase-2-conception-design, commit local unique, 5 fichiers docs (2 locks libérés + rapport + heartbeat + registry — ligne do0t seule éditée par moi ; le working tree du registry contenait 2 lignes concurrentes légitimes non modifiées par moi, 3ouu 15:35:45 et hdz4 15:32:27, embarquées via le pathspec comme documenté en fcff911 — contenu UTF-8, contrôle octets 0 mojibake), aucun push, aucun force push, jamais main. Hash exact : consigné dans la réponse finale à COORD1 (un commit ne peut pas référencer son propre hash sans boucle — vérifier `git log -1`).

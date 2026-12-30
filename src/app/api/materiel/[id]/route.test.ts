@@ -85,7 +85,9 @@ function construireRequete(corps?: unknown): NextRequest {
   });
 }
 
-const params = { params: Promise.resolve({ id: "m1" }) };
+const params = {
+  params: Promise.resolve({ id: "550e8400-e29b-41d4-a716-446655440000" }),
+};
 const ligneEnBase = { id: "m1", nom: "Scie circulaire", etat: "bon", version: 1 };
 
 beforeEach(() => {

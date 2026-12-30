@@ -5,13 +5,24 @@ import { echanges } from "@/db/schema-metier";
 import { supprimerParId } from "@/lib/api";
 import { verifierDroit } from "@/lib/autorisation";
 import { modifierAvecAudit, reponseConflitVersion } from "@/lib/ecriture-auditee";
-import { champVersion, echangeSchema, validerCorps } from "@/lib/validation";
+import {
+  champVersion,
+  echangeSchema,
+  idSchema,
+  lireCorps,
+  validerCorps,
+} from "@/lib/validation";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const refus = verifierDroit(request, "echanges", "lecture");
   if (refus) return refus;
 
   const { id } = await params;
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
+
   const [echange] = await db.select().from(echanges).where(eq(echanges.id, id)).limit(1);
 
   if (!echange) {
@@ -26,8 +37,17 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (refus) return refus;
 
   const { id } = await params;
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
 
-  const validation = validerCorps(echangeSchema.extend(champVersion), await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+
+  const validation = validerCorps(echangeSchema.extend(champVersion), lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
@@ -54,5 +74,9 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
   return supprimerParId(request, "echanges", echanges, id);
 }

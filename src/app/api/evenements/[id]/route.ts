@@ -6,13 +6,22 @@ import { supprimerParId } from "@/lib/api";
 import { obtenirSession, verifierDroit } from "@/lib/autorisation";
 import { modifierAvecAudit, reponseConflitVersion } from "@/lib/ecriture-auditee";
 import { accesAutorise, clauseResponsable } from "@/lib/rls";
-import { champVersion, evenementMajSchema, validerCorps } from "@/lib/validation";
+import {
+  champVersion,
+  evenementMajSchema,
+  idSchema,
+  lireCorps,
+  validerCorps,
+} from "@/lib/validation";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const refus = verifierDroit(request, "evenements", "lecture");
   if (refus) return refus;
 
   const { id } = await params;
+  if (!idSchema.safeParse(id).success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
 
   const [evenement] = await db.select().from(evenements).where(eq(evenements.id, id)).limit(1);
 
@@ -32,8 +41,16 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (refus) return refus;
 
   const { id } = await params;
+  if (!idSchema.safeParse(id).success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
 
-  const validation = validerCorps(evenementMajSchema.extend(champVersion), await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+
+  const validation = validerCorps(evenementMajSchema.extend(champVersion), lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
@@ -75,5 +92,8 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  if (!idSchema.safeParse(id).success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
   return supprimerParId(request, "evenements", evenements, id);
 }

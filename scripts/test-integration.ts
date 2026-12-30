@@ -398,7 +398,7 @@ async function simulerS002(
   // revue) : prérequis d'exécution (409 sinon côté route).
   await sql.unsafe(
     `INSERT INTO modules_versions (module_id, numero, capacites_demandees, capacites_approuvees, statut, wasm_chemin)
-     VALUES ('${fixtures.moduleGratuitId}', '1.0.0', ARRAY['lire_identite_client'], ARRAY['lire_identite_client'], 'approuve', '/wasm-modules/module-gratuit-test/1.0.0.wasm')`,
+     VALUES ('${fixtures.moduleGratuitId}', '1.0.0', ARRAY['lire_identite_client'], ARRAY['lire_identite_client'], 'approuve', '/app/wasm-modules/module-gratuit-test/1.0.0.wasm')`,
   );
 
   // Étape 4 — porte d'exécution : module approuvé + abonnement actif +

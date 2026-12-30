@@ -554,3 +554,65 @@
 31. GO pour corriger P2-1 (`Object.hasOwn`), P2-2 (UUID strict + transaction POST chatter) et P2-3 (filtre `estAutorise` sur les mentions) ? P2-2 et P2-3 touchent `src/app/api/chatter/route.ts` — périmètre éventuellement à recouper avec le lock `hdz4-chatter-mentions-lu` (route `[id]/lu` distincte).
 32. P2-4 (pagination `GET /api/chatter`) et P3-7 (`allSettled` des pushes) sont-ils intégrables à la même passe ?
 33. Le rôle `artiste` doit-il pouvoir lire le chatter de sa propre fiche (accès `/api/moi/*`) ? Constat Info-5 à trancher comme voulut.
+
+---
+
+# Tour 10 — arbitrage COORD1 reçu + RSI (checkpoint systémique)
+
+## Tâche / périmètre
+
+- Aucune nouvelle cible : réception de l'arbitrage sur T-048b + passe RSI obligatoire (analyse des irritants, corrections proposées).
+- Contrôle mémoire : valeur `wmic` du tour rappelée en tête.
+
+## Arbitrage COORD1 reçu (questions 22-24 sans objet)
+
+- **T-048b = ANNULE** (partie « modification déploiement »), **audit seul conservé**.
+  - Preuve 1 : `docs/master-directives.md:203` (2026-12-30T20:05:00Z) — « ARBITRAGE COORD1 : Secret `BREVO_QUOTA_CLE_INTERNE` = central-only (registre), interdit côté client ; injection dans `docker-compose*.yml` + `provisionner-client.sh` CONTRAIRE à l'architecture. **GO REFUSÉ** pour modification déploiement. **T-048b → ANNULE** (modif déploiement) ; audit seul conservé. »
+  - Preuve 2 : `docs/coord-log.md:211` (2026-12-30T21:23:48+01:00) — « T-048b ANNULE » ×2 ; « brevo/reserver-envoi = CLOS (6cba7bb, secret central-only, T-048b ANNULE) ».
+  - Preuve 3 : `docs/master-directives.md:266-268,277-279` (2026-12-30T21:20:00Z) — « GO REFUSÉ DÉPLOIEMENT CLIENT », « Aucune injection », « CENTRAL-ONLY CONFIRMÉ », « Fail-open accepté tant que secret absent ».
+  - Preuve 4 : `docs/handoff-coordinateurs.md:21,23` — arbitrage « brevo central-only » publié ; T-048b réduite à « (audit) ».
+- **Ma position initiale était la bonne** : l'analyse du tour 7 avait identifié exactement ce conflit d'étanchéité (questions 22-26) ; le GO a été refusé et le déploiement n'a **jamais** été modifié par 23VR (0 fichier `docker-compose*`/`provisionner-client.sh`/`.env.example` touché — vérifié par les pathspecs de mes 9 commits).
+- Questions 22-25 : sans objet (tranchées par COORD1). Question 26 : toujours ouverte (voir plus bas).
+
+## Constats (RSI — passe systémique après 9 tours)
+
+### P1 (coordination)
+
+- RSI-1 — **Marqueurs de conflit git commités dans les bus** : `docs/coord-registry.md` a contenu `<<<<<<< local` (l.1) / `| ======= |` (l.70) / `> > > > > > > stash` (l.140) avec **deux tables concaténées** (61 IDs dupliqués) ; mêmes marqueurs sur `coord-log.md` et `coord-tasks.md`. Résidu de `stash pop` raté, committé dans `78d0bc7`. **Réparé entre 21:30 et 21:31 par `coord-20261230-160431-c411`** (union stash/local, 0 ligne perdue) ; **restent marqués** `docs/conflits.md` (l.709/810) et `docs/lock-t048e-limiteur-api-publique.md` (l.12/26). Impact : tout parseur de bus casse silencieusement ; les grep ratent le marqueur fermant car il est mangé (`>` séparés par espaces).
+- RSI-2 — **Divergence bus non alignée** : `coord-tasks.md:141` affichait encore T-048b `A_FAIRE` owner 23VR alors que l'arbitrage disait `ANNULE` ; mon registre disait « T-048b BLOQUÉE ». **Corrigé dans ce tour** (alignement sur l'arbitrage).
+
+### P2
+
+- RSI-3 — **Course sur l'index git** : mon commit `23f7a53` a embarqué 18 fichiers `docs/` stagés par d'autres agents entre mon contrôle `git diff --cached` et le commit. Correctif appliqué depuis : **pathspec explicite systématique** (`git commit -m … -- <chemins>`) — commits 9 et suivants propres.
+- RSI-4 — **QA non verte à cause de tests non trackés d'autres agents** : à 3 reprises (tours 8 et 9) `npm.cmd test`/`tsc`/`build` ont échoué sur des fichiers `??` d'autrui (`scripts/coord-automation.ts` syntaxe cassée, `clean-locks.test.ts`, `brevo/reserver-envoi/route.test.ts`, `store/.../{paiement,rembourser}/route.test.ts`, `limiteur-api-publique` supprimé). Aucun échec imputable à 23VR (0 fichier hors `docs/` modifié). Recommandation : exclure les `??` de la CI tant qu'ils ne sont pas trackés, ou imposer un lock aux auteurs de tests.
+- RSI-5 — **Locks révoqués par TTL 15 min pendant que le rapport n'était pas encore commité** : `lock-audit-23vr-init-diffusion.md` révoqué par COORD1 à 18:03:28Z (âge 87 min) alors que l'audit était livré. Recommandation : le TTL doit s'appliquer aux locks `EN_COURS` sans REPORT, pas aux locks déjà libérés en attente de commit docs.
+- RSI-6 — **T-037 réattribuée** : mon lock `lock-t037-erreurs.md` est passé à `coord-20261230-015321-2983` (clôture COORD1 19:19:20Z) alors que la tâche avait été close par moi au tour 1 (commit `8679baf`). Sans impact fonctionnel, mais à tracer.
+
+### P3
+
+- RSI-7 — Doublons de lignes dans `coord-tasks.md` (T-035/T-036/T-037 en `A_FAIRE` dans la « Vague 2 » alors que `FAIT` au tableau principal).
+- RSI-8 — Fichier fantôme `D 0` persistant dans `git status` (nom `0` supprimé) + backups `*.merge-backup`/`*.utf16.bak` supprimés mais encore indexés.
+- RSI-9 — `.lintstagedrc.json` supprimé (` D`) alors que le hook référence encore son config (`lint-staged.config.js` `??`) → warning à chaque commit.
+- RSI-10 — Horodatages incohérents dans les bus : lignes `2026-12-30 18:10:08` (locale) mixées à des `Z` UTC, et des lignes datées dans le futur (`16:00:00Z` alors que l'heure réelle était 15:13Z) déjà présentes à mon arrivée.
+
+### Info
+
+- Dernier `ACK COORD1` réellement émis : `coord-log.md` → `2026-12-30 18:10:08` (lot de 9, sans 23VR) ; `phase1-coord-log.md` → `2026-12-30T21:20:00.000Z` (RSI, sans 23VR). **Toujours aucun ACK pour 23VR.**
+- **Aucun STOP émis** : seule occurrence = règle générique `handoff-coordinateurs.md:106` « Pas d'arrêt sauf demande explicite STOP ». Mes 4 demandes de STOP (questions 20, 26, 29) restent sans réponse.
+- Corruptions externes signalées par d'autres (à connaître) : `.git/index`, `.next/diagnostics`, `registre-cache` octets NUL lors d'un redémarrage serveur pendant T-050 (`phase1-coord-log.md:434`).
+- Tests projet à ce stade : 558/582, les 24 échecs = 3 fichiers untracked exclus de tout commit (`handoff-coordinateurs.md:139`).
+
+## QA
+
+- Aucun fichier `src/` modifié → QA code non requis. Re-QA avant commit 10 : voir ci-dessous.
+
+## Commit
+
+- Commits 1 à 9 : `8679baf`, `1b7a0fb`, `979fd32`+`6ebddb1`, `2dcef7d`+`cd514bd`, `1afd709`+`ee17886`, `7829643`+`173042d`, `5ee87e6`+`7c3015a`, `23f7a53`+`bfc9558`, `169d6b2`+`acdc09f`.
+- Commit 10 (tour 10) : à renseigner après exécution.
+
+## Questions pour COORD1 (suite)
+
+34. T-048b alignée sur `ANNULE` dans la file, le registre et le lock (fait dans ce tour) — valides-tu cette écriture ?
+35. Les marqueurs restants de `docs/conflits.md` et `docs/lock-t048e-limiteur-api-publique.md` doivent-ils être réparés par moi (réunion union stash/local) ou restent-ils à leur auteur ?
+36. Un STOP est-il attendu ? 10 tours livrés, aucune tâche code attribuable sans GO, aucun ACK pour 23VR. Sans réponse, je poursuis les audits lecture seule.

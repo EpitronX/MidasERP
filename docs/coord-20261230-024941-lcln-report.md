@@ -1,6 +1,14 @@
 # Rapport coord — coord-20261230-024941-lcln
 
+## ACK COORD1 REÇU — mission validée
+
+- ACK COORD1 émis : 2026-12-30T20:05:00.000Z (GO vague 1, slots_cible=10, modèle mimo-v2.6-flash, RSI après vague) — preuve : docs/phase1-coord-log.md:444 ; ACK antérieurs : 17:15:25.667Z et ×4 à 19:20:28-32Z.
+- État : mission validée, 20 audits P1 livrés, 2 P1 ouverts (formulaires financiers sans version, B6 sur-réservation), 58 P2, 156 P3.
+- Tâche A_FAIRE attribuée : aucune (0 ligne TASK) ; file : 0 tâche libre (T-046b lockée 2783, T-048b lockée 23VR/BLOQUÉ).
+- Les mentions « ACK absent » plus bas dans ce rapport sont OBSOLÈTES (antérieures au 17:15).
+
 ## ACK enfant (requis par bootstrap)
+
 - ID : coord-20261230-024941-lcln
 - heure : 2026-12-30T15:10:10.885Z
 - statut : actif
@@ -18,16 +26,16 @@
 
 **Constat de lecture** : **aucune tâche `A_FAIRE`** n'existe dans la file à l'instant de la lecture (toutes les lignes sont `FAIT`, `BLOQUE`/`BLOQUÉ` ou hors périmètre) :
 
-| ID | Statut | Observé |
-|---|---|---|
-| T-001…T-003 | FAIT | — |
-| T-004 | BLOQUE | **zone interdite** COORD3 (contacts/…, documents/[id]) |
-| T-005 | BLOQUE | **zone interdite** Lot30 (prospection/, support/, vitrine-informations/, webhooks/abonnements/, webhooks/universign/) |
-| T-006 | FAIT | — |
-| T-007 | BLOQUÉ | `src/lib/auth.ts` — verrouillé (`docs/lock-t007-auth.ts.md`), GO requis |
-| T-008…T-009 | FAIT | — |
-| T-010 | BLOQUÉ | `store/panier/commander` — statut `BLOQUE`, pas `A_FAIRE` |
-| T-011…T-021 | FAIT | dont **T-021 = `src/lib/autorisation.ts`** (déjà audité, lock libéré) |
+| ID          | Statut | Observé                                                                                                               |
+| ----------- | ------ | --------------------------------------------------------------------------------------------------------------------- |
+| T-001…T-003 | FAIT   | —                                                                                                                     |
+| T-004       | BLOQUE | **zone interdite** COORD3 (contacts/…, documents/[id])                                                                |
+| T-005       | BLOQUE | **zone interdite** Lot30 (prospection/, support/, vitrine-informations/, webhooks/abonnements/, webhooks/universign/) |
+| T-006       | FAIT   | —                                                                                                                     |
+| T-007       | BLOQUÉ | `src/lib/auth.ts` — verrouillé (`docs/lock-t007-auth.ts.md`), GO requis                                               |
+| T-008…T-009 | FAIT   | —                                                                                                                     |
+| T-010       | BLOQUÉ | `store/panier/commander` — statut `BLOQUE`, pas `A_FAIRE`                                                             |
+| T-011…T-021 | FAIT   | dont **T-021 = `src/lib/autorisation.ts`** (déjà audité, lock libéré)                                                 |
 
 **Repli appliqué** (file sans `A_FAIRE`, même situation que les rapports `r3x9` et `w4n7`) : cible finale du repli prévue par la consigne = **`src/lib/autorisation.ts`**. Aucun lock actif ne couvre cette cible (les deux locks existants sont libérés : `docs/lock-audit-w4n7-autorisation-ts.md` → « libéré 2026-12-30T02:32:05+01:00 », `docs/lock-audit-r3x9-autorisation.md` → « libéré 2026-12-30T02:25 »). Tous les modules listés dans `docs/etat-courant.md` (« Risques ouverts » et « Design conteneur→registre ») ont déjà fait l'objet d'au moins un audit dédié (cf. section 4).
 
@@ -45,7 +53,11 @@
 
 - **C0 (conforme) — MATRICE deny-by-default** : `src/lib/autorisation.ts:277-279`
   ```ts
-  export function estAutorise(role: Role, table: string, droit: Droit): boolean {
+  export function estAutorise(
+    role: Role,
+    table: string,
+    droit: Droit,
+  ): boolean {
     return MATRICE[table]?.[role]?.includes(droit) ?? false;
   }
   ```
@@ -66,7 +78,7 @@ Constats **P2** :
   payload = JSON.parse(Buffer.from(data, "base64url").toString()) as JetonApiPublique;
   ```
   Si `CLIENT_ID` est absent **et** que le payload signé ne porte pas de `clientId` (le payload n'est jamais validé côté appelant : simple cast `as`), la comparaison `undefined !== undefined` est `false` → le contrôle d'isolation est **contourné**. `.env.example:88` autorise `CLIENT_ID=` vide, ce qui rend le scénario de mauvaise configuration crédible sur un déploiement. Déjà signalé sous l'angle « F21 » par `docs/coord-coord-20261230-010210-cvc4-report.md`. Exploitation impossible sans clé de signature Ed25519 du registre → P2, pas P1.
-  *Correction type* : exiger `process.env.CLIENT_ID` défini + `typeof jeton.clientId === "string"` avant comparaison (défaut = refus), et valider le payload (`clientId` string non vide, `scopes` tableau de strings, `expiresAt` number).
+  _Correction type_ : exiger `process.env.CLIENT_ID` défini + `typeof jeton.clientId === "string"` avant comparaison (défaut = refus), et valider le payload (`clientId` string non vide, `scopes` tableau de strings, `expiresAt` number).
 - **C8 — P2 : payload du jeton API publique non validé → 500 ou expiration faillible** — `src/lib/jeton-api-publique.ts:83` (`if (payload.expiresAt < Date.now()) return null;` : un `expiresAt` absent donne `undefined < number === false` → **jeton jamais expiré**) et `src/lib/autorisation.ts:317` (`scopes.includes(...)` : un `scopes` absent/non-tableau lève une exception non interceptée → **500** au lieu de 401/403). Recouvre le constat T-002 (« pas de validation runtime payload ») déjà consigné dans `docs/coord-tasks.md:16`.
 - **C9 — P2 : fichiers de bruit trackés/commités** — `git ls-files` : **`FIX_REPORT.md`** et **`next-env.d.ts`** sont suivis par git (commités par `034a0aa` « COORD coord-20261229-120800-abcd »), alors que `docs/etat-courant.md:30-31` les liste en « Fichiers non suivis (bruit / locks) — ne pas committer ». Les autres fichiers de bruit de la consigne sont correctement ignorés : `null`, `stderr.txt`, `stdout.txt`, `tsconfig.tsbuildinfo`, `scripts/*.diff` → couverts par `.gitignore:33-37`.
 

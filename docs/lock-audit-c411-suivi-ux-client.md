@@ -7,4 +7,5 @@
 - **mode** : AUDIT P1 LECTURE SEULE (0 modification de code, 0 commande npm, 0 commit)
 
 ## Note
+
 `src/lib/openreplay.ts` fait l'objet d'une section d'audit existante (rapport v0hf) : ici, composant audité en priorité, `openreplay.ts` en contexte seulement.

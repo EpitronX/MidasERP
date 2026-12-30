@@ -5,5 +5,5 @@
 - tâche: audit session 3ouu — active
 - fichier cible: `src/app/api/billets/route.ts`
 - horodatage: 2026-12-30T19:20:04Z
-- statut: locké
-- note: reposé par COORD1 après incident clean-locks (purge involontaire, script sans dry-run)
+- statut: libéré
+- note: libéré par 3ouu — résiduel tâche close, relance redo 23, ISO courant (reposé initialement par COORD1 après incident clean-locks)

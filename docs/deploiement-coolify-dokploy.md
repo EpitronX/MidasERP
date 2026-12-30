@@ -58,7 +58,7 @@ CMD ["node", "server.js"]
 Configuration minimale pour un déploiement local de développement :
 
 ```yaml
-version: '3.8'
+version: "3.8"
 
 services:
   db:
@@ -75,7 +75,7 @@ services:
   app:
     build:
       context: .
-      target: standalone  # ou builder pour dev
+      target: standalone # ou builder pour dev
     environment:
       DATABASE_URL: postgres://postgres:postgres@db:5432/midaserp
       NODE_ENV: production
@@ -98,7 +98,7 @@ volumes:
 Configuration production avec **compatibility zero-downtime** :
 
 ```yaml
-version: '3.8'
+version: "3.8"
 
 services:
   db:
@@ -150,10 +150,10 @@ services:
         condition: service_healthy
     volumes:
       - uploads_data:/app/public/uploads
-      - wasm_modules_data:/wasm-modules
+      - wasm_modules_data:/app/wasm-modules
     restart: always
     deploy:
-      replicas: 2  # Stratégie zero-downtime
+      replicas: 2 # Stratégie zero-downtime
       update_config:
         parallelism: 1
         delay: 30s
@@ -202,34 +202,41 @@ volumes:
 ### Implémentation (`src/app/api/health/route.ts`)
 
 ```typescript
-import { NextResponse } from 'next/server';
-import { db } from '@/db';
-import { sql } from 'drizzle-orm';
+import { NextResponse } from "next/server";
+import { db } from "@/db";
+import { sql } from "drizzle-orm";
 
 export async function GET() {
   const startTime = Date.now();
-  
+
   try {
     // Vérification base de données
     await db.execute(sql`SELECT 1`);
-    
+
     const health = {
-      status: 'ok',
+      status: "ok",
       timestamp: new Date().toISOString(),
       uptime: process.uptime(),
       dependencies: {
-        database: 'ok',
-        memory: process.memoryUsage().heapUsed < 0.8 * process.memoryUsage().heapSizeTotal ? 'ok' : 'warning'
-      }
+        database: "ok",
+        memory:
+          process.memoryUsage().heapUsed <
+          0.8 * process.memoryUsage().heapSizeTotal
+            ? "ok"
+            : "warning",
+      },
     };
-    
+
     return NextResponse.json(health, { status: 200 });
   } catch (error) {
-    return NextResponse.json({
-      status: 'error',
-      timestamp: new Date().toISOString(),
-      error: error instanceof Error ? error.message : 'Erreur inconnue'
-    }, { status: 503 });
+    return NextResponse.json(
+      {
+        status: "error",
+        timestamp: new Date().toISOString(),
+        error: error instanceof Error ? error.message : "Erreur inconnue",
+      },
+      { status: 503 },
+    );
   }
 }
 ```
@@ -300,22 +307,49 @@ coolify logs app -f
 
 ## 7. Volumes persistants
 
-| Volume | Description | Chemin |
-|--------|-------------|--------|
-| `db_data` | Base de données Postgres | `/var/lib/postgresql/data` |
-| `uploads_data` | Fichiers uploadés utilisateurs | `/app/public/uploads` |
-| `wasm_modules_data` | Modules WASM | `/wasm-modules` |
+| Volume              | Description                    | Chemin                     |
+| ------------------- | ------------------------------ | -------------------------- |
+| `db_data`           | Base de données Postgres       | `/var/lib/postgresql/data` |
+| `uploads_data`      | Fichiers uploadés utilisateurs | `/app/public/uploads`      |
+| `wasm_modules_data` | Modules WASM                   | `/app/wasm-modules`        |
+
+### Volume WASM : permissions après mise à jour
+
+**Quand** : tout déploiement dont le volume `wasm_modules_data` a été créé **avant** le correctif du `Dockerfile` (ajout de `wasm-modules` aux `mkdir` **et** `chown nextjs`), ou dont le dossier `/app/wasm-modules` appartient à `root`. Symptômes : dépôt WASM en `EACCES` / erreur 500. Le correctif du `Dockerfile` ne s'applique qu'après **rebuild de l'étage `runner`** et **ne répare pas** un volume persistant déjà créé en `root:root`.
+
+**Diagnostic** (une commande) :
+
+```bash
+docker compose exec app ls -ld /app/wasm-modules
+```
+
+Si le propriétaire affiché n'est pas `nextjs`, la correction est nécessaire.
+
+**Correction** :
+
+```bash
+docker compose exec app chown -R nextjs:nodejs /app/wasm-modules
+```
+
+**Répliques (attention, erreur silencieuse en prod)** : `docker compose exec` ne cible **qu'une seule tâche**. Avec `deploy.replicas: 2` (§3) ou un orchestrateur (Swarm/Coolify), le `chown` doit être exécuté sur **chaque réplique**, sinon une tâche reste en `root` et le dépôt WASM échoue encore parfois selon la tâche servie.
+
+- Compose simple (une tâche par service) : `docker compose exec app chown -R nextjs:nodejs /app/wasm-modules`
+- Swarm (Coolify/Dokploy) — le document n'utilise pas `docker service` ; en note, pour chaque tâche : `docker service ps <nom_service>` puis `docker service exec <nom_service> <id_tache> chown -R nextjs:nodejs /app/wasm-modules`
+
+**Rebuild** : le `chown` du `Dockerfile` s'applique uniquement à une **image `runner` reconstruite**, jamais à un volume monté existant. Après un rebuild, si le diagnostic échoue encore, relance la commande de correction ci-dessus. La commande de correction doit être **rejouée après chaque redéploiement** tant que le volume persiste en `root` (le `chown` de l'image ne s'applique pas au volume).
+
+**Vérification finale** : redéployer un module de test et contrôler que l'écriture aboutit (dépôt WASM sans `EACCES`), puis recontrôler le propriétaire avec la commande de diagnostic.
 
 ---
 
 ## 8. Ressources recommandées
 
-| Paramètre | Développement | Production |
-|-----------|---------------|------------|
-| CPU | 1 core | 2 cores |
-| Mémoire | 512 MB | 1 GB |
-| Storage | 1 GB | 10 GB |
-| Réseaux | 1 port (3000) | 1 port (3000) |
+| Paramètre | Développement | Production    |
+| --------- | ------------- | ------------- |
+| CPU       | 1 core        | 2 cores       |
+| Mémoire   | 512 MB        | 1 GB          |
+| Storage   | 1 GB          | 10 GB         |
+| Réseaux   | 1 port (3000) | 1 port (3000) |
 
 ---
 
@@ -326,6 +360,7 @@ coolify logs app -f
 **Cause** : La base de données n'est pas prête
 
 **Solution** :
+
 ```yaml
 # Ajouter delay dans la dependance
 depends_on:
@@ -339,6 +374,7 @@ depends_on:
 **Cause** : Le port 3000 est déjà occupé
 
 **Solution** :
+
 ```yaml
 # Dans docker-compose.prod.yml
 ports:

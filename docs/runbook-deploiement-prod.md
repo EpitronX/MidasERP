@@ -14,8 +14,8 @@ conteneur client dédié (`docker-compose.yml` + `docker-compose.prod.yml`,
 du rollback (§ 7). Canal pendant la fenêtre : `#go-live-<version>` + appel vidéo.
 
 **Variables d'exécution** : `infra/.env.registre` (généré § 2.2) sert **deux fois** :
-`--env-file` pour l'interpolation `${…}` (ACME_EMAIL, UNLEASH_*, DOMAINE_RACINE,
-REGISTRE_DOMAINE, DB_PASSWORD, POSTGRES_*) et `env_file` des services `migrate` /
+`--env-file` pour l'interpolation `${…}` (ACME_EMAIL, UNLEASH__, DOMAINE_RACINE,
+REGISTRE_DOMAINE, DB_PASSWORD, POSTGRES__) et `env_file` des services `migrate` /
 `app` pour les clés runtime (DATABASE_URL, SESSION_SECRET, secrets central-only).
 Fichier **obligatoire** : Compose refuse de démarrer tant qu'il est absent, et sans
 `POSTGRES_PASSWORD` le service `db` s'arrête au premier démarrage.
@@ -26,28 +26,28 @@ Fichier **obligatoire** : Compose refuse de démarrer tant qu'il est absent, et 
 
 ### 1.1 Matériel, OS et outils
 
-| Prérequis | Vérification | Commentaire |
-|---|---|---|
-| Ubuntu 22.04/24.04 LTS, 2 vCPU / 4 Go, 40 Go SSD | `df -h`, `free -h` | Un seul VPS héberge registre + clients (isolation par conteneur) |
-| Docker Engine 24+ | `docker version` | |
-| Plugin Compose v2 (interpolation imbriquée `${A:-${B}}`) | `docker compose version` | Requis par `infra/docker-compose.registre.yml` |
-| `curl`, `jq`, `openssl`, `git` | `command -v curl jq openssl git` | `jq` indispensable à `scripts/smoke-tests.sh` (sinon exit 3) |
-| Node 22 + npm (sur l'hôte) | `node -v` | Uniquement pour `npm run db:creer-admin` / `db:seed` (§ 2.4) |
-| Ports 80/443 ouverts (pare-feu + sécurité du VPS) | `curl -sI http://localhost:80` | Défi ACME HTTP-01 de Let's Encrypt |
-| Clone du dépôt sur le VPS | `git -C /opt/midaserp status` | Branche `phase-2-conception-design` taggée `v<version>-release` (gel, J-1) |
+| Prérequis                                                              | Vérification                            | Commentaire                                                                                                                                                                               |
+| ---------------------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ubuntu 22.04/24.04 LTS, 2 vCPU / 4 Go, 40 Go SSD                       | `df -h`, `free -h`                      | Un seul VPS héberge registre + clients (isolation par conteneur)                                                                                                                          |
+| Docker Engine 24+                                                      | `docker version`                        |                                                                                                                                                                                           |
+| Plugin Compose v2 (interpolation imbriquée `${A:-${B}}`)               | `docker compose version`                | Requis par `infra/docker-compose.registre.yml`                                                                                                                                            |
+| `curl`, `jq`, `openssl`, `git`                                         | `command -v curl jq openssl git`        | `jq` indispensable à `scripts/smoke-tests.sh` (sinon exit 3)                                                                                                                              |
+| Node 22 + npm (sur l'hôte)                                             | `node -v`                               | Uniquement pour `npm run db:creer-admin` / `db:seed` (§ 2.4)                                                                                                                              |
+| Ports 80/443 ouverts (pare-feu + sécurité du VPS)                      | `curl -sI http://localhost:80`          | Défi ACME HTTP-01 de Let's Encrypt                                                                                                                                                        |
+| Clone du dépôt sur le VPS                                              | `git -C /opt/midaserp status`           | Branche `phase-2-conception-design` taggée `v<version>-release` (gel, J-1)                                                                                                                |
 | `.env` à la racine du dépôt (copie de `.env.example`, valeurs serveur) | `test -f /opt/midaserp/.env && echo OK` | Compose le lit depuis le répertoire projet : indispensable aux commandes des projets **clients** (`scripts/arreter-client.sh`, `down`) qui n'exportent pas `DB_PASSWORD`/`SESSION_SECRET` |
 
 ### 1.2 DNS
 
 Créer **avant** tout déploiement (sinon l'ACME échoue, cf. `infra/README.md`) :
 
-| Enregistrement | Type | Cible | Utilité |
-|---|---|---|---|
-| `<domaine-racine>` (ex. `midaserp.com`) | A/AAAA | IP publique du VPS | Vitrine, domaine racine |
-| `registre.<domaine-racine>` | A/AAAA | IP publique du VPS | Registre central (`REGISTRE_DOMAINE`) |
-| `unleash.<domaine-racine>` | A/AAAA | IP publique du VPS | Feature flags (`UNLEASH_DOMAINE`) |
+| Enregistrement                           | Type   | Cible              | Utilité                                       |
+| ---------------------------------------- | ------ | ------------------ | --------------------------------------------- |
+| `<domaine-racine>` (ex. `midaserp.com`)  | A/AAAA | IP publique du VPS | Vitrine, domaine racine                       |
+| `registre.<domaine-racine>`              | A/AAAA | IP publique du VPS | Registre central (`REGISTRE_DOMAINE`)         |
+| `unleash.<domaine-racine>`               | A/AAAA | IP publique du VPS | Feature flags (`UNLEASH_DOMAINE`)             |
 | `<sous-domaine-client>.<domaine-racine>` | A/AAAA | IP publique du VPS | **Avant** le provisionnement de chaque client |
-| `status.<domaine-racine>` (optionnel) | CNAME | Page de statut | Communication go-live |
+| `status.<domaine-racine>` (optionnel)    | CNAME  | Page de statut     | Communication go-live                         |
 
 - Abaisser le **TTL à 60 s** sur les enregistrements à basculer, 24 h avant la fenêtre.
 - Vérifier : `dig +short registre.midaserp.com` → IP du VPS ; `dig +short <client>.…`.
@@ -65,19 +65,19 @@ Créer **avant** tout déploiement (sinon l'ACME échoue, cf. `infra/README.md`)
 
 ### 1.4 Secrets (aucun dans git, aucun dans l'image — AGENTS.md)
 
-| Variable | Portée | Génération |
-|---|---|---|
-| `ACME_EMAIL` | registre (infra) | e-mail de contact Let's Encrypt |
-| `DB_PASSWORD` | registre (base `midaserp`) | `openssl rand -hex 24` |
-| `SESSION_SECRET` | registre (app) | `openssl rand -hex 32` |
-| `BREVO_QUOTA_CLE_INTERNE` | **registre uniquement** | `openssl rand -hex 24` |
-| `CLES_API_CLE_INTERNE` | registre **et** chaque client (même valeur) | `openssl rand -hex 24` |
-| `API_PUBLIQUE_CLE_PRIVEE` (PEM Ed25519) | **registre uniquement** | `openssl genpkey -algorithm ed25519` |
-| `API_PUBLIQUE_CLE_PUBLIQUE` (PEM) | registre + chaque client (même valeur) | `openssl pkey -in … -pubout` |
-| `REGISTRE_SECRET` | registre + chaque client (même valeur) | `openssl rand -hex 24` |
-| `UNLEASH_DB_PASSWORD`, `UNLEASH_API_TOKEN` | registre (infra) | `-` en argument de `deploy-registre.sh` (openssl) |
-| `ADMIN_MOT_DE_PASSE` (≥ 12 caractères) | 1er admin registre | génération forte, stockée au coffre |
-| `STRIPE_WEBHOOK_SECRET`, `SENTRY_DSN`, `DEEPL_API_KEY`… | optionnels | dégradation silencieuse si absents (AGENTS.md) |
+| Variable                                                | Portée                                      | Génération                                        |
+| ------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------- |
+| `ACME_EMAIL`                                            | registre (infra)                            | e-mail de contact Let's Encrypt                   |
+| `DB_PASSWORD`                                           | registre (base `midaserp`)                  | `openssl rand -hex 24`                            |
+| `SESSION_SECRET`                                        | registre (app)                              | `openssl rand -hex 32`                            |
+| `BREVO_QUOTA_CLE_INTERNE`                               | **registre uniquement**                     | `openssl rand -hex 24`                            |
+| `CLES_API_CLE_INTERNE`                                  | registre **et** chaque client (même valeur) | `openssl rand -hex 24`                            |
+| `API_PUBLIQUE_CLE_PRIVEE` (PEM Ed25519)                 | **registre uniquement**                     | `openssl genpkey -algorithm ed25519`              |
+| `API_PUBLIQUE_CLE_PUBLIQUE` (PEM)                       | registre + chaque client (même valeur)      | `openssl pkey -in … -pubout`                      |
+| `REGISTRE_SECRET`                                       | registre + chaque client (même valeur)      | `openssl rand -hex 24`                            |
+| `UNLEASH_DB_PASSWORD`, `UNLEASH_API_TOKEN`              | registre (infra)                            | `-` en argument de `deploy-registre.sh` (openssl) |
+| `ADMIN_MOT_DE_PASSE` (≥ 12 caractères)                  | 1er admin registre                          | génération forte, stockée au coffre               |
+| `STRIPE_WEBHOOK_SECRET`, `SENTRY_DSN`, `DEEPL_API_KEY`… | optionnels                                  | dégradation silencieuse si absents (AGENTS.md)    |
 
 ### 1.5 Portes d'entrée (avant de taper quoi que ce soit)
 
@@ -182,7 +182,7 @@ docker compose -p registre --env-file infra/.env.registre \
 
 > **Pourquoi un projet dédié (`-p registre`) et non une fusion avec le
 > fichier de base ?** Combiner `-f infra/docker-compose.yml -f
-> infra/docker-compose.registre.yml` ferait entrer `traefik` et `unleash`
+infra/docker-compose.registre.yml` ferait entrer `traefik` et `unleash`
 > dans le projet : Traefik réclamerait à nouveau les ports 80/443 déjà
 > pris par l'instance du projet `infra` (échec « port is already
 > allocated ») et la base `unleash-db` serait recréée à côté de la
@@ -284,7 +284,7 @@ npm run db:seed                          # grille paliers_tarifs + compte Brevo 
    secrets, l'INSERT `RETURNING id` fournit `CLIENT_ID` (vérifier par
    `echo "$CLIENT_ID"` avant de lancer, le noter si le shell a été relancé).
    Le script exécute `docker compose -p client-association-x -f docker-compose.yml -f
-   docker-compose.prod.yml up -d --build` et rappelle les deux dernières étapes.
+docker-compose.prod.yml up -d --build` et rappelle les deux dernières étapes.
 4. **Admin du client** : contrairement au registre (§ 2.4), la base client n'est
    **pas publiée sur l'hôte** — exécuter le script dans un conteneur éphémère
    rattaché au réseau du projet `client-<sous-domaine>` :
@@ -372,32 +372,32 @@ par écrit (canal `#go-live-<version>` + e-mail), signée COORD1 + Tech Lead.
 
 ### GO (tous obligatoires)
 
-| # | Critère | Preuve | ✓ |
-|---|---|---|---|
-| G-1 | Checklist pré-déploiement 100 % (`docs/phase-5-deployment-checklist.md`) | sign-offs | ☐ |
-| G-2 | 3 cycles de migration à blanc réussis sur clone | `scripts/test-migration.ts` | ☐ |
-| G-3 | Tests d'intégration verts sur staging | `scripts/test-integration.ts` | ☐ |
-| G-4 | Tests de performance aux cibles (P-001, P-003) | `scripts/test-performance.ts` | ☐ |
-| G-5 | UAT finale signée | `docs/phase-4-uat-checklist.md` | ☐ |
-| G-6 | Image `v<version>-release` buildée, scannée, taggée | artefacts CI + `docker images` | ☐ |
-| G-7 | Rollback testé **< 5 min** sur staging | chronomètre, § 7.2 | ☐ |
-| G-8 | Secrets injectés, TLS valide, DNS propagé | § 1.2–1.4, `openssl s_client` | ☐ |
-| G-9 | Équipe on-call briefée, runbooks accessibles | checklist briefing | ☐ |
-| G-10 | Communication J-1 envoyée | copie e-mail/notification | ☐ |
+| #    | Critère                                                                  | Preuve                          | ✓   |
+| ---- | ------------------------------------------------------------------------ | ------------------------------- | --- |
+| G-1  | Checklist pré-déploiement 100 % (`docs/phase-5-deployment-checklist.md`) | sign-offs                       | ☐   |
+| G-2  | 3 cycles de migration à blanc réussis sur clone                          | `scripts/test-migration.ts`     | ☐   |
+| G-3  | Tests d'intégration verts sur staging                                    | `scripts/test-integration.ts`   | ☐   |
+| G-4  | Tests de performance aux cibles (P-001, P-003)                           | `scripts/test-performance.ts`   | ☐   |
+| G-5  | UAT finale signée                                                        | `docs/phase-4-uat-checklist.md` | ☐   |
+| G-6  | Image `v<version>-release` buildée, scannée, taggée                      | artefacts CI + `docker images`  | ☐   |
+| G-7  | Rollback testé **< 5 min** sur staging                                   | chronomètre, § 7.2              | ☐   |
+| G-8  | Secrets injectés, TLS valide, DNS propagé                                | § 1.2–1.4, `openssl s_client`   | ☐   |
+| G-9  | Équipe on-call briefée, runbooks accessibles                             | checklist briefing              | ☐   |
+| G-10 | Communication J-1 envoyée                                                | copie e-mail/notification       | ☐   |
 
 ### NO-GO (un seul suffit)
 
-| # | Critère | Action |
-|---|---|---|
-| NG-1 | Item bloquant de checklist non résolu | report, corriger, reprogrammer |
-| NG-2 | Échec de migration (1 des 3 cycles ou sur prod) | analyser, corriger, recommencer |
-| NG-3 | Test intégration/performance rouge | debug + re-validation complète |
-| NG-4 | Anomalie bloquante UAT | retour dev, nouveau cycle UAT |
-| NG-5 | Image non conforme (CVE high, taille, build fail) | rebuild + re-scan |
-| NG-6 | Rollback > 5 min ou échoue | revoir procédure/infra |
-| NG-7 | Secret manquant, TLS invalide, DNS non propagé | corriger l'infra |
-| NG-8 | Indisponibilité d'un rôle critique | reprogrammer |
-| NG-9 | Incident majeur en cours sur prod | résoudre d'abord |
+| #    | Critère                                           | Action                          |
+| ---- | ------------------------------------------------- | ------------------------------- |
+| NG-1 | Item bloquant de checklist non résolu             | report, corriger, reprogrammer  |
+| NG-2 | Échec de migration (1 des 3 cycles ou sur prod)   | analyser, corriger, recommencer |
+| NG-3 | Test intégration/performance rouge                | debug + re-validation complète  |
+| NG-4 | Anomalie bloquante UAT                            | retour dev, nouveau cycle UAT   |
+| NG-5 | Image non conforme (CVE high, taille, build fail) | rebuild + re-scan               |
+| NG-6 | Rollback > 5 min ou échoue                        | revoir procédure/infra          |
+| NG-7 | Secret manquant, TLS invalide, DNS non propagé    | corriger l'infra                |
+| NG-8 | Indisponibilité d'un rôle critique                | reprogrammer                    |
+| NG-9 | Incident majeur en cours sur prod                 | résoudre d'abord                |
 
 Smoke tests (§ 4) en échec = NG-3 tant qu'ils ne sont pas verts.
 
@@ -407,15 +407,15 @@ Smoke tests (§ 4) en échec = NG-3 tant qu'ils ne sont pas verts.
 
 ### 7.1 Critères de déclenchement (détectés pendant § 5)
 
-| # | Critère | Seuil |
-|---|---|---|
-| R-1 | Taux d'erreur 5xx | > 1 % sur 5 min |
-| R-2 | Latence P95 | > 500 ms sur 5 min |
-| R-3 | `/api/health` | 3 échecs consécutifs (30 s) |
-| R-4 | Migration échouée ou partielle | `__drizzle_migrations` ≠ journal |
-| R-5 | Fonctionnalité critique cassée | connexion, catalogue, commande, API publique |
-| R-6 | Perte / corruption de données | toute anomalie DB |
-| R-7 | Sécurité | brèche, secret exposé, CVE critique exploitée |
+| #   | Critère                        | Seuil                                         |
+| --- | ------------------------------ | --------------------------------------------- |
+| R-1 | Taux d'erreur 5xx              | > 1 % sur 5 min                               |
+| R-2 | Latence P95                    | > 500 ms sur 5 min                            |
+| R-3 | `/api/health`                  | 3 échecs consécutifs (30 s)                   |
+| R-4 | Migration échouée ou partielle | `__drizzle_migrations` ≠ journal              |
+| R-5 | Fonctionnalité critique cassée | connexion, catalogue, commande, API publique  |
+| R-6 | Perte / corruption de données  | toute anomalie DB                             |
+| R-7 | Sécurité                       | brèche, secret exposé, CVE critique exploitée |
 
 **Décision** : COORD1 + Tech Lead, **< 5 min** après détection. `R-6` ou `R-7` =
 rollback DB immédiat (§ 7.3).
@@ -493,15 +493,15 @@ restaurées depuis le snapshot de 02:00. »
 
 À remplir avant J-1 et à afficher dans le canal `#go-live-<version>` :
 
-| Rôle | Nom | Téléphone | E-mail | Disponibilité go-live |
-|------|-----|-----------|--------|----------------------|
-| COORD1 (décision Go/No-Go, rollback) | | | | J-1 à J+1 H24 |
-| Tech Lead / Architecte | | | | J 01:30–04:30 |
-| DevOps / Infra (Docker, DNS, TLS) | | | | J 01:30–04:30 |
-| DBA (migrations, snapshot, restauration) | | | | J 01:30–04:30 |
-| QA (smoke tests) | | | | J 01:30–04:30 |
-| Support L1 (incidents utilisateurs) | | | | J+1 08:00–20:00 |
-| Direction (escalade) | | | | Sur escalade |
+| Rôle                                     | Nom | Téléphone | E-mail | Disponibilité go-live |
+| ---------------------------------------- | --- | --------- | ------ | --------------------- |
+| COORD1 (décision Go/No-Go, rollback)     |     |           |        | J-1 à J+1 H24         |
+| Tech Lead / Architecte                   |     |           |        | J 01:30–04:30         |
+| DevOps / Infra (Docker, DNS, TLS)        |     |           |        | J 01:30–04:30         |
+| DBA (migrations, snapshot, restauration) |     |           |        | J 01:30–04:30         |
+| QA (smoke tests)                         |     |           |        | J 01:30–04:30         |
+| Support L1 (incidents utilisateurs)      |     |           |        | J+1 08:00–20:00       |
+| Direction (escalade)                     |     |           |        | Sur escalade          |
 
 **Escalade** : incident bloquant → Tech Lead (5 min) → COORD1 (décision rollback) →
 Direction. Aucune décision de rollback DB sans COORD1 **et** DBA.
@@ -510,16 +510,16 @@ Direction. Aucune décision de rollback DB sans COORD1 **et** DBA.
 
 ## 9. Communication
 
-| Moment | Canal | Destinataires | Contenu | Resp. |
-|--------|-------|---------------|---------|-------|
-| J-7 | e-mail + Slack | clients, support, direction | planning, fenêtre 02:00–04:00, impact (~2 h), contacts urgence | COORD1 |
-| J-1 | e-mail + Slack | clients, support | rappel, confirmation fenêtre, lien statuspage | COORD1 |
-| J 02:00 | `#go-live` + statuspage | interne | **DÉBUT** fenêtre, mode maintenance activé | DevOps |
-| J 02:30 | `#go-live` | interne | migrations OK, app démarrée, smoke tests en cours | Tech Lead |
-| J 03:00 | `#go-live` + statuspage | interne + clients | **OUVERTURE** trafic / go-live validé (ou rollback déclenché) | COORD1 |
-| J 04:00 | e-mail + Slack + statuspage | clients, support, direction | **FIN**, résumé, prochaines étapes, contact support | COORD1 |
-| J+1 | `#go-live` | interne | bilan hypercare, incidents, métriques | Tech Lead |
-| J+3 | e-mail + réunion | stakeholders | rex post-go-live, actions, planning vNext | COORD1 |
+| Moment  | Canal                       | Destinataires               | Contenu                                                        | Resp.     |
+| ------- | --------------------------- | --------------------------- | -------------------------------------------------------------- | --------- |
+| J-7     | e-mail + Slack              | clients, support, direction | planning, fenêtre 02:00–04:00, impact (~2 h), contacts urgence | COORD1    |
+| J-1     | e-mail + Slack              | clients, support            | rappel, confirmation fenêtre, lien statuspage                  | COORD1    |
+| J 02:00 | `#go-live` + statuspage     | interne                     | **DÉBUT** fenêtre, mode maintenance activé                     | DevOps    |
+| J 02:30 | `#go-live`                  | interne                     | migrations OK, app démarrée, smoke tests en cours              | Tech Lead |
+| J 03:00 | `#go-live` + statuspage     | interne + clients           | **OUVERTURE** trafic / go-live validé (ou rollback déclenché)  | COORD1    |
+| J 04:00 | e-mail + Slack + statuspage | clients, support, direction | **FIN**, résumé, prochaines étapes, contact support            | COORD1    |
+| J+1     | `#go-live`                  | interne                     | bilan hypercare, incidents, métriques                          | Tech Lead |
+| J+3     | e-mail + réunion            | stakeholders                | rex post-go-live, actions, planning vNext                      | COORD1    |
 
 Modèle de message type (fin de fenêtre) : « Mise en production terminée à HH:MM —
 registre et client `<x>` opérationnels, smoke tests verts, monitoring 30 min sans

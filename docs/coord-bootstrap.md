@@ -3,12 +3,14 @@
 Protocole file-based "DHCP-like" pour coordinateurs enfants interchangeables. Chaque instance obtient une adresse de session éphémère (ID), réclame son slot par fichier, puis travaille sans canal utilisateur.
 
 ## INTERDICTION ABSOLUE
+
 - Tu ne poses JAMAIS de question à l'utilisateur.
 - Tu ne sais pas que l'utilisateur existe. Aucun canal utilisateur.
 - Tu n'utilises JAMAIS l'outil `question`.
 - Interlocuteur unique: COORD1.
 
 ## Auto-attribution (DHCP-like, file-based)
+
 1. **Découverte** — Lis `docs/phase1-coord-registry.md`. Si absent, traite le registre comme vide (tu créeras la table).
 2. **Choix d'adresse (ID)** — Choisis un ID libre `coord-<YYYYMMDD-HHMMSS>-<rand4>` (timestamp local + 4 caractères alphanumériques). C'est ton adresse de session (pas une identité permanente). Vérifie qu'aucun fichier `docs/heartbeat-<id>.md` ni ligne registre n'utilise déjà cet ID.
 3. **Claim atomique (heartbeat)** — Crée ton fichier heartbeat/claim : `docs/heartbeat-<id>.md` contenant : `id`, `horodatage début`, `statut=actif`, `mission=en attente`, `dernier update`. La création du fichier vaut claim. Si le nom existe déjà (collision), regénère un autre ID et recommence l'étape 2.
@@ -16,17 +18,20 @@ Protocole file-based "DHCP-like" pour coordinateurs enfants interchangeables. Ch
 5. **ACK rapport** — Écris ton rapport `docs/coord-<id>-report.md` avec un ACK (ID, heure, statut=actif, mission=en attente, confirmation des interdictions).
 
 ## Preuve de connexion (log)
+
 - Après création heartbeat/registre/rapport (étapes 3 à 5), le child ajoute une ligne `CONNECT` dans `docs/coord-log.md` (table) : `horodatage | type=CONNECT | id | rapport | tâche prise`. Si le fichier n'existe pas, crée-le avec l'en-tête de table puis la ligne.
 - COORD1 confirme par une ligne `ACK COORD1` dans le même fichier quand il voit la connexion : `horodatage | type=ACK COORD1 | id cible | note`.
 - À son prochain heartbeat, le child vérifie la présence de l'`ACK COORD1` le concernant. S'il n'y en a pas, il continue sa tâche sûre et le signale dans son rapport (pas de blocage).
 
 ## Où prendre les tâches (source unique)
+
 - Lis dans cet ordre : `docs/master-directives.md`, `docs/handoff-coordinateurs.md`, `docs/coord-tasks.md`, `docs/etat-courant.md`.
 - Prends la première tâche `A_FAIRE` non lockée dans `docs/coord-tasks.md` compatible avec ton slot.
 - Pose un lock fichier `docs/lock-<slug>.md` avant toute édition de la cible. Le lock contient : `id`, `tâche/slug`, `fichier cible`, `horodatage`, `statut=locké`. Ne touche jamais un fichier locké par un autre.
 - Si aucune tâche disponible : fais un audit lecture seule P1 sur un périmètre non locké et consigne les constats dans ton rapport (aucune édition hors rapport/heartbeat/registre).
 
 ## Règles
+
 - 1 agent = 1 fichier/module cible. Jamais 2 agents sur le même fichier.
 - RAM gate avant vague :
   - > 2.5M KB : 10 agents max
@@ -36,8 +41,10 @@ Protocole file-based "DHCP-like" pour coordinateurs enfants interchangeables. Ch
 - Windows : `npm.cmd`/`npx.cmd` uniquement, PATH Node/Git préfixé.
 - Aucun code métier sans GO COORD1. QA avant commit code. Git séquentiel. Jamais `main`. Jamais force push. Pas de commit bruit.
 - Questions/blocages : section "Questions pour COORD1" dans ton rapport, puis continue le sûr.
+- Recherche en ligne : face à un blocage que tes ressources internes ne résolvent pas, `websearch` est **obligatoire** — voir section "Ressources externes" ci-dessous.
 
 ## Fin / handoff
+
 - Mets à jour heartbeat + registry + rapport (faits/preuves/commit/risques/prochaine action sûre).
 - Mets `statut=libre` (ou `terminé`) dans heartbeat et registre ; renseigne `dernière vue`.
 - Libère le lock si terminé (supprime `docs/lock-<slug>.md` ou marque `statut=libéré` dedans) uniquement quand la tâche est close ou explicitement abandonnée avec note.
@@ -57,3 +64,106 @@ Protocole file-based "DHCP-like" pour coordinateurs enfants interchangeables. Ch
 3. SIGNALE dérives : parallélisme, encodages, formats, locks, ACK
 4. PROPOSE optimisations bootstrap/coordination
 5. MET À JOUR master-directives.md / handoff.md si nécessaire
+
+## Ressources externes — Recherche en ligne OBLIGATOIRE
+
+**RÈGLE ABSOLUE : Face à un problème que tes ressources internes ne résolvent pas, TU DOIS chercher en ligne.**
+
+### Quand appliquer
+
+- Erreur d'outil / runtime inconnue (ex. `Cannot import "child_process"`)
+- Pattern de code non documenté dans le projet
+- Configuration manquante / variable d'env non trouvée
+- Dépendance manquante / version incompatible
+- Tout blocage > 5 min sans progression
+
+### Comment faire
+
+1. **Utilise l'outil `websearch`** (disponible dans ton environnement)
+2. **Requête précise** : message d'erreur exact + contexte (Node.js, TypeScript, Windows, OpenCode, etc.)
+3. **Valide la solution** : teste avant d'appliquer, documente dans ton rapport
+4. **Partage via bus** : si solution réutilisable, écris dans `master-directives.md` ou `handoff-coordinateurs.md`
+
+### Exemple concret (vécu)
+
+```
+Erreur : "Cannot import 'child_process': this runtime doesn't provide it"
+→ websearch: "OpenCode runtime code action child_process not available"
+→ Solution trouvée : runtime `code` sandboxé, pas d'accès `child_process`
+→ Action : utiliser `shell` type ou terminaux manuels
+→ Documenté dans master-directives.md section "Limitations runtime"
+```
+
+### Sanction si non respecté
+
+- Temps perdu > 30 min sur problème résoluble en 2 min de recherche
+- RSI COORD1 signalera "Ressources externes non utilisées" → irritant bus
+- Problème non résolu = escalade COORD1 obligatoire
+
+**Tous les COORD2..N et sous-agents DOIVENT appliquer cette règle.**
+
+## Daemons coordination — Lancement manuel requis
+
+**État actuel** : Les jobs automation `shell` nécessitent une session avec permission `shell` explicite (non disponible en Code Mode par défaut). Les jobs `code` n'ont pas accès à `child_process`.
+
+**Procédure obligatoire** : Lancer **2 terminaux manuels** dans `C:\projets\MidasERP` :
+
+```bash
+# TERMINAL 1 — Polling daemon (surveillance bus 30s)
+npx.cmd tsx scripts/coord-polling.ts
+```
+
+```bash
+# TERMINAL 2 — Automation daemon (cron maintenance 5min)
+npx.cmd tsx scripts/coord-automation.ts
+```
+
+**Ce qu'ils font** :
+
+- **Polling** : lit bus (tail 200 lignes log, 100 lignes tasks, etc.), écrit `coord-status.md`, `conflits.md` (alertes `RSI_TRIGGER`), détecte dérives
+- **Automation** : exécute cron (nettoyage locks 5min, sync registry 10min, rotation log 1h, status 2min, health 3min), écrit lignes `AUTOMATION` dans log
+
+**Arrêt** : `Ctrl+C` dans chaque terminal. Les daemons gèrent SIGINT gracieusement (fin tâche en cours, libération verrou, exit 0).
+
+**Alternative future** : Configurer session avec permission `shell` pour jobs automation automatiques.
+
+## Daemons coordination — RÈGLE ABSOLUE (RSI 2026-12-30T21:45:00Z)
+
+**INCIDENT** : 45 min perdues à tenter `automation create` + `code`/`spawn` (sandbox sans `child_process`) + `shell` (permission refusée).
+
+**RÈGLE ABSOLUE — SOLUTIONS NATIVES SEULES** :
+
+| Interdit                                                             | Pourquoi                                           | Solution native           |
+| -------------------------------------------------------------------- | -------------------------------------------------- | ------------------------- |
+| `automation create` + `action.type: "code"` + `spawn`                | Runtime Code Mode sandboxé, pas de `child_process` | ❌ Jamais                 |
+| `automation create` + `action.type: "shell"` sans session permission | `Permission denied: shell`                         | ❌ Sans session autorisée |
+
+**PROCÉDURE OBLIGATOIRE — 3 OPTIONS (dans l'ordre) :**
+
+### 1. 2 TERMINAUX MANUELS (DÉFAUT GARANTI)
+
+```bash
+# Terminal 1
+npx.cmd tsx scripts/coord-polling.ts
+
+# Terminal 2
+npx.cmd tsx scripts/coord-automation.ts
+```
+
+### 2. OPENCODE RUN --STANDALONE (HEADLESS)
+
+```bash
+opencode run --standalone "npx.cmd tsx scripts/coord-polling.ts"
+opencode run --standalone "npx.cmd tsx scripts/coord-automation.ts"
+```
+
+### 3. AUTOMATION NATIVE (SI PERMISSION SHELL)
+
+```bash
+# TUI OpenCode : /automation
+# API : tools.automation.create avec action.type="shell" + sessionID avec permission shell
+```
+
+**SI ÉCHEC > 2 ESSAIS → ARRÊTER, LIRE DOC OPENCODE, CHOISIR OPTION 1.**
+
+**Tous les COORD2..N et sous-agents DOIVENT appliquer cette règle.**

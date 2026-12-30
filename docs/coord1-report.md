@@ -14,24 +14,24 @@ Consolidation de fin de vague (git séquentiel : aucun commit par les sous-agent
 
 ### Livraisons — tâches
 
-| Tâche | Statut | Owner | Preuve |
-|---|---|---|---|
-| T-023 | FAIT | coord-t023-agent5 | 12 tests jeton-api-publique verts, commit `5c5e90d` |
+| Tâche | Statut            | Owner             | Preuve                                                                                                                                                       |
+| ----- | ----------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| T-023 | FAIT              | coord-t023-agent5 | 12 tests jeton-api-publique verts, commit `5c5e90d`                                                                                                          |
 | T-025 | EN_COURS (BLOQUÉ) | coord-t025-agent7 | doublon renommé 0022→0033, 0 régression check-migrations ; en attente GO : validation n°0033 + `db:generate` + artefact 0032 + colonne `evenements.capacite` |
-| T-026 | FAIT | coord-t026-agent8 | `scripts/clean-locks.ts`, QA verte, dry-run exit 0, commit `5c5e90d` |
-| T-027 | FAIT | coord-t027-agent9 | registry UTF-8 validé, `.utf16.bak` intact, commit `533e473` |
-| T-030 | FAIT | coord-t030-agent1 | 16 tests registre-cache, commit `5c5e90d` |
-| T-033 | FAIT | coord-t033-agent4 | 17 tests erreurs, suite 403→417 verts, commit `5c5e90d` |
+| T-026 | FAIT              | coord-t026-agent8 | `scripts/clean-locks.ts`, QA verte, dry-run exit 0, commit `5c5e90d`                                                                                         |
+| T-027 | FAIT              | coord-t027-agent9 | registry UTF-8 validé, `.utf16.bak` intact, commit `533e473`                                                                                                 |
+| T-030 | FAIT              | coord-t030-agent1 | 16 tests registre-cache, commit `5c5e90d`                                                                                                                    |
+| T-033 | FAIT              | coord-t033-agent4 | 17 tests erreurs, suite 403→417 verts, commit `5c5e90d`                                                                                                      |
 
 ### Livraisons — audits (lecture seule, fichiers `docs/coord-audit-*.md`)
 
-| Périmètre | P1 / P2 / P3 / INFO |
-|---|---|
-| universign | 1 / 2 / 4 / 3 |
-| support | 0 / 2 / 10 / 9 |
-| prospection | 0 / 4 / 13 / 7 |
-| vitrine | 0 / 2 / 2 / 6 |
-| recherche (recherche-entreprises) | 0 / 1 / 4 / 8 |
+| Périmètre                         | P1 / P2 / P3 / INFO |
+| --------------------------------- | ------------------- |
+| universign                        | 1 / 2 / 4 / 3       |
+| support                           | 0 / 2 / 10 / 9      |
+| prospection                       | 0 / 4 / 13 / 7      |
+| vitrine                           | 0 / 2 / 2 / 6       |
+| recherche (recherche-entreprises) | 0 / 1 / 4 / 8       |
 
 ### QA globale
 
@@ -91,45 +91,45 @@ Agrégation des **36** rapports `docs/coord-audit-*-20261230.md` (lecture seule,
 
 ### a. Tableau récapitulatif
 
-| Famille | Rapport | P1 | P2 | P3 | INFO | Fixs en attente de GO |
-|---|---|---|---|---|---|---|
-| admin | `coord-audit-admin` | 0 | 3 | 9 | 11 | — |
-| api-publique | `coord-audit-api-publique` | 2 | 5 | 14 | 9 | T-023 (`EN_COURS`, sous GO) ; T-022/T-024 rate-limit |
-| auth | `coord-audit-auth` | 1 | 8 | 5 | 8 | F1+F7 révocation sessions (T-001/T-007, GO requis) |
-| billets | `coord-audit-billets` | 1 | 4 | 21 | 13 | — |
-| brevo | `coord-audit-brevo` | 2 | 5 | 15 | 13 | B1/B4 secret `BREVO_QUOTA_SECRET_CLIENT` (GO atomique) ; D1 SSRF `webhooks.ts` |
-| cles-api | `coord-audit-cles-api` | 2 | 5 | 9 | 7 | T1 modèle S2S (arbitrage) ; T-023 ; T-024 |
-| chatter | `coord-audit-chatter` | 0 | 0 | 0 | 0 | STOP : 6/6 routes lockées — audit **non livré** |
-| communaute | `coord-audit-communaute` | 1 | 3 | 10 | 6 | T1 rate-limit (T-024) |
-| connecteurs-prospection | `coord-audit-connecteurs-prospection` | 0 | 4 | 7 | 9 | T1 `rbac-middleware.ts` (GO partagé) ; A5/B2 ajout d'audit |
-| consentements | `coord-audit-consentements` | 6 | 14 | 7 | 14 | Q-C1 scoping portefeuille ; Q-C3 append-only ; D1 gardes pages |
-| contacts | `coord-audit-contacts` | 0 | 10 | 18 | 7 | — |
-| cotisations | `coord-audit-cotisations` | 1 | 3 | 13 | 8 | T1 migration unicité `(adherent_id, annee)` |
-| docs | `coord-audit-docs` | 0 | 10 | 19 | 10 | B4/D3/T4 `entierEnv` ; B6/C6/D5 audit+`version` ; B10/C2 ; T1 ; D2 ; B8/C3 |
-| documents-stockage | `coord-audit-documents-stockage` | 0 | 2 | 12 | 10 | P2-01 quotas `PLAFOND_DOCUMENTS_*` (compose/provisionner) ; P3-12 migration `version` |
-| echanges | `coord-audit-echanges` | 0 | 4 | 4 | 6 | — |
-| echeances | `coord-audit-echeances` | 3 | 6 | 17 | 9 | B2/B3/D2/D3/T3 (formulaires+`validation.ts`) ; T1 (4 `page.tsx`) ; T4 (politique `mc`) |
-| evenements | `coord-audit-evenements` | 2 | 2 | 12 | 13 | D2/T1 lock `t025` (migration 0033/journal) |
-| licence | `coord-audit-licence` | 3 | 3 | 7 | 4 | T-028 (A1/A2/A3 : séquence auth atomique) |
-| lieux | `coord-audit-lieux` | 0 | 2 | 8 | 11 | B2 SAVEPOINT `ecriture-auditee.ts` (~23 routes) |
-| modules | `coord-audit-modules` | 2 | 13 | 23 | 18 | — |
-| moi | `coord-audit-moi` | 0 | 1 | 13 | 13 | T1 relecture `actif`/`role` (sous GO) |
-| paiements | `coord-audit-paiements` | 1 | 2 | 13 | 8 | T1 (3 `page.tsx`) ; D1/B4 (2 routes) ; T3 limiteur (lock `t024`) |
-| parametres-api | `coord-audit-parametres-api` | 0 | 2 | 8 | 6 | — |
-| parametres-financiers | `coord-audit-parametres-financiers` | 1 | 4 | 10 | 14 | Q-C1 colonne `updated_at` ; Q-C4/GO Q11 (`version`+audit) ; T-025 |
-| prospection | `coord-audit-prospection` | 0 | 4 | 13 | 7 | T.1 `rbac-middleware.ts` |
-| questionnaires | `coord-audit-questionnaires` | 1 | 4 | 12 | 8 | T1 rate-limit (T-024) |
-| recherche | `coord-audit-recherche` | 0 | 1 | 4 | 8 | — |
-| sav | `coord-audit-sav` | 4 | 3 | 14 | 8 | T1 modèle auth conteneur↔registre (arbitrage ordre proxy) |
-| statistiques | `coord-audit-statistiques` | 1 | 3 | 13 | 10 | B2 SAVEPOINT `ecriture-auditee.ts` ; T1 (2 `page.tsx` lieux) |
-| store | `coord-audit-store` | 2 | 19 | 33 | 30 | D1 `x-registre-secret` (chantier atomique do0t) |
-| stripe | `coord-audit-stripe` | 1 | 5 | 7 | 7 | Migration additive idempotence revenus (`stripe_invoice_id`) |
-| support | `coord-audit-support` | 0 | 2 | 10 | 9 | clientId non encodé + mapping 403→503 |
-| utilisateurs | `coord-audit-utilisateurs` | 4 | 5 | 12 | 10 | A1/B3 `erreurs-postgres.ts` (`DrizzleQueryError`) ; B2 audit `ecriture-auditee` |
-| vitrine | `coord-audit-vitrine` | 0 | 2 | 2 | 6 | `validation.ts` `.max` + upsert atomique |
-| webhooks-universign | `coord-audit-webhooks-universign` | 1 | 2 | 4 | 3 | rate-limit + texte borné + timeout JWKS |
-| widget | `coord-audit-widget` | 2 | 2 | 12 | 9 | A1-1 rate-limit (`t048e` en cours) ; A1-2 bornes réponses |
-| **TOTAUX** | **36 rapports** | **44** | **167** | **410** | **342** | **963 constats** |
+| Famille                 | Rapport                               | P1     | P2      | P3      | INFO    | Fixs en attente de GO                                                                  |
+| ----------------------- | ------------------------------------- | ------ | ------- | ------- | ------- | -------------------------------------------------------------------------------------- |
+| admin                   | `coord-audit-admin`                   | 0      | 3       | 9       | 11      | —                                                                                      |
+| api-publique            | `coord-audit-api-publique`            | 2      | 5       | 14      | 9       | T-023 (`EN_COURS`, sous GO) ; T-022/T-024 rate-limit                                   |
+| auth                    | `coord-audit-auth`                    | 1      | 8       | 5       | 8       | F1+F7 révocation sessions (T-001/T-007, GO requis)                                     |
+| billets                 | `coord-audit-billets`                 | 1      | 4       | 21      | 13      | —                                                                                      |
+| brevo                   | `coord-audit-brevo`                   | 2      | 5       | 15      | 13      | B1/B4 secret `BREVO_QUOTA_SECRET_CLIENT` (GO atomique) ; D1 SSRF `webhooks.ts`         |
+| cles-api                | `coord-audit-cles-api`                | 2      | 5       | 9       | 7       | T1 modèle S2S (arbitrage) ; T-023 ; T-024                                              |
+| chatter                 | `coord-audit-chatter`                 | 0      | 0       | 0       | 0       | STOP : 6/6 routes lockées — audit **non livré**                                        |
+| communaute              | `coord-audit-communaute`              | 1      | 3       | 10      | 6       | T1 rate-limit (T-024)                                                                  |
+| connecteurs-prospection | `coord-audit-connecteurs-prospection` | 0      | 4       | 7       | 9       | T1 `rbac-middleware.ts` (GO partagé) ; A5/B2 ajout d'audit                             |
+| consentements           | `coord-audit-consentements`           | 6      | 14      | 7       | 14      | Q-C1 scoping portefeuille ; Q-C3 append-only ; D1 gardes pages                         |
+| contacts                | `coord-audit-contacts`                | 0      | 10      | 18      | 7       | —                                                                                      |
+| cotisations             | `coord-audit-cotisations`             | 1      | 3       | 13      | 8       | T1 migration unicité `(adherent_id, annee)`                                            |
+| docs                    | `coord-audit-docs`                    | 0      | 10      | 19      | 10      | B4/D3/T4 `entierEnv` ; B6/C6/D5 audit+`version` ; B10/C2 ; T1 ; D2 ; B8/C3             |
+| documents-stockage      | `coord-audit-documents-stockage`      | 0      | 2       | 12      | 10      | P2-01 quotas `PLAFOND_DOCUMENTS_*` (compose/provisionner) ; P3-12 migration `version`  |
+| echanges                | `coord-audit-echanges`                | 0      | 4       | 4       | 6       | —                                                                                      |
+| echeances               | `coord-audit-echeances`               | 3      | 6       | 17      | 9       | B2/B3/D2/D3/T3 (formulaires+`validation.ts`) ; T1 (4 `page.tsx`) ; T4 (politique `mc`) |
+| evenements              | `coord-audit-evenements`              | 2      | 2       | 12      | 13      | D2/T1 lock `t025` (migration 0033/journal)                                             |
+| licence                 | `coord-audit-licence`                 | 3      | 3       | 7       | 4       | T-028 (A1/A2/A3 : séquence auth atomique)                                              |
+| lieux                   | `coord-audit-lieux`                   | 0      | 2       | 8       | 11      | B2 SAVEPOINT `ecriture-auditee.ts` (~23 routes)                                        |
+| modules                 | `coord-audit-modules`                 | 2      | 13      | 23      | 18      | —                                                                                      |
+| moi                     | `coord-audit-moi`                     | 0      | 1       | 13      | 13      | T1 relecture `actif`/`role` (sous GO)                                                  |
+| paiements               | `coord-audit-paiements`               | 1      | 2       | 13      | 8       | T1 (3 `page.tsx`) ; D1/B4 (2 routes) ; T3 limiteur (lock `t024`)                       |
+| parametres-api          | `coord-audit-parametres-api`          | 0      | 2       | 8       | 6       | —                                                                                      |
+| parametres-financiers   | `coord-audit-parametres-financiers`   | 1      | 4       | 10      | 14      | Q-C1 colonne `updated_at` ; Q-C4/GO Q11 (`version`+audit) ; T-025                      |
+| prospection             | `coord-audit-prospection`             | 0      | 4       | 13      | 7       | T.1 `rbac-middleware.ts`                                                               |
+| questionnaires          | `coord-audit-questionnaires`          | 1      | 4       | 12      | 8       | T1 rate-limit (T-024)                                                                  |
+| recherche               | `coord-audit-recherche`               | 0      | 1       | 4       | 8       | —                                                                                      |
+| sav                     | `coord-audit-sav`                     | 4      | 3       | 14      | 8       | T1 modèle auth conteneur↔registre (arbitrage ordre proxy)                              |
+| statistiques            | `coord-audit-statistiques`            | 1      | 3       | 13      | 10      | B2 SAVEPOINT `ecriture-auditee.ts` ; T1 (2 `page.tsx` lieux)                           |
+| store                   | `coord-audit-store`                   | 2      | 19      | 33      | 30      | D1 `x-registre-secret` (chantier atomique do0t)                                        |
+| stripe                  | `coord-audit-stripe`                  | 1      | 5       | 7       | 7       | Migration additive idempotence revenus (`stripe_invoice_id`)                           |
+| support                 | `coord-audit-support`                 | 0      | 2       | 10      | 9       | clientId non encodé + mapping 403→503                                                  |
+| utilisateurs            | `coord-audit-utilisateurs`            | 4      | 5       | 12      | 10      | A1/B3 `erreurs-postgres.ts` (`DrizzleQueryError`) ; B2 audit `ecriture-auditee`        |
+| vitrine                 | `coord-audit-vitrine`                 | 0      | 2       | 2       | 6       | `validation.ts` `.max` + upsert atomique                                               |
+| webhooks-universign     | `coord-audit-webhooks-universign`     | 1      | 2       | 4       | 3       | rate-limit + texte borné + timeout JWKS                                                |
+| widget                  | `coord-audit-widget`                  | 2      | 2       | 12      | 9       | A1-1 rate-limit (`t048e` en cours) ; A1-2 bornes réponses                              |
+| **TOTAUX**              | **36 rapports**                       | **44** | **167** | **410** | **342** | **963 constats**                                                                       |
 
 ### b. Totaux (addition exacte des colonnes)
 
@@ -162,16 +162,16 @@ Attente : GO COORD1 sur les chantiers ci-dessus.
 
 - **6 tâches** : T-023 **EN_COURS** (réqualifiée), T-025 **BLOQUÉ**, T-026 / T-027 / T-030 / T-033 **FAIT**.
 - **40 rapports d'audit** `docs/coord-audit-*-20261230.md` (lecture seule, aucun code).
-- **Synthèse GO** (agrégation des 36 rapports de l'époque) : **963 constats = 44 P1 / 167 P2 / 410 P3 / 342 INFO** (chiffres *avant* intégration des 3 derniers audits, ci-dessous).
+- **Synthèse GO** (agrégation des 36 rapports de l'époque) : **963 constats = 44 P1 / 167 P2 / 410 P3 / 342 INFO** (chiffres _avant_ intégration des 3 derniers audits, ci-dessous).
 
 ### 2. Derniers audits intégrés aux totaux → NOUVEAU TOTAL global
 
-| Rapport | P1 | P2 | P3 | INFO | Total |
-|---|---|---|---|---|---|
-| `coord-audit-pages-rsc` | 9 | 7 | 2 | 4 | 22 |
-| `coord-audit-whatsapp` | 0 | 2 | 15 | 14 | 31 |
-| `coord-audit-push-health` | 0 | 12 | 19 | 12 | 43 |
-| **Sous-total intégré** | **9** | **21** | **36** | **30** | **96** |
+| Rapport                   | P1    | P2     | P3     | INFO   | Total  |
+| ------------------------- | ----- | ------ | ------ | ------ | ------ |
+| `coord-audit-pages-rsc`   | 9     | 7      | 2      | 4      | 22     |
+| `coord-audit-whatsapp`    | 0     | 2      | 15     | 14     | 31     |
+| `coord-audit-push-health` | 0     | 12     | 19     | 12     | 43     |
+| **Sous-total intégré**    | **9** | **21** | **36** | **30** | **96** |
 
 - **Ancien total 963 (44/167/410/342) + 96 = NOUVEAU TOTAL : 1 059 constats = 53 P1 / 188 P2 / 446 P3 / 372 INFO** (contrôle : 963+96 = 1 059 ; colonnes 53+188+446+372 = 1 059).
 - `pages-rsc` : **16 pages RSC sans garde serveur**, accès anonyme (0 garde trouvée sur 16) ; recommandation unique = helper `verifierAccesPage(roles)` appelé en 1re ligne des 9 handlers P1.
@@ -210,15 +210,15 @@ Append strict en fin (relecture des 30 dernières lignes effectuée avant écrit
 
 ### a. Bilans des 6 derniers rapports d'audit
 
-| # | Rapport | Famille | P1 | P2 | P3 | INFO | Total | Constat P1 clé |
-|---|---|---|---|---|---|---|---|---|
-| 1 | `coord-audit-diffusion-plateformes-20261230.md` | diffusion-plateformes (+ budget) | 0 | 8 | 12 | 22 | 42 | — (0 P1) |
-| 2 | `coord-audit-materiel-20261230.md` | materiel | 0 | 2 | 5 | 8 | 15 | — (0 P1) |
-| 3 | `coord-audit-mouvements-20261230.md` | mouvements | 0 | 4 | 11 | 5 | 20 | — (0 P1 côté API ; seul P1 famille = T1 rapport `dons`, pages RSC, hors périmètre) |
-| 4 | `coord-audit-adherents-20261230.md` | adherents | 1 | 5 | 5 | 9 | 20 | **P1-1 : GET liste sans scoping portefeuille** — `clauseResponsable`/`conditionAcces` absents alors que `gestionnaire` est un rôle filtré (`rls.ts:18`) et que `contacts` est filtré pour lui → contournement du RLS sur les adhérents (même classe que `consentements` P1-1) ; arbitrage Q-C1 déjà ouverte |
-| 5 | `coord-audit-modules-actifs-20261230.md` | modules-actifs | 0 | 2 | 4 | 8 | 14 | — (0 P1 nouveau ; **non-régression T-031/035 confirmée** — INFO-6, 21 tests lib dont 7 dédiés au fix `9758b89`) |
-| 6 | `coord-audit-configuration-initiale-20261230.md` | configuration-initiale (+ `modules-actifs/executer`) | 0 | 14 | ~27 | ~22 | **~63** | — (0 P1) ; bilan « confirmés + nouveaux » : 0 P1 / 14 P2 / ~26 P3 confirmés + 1 nouveau / ~20 INFO confirmés + 2 nouveaux ; **~45 constats = antériorité confirmée non recomptée** (3ouu ×4, do0t, r9en, lcln, m3r9, RIAT, ff3b) |
-| | **Sous-total vague** | **6 rapports** | **1** | **35** | **~64** | **~74** | **~174** | |
+| #   | Rapport                                          | Famille                                              | P1    | P2     | P3      | INFO    | Total    | Constat P1 clé                                                                                                                                                                                                                                                                                              |
+| --- | ------------------------------------------------ | ---------------------------------------------------- | ----- | ------ | ------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `coord-audit-diffusion-plateformes-20261230.md`  | diffusion-plateformes (+ budget)                     | 0     | 8      | 12      | 22      | 42       | — (0 P1)                                                                                                                                                                                                                                                                                                    |
+| 2   | `coord-audit-materiel-20261230.md`               | materiel                                             | 0     | 2      | 5       | 8       | 15       | — (0 P1)                                                                                                                                                                                                                                                                                                    |
+| 3   | `coord-audit-mouvements-20261230.md`             | mouvements                                           | 0     | 4      | 11      | 5       | 20       | — (0 P1 côté API ; seul P1 famille = T1 rapport `dons`, pages RSC, hors périmètre)                                                                                                                                                                                                                          |
+| 4   | `coord-audit-adherents-20261230.md`              | adherents                                            | 1     | 5      | 5       | 9       | 20       | **P1-1 : GET liste sans scoping portefeuille** — `clauseResponsable`/`conditionAcces` absents alors que `gestionnaire` est un rôle filtré (`rls.ts:18`) et que `contacts` est filtré pour lui → contournement du RLS sur les adhérents (même classe que `consentements` P1-1) ; arbitrage Q-C1 déjà ouverte |
+| 5   | `coord-audit-modules-actifs-20261230.md`         | modules-actifs                                       | 0     | 2      | 4       | 8       | 14       | — (0 P1 nouveau ; **non-régression T-031/035 confirmée** — INFO-6, 21 tests lib dont 7 dédiés au fix `9758b89`)                                                                                                                                                                                             |
+| 6   | `coord-audit-configuration-initiale-20261230.md` | configuration-initiale (+ `modules-actifs/executer`) | 0     | 14     | ~27     | ~22     | **~63**  | — (0 P1) ; bilan « confirmés + nouveaux » : 0 P1 / 14 P2 / ~26 P3 confirmés + 1 nouveau / ~20 INFO confirmés + 2 nouveaux ; **~45 constats = antériorité confirmée non recomptée** (3ouu ×4, do0t, r9en, lcln, m3r9, RIAT, ff3b)                                                                            |
+|     | **Sous-total vague**                             | **6 rapports**                                       | **1** | **35** | **~64** | **~74** | **~174** |                                                                                                                                                                                                                                                                                                             |
 
 - Détail du sous-total hors configuration-initiale (chiffres fournis par COORD1) : **1 / 21 / 37 / 52 = 111 constats** ; configuration-initiale ajoutée au-dessus ≈ 63 → **~174**.
 
@@ -231,7 +231,7 @@ Append strict en fin (relecture des 30 dernières lignes effectuée avant écrit
 ### c. Commits docs de la vague (git séquentiel, faits par COORD1)
 
 - `adb8809`, `4e8e6c1`, `82974d8`, `9fee84e`, `bc5980b`, `255ac25`, `8748eee`, `21b3c87` — **8 commits docs de la vague**.
-- + commit absorbé : **`5ba1d86`**.
+- - commit absorbé : **`5ba1d86`**.
 
 ### d. Chantiers GO démarrés par d'autres coords
 
@@ -252,14 +252,14 @@ Append strict en fin (relecture des dernières lignes effectuée avant écriture
 
 ### b. Locks reposés (mission de remédiation, 6/6 créés — aucun fichier n'existait déjà)
 
-| # | Lock reposé | Tâche / session | Cible |
-|---|---|---|---|
-| 1 | `docs/lock-t047-documents-stockage-p2.md` | T-047 EN_COURS (k3m9) | `src/lib/documents-stockage.ts` + `src/app/api/documents/route.ts` |
-| 2 | `docs/lock-t048e-limiteur-api-publique.md` | T-048e EN_COURS (COORD1-vague3) | `src/lib/limiteur-api-publique.ts` + 11 routes `api/public/*` |
-| 3 | `docs/lock-t048g-openreplay.md` | T-048g EN_COURS (m3d7) | `src/lib/openreplay.ts` |
-| 4 | `docs/lock-audit-3ouu-adherents-route.md` | session 3ouu active | `src/app/api/adherents/route.ts` |
-| 5 | `docs/lock-audit-3ouu-billets-route.md` | session 3ouu active | `src/app/api/billets/route.ts` |
-| 6 | `docs/lock-t025-migration-doublon-0022.md` | T-025 BLOQUE dans la file | `drizzle/0022_*.sql` + `drizzle/meta/_journal.json` |
+| #   | Lock reposé                                | Tâche / session                 | Cible                                                              |
+| --- | ------------------------------------------ | ------------------------------- | ------------------------------------------------------------------ |
+| 1   | `docs/lock-t047-documents-stockage-p2.md`  | T-047 EN_COURS (k3m9)           | `src/lib/documents-stockage.ts` + `src/app/api/documents/route.ts` |
+| 2   | `docs/lock-t048e-limiteur-api-publique.md` | T-048e EN_COURS (COORD1-vague3) | `src/lib/limiteur-api-publique.ts` + 11 routes `api/public/*`      |
+| 3   | `docs/lock-t048g-openreplay.md`            | T-048g EN_COURS (m3d7)          | `src/lib/openreplay.ts`                                            |
+| 4   | `docs/lock-audit-3ouu-adherents-route.md`  | session 3ouu active             | `src/app/api/adherents/route.ts`                                   |
+| 5   | `docs/lock-audit-3ouu-billets-route.md`    | session 3ouu active             | `src/app/api/billets/route.ts`                                     |
+| 6   | `docs/lock-t025-migration-doublon-0022.md` | T-025 BLOQUE dans la file       | `drizzle/0022_*.sql` + `drizzle/meta/_journal.json`                |
 
 - Chacun porte : `id`, `owner`, tâche, fichier(s) cible(s), `horodatage: 2026-12-30T19:20:04Z`, `statut: locké`, et la note « reposé par COORD1 après incident clean-locks (purge involontaire, script sans dry-run) ».
 - **6 créés / 0 déjà présents** (les 6 cibles étaient absentes du disque au moment de la remédiation).
@@ -276,48 +276,8 @@ Append strict en fin (relecture des dernières lignes effectuée avant écriture
 ### d. Recommandation (sous GO)
 
 Corriger `scripts/clean-locks.ts` sous **GO** :
+
 1. **dry-run réel** : mode lecture seule par défaut, écriture explicitement conditionnée à `--appliquer` (jamais d'`unlinkSync`, jamais d'archivage silencieux — réécriture de la ligne `statut` uniquement, conforme à la doc T-026) ;
 2. **garde `mtime < 5 min`** : ne jamais toucher un lock modifié depuis moins de 5 minutes (protection contre les sessions en écriture active et contre les purges rapprochées du cron) ;
 3. **format de statut tolérant** : parser `statut`/`Statut`, `locké`/`locke`, clés `- pris :` / horodatages sans secondes (cf. purges doubles « purgé 2× » de `lock-t007` et purge de l'horodatage sans secondes de `lock-t048f`) ;
 4. **sérialisation cron** : verrou d'exécution du script pour éviter deux purges concurrentes sur la même exécution.
-
-## Clôture définitive — 2026-12-30T21:00:00+01:00
-
-Append strict en fin (relecture des dernières lignes effectuée avant écriture ; aucun contenu existant modifié, aucun code, aucun commit en dehors de celui de la clôture, aucun push).
-
-### a. Chatter rattrapé — STOP levé
-
-- Rapport `docs/coord-audit-chatter-20261230.md` : **audit livré après rattrapage** (re-scan locks : 0 lock actif sur le périmètre au scan final) — **1 P1 / 5 P2 / 9 P3 / 10 INFO = 25 constats**.
-- L'essai 1 (STOP 0/0/0/0, 6/6 routes lockées) est conservé tel quel en fin de fichier ; **STOP levé**.
-
-### b. Couverture et total final
-
-- **Couverture : 52/52 familles complète** (50/52 + `configuration-initiale` + chatter rattrapé).
-- **Total final : ~1 293 constats (56 P1)** = **1 268** (base précédente, 55 P1) **+ 25 chatter** (1 P1/5 P2/9 P3/10 INFO).
-
-### c. Commits de la vague — 13 (adb8809 → 2196b40)
-
-`adb8809`, `4e8e6c1`, `82974d8`, `9fee84e`, `bc5980b`, `10d9f45`, `3e36335`, `255ac25`, `8748eee`, `21b3c87`, `efb4ff2`, `489a6a9`, `2196b40` — **13 commits docs, 0 push** (git séquentiel, faits par COORD1 ; + commit absorbé `5ba1d86` T-048e).
-
-### d. GO livrés et incident
-
-- **2 GO livrés** : **T-048e** (rate-limit 429 sur les 11 routes publiques, `5ba1d86`) et **T-007bis** (câblage revocation logout, `4e0584f`).
-- **Incident clean-locks remédié** : 6 locks reposés (§ incident ci-dessus), script `scripts/clean-locks.ts` passé en dry-run par défaut + `--appliquer` (correctif complet sous GO, cf. § d. incident).
-
-### e. Locks maintenus (tâches en cours — 6)
-
-| Lock | Tâche / session |
-|---|---|
-| `docs/lock-t047-documents-stockage-p2.md` | T-047 EN_COURS (k3m9) |
-| `docs/lock-t048e-limiteur-api-publique.md` | T-048e EN_COURS (COORD1-vague3) |
-| `docs/lock-t048g-openreplay.md` | T-048g EN_COURS (m3d7) |
-| `docs/lock-t025-migration-doublon-0022.md` | T-025 BLOQUÉ dans la file |
-| `docs/lock-audit-3ouu-adherents-route.md` | session 3ouu active |
-| `docs/lock-audit-3ouu-billets-route.md` | session 3ouu active |
-
-### f. Statut
-
-- **Vague 1 close.**
-- **En attente : GO COORD1 vague 1 de fixs — 9 chantiers, 13 questions ouvertes** (cf. § « Questions pour COORD1 » et synthèse GO ci-dessus).
-
-Fin de rapport — clôture définitive : seul `docs/coord1-report.md` édité (append strict en fin) avec `docs/coord-audit-chatter-20261230.md` (édition rattrapage) et `docs/heartbeat-coord-vague1-cloture.md` (créé) ; aucun code modifié.

@@ -245,3 +245,5 @@ Note : locks volatils nettoyés en masse par T-026/`clean-locks` pendant la vagu
 | **T-048h** | **LIVRÉ** : zéro édition source, le diff WIP couvre P1-C16, tests 8/8                                                                                                                        | **Commit groupé à faire sous GO**                                                                                                                                                                                                   | Q8            |
 
 **Contrôle de périmètre** : aucun fichier `src/**`, `drizzle/**`, `scripts/**` modifié ; aucun commit ; aucune branche changée ; aucun verrou créé ni supprimé.
+
+| T-048e/P2-1 | P1 | FAIT | coord-20261230-144137-efje | commit 5989f57 — 6 POST /api/public/* en DEFAUT_ECRITURE (30/min), test seuil 120->30, QA lint/test(625)/tsc/build VERT ; lock lock-t048e-p21-post-ecriture.md libere |

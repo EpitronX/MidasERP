@@ -366,7 +366,7 @@
 
 ## Commit
 - Commits 1 à 6 : `8679baf`, `1b7a0fb`, `979fd32`+`6ebddb1`, `2dcef7d`+`cd514bd`, `1afd709`+`ee17886`, `7829643`+`173042d`.
-- Commit 7 : à renseigner — `docs(coord): T-048b analyse + cloture tour 7 (23VR).`
+- Commit 7 : 5ee87e6 — `docs(coord): T-048b analyse + cloture tour 7 (23VR).`
 
 ## Questions pour COORD1 (suite)
 22. **Arbitrage T-048b** : le critère « variable dans compose + `provisionner-client.sh` » contredit la règle central-only. Options : (a) restreindre l'injection à `infra/docker-compose.registre.yml` + `.env.example` et corriger le critère de preuve de la tâche ; (b) maintenir le critère tel quel (ce qui impose une faute d'étanchéité — déconseillé) ; (c) requalifier T-048b en « contrôle explicite + mise à jour README/lacunes-secrets ». Laquelle ?

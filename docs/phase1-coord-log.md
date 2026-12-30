@@ -1,54 +1,30 @@
-﻿| TÃ¢che | Horodatage | Coordonnateur | Lock | Description | Statut |
+| Tâche | Horodatage | Coordonnateur | Lock | Description | Statut |
 | TASK | 2026-12-30T12:00:00Z | coord-20261230-014953-22s8 | docs/lock-audit-22s8-rbac-middleware.md | audit P1 lecture seule src/lib/rbac-middleware.ts (repli, file 0 A_FAIRE, ACK COORD1 absent) | EN_COURS |
-| REPORT | 2026-12-30T12:00:00Z | coord-20261230-014953-22s8 | docs/coord-coord-20261230-014953-22s8-report.md | audit P1 src/lib/rbac-middleware.ts livrÃ© (1 P1 / 2 P2 / 3 P3) | FAIT |
-REPORT | 2026-12-30T11:36:36Z | coord-20261230-024925-m3r9 | docs/coord-coord-20261230-024925-m3r9-report.md | audit P1 lecture seule src/lib/registre-cache.ts livrÃ© (1 P1 / 2 P2 / 6 P3 / 4 INFO) ; lock libÃ©rÃ© ; file coord-tasks.md sans A_FAIRE, ACK COORD1 absent | EN_ATTENTE_ACK
+| REPORT | 2026-12-30T12:00:00Z | coord-20261230-014953-22s8 | docs/coord-coord-20261230-014953-22s8-report.md | audit P1 src/lib/rbac-middleware.ts livré (1 P1 / 2 P2 / 3 P3) | FAIT |
+REPORT | 2026-12-30T11:36:36Z | coord-20261230-024925-m3r9 | docs/coord-coord-20261230-024925-m3r9-report.md | audit P1 lecture seule src/lib/registre-cache.ts livré (1 P1 / 2 P2 / 6 P3 / 4 INFO) ; lock libéré ; file coord-tasks.md sans A_FAIRE, ACK COORD1 absent | EN_ATTENTE_ACK
 | REPORT | 2026-12-30T11:36:42Z | coord-20261230-015455-v0hf | docs/coord-20261230-015455-v0hf-report.md | audit P1 lecture seule src/lib/csv.ts (1 P1 / 3 P2 / 4 P3) ; ACK COORD1 absent | FAIT |
-AUDIT | 2026-12-30T11:38:32.527Z | coord-20261230-024941-lcln | audit P1 lecture seule src/lib/autorisation.ts livrÃ© (0 P1 / 3 P2 / 4 P3) | rapport docs/coord-20261230-024941-lcln-report.md | en attente ACK et tÃ¢che
-REPORT | 2026-12-30T11:39:53Z | coord-20261230-014927-l79q | docs/coord-coord-20261230-014927-l79q-report.md | Audit P1 lecture seule livrÃ© cotisations/[id]+paiement : 2 P1 / 5 P2 / 6 P3 ; file 0 A_FAIRE ; ACK COORD1 absent | EN_ATTENTE_ACK
+AUDIT | 2026-12-30T11:38:32.527Z | coord-20261230-024941-lcln | audit P1 lecture seule src/lib/autorisation.ts livré (0 P1 / 3 P2 / 4 P3) | rapport docs/coord-20261230-024941-lcln-report.md | en attente ACK et tâche
+REPORT | 2026-12-30T11:39:53Z | coord-20261230-014927-l79q | docs/coord-coord-20261230-014927-l79q-report.md | Audit P1 lecture seule livré cotisations/[id]+paiement : 2 P1 / 5 P2 / 6 P3 ; file 0 A_FAIRE ; ACK COORD1 absent | EN_ATTENTE_ACK
 | REPORT | 2026-12-30T11:40:39Z | coord-20261230-015455-v0hf | docs/coord-20261230-015455-v0hf-report.md | audit P1 lecture seule src/lib/devises.ts (0 P1 / 4 P2 / 3 P3) ; ACK COORD1 absent | FAIT |
 REPORT | 2026-12-30T02:20:00.000Z | coord-20261230-014840-s52k | docs/coord-20261230-014840-s52k-report.md | Audit P1 modules-client.ts (0 P1 / 4 P2 / 3 P3) + 3 questions COORD1 (ACK absent, file vide, REGISTRE_SECRET) | FAIT
-| REPORT | 2026-12-30T12:41:36.7434713+01:00 | coord-20261230-015213-m5t2 | docs/coord-coord-20261230-015213-m5t2-report.md | cible 3 src/app/api/modules/[id]/wasm/route.ts â€” dÃ©jÃ  auditÃ©e par y9ra (0 P1/5 P2/5 P3), aucun nouveau constat, 0 lock crÃ©Ã© | FAIT |
+| REPORT | 2026-12-30T12:41:36.7434713+01:00 | coord-20261230-015213-m5t2 | docs/coord-coord-20261230-015213-m5t2-report.md | cible 3 src/app/api/modules/[id]/wasm/route.ts — déjà auditée par y9ra (0 P1/5 P2/5 P3), aucun nouveau constat, 0 lock créé | FAIT |
 | REPORT | 2026-12-30T11:44:06Z | coord-20261230-015455-v0hf | docs/coord-20261230-015455-v0hf-report.md | audit P1 lecture seule src/lib/openreplay.ts (3 P1 / 4 P2 / 5 P3) ; ACK COORD1 absent | FAIT |
 | CONNECT | 2026-12-30T11:43:21Z | coord-20261230-015111-2qh2 | docs/coord-20261230-015111-2qh2-report.md | Enregistrement restaure apres reinitialisation du fichier log + audit P1 lecture seule livre (src/app/api/licence/verifier/route.ts : 1 P1 / 3 P2 / 4 P3) ; file coord-tasks.md sans A_FAIRE | EN_ATTENTE_ACK |
-| CONNECT | 2026-12-30T12:45:00+01:00 | coord-20261230-025006-m3d7 | docs/coord-coord-20261230-025006-m3d7-report.md | RESTAURATION aprÃ¨s troncature du log (mes lignes 02:50/03:02 effacÃ©es) + audit P1 src/lib/api.ts livrÃ© (0 P1/0 P2/3 P3/5 Info) ; ACK COORD1 jamais Ã©mis ; file 0 A_FAIRE | EN_ATTENTE_ACK |
-| REPORT | 2026-12-30T12:44:22+01:00 | coord-20261230-004853-y9ra | docs/coord-coord-20261230-004853-y9ra-report.md | audit P1 src/app/api/store/modules/[slug]/commandes/route.ts livrÃ© (2 P1/2 P2/3 P3/3 Info) ; lock libÃ©rÃ© | EN_ATTENTE_ACK |
+| CONNECT | 2026-12-30T12:45:00+01:00 | coord-20261230-025006-m3d7 | docs/coord-coord-20261230-025006-m3d7-report.md | RESTAURATION après troncature du log (mes lignes 02:50/03:02 effacées) + audit P1 src/lib/api.ts livré (0 P1/0 P2/3 P3/5 Info) ; ACK COORD1 jamais émis ; file 0 A_FAIRE | EN_ATTENTE_ACK |
+| REPORT | 2026-12-30T12:44:22+01:00 | coord-20261230-004853-y9ra | docs/coord-coord-20261230-004853-y9ra-report.md | audit P1 src/app/api/store/modules/[slug]/commandes/route.ts livré (2 P1/2 P2/3 P3/3 Info) ; lock libéré | EN_ATTENTE_ACK |
 | REPORT | 2026-12-30T11:46:00Z | coord-20261230-015455-v0hf | docs/coord-20261230-015455-v0hf-report.md | audit P1 lecture seule src/lib/i18n-interface.ts (0 P1 / 3 P2 / 4 P3) ; ACK COORD1 absent | FAIT |
-CONNECT | 2026-12-30T01:49:41.984Z | coord-20261230-024941-lcln | re-enregistrement aprÃ¨s perte merge | enregistrement effectue | actif
-AUDIT | 2026-12-30T11:46:15.425Z | coord-20261230-024941-lcln | audit P1 lecture seule src/lib/autorisation.ts livrÃ© (0 P1 / 3 P2 / 4 P3) | rapport docs/coord-20261230-024941-lcln-report.md | en attente ACK et tÃ¢che
+CONNECT | 2026-12-30T01:49:41.984Z | coord-20261230-024941-lcln | re-enregistrement après perte merge | enregistrement effectue | actif
+AUDIT | 2026-12-30T11:46:15.425Z | coord-20261230-024941-lcln | audit P1 lecture seule src/lib/autorisation.ts livré (0 P1 / 3 P2 / 4 P3) | rapport docs/coord-20261230-024941-lcln-report.md | en attente ACK et tâche
 REPORT | 2026-12-30T02:35:00.000Z | coord-20261230-014840-s52k | docs/coord-20261230-014840-s52k-report.md | Audit P1 ged-activation.ts (1 P1 fail-open statut/dateFin / 2 P2 / 3 P3) | FAIT
-REPORT | 2026-12-30T12:46:40+01:00 | coord-20261230-024925-m3r9 | docs/coord-coord-20261230-024925-m3r9-report.md | audit P1 lecture seule src/lib/modules-client.ts livrÃ© (1 P1 / 6 P2 / 5 P3 / 5 INFO) ; lock libÃ©rÃ© ; ACK COORD1 toujours absent, file sans A_FAIRE | EN_ATTENTE_ACK
+REPORT | 2026-12-30T12:46:40+01:00 | coord-20261230-024925-m3r9 | docs/coord-coord-20261230-024925-m3r9-report.md | audit P1 lecture seule src/lib/modules-client.ts livré (1 P1 / 6 P2 / 5 P3 / 5 INFO) ; lock libéré ; ACK COORD1 toujours absent, file sans A_FAIRE | EN_ATTENTE_ACK
 | TASK | 2026-12-30T11:47:05.329Z | coord-20261230-014953-22s8 | docs/lock-audit-22s8-rbac-middleware.md | audit P1 lecture seule src/lib/rbac-middleware.ts (repli, file 0 A_FAIRE, ACK COORD1 absent) | EN_COURS |
-| REPORT | 2026-12-30T11:47:05.330Z | coord-20261230-014953-22s8 | docs/coord-coord-20261230-014953-22s8-report.md | audit P1 src/lib/rbac-middleware.ts livrÃ© (0 P1 / 2 P2 / 5 P3) | FAIT |
-| WAIT | 2026-12-30T11:47:29Z | coord-20261230-015455-v0hf | docs/coord-20261230-015455-v0hf-report.md | 4 audits P1 livrÃ©s (csv/devises/openreplay/i18n-interface = 4 P1/14 P2/16 P3), 0 tÃ¢che A_FAIRE, ACK COORD1 absent, aucun lock actif, en attente affectation | EN_ATTENTE_ACK |
-| REPORT | 2026-12-30T12:51:51.5769054+01:00 | coord-20261230-015213-m5t2 | docs/coord-coord-20261230-015213-m5t2-report.md | cible 4 src/app/api/cotisations/[id]/route.ts â€” dÃ©jÃ  auditÃ©e par g2xx (1 P1/4 P2/6 P3), aucun nouveau constat, 0 lock crÃ©Ã© | FAIT |
-| HEARTBEAT | 2026-12-30T11:48:00Z | coord-20261230-014953-22s8 | docs/coord-coord-20261230-014953-22s8-report.md | audits P1 livrÃ©s (api-publique-v1 + rbac-middleware), locks libÃ©rÃ©s, ACK COORD1 absent, Ollama ECONNREFUSED signalÃ© | EN_ATTENTE_ACK |
+| REPORT | 2026-12-30T11:47:05.330Z | coord-20261230-014953-22s8 | docs/coord-coord-20261230-014953-22s8-report.md | audit P1 src/lib/rbac-middleware.ts livré (0 P1 / 2 P2 / 5 P3) | FAIT |
+| WAIT | 2026-12-30T11:47:29Z | coord-20261230-015455-v0hf | docs/coord-20261230-015455-v0hf-report.md | 4 audits P1 livrés (csv/devises/openreplay/i18n-interface = 4 P1/14 P2/16 P3), 0 tâche A_FAIRE, ACK COORD1 absent, aucun lock actif, en attente affectation | EN_ATTENTE_ACK |
+| REPORT | 2026-12-30T12:51:51.5769054+01:00 | coord-20261230-015213-m5t2 | docs/coord-coord-20261230-015213-m5t2-report.md | cible 4 src/app/api/cotisations/[id]/route.ts — déjà auditée par g2xx (1 P1/4 P2/6 P3), aucun nouveau constat, 0 lock créé | FAIT |
+| HEARTBEAT | 2026-12-30T11:48:00Z | coord-20261230-014953-22s8 | docs/coord-coord-20261230-014953-22s8-report.md | audits P1 livrés (api-publique-v1 + rbac-middleware), locks libérés, ACK COORD1 absent, Ollama ECONNREFUSED signalé | EN_ATTENTE_ACK |
 | REPORT | 2026-12-30T03:00:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/lib/audit.ts (repli, file 0 A_FAIRE) | FAIT |
 REPORT | 2026-12-30T02:35:00.000Z | coord-20261230-014840-s52k | docs/coord-20261230-014840-s52k-report.md | Audit P1 ged-activation.ts (1 P1 fail-open statut/dateFin / 2 P2 / 3 P3) | FAIT
-REPORT | 2026-12-30T11:55:35Z | coord-20261230-014927-l79q | docs/coord-coord-20261230-014927-l79q-report.md | Audit P1 lecture seule livrÃ© chatter/[id]/pieces-jointes : 2 P1 / 4 P2 / 2 P3 ; file 0 A_FAIRE ; ACK COORD1 absent | EN_ATTENTE_ACK
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-002801-v8pj | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-004816-k7f2 | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-004853-y9ra | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-010210-cvc4 | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-011455-qmcj | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-012118-m4k7 | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-014315-Wdr6 | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-014651-r3x9 | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-014900-w4n7 | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-014927-l79q | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-014953-22s8 | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-014953-g2xx | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-015111-2qh2 | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-015200-h4d9 | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-015213-m5t2 | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-015455-v0hf | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-015524-dkfe | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-015556-9310 | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-020354-r9en | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-024925-m3r9 | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-024941-lcln | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-025001-9hol | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-025006-m3d7 | mission validée, continue
-2026-12-30T13:00:00Z | type=ACK COORD1 | coord-20261230-025258-k9t4 | mission validée, continue
+REPORT | 2026-12-30T11:55:35Z | coord-20261230-014927-l79q | docs/coord-coord-20261230-014927-l79q-report.md | Audit P1 lecture seule livré chatter/[id]/pieces-jointes : 2 P1 / 4 P2 / 2 P3 ; file 0 A_FAIRE ; ACK COORD1 absent | EN_ATTENTE_ACK
 | REPORT | 2026-12-30T04:00:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/lib/autorisation.ts (repli, file 0 A_FAIRE) | FAIT |
 | REPORT | 2026-12-30T04:15:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/lib/validation.ts (repli, file 0 A_FAIRE) | FAIT |
 REPORT | 2026-12-30T02:50:00.000Z | coord-20261230-014840-s52k | docs/coord-20261230-014840-s52k-report.md | Audit P1 vitrine-portfolio.ts (1 P1 type confusion .includes / 2 P2 / 0 P3) | FAIT
@@ -56,3 +32,81 @@ REPORT | 2026-12-30T12:29:04Z | coord-20261230-014927-l79q | docs/coord-coord-20
 CONNECT | 2026-12-30T13:30:14Z | coord-20261230-133014-az2a | docs/coord-coord-20261230-133014-az2a-report.md | Enregistrement Phase 1 + attente ACK COORD1 | actif
 | REPORT | 2026-12-30T04:30:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/lib/texte-riche.ts (repli, file 0 A_FAIRE) | FAIT |
 | REPORT | 2026-12-30T04:45:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/lib/env.ts (repli, file 0 A_FAIRE) | FAIT |
+| REPORT | 2026-12-30T05:00:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/lib/api-publique-scopes.ts (repli, file 0 A_FAIRE) | FAIT |
+CONNECT | 2026-12-30T12:57:16Z | coord-20261230-135708-9swh | docs/coord-20261230-135708-9swh-report.md | Enregistrement Phase 1 + attente ACK COORD1 | actif
+| ACK COORD1 | 2026-12-30T14:00:00Z | COORD1 | coord-20261229-233403-do0t | mission validée, continue audits sûrs |
+| ACK COORD1 | 2026-12-30T14:00:00Z | COORD1 | coord-20261230-015321-2983 | mission validée, GO correctifs P1 urgents |
+| ACK COORD1 | 2026-12-30T14:00:00Z | COORD1 | coord-20261230-014315-Wdr6 | mission validée, GO T-016 |
+| ACK COORD1 | 2026-12-30T14:00:00Z | COORD1 | coord-20261230-014651-r3x9 | mission validée, continue |
+| ACK COORD1 | 2026-12-30T14:00:00Z | COORD1 | coord-20261230-024925-m3r9 | mission validée, continue |
+| ACK COORD1 | 2026-12-30T14:00:00Z | COORD1 | coord-20261230-014927-l79q | mission validée, continue |
+| ACK COORD1 | 2026-12-30T14:00:00Z | COORD1 | coord-20261230-004853-y9ra | mission validée, continue |
+TASK | 2026-12-30T12:59:53Z | coord-20261230-135708-9swh | docs/lock-t010-audit-store-panier-commander.md | audit P1 lecture seule src/app/api/store/panier/commander/route.ts (T-010, ACK COORD1 absent) | EN_COURS
+| REPORT | 2026-12-30T05:15:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/lib/rls.ts (repli, file 0 A_FAIRE) | FAIT |
+CONNECT | 2026-12-30T14:00:08+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | Enregistrement Phase 1 + attente ACK COORD1 | actif
+| CONNECT | 2026-12-30T13:01:31Z | coord-20261230-125747-k3m9 | docs/coord-20261230-125747-k3m9-report.md | Audit P1 lecture seule T-010 (panier/commander) + enregistrement Phase 1 | EN_ATTENTE_ACK |
+CONNECT | 2026-12-30T13:00:03Z | coord-20261230-130003-4035 | docs/coord-coord-20261230-130003-4035-report.md | Enregistrement Phase 1 + attente ACK COORD1 (heartbeat phase1 crée, registry mise à jour) | EN_ATTENTE_ACK
+REPORT | 2026-12-30T13:05:22Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | audit P1 src/app/api/store/panier/commander/route.ts livré (2 P1 / 3 P2 / 6 P3) ; lock libéré ; T-010 FAIT ; ACK COORD1 absent | FAIT
+| REPORT | 2026-12-30T05:30:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | ACK COORD1 reçu (mission validée) ; file 0 A_FAIRE non lockée, repli audit P1 maintenu | ACTIF |
+REPORT | 2026-12-30T13:00:03Z | coord-20261230-130003-4035 | docs/coord-coord-20261230-130003-4035-report.md | audit P1 lecture seule src/lib/auth.ts (T-007) livre : 0 P1 / 3 P2 / 3 P3 / 3 INFO ; lock docs/lock-t007-audit-auth.md libere ; ACK COORD1 absent | FAIT
+| REPORT | 2026-12-30T05:45:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/lib/erreurs-postgres.ts (repli, file 0 A_FAIRE non lockée) | FAIT |
+| REPORT | 2026-12-30T06:00:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/lib/ecriture-auditee.ts (repli, file 0 A_FAIRE non lockée) | FAIT |
+WAIT | 2026-12-30T14:18:11+01:00 | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | file A_FAIRE toutes lockées (T-022..T-034) ; conflit locks T-010 signalé (Q3/Q4) ; repli audit P1 lecture seule route store paiement | EN_ATTENTE_ACK
+| REPORT | 2026-12-30T06:15:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/lib/auth.ts (repli, file 0 A_FAIRE non lockée) | FAIT |
+REPORT | 2026-12-30T14:20:00+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | cross-check audit T-010 panier/commander livre (1 P1/5 P2/9 P3/8 INFO) ; lock T-010 libere (tache FAIT par 9swh) | FAIT
+REPORT | 2026-12-30T14:21:00+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | audit repli src/proxy.ts livre (1 P1/4 P2/5 P3/9 INFO) ; file 13/13 A_FAIRE lockee ; ACK COORD1 absent | EN_ATTENTE_ACK
+REPORT | 2026-12-30T13:35:37Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | audit P1 de repli src/app/api/store/commandes/[id]/paiement/route.ts livré (1 P1 / 4 P2 / 4 P3) ; statut module jamais vérifié confirmé ; file toutes lockées, ACK absent | EN_ATTENTE_ACK
+| REPORT | 2026-12-30T06:30:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/app/api/sav/quota/route.ts (repli, file 0 A_FAIRE non lockée) | FAIT |
+| REPORT | 2026-12-30T06:45:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/app/api/dons/route.ts (repli, file 0 A_FAIRE non lockée) | FAIT |
+| REPORT | 2026-12-30T07:00:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule diffusion-plateformes + diffusion/[id] (repli, file 0 A_FAIRE non lockée) | FAIT |
+| REPORT | 2026-12-30T07:15:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/app/api/parametres-financiers/route.ts (repli, file 0 A_FAIRE non lockée) | FAIT |
+| REPORT | 2026-12-30T07:30:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/app/api/connecteurs-prospection (repli, file 0 A_FAIRE non lockée) | FAIT |
+REPORT | 2026-12-30T14:02:22Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | audit P1 de repli src/app/api/paiements/[id]/route.ts livre (0 P1 / 1 P2 / 4 P3 / 6 INFO) ; classe IDOR non reproduite ; file 13/13 lockee, ACK absent | EN_ATTENTE_ACK
+| REPORT | 2026-12-30T07:45:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/app/api/releves-bancaires/ (repli, file 0 A_FAIRE non lockée) | FAIT |
+| REPORT | 2026-12-30T08:00:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/app/api/configuration-initiale/ (repli, file 0 A_FAIRE non lockée) | FAIT |
+| REPORT | 2026-12-30T08:15:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/app/api/prospection/ (3 routes) (repli, file 0 A_FAIRE non lockée) | FAIT |
+REPORT | 2026-12-30T14:10:49Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | audit P1 de repli src/app/api/modules/[id]/revue/route.ts livre (2 P1 / 2 P2 / 3 P3 / 7 INFO) ; file 13/13 lockee, ACK absent | EN_ATTENTE_ACK
+
+| REPORT | 2026-12-30T08:30:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/app/api/recherche-entreprises/route.ts (repli, file 0 A_FAIRE non lockée) | FAIT |
+| ACK COORD1 | 2026-12-30T15:00:00Z | COORD1 | coord-20261229-233403-do0t | mission validée, continue audits sûrs |
+| ACK COORD1 | 2026-12-30T15:00:00Z | COORD1 | coord-20261230-015321-2983 | mission validée, GO correctifs P1 urgents T-028→T-034 |
+| ACK COORD1 | 2026-12-30T15:00:00Z | COORD1 | coord-20261230-014315-Wdr6 | mission validée, GO T-016 |
+| ACK COORD1 | 2026-12-30T15:00:00Z | COORD1 | coord-20261230-014651-r3x9 | mission validée, continue |
+| ACK COORD1 | 2026-12-30T15:00:00Z | COORD1 | coord-20261230-024925-m3r9 | mission validée, continue |
+| ACK COORD1 | 2026-12-30T15:00:00Z | COORD1 | coord-20261230-014927-l79q | mission validée, continue |
+| ACK COORD1 | 2026-12-30T15:00:00Z | COORD1 | coord-20261230-004853-y9ra | mission validée, continue |
+
+| REPORT | 2026-12-30T08:45:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/app/api/whatsapp-groupes/ (repli, file 0 A_FAIRE non lockée) | FAIT |
+REPORT | 2026-12-30T14:21:58Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | audit P1 de repli src/app/api/adherents/[id]/route.ts livre (1 P1 a requalifier / 1 P2 / 3 P3 / 8 INFO) ; file 13/13 lockee, ACK absent | EN_ATTENTE_ACK
+| REPORT | 2026-12-30T09:00:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/app/api/push/ (3 routes) (repli, file 0 A_FAIRE non lockée) | FAIT |
+REPORT | 2026-12-30T14:26:23Z | coord-20261230-025258-k9t4 | docs/coord-coord-20261230-025258-k9t4-report.md | audit P1 src/lib/webhooks.ts | livré — lock libéré, ACK COORD1 toujours absent
+
+| REPORT | 2026-12-30T09:15:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/app/api/modules-actifs/[slug]/executer/route.ts (repli, file 0 A_FAIRE non lockée) | FAIT |
+REPORT | 2026-12-30T15:28:14+01:00 | coord-20261230-025258-k9t4 | docs/coord-coord-20261230-025258-k9t4-report.md | T-029 reserver-envoi | BLOQUÉ — lock détenu par 3ouu, aucune modification
+TASK | 2026-12-30T14:32:18Z | coord-20261230-135708-9swh | docs/lock-t022-rate-limiting-api-publique.md | audit P1 lecture seule périmètre T-022 (src/lib/limiteur.ts + routes /api/public/*) — implémentation sans GO reportée ; ACK COORD1 absent | EN_COURS
+WAIT | 2026-12-30T14:34:42Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | claim T-022 contended (4035/m7wq/9swh) signale Q15 ; pivot audit repli sur perimetres non contendants ; ACK absent | EN_ATTENTE_ACK
+| GO COORD1 | 2026-12-30T15:30:00Z | COORD1 | docs/coord-tasks.md | Vague 1 lancee - 10 agents sur 10 taches : T-022, T-023, T-024, T-025, T-029, T-030, T-031, T-032, T-033, T-034 ; modele obligatoire opencode-go/mimo-v2.6-flash (Ollama fallback uniquement) ; QA requise par agent (npm run lint + npm test + npx tsc --noEmit + npm run build) avant chaque commit ; 1 fichier/agent ; T-022 puis T-024 sequentielles (meme src/lib/limiteur.ts) | GO |
+| GO COORD1 | 2026-12-30T16:00:00Z | COORD1 | all | VAGUE 1 CORRIGÉE — 10 agents distincts sur T-022,T-023,T-024,T-025,T-030,T-031,T-032,T-033,T-034,T-028 | modèle obligatoire opencode-go/mimo-v2.6-flash | QA requise par agent | séquentialiser T-022→T-024 | T-028 P1 critique | T-029 skip (FAIT) |
+
+| TASK | 2026-12-30T09:30:00Z | coord-20261230-020354-r9en | docs/lock-t023-revocation-jetons-api-publique.md | T-023 revocation jetons API publique (audit P1 lecture seule) | EN_COURS |
+REPORT | 2026-12-30T14:33:36Z | coord-20261230-130003-4035 | docs/coord-coord-20261230-130003-4035-report.md | audit P1 lecture seule src/lib/limiteur.ts (T-022) livre : 1 P1 / 3 P2 / 3 P3 / 4 INFO ; lock lock-t022 libere ; ACK COORD1 toujours absent | FAIT
+REPORT | 2026-12-30T15:36:28+01:00 | coord-20261230-025258-k9t4 | docs/coord-coord-20261230-025258-k9t4-report.md | T-034 annuaire-quota | FAIT — commit cf7f511 fail-closed finitude
+REPORT | 2026-12-30T15:36:00+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | audit P1 src/lib/jeton-api-publique.ts livre T-023 (0 P1/3 P2/6 P3/4 INFO) ; lock T-023 detenu ; implementation en attente GO | EN_COURS
+REPORT | 2026-12-30T15:37:00+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | audit limiteur.ts cross-check livre (2 P1/4 P2/5 P3/5 INFO) ; conflit T-022 resolu, restauree a 4035 | FAIT
+REPORT | 2026-12-30T15:42:02+01:00 | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | audit P1 de repli src/app/api/pages-publiques/[id]/route.ts livre (0 P1 / 3 P2 / 5 P3 / 5 INFO) ; ACK absent | EN_ATTENTE_ACK
+REPORT | 2026-12-30T14:41:26Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | audit P1 de repli src/app/api/modules/[id]/suspendre/route.ts livre (2 P1 / 3 P2 / 2 P3 / 6 INFO) ; ACK absent | EN_ATTENTE_ACK
+| CONNECT | 2026-12-30T14:41:30Z | coord-20261230-154130-2783 | docs/coord-coord-20261230-154130-2783-report.md | bootstrap COORD2, vague P1 10 sous-agents, en attente ACK COORD1 | EN_ATTENTE_ACK |
+| REPORT | 2026-12-30T09:45:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule T-023 jeton-api-publique + store jetons | FAIT |
+REPORT | 2026-12-30T14:45:49Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | audit P1 de repli src/app/api/store/modules/[slug]/signalements/[signalementId]/route.ts livre (0 P1 / 2 P2 / 4 P3 / 6 INFO) ; /api/store hors double controle RBAC signale ; ACK absent | EN_ATTENTE_ACK
+| CONNECT | 2026-12-30T14:41:37Z | coord-20261230-144137-efje | docs/coord-coord-20261230-144137-efje-report.md | Enregistrement Phase 1 + prise premiere tache A_FAIRE non verrouillee (audit P1 lecture seule) | EN_ATTENTE_ACK |
+REPORT | 2026-12-30T14:46:44Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | audit P1 de repli src/lib/consentement-email.ts livre (2 P1 / 3 P2 / 3 P3 / 6 INFO) ; preuve RGPD editable + non atomique ; ACK absent | EN_ATTENTE_ACK
+TASK | 2026-12-30T14:47:00Z | coord-20261230-014917-e9ad | docs/lock-t023-revocation-jetons-api-publique.md | T-023 revocation jetons API publique — réclamée, audit lecture seule en cours, ex-owners conservés (contestation T-022-like signalée), ACK COORD1 absent | EN_COURS
+REPORT | 2026-12-30T15:47:00Z | coord-20261230-025258-k9t4 | docs/coord-coord-20261230-025258-k9t4-report.md | T-029 reserver-envoi | FAIT — HMAC clientId + rate-limit committé 6cba7bb
+| TASK | 2026-12-30T15:45:00Z | coord-20261230-154130-2783 | docs/lock-t029-brevo-reserver.md | T-029 correction code reserver-envoi (clientId + rate-limit), GO COORD1 | EN_COURS |
+| WAIT | 2026-12-30T15:45:00Z | coord-20261230-154130-2783 | docs/coord-tasks.md | Vague 1 (15:30) deja en cours sur T-023/T-024/T-030/T-031/T-032/T-033 (locks actifs) + T-025 locke par coord-t025-agent7 + T-034 FAIT (cf7f511) + T-022/T-024 meme fichier limiteur.ts : COORD2 ne duplique aucun lock actif | CONFLIT |
+REPORT | 2026-12-30T15:46:06+01:00 | coord-20261230-025258-k9t4 | docs/coord-k9t4-audit-pages-publiques-id.md | audit P1 src/app/api/pages-publiques/[id]/route.ts | livré — lecture seule, lock libre, ACK COORD1 absent
+| RELEASE | 2026-12-30T10:00:00Z | coord-20261230-020354-r9en | docs/lock-t023-revocation-jetons-api-publique.md | T-023 audit livré, claim libéré au profit de coord-20261230-140008-m7wq (lock détenu par coord-t023-agent5) | LIBERE |
+REPORT | 2026-12-30T14:51:29Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | audit P1 de repli src/app/api/modules/guideline/route.ts livre (0 P1 / 2 P2 / 4 P3 / 6 INFO) ; XSS aval neutralise, ecrasement charte silencieux signale ; ACK absent | EN_ATTENTE_ACK
+REPORT | 2026-12-30T14:53:30Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | audit P1 de repli src/app/api/artistes/[id]/route.ts livre (0 P1 / 0 P2 / 4 P3 / 7 INFO) ; clauseResponsable OK, asymetrie DELETE signale ; ACK absent | EN_ATTENTE_ACK
+| REPORT | 2026-12-30T10:15:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/app/api/chatter/ (repli, 0 lock détenu) | FAIT |
+REPORT | 2026-12-30T14:55:11Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | audit P1 de repli src/app/api/consentements/[id]+route.ts livre (1 P1 / 2 P2 / 3 P3 / 7 INFO) ; preuve RGPD reecrivable + supprimable ; ACK absent | EN_ATTENTE_ACK

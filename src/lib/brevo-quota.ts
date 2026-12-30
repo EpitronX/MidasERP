@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { comptesBrevo, paliersTarifs, abonnements } from "@/db/schema";
+import { abonnements, comptesBrevo, paliersTarifs } from "@/db/schema";
 
 export type DecisionQuota =
   | { autorise: true }
@@ -8,6 +8,23 @@ export type DecisionQuota =
 
 type EtatCompte = { nombreEnvoye: number; plafond: number };
 type EtatClient = { nombreEnvoye: number; plafond: number | null };
+
+// UUID v4 strict : 8-4-4-4-12 hex, version 4 (1er chiffre du 3e bloc = 4)
+// et variante RFC 4122 (8/9/a/b). Les deux cas sont acceptés (Postgres
+// normalise les colonnes `uuid`), mais tout autre format est rejeté ici,
+// avant toute requête.
+const UUID_V4_STRICT =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/**
+ * Défense en profondeur : valide l'identifiant de client avant toute
+ * requête. La route `/api/brevo/reserver-envoi` valide déjà son corps
+ * avec zod, mais un futur appelant pourrait passer une entrée non
+ * validée — mieux vaut refuser côté lib que d'atteindre les compteurs.
+ */
+export function estClientIdValide(clientId: string): boolean {
+  return UUID_V4_STRICT.test(clientId);
+}
 
 // Logique pure, sans accès base : facile à tester, et c'est la seule
 // source de vérité sur "qui a le droit d'envoyer" une fois les compteurs
@@ -40,6 +57,17 @@ export function evaluerQuota(
 export async function reserverEnvoiBrevo(
   clientId: string,
 ): Promise<DecisionQuota> {
+  // Garde d'entrée : un clientId non conforme ne doit jamais atteindre la
+  // base (ni les compteurs, ni un oracle d'existence). Refus silencieux,
+  // même décision que « pas d'abonnement trouvé » : aucun throw, aucune
+  // requête émise.
+  if (!estClientIdValide(clientId)) {
+    return { autorise: false, raison: "non_configure" } as const;
+  }
+  // Normalisation de la casse : les colonnes sont en type `uuid`, donc
+  // sans effet sur le résultat, mais les requêtes restent déterministes.
+  const id = clientId.toLowerCase();
+
   const jour = new Date().toISOString().slice(0, 10);
 
   return db.transaction(async (tx) => {
@@ -54,8 +82,11 @@ export async function reserverEnvoiBrevo(
         paliersTarifs,
         sql`${paliersTarifs.palier} = ${abonnements.palier}`,
       )
-      .leftJoin(comptesBrevo, sql`${comptesBrevo.id} = ${paliersTarifs.compteBrevoId}`)
-      .where(sql`${abonnements.clientId} = ${clientId}`)
+      .leftJoin(
+        comptesBrevo,
+        sql`${comptesBrevo.id} = ${paliersTarifs.compteBrevoId}`,
+      )
+      .where(sql`${abonnements.clientId} = ${id}`)
       .limit(1);
 
     if (
@@ -84,12 +115,12 @@ export async function reserverEnvoiBrevo(
 
     await tx.execute(sql`
       INSERT INTO brevo_usage_client (client_id, jour, nombre_envoye)
-      VALUES (${clientId}, ${jour}, 0)
+      VALUES (${id}, ${jour}, 0)
       ON CONFLICT (client_id, jour) DO NOTHING
     `);
     const clientLigne = await tx.execute<{ nombre_envoye: number }>(sql`
       SELECT nombre_envoye FROM brevo_usage_client
-      WHERE client_id = ${clientId} AND jour = ${jour}
+      WHERE client_id = ${id} AND jour = ${jour}
       FOR UPDATE
     `);
 
@@ -114,7 +145,7 @@ export async function reserverEnvoiBrevo(
     `);
     await tx.execute(sql`
       UPDATE brevo_usage_client SET nombre_envoye = nombre_envoye + 1
-      WHERE client_id = ${clientId} AND jour = ${jour}
+      WHERE client_id = ${id} AND jour = ${jour}
     `);
 
     return decision;

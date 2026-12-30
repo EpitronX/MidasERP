@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 // Fabrique un vérificateur de caractéristique client (palier, option
 // payante...) auprès du registre central, via /api/licence/verifier, avec
 // mise en cache en mémoire et repli en cas d'indisponibilité. Factorisé
@@ -10,21 +12,63 @@
 // retombe sur la dernière valeur connue, ou sur `repliEnvVar` (réglage
 // manuel local) si aucune valeur n'a encore été obtenue, utile aussi en
 // développement sans registre central disponible.
-const DUREE_CACHE_MS = 5 * 60 * 1000;
+//
+// Garde-fous (T-030) : URL du registre en https uniquement (y compris en
+// variable d'env), réponse validée par un schéma zod avant exploitation,
+// TTL de cache borné entre une valeur par défaut et un plafond, et repli
+// silencieux sur toute anomalie (jamais de crash, jamais de valeur non
+// validée propagée).
+export const DUREE_CACHE_MS_DEFAUT = 5 * 60 * 1000;
+export const DUREE_CACHE_MS_MAX = 30 * 60 * 1000;
 // Fenêtre de grâce bornée pour la réutilisation d'une valeur `true` mise en
 // cache lors d'une indisponibilité du registre : au-delà, on bascule en
 // fail-closed (false) au lieu de réutiliser indéfiniment.
 const DUREE_GRACE_MS = 5 * 60 * 1000;
+
+// Structure minimale attendue de la réponse de /api/licence/verifier : un
+// objet JSON dont les champs exploités par les extracteurs ont le bon type
+// (`palier` chaîne ou nul, `options` tableau de chaînes, `statut` chaîne).
+// Les champs inconnus sont conservés (looseObject) pour ne pas casser les
+// extracteurs existants. Tout écart invalide la réponse : on bascule en
+// repli (D13) plutôt que de propager une valeur non validée.
+const schemaReponseRegistre = z.looseObject({
+  statut: z.string().optional(),
+  palier: z.string().nullish(),
+  options: z.array(z.string()).optional(),
+});
 
 type ResultatInterrogation =
   | { type: "succes"; valeur: boolean }
   | { type: "refus"; statut: number }
   | { type: "indisponible"; raison: string };
 
+// Seul https est accepté : une URL `http://` (y compris déclarée en
+// variable d'env) ou malformée est refusée avant tout appel réseau, pour ne
+// jamais transmettre le clientId en clair.
+function estUrlRegistreSecurisee(url: string): boolean {
+  try {
+    return new URL(url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+// Normalise la durée de cache : absente, nulle, négative ou non finie ->
+// valeur par défaut ; supérieure au plafond -> plafond.
+function bornerDureeCache(dureeMs: number | undefined): number {
+  if (dureeMs === undefined || !Number.isFinite(dureeMs) || dureeMs <= 0) {
+    return DUREE_CACHE_MS_DEFAUT;
+  }
+  return Math.min(Math.floor(dureeMs), DUREE_CACHE_MS_MAX);
+}
+
 export function creerVerificateurRegistre(
   extraire: (corps: unknown) => boolean | undefined,
   repliEnvVar: string,
+  dureeCacheMs?: number,
 ): () => Promise<boolean> {
+  // TTL effectif de cette instance, borné (valeur par défaut + plafond).
+  const dureeCache = bornerDureeCache(dureeCacheMs);
   let dernierResultat: boolean | undefined;
   let dernierAppel = 0;
   let dernierSucces = 0;
@@ -34,6 +78,11 @@ export function creerVerificateurRegistre(
     const clientId = process.env.CLIENT_ID;
     if (!urlRegistre || !clientId) {
       return { type: "indisponible", raison: "non_configure" };
+    }
+
+    // Garde-fous https : aucun appel réseau sur une URL en clair.
+    if (!estUrlRegistreSecurisee(urlRegistre)) {
+      return { type: "indisponible", raison: "url_non_https" };
     }
 
     let reponse: Response;
@@ -57,9 +106,17 @@ export function creerVerificateurRegistre(
       return { type: "indisponible", raison: "json_invalide" };
     }
 
+    // Validation zod avant toute exploitation du corps : un corps hors
+    // structure est traité comme une indisponibilité (repli), jamais comme
+    // une valeur exploitable.
+    const validation = schemaReponseRegistre.safeParse(corps);
+    if (!validation.success) {
+      return { type: "indisponible", raison: "corps_invalide" };
+    }
+
     let valeur: boolean | undefined;
     try {
-      valeur = extraire(corps);
+      valeur = extraire(validation.data);
     } catch {
       return { type: "indisponible", raison: "extraction" };
     }
@@ -74,10 +131,11 @@ export function creerVerificateurRegistre(
   return async function verifier(): Promise<boolean> {
     const maintenant = Date.now();
 
-    // Cache nominal : on sert la dernière valeur sans recontacter le registre.
+    // Cache nominal : on sert la dernière valeur sans recontacter le
+    // registre, tant que le TTL (borné) n'est pas expiré.
     if (
       dernierResultat !== undefined &&
-      maintenant - dernierAppel < DUREE_CACHE_MS
+      maintenant - dernierAppel < dureeCache
     ) {
       // Une valeur `true` n'est réutilisée que tant que la grâce n'est pas
       // expirée ; au-delà on retombe sur une tentative (ou fail-closed).
@@ -110,7 +168,8 @@ export function creerVerificateurRegistre(
       return false;
     }
 
-    // Indisponibilité : backoff (dernierAppel mis à jour) + grâce bornée.
+    // Indisponibilité (dont réponse invalide) : backoff (dernierAppel mis à
+    // jour) + grâce bornée. D13 : dégradation silencieuse, jamais de crash.
     dernierAppel = maintenant;
 
     if (

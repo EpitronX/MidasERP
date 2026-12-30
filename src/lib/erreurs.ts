@@ -8,6 +8,62 @@ const LONGUEUR_MAX_MESSAGE = 2000;
 const LONGUEUR_MAX_PILE = 10000;
 const LONGUEUR_MAX_ROUTE = 500;
 
+// Résultat d'une sérialisation d'erreur destinée à une réponse (JSON) ou à
+// un journal : en production, seul le message (nettoyé des secrets) est
+// conservé — jamais la pile d'appel.
+export type ErreurSerialisee = {
+  error: string;
+  pile?: string;
+};
+
+// Motifs conservateurs de masquage : les messages d'erreur transportent
+// fréquemment l'URL complète d'une base, un en-tête d'authentification ou un
+// corps de requête. On ne doit jamais laisser passer un secret, quel que soit
+// l'environnement (le masquage des secrets ne dépend pas de NODE_ENV).
+const MOTIFS_SECRETS: ReadonlyArray<[RegExp, string]> = [
+  // jeton après "Bearer " (avant la règle clé=valeur, qui ne doit pas
+  // avaler le préfixe "Bearer" en laissant le jeton derrière)
+  [/\b(bearer\s+)[A-Za-z0-9._~+/=-]{16,}/gi, "$1[masqué]"],
+  // clé = valeur (password=…, token: …, "mot de passe": …)
+  [
+    /(["']?(?:password|passwd|pwd|mot de passe|api[_-]?key|apikey|secret|token|jeton|authorization)["']?\s*[:=]\s*)["']?[^\s"',;&)]+/gi,
+    "$1[masqué]",
+  ],
+  // identifiants dans une URL : scheme://utilisateur:motdepasse@hôte
+  [/([a-z][a-z0-9+.-]*:\/\/)([^\s/:@]+):([^\s/@]+)@/gi, "$1$2:[masqué]@"],
+  // jeton JWT (trois segments base64url)
+  [
+    /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g,
+    "[masqué]",
+  ],
+];
+
+// Retire les éléments d'identification d'un texte d'erreur. Ne lève jamais.
+export function masquerSecrets(texte: string): string {
+  return MOTIFS_SECRETS.reduce(
+    (accumulateur, [motif, remplacement]) =>
+      accumulateur.replace(motif, remplacement),
+    texte,
+  );
+}
+
+// Sérialise une erreur pour une réponse ou un journal :
+// - NODE_ENV=production : jamais de pile d'appel ni de détail interne, seul
+//   le message (nettoyé des secrets) est exposé ;
+// - développement/test : pile conservée explicitement pour le diagnostic.
+// Point unique de décision (T-033) : toute nouvelle exposition d'erreur doit
+// passer par cette fonction.
+export function serialiserErreur(erreur: unknown): ErreurSerialisee {
+  const brut =
+    erreur instanceof Error ? erreur.message : String(erreur ?? "Erreur");
+  const error = masquerSecrets(brut);
+
+  if (process.env.NODE_ENV === "production") return { error };
+
+  const pile = erreur instanceof Error ? erreur.stack : undefined;
+  return pile ? { error, pile } : { error };
+}
+
 export function extraireJetonSession(
   enTeteCookie: string | string[] | null | undefined,
 ): string | null {
@@ -25,6 +81,9 @@ export function extraireJetonSession(
 // Insertion partagée par la capture serveur (src/instrumentation.ts) et
 // client (POST /api/erreurs). Ne lève jamais : le suivi d'erreurs ne doit
 // pas, lui-même, faire planter autre chose.
+// La ligne est ensuite exposée par GET /api/erreurs et /erreurs : en
+// production on n'y écrit donc ni pile ni secret (T-033), la pile reste
+// acquise en développement/test.
 export async function enregistrerErreur(parametres: {
   type: TypeErreur;
   message: string;
@@ -34,10 +93,16 @@ export async function enregistrerErreur(parametres: {
   utilisateurId?: string | null;
 }): Promise<void> {
   try {
+    const pileAutorisee = process.env.NODE_ENV !== "production";
     await db.insert(erreursApplication).values({
       type: parametres.type,
-      message: parametres.message.slice(0, LONGUEUR_MAX_MESSAGE),
-      pile: parametres.pile?.slice(0, LONGUEUR_MAX_PILE) ?? null,
+      message: masquerSecrets(parametres.message).slice(
+        0,
+        LONGUEUR_MAX_MESSAGE,
+      ),
+      pile: pileAutorisee
+        ? (parametres.pile?.slice(0, LONGUEUR_MAX_PILE) ?? null)
+        : null,
       route: parametres.route?.slice(0, LONGUEUR_MAX_ROUTE) ?? null,
       methode: parametres.methode ?? null,
       utilisateurId: parametres.utilisateurId ?? null,
@@ -65,10 +130,14 @@ export async function enregistrerErreurServeur(
   const jeton = extraireJetonSession(requete.headers?.["cookie"]);
   const session = jeton ? verifierJetonSession(jeton) : null;
 
+  // Sérialisation unique : en production, ni pile ni secret ne quittent le
+  // serveur (T-033) ; en développement/test, la pile est conservée.
+  const serialise = serialiserErreur(erreur);
+
   await enregistrerErreur({
     type: "serveur",
-    message: erreur instanceof Error ? erreur.message : String(erreur),
-    pile: erreur instanceof Error ? (erreur.stack ?? null) : null,
+    message: serialise.error,
+    pile: serialise.pile ?? null,
     route: requete.path ?? null,
     methode: requete.method ?? null,
     utilisateurId: session?.userId ?? null,

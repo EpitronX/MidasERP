@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 // Appelle, depuis le conteneur d'un client, l'exécution d'un module du
 // store sur le registre central (REGISTRE_URL + CLIENT_ID, même principe
 // que src/lib/vitrine-portfolio.ts). Contrairement à la vérification de
@@ -6,6 +8,13 @@
 // indisponibilité du registre central se traduit par un échec explicite
 // à afficher ("module indisponible pour l'instant"), jamais par une
 // erreur bloquante pour le reste de l'application cliente.
+//
+// Sécurité (T-031, anti-poisonnement) : le registre central est une
+// source externe, sa réponse est donc validée par un schéma zod strict
+// avant tout usage. Une structure inattendue (corps non tableau, clé
+// supplémentaire, type erroné, champ manquant, JSON illisible) déclenche
+// le repli documenté `erreur_inconnue` : aucune donnée non validée n'est
+// propagée vers l'UI et rien ne lève d'exception (D13 non bloquant).
 export type ResultatExecutionModuleClient =
   { disponible: true; sortie: unknown } | { disponible: false; raison: string };
 
@@ -19,6 +28,29 @@ export type ModuleSouscrit = {
 export type ResultatListeModulesClient =
   | { disponible: true; modules: ModuleSouscrit[] }
   | { disponible: false; raison: string };
+
+// Structure strictement attendue de la liste renvoyée par
+// /api/store/modules/mes-abonnements : le tableau d'objets aux quatre
+// colonnes exactement sélectionnées par la route. `strictObject` rejette
+// toute clé inattendue ; tout écart invalide la réponse entière plutôt
+// que de retenir à moitié des données douteuses.
+const moduleSouscritSchema = z.strictObject({
+  slug: z.string(),
+  nom: z.string(),
+  description: z.string(),
+  categorie: z.string().nullable(),
+});
+const listeModulesSouscritsSchema = z.array(moduleSouscritSchema);
+
+// Corps de succès de /api/store/modules/[slug]/executer : exactement
+// { sortie }, valeur JSON quelconque produite par la sandbox. `z.json()`
+// refuse `undefined`, la clé est donc obligatoire.
+const corpsExecutionSchema = z.strictObject({ sortie: z.json() });
+
+// Corps d'erreur standardisé du registre : { error: chaîne non vide }.
+// Une erreur absente ou non textuelle (p. ex. un objet injecté) est
+// remplacée par le défaut documenté `erreur_inconnue`.
+const corpsErreurSchema = z.strictObject({ error: z.string().min(1) });
 
 // Liste les modules que ce client a réellement souscrits (payants via le
 // panier, ou activés gratuitement), pour la page "Modules actifs" du
@@ -42,8 +74,19 @@ export async function listerModulesSouscritsDistant(): Promise<ResultatListeModu
       return { disponible: false, raison: "erreur_inconnue" };
     }
 
-    const modules = await reponse.json();
-    return { disponible: true, modules };
+    // Corps parsé sans risque d'exception (JSON illisible = réponse
+    // invalide, pas "registre injoignable"), puis validé : jamais de
+    // tableau brut propagé au composant qui le parcourt.
+    const corps: unknown = await reponse.json().catch(() => null);
+    const validation = listeModulesSouscritsSchema.safeParse(corps);
+    if (!validation.success) {
+      console.warn(
+        "[modules-client] Réponse inattendue de mes-abonnements : repli non bloquant",
+      );
+      return { disponible: false, raison: "erreur_inconnue" };
+    }
+
+    return { disponible: true, modules: validation.data };
   } catch {
     return { disponible: false, raison: "registre_injoignable" };
   }
@@ -76,12 +119,28 @@ export async function executerModuleDistant(
       },
     );
 
-    const corps = await reponse.json().catch(() => null);
+    const corps: unknown = await reponse.json().catch(() => null);
+
     if (!reponse.ok) {
-      return { disponible: false, raison: corps?.error ?? "erreur_inconnue" };
+      const erreur = corpsErreurSchema.safeParse(corps);
+      return {
+        disponible: false,
+        raison: erreur.success ? erreur.data.error : "erreur_inconnue",
+      };
     }
 
-    return { disponible: true, sortie: corps.sortie };
+    // Succès : le corps doit être exactement { sortie }. Toute autre
+    // structure (y compris une clé ajoutée par un registre corrompu)
+    // est rejetée au profit du repli documenté.
+    const execution = corpsExecutionSchema.safeParse(corps);
+    if (!execution.success) {
+      console.warn(
+        "[modules-client] Réponse inattendue de l'exécution d'un module : repli non bloquant",
+      );
+      return { disponible: false, raison: "erreur_inconnue" };
+    }
+
+    return { disponible: true, sortie: execution.data.sortie };
   } catch {
     return { disponible: false, raison: "registre_injoignable" };
   }

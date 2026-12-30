@@ -30,7 +30,8 @@
     "prepare": "husky || exit 0",
     "check:env": "node scripts/check-env-alignment.mjs",
     "check:migrations": "node scripts/check-migrations-journal.mjs",
-    "check:api": "node scripts/check-api-protection.mjs"
+    "check:api": "node scripts/check-api-protection.mjs",
+    "coord:rotate-log": "tsx scripts/rotate-coord-log.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1197.0",

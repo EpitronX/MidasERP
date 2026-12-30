@@ -2,6 +2,8 @@
 
 Dernière mise à jour: 2026-12-29T06:30:00+01:00 — interdiction question utilisateur renforcée (section 10).
 
+**Vague 1 lancée 2026-12-30T15:30:00Z — 10 agents sur T-022→T-025, T-029→T-034** (modèle obligatoire `opencode-go/mimo-v2.6-flash` ; QA `lint + test + tsc + build` exigé par agent avant chaque commit ; 1 fichier/agent ; T-022 puis T-024 séquentielles — même `src/lib/limiteur.ts`).
+
 ## Autorité
 - COORD1 est maître/orchestrateur. COORD2..N exécutent ces directives.
 - Canal: fichiers repo uniquement (pas de chat inter-session supposé).
@@ -11,11 +13,12 @@ Dernière mise à jour: 2026-12-29T06:30:00+01:00 — interdiction question util
 - Tout nouveau coordinateur utilise le prompt universel, s'auto-attribue un ID libre (COORD2..N), crée son rapport `docs/coordN-report.md` et son lock, et lit les directives avant toute action.
 - COORD1 publie les directives et arbitre.
 
-## Priorités actuelles (2026-12-29)
-1. Exécuter le GO métier P1 sûr (4 zones) sous garde-fous, par patchs atomiques.
-2. Continuer audits lecture seule routes restantes non lockées/non documentées en parallèle si slots libres.
-3. Consolider docs lots + commits atomiques + push `audit/phase1-2026-12-28`.
-4. Mettre à jour `etat-courant.md` et rapports coord après chaque lot.
+## Priorités actuelles (2026-12-30)
+1. Corriger les 7 P1 sécurité urgents (T-028→T-034) : licence/verifier, brevo/reserver-envoi, registre-cache, modules-client, brevo-quota, erreurs, annuaire-quota — AVANT toute mise en production.
+2. Résoudre blocages T-004 (coord3/RGPD), T-005 (lot30), T-007 (auth.ts GO), T-010 (panier/commander).
+3. Continuer audits lecture seule routes restantes non lockées en parallèle si slots libres.
+4. Consolider docs lots + commits atomiques + push.
+5. Normaliser infra coordination : registry JSON UTF-8, log rotation, heartbeat cleanup auto.
 
 ## GO métier (référence)
 - Voir `docs/business-go-matrix.md` (GO explicite utilisateur, 4 zones, garde-fous).
@@ -40,17 +43,22 @@ Dernière mise à jour: 2026-12-29T06:30:00+01:00 — interdiction question util
 - Tout lock `coord2..N` actif.
 
 ## Règles de contrôle
-- 15 agents max/vague si RAM > 2 500 000 KB; 8 si 1.3-2.5M; 1 si <1.3M (+ `ollama stop qwen2.5-coder:14b-instruct-q3_K_M`).
+- 10 agents max/vague si RAM > 2 500 000 KB; 6 si 1.3-2.5M; 1 si <1.3M (+ `ollama stop qwen2.5-coder:14b-instruct-q3_K_M`).
 - 1 fichier/agent. Pas de collision.
 - Git séquentiel.
 - Checkpoint temporel avant chaque vague: lire `docs/autonomie-state.json`, comparer heure (`Get-Date -Format o`) aux deadlines; appliquer défaut si timeout.
 
-## Scheduler 15 slots (obligatoire)
-- `slots_cible=15` si RAM > 2_500_000 KB, `8` si 1_300_000-2_500_000, `1` si < 1_300_000 (+ `ollama stop qwen2.5-coder:14b-instruct-q3_K_M`).
+## Scheduler 10 slots (obligatoire)
+- `slots_cible=10` si RAM > 2_500_000 KB, `6` si 1_300_000-2_500_000, `1` si < 1_300_000 (+ `ollama stop qwen2.5-coder:14b-instruct-q3_K_M`).
 - Maintenir `slots_cible` agents actifs en continu. À chaque background-result, relancer immédiatement pour combler.
 - File de priorité des slots: (1) correctifs P1 GO (fichiers distincts) (2) QA si code modifié (3) audits routes non lockées (4) audits P1 ciblés (5) docs/état/synthèse/rapports.
 - Git séquentiel ne bloque pas les slots. Aucun tour sans >=1 agent actif.
-- COORD1 vérifie rapports coord2..N; si un coord inactif >5 min sans lock actif, réassigner son périmètre.
+- COORD1 vérifie rapports coord2..N; si un coord inactif >15 min sans lock actif, réassigner son périmètre.
+
+## Modèle agents (COORD1 → enfants)
+- Tous les sous-agents (architect, db-api, ui-next, biz-logic, devops-sec, qa-tests, explore, general) DOIVENT utiliser : **opencode-go/mimo-v2.6-flash**
+- Ollama local (qwen2.5-coder:14b-instruct-q3_K_M) = FALLBACK UNIQUEMENT si mimo indisponible
+- Cette directive s'applique aux coordinateurs enfants (COORD2..N) qui lancent des sous-agents
 
 ## Rapports attendus
 - COORD2..N -> `docs/coordN-report.md` (ex. `docs/coord2-report.md`, `docs/coord3-report.md`)

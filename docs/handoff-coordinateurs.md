@@ -1,5 +1,7 @@
 # Handoff coordinateurs (Phase 1) — 2026-12-29 (protocole anti-incident propagé ; règle communication COORD1-enfants ajoutée ; interdiction question utilisateur renforcée)
 
+> **Vague 1 en cours — 10 agents architect mimo-v2.6-flash** (GO COORD1 émis 2026-12-30T15:30:00Z) : tâches T-022→T-025 + T-029→T-034, QA `lint + test + tsc + build` par agent avant commit, 1 fichier/agent.
+
 ## Objectif
 - Auditer en lecture seule les routes API restantes (RBAC/validation/idempotence/exposition), consolider en docs `constats-securite-routes-XX-2026-12-28.md`, commits atomiques + push sur `audit/phase1-2026-12-28`.
 - Aucun changement code métier sans GO explicite. Aucun push sur `main`.
@@ -11,7 +13,7 @@
 
 ## Répartition (éviter collisions)
 - **COORD1 (actif)**: consolide/commit les docs lots et poursuit audits routes non lockées; a produit lots jusqu'à 35 (voir git log / docs).
-- **COORD2 (à lancer/reprendre)**: doit lancer des vagues de **15 agents** sur routes non lockées uniquement, 1 fichier/agent, puis consolider+commit+push.
+- **COORD2 (à lancer/reprendre)**: doit lancer des vagues de **10 agents** sur routes non lockées uniquement, 1 fichier/agent, puis consolider+commit+push.
 - Règle: ne jamais travailler sur le même fichier en même temps. Git: un seul commit/push à la fois (séquentiel).
 
 ## Locks actifs (ne pas toucher)
@@ -23,13 +25,14 @@
 ## Protocole obligatoire
 1. Avant action: `git fetch origin && git status --short && git log --oneline -5`.
 2. Lire les locks + cet handoff + `docs/etat-courant.md`.
-3. Réserver son périmètre en créant `docs/lock-coord2-<famille>.md` (nom, timestamp, fichiers cibles exacts). Supprimer le lock après commit.
-4. Lancer vague de 15 sous-agents max en parallèle si RAM > 2 500 000 KB; 8 si 1.3-2.5M; 1 si <1.3M (+ `ollama stop qwen2.5-coder:14b-instruct-q3_K_M`).
-5. Consolider résultats en doc lot, commit atomique, push, mettre à jour `docs/etat-courant.md`.
-6. En cas de conflit: ne pas forcer; consigner dans `docs/conflits.md` et passer à un autre lot.
+3. MODÈLE SOUS-AGENTS OBLIGATOIRE : tous les sous-agents lancés (architect, db-api, ui-next, biz-logic, devops-sec, qa-tests, explore, general) DOIVENT utiliser **opencode-go/mimo-v2.6-flash**. Ollama local = fallback uniquement.
+4. Réserver son périmètre en créant `docs/lock-coord2-<famille>.md` (nom, timestamp, fichiers cibles exacts). Supprimer le lock après commit.
+5. Lancer vague de 10 sous-agents max en parallèle si RAM > 2 500 000 KB; 6 si 1.3-2.5M; 1 si <1.3M (+ `ollama stop qwen2.5-coder:14b-instruct-q3_K_M`).
+6. Consolider résultats en doc lot, commit atomique, push, mettre à jour `docs/etat-courant.md`.
+7. En cas de conflit: ne pas forcer; consigner dans `docs/conflits.md` et passer à un autre lot.
 
-## Scheduler 15 slots (obligatoire)
-- `slots_cible=15` si RAM > 2_500_000 KB, `8` si 1_300_000-2_500_000, `1` si < 1_300_000 (+ `ollama stop qwen2.5-coder:14b-instruct-q3_K_M`).
+## Scheduler 10 slots (obligatoire)
+- `slots_cible=10` si RAM > 2_500_000 KB, `6` si 1_300_000-2_500_000, `1` si < 1_300_000 (+ `ollama stop qwen2.5-coder:14b-instruct-q3_K_M`).
 - Maintenir `slots_cible` agents actifs en continu; à chaque background-result, relancer immédiatement pour combler.
 - Priorité slots: (1) correctifs P1 GO (fichiers distincts) (2) QA si code modifié (3) audits routes non lockées (4) audits P1 ciblés (5) docs/état/synthèse/rapports.
 - Git séquentiel ne bloque pas les slots. Aucun tour sans >=1 agent actif.
@@ -49,6 +52,14 @@
 - **Relais COORD1** : COORD1 est le seul à dialoguer avec l'utilisateur (QCM, 1 question à la fois si besoin), tranche, puis relaie une consigne explicite aux enfants.
 - **Prompt de lancement obligatoire** : tout prompt de lancement d'un coord enfant doit inclure cette interdiction en tête, de façon explicite et non ambiguë.
 - **Défaut sûr** : sans réponse de COORD1, appliquer le défaut sûr documenté et continuer.
+
+## Réassignations COORD1 — 2026-12-30T14:00:00Z
+
+- **T-028→T-034** (7 P1 urgents) injectés dans `coord-tasks.md` : A_FAIRE, owner=libre, locks créés. À prendre par prochains coordinateurs (10 slots max/vague).
+- **7 coordinateurs existants** : ACK COORD1 émis, missions validées, statuts → `actif` dans registry.
+- **Blocages à résoudre** : T-004 (lock coord3 → libérer), T-005 (lock lot30 → décider), T-007 (GO auth.ts), T-010 (libérer owner orphelin).
+- **Prochaines vagues** : 10 agents parallèles sur T-028→T-034 + T-022→T-025 (vague 1), puis chantiers atomiques.
+- **Infra coordination** : registry → JSON UTF-8, log rotation, heartbeat cleanup à implémenter (T-026, T-027).
 
 ## Règles clés
 - Pas de questions bloquantes pendant absence utilisateur.

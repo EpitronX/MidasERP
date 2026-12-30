@@ -1,7 +1,7 @@
 ---
 description: Pur orchestrateur de MidasERP (delegation 100% via threads)
 mode: primary
-model: opencode/nemotron-3.5-super-vl-free
+model: opencode-go/mimo-v2.6-flash
 tools:
   write: false
   edit: false

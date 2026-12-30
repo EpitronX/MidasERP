@@ -1,0 +1,9 @@
+# Lock — T-026 (Nettoyage locks orphelins auto)
+
+- Owner: coord-t026-agent8
+- Statut: locké
+- Horodatage: 2026-12-30T16:12:00+01:00
+- Périmètre: `scripts/clean-locks.ts`
+- Action: Script cron nettoyage locks >15min inactif + heartbeats orphelins
+- Branche: phase-2-conception-design (aucun push, aucun commit — commit séquentiel COORD1)
+- Note: lock réclamé par le sous-agent T-026 (assignation COORD1 validée)

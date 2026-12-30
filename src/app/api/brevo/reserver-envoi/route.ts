@@ -21,6 +21,33 @@ const corpsSchema = z.object({
   clientId: z.string().uuid(),
 });
 
+// Placeholders publics de `.env.example` (mêmes jetons que
+// `src/lib/env.ts`) : une valeur laissée telle quelle ne doit jamais
+// servir de secret serveur, sous peine d'ouvrir la route à qui lit le
+// dépôt. Longueur minimale : la valeur d'exemple fait 43 caractères mais
+// n'est qu'un gabarit public, on exige une clé réellement longue.
+const PLACEHOLDERS_CLE = [
+  "changez-moi",
+  "votre_secret",
+  "changeme",
+  "example",
+  "secret",
+];
+const LONGUEUR_CLE_MIN = 32;
+
+// P2-3 : refuse une clé absente, placeholder ou trop courte (et un secret
+// composé d'espaces, qui passerait un simple test de vérité). Renvoie la
+// valeur normalisée (trim) pour la comparaison en temps constant.
+function cleInterneUtilisable(cle: string | undefined): string | null {
+  if (!cle) return null;
+  const valeur = cle.trim();
+  if (valeur.length < LONGUEUR_CLE_MIN) return null;
+  if (PLACEHOLDERS_CLE.some((jeton) => valeur.toLowerCase().includes(jeton))) {
+    return null;
+  }
+  return valeur;
+}
+
 // Rejet si la signature absente/incorrecte, et compteur pour le rate-limit
 // (source : en-tête proxy, voir remarque dans src/lib/limiteur.ts).
 function verifierSignature(
@@ -58,8 +85,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const cle = process.env.BREVO_QUOTA_CLE_INTERNE;
+  const cle = cleInterneUtilisable(process.env.BREVO_QUOTA_CLE_INTERNE);
   if (!cle) {
+    // Variable absente ou valeur placeholder/trop courte : service non
+    // configuré. On ne renseigne jamais la valeur (ni même le nom de la
+    // variable) dans la réponse pour éviter toute fuite.
     return NextResponse.json(
       { error: "Configuration serveur incomplète" },
       { status: 500 },
@@ -82,7 +112,21 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
   }
 
-  const validation = validerCorps(corpsSchema, await request.json());
+  // P2-2 : un corps absent ou non JSON doit être une faute client (400),
+  // pas un 500 hors format `{ error }` : `request.json()` lève avant que
+  // `validerCorps` ne soit jamais appelé.
+  let corps: unknown;
+  try {
+    corps = await request.json();
+  } catch {
+    enregistrerEchec(cleLimiteur);
+    return NextResponse.json(
+      { error: "Corps de requête invalide : JSON attendu." },
+      { status: 400 },
+    );
+  }
+
+  const validation = validerCorps(corpsSchema, corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

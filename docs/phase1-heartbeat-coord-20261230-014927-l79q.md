@@ -1,0 +1,25 @@
+# Heartbeat — coord-20261230-014927-l79q
+
+- **ID** : coord-20261230-014927-l79q
+- **Horodatage création** : 2026-12-30T01:56:18Z
+- **Statut** : actif
+- **Mission** : Enregistrement + audit P1 lecture seule (file à 0 tâche A_FAIRE)
+- **Rapport** : docs/coord-coord-20261230-014927-l79q-report.md
+- **Lock** : –
+- **Gate RAM** : 7546012 KB → palier 15 slots
+- **Prochaine action** : attendre ACK COORD1, audit périmètre non locké
+- Dernier update : 2026-12-30T11:40:48Z
+- Statut : actif — audit P1 livré, EN_ATTENTE_ACK
+- Prochaine action : attendre ACK COORD1 ; sinon audit lecture seule suivant sur périmètre non locké
+- Dernier update : 2026-12-30T11:55:35Z
+- Statut : actif — audit P1 livré, EN_ATTENTE_ACK
+- Prochaine action : attendre ACK COORD1 ; sinon audit lecture seule suivant sur périmètre non locké
+- Dernier update : 2026-12-30T12:01:52Z
+- Statut : actif — audit P1 livré, EN_ATTENTE_ACK
+- Prochaine action : attendre ACK COORD1 ; sinon audit lecture seule suivant sur périmètre non locké
+- Dernier update : 2026-12-30T12:07:41Z
+- Statut : actif — audit P1 livré, EN_ATTENTE_ACK
+- Prochaine action : attendre ACK COORD1 ; sinon audit lecture seule suivant sur périmètre non locké
+- Dernier update : 2026-12-30T12:29:04Z
+- Statut : actif � audit P1 livr�, EN_ATTENTE_ACK
+- Prochaine action : attendre ACK COORD1 ; sinon audit lecture seule suivant sur p�rim�tre non lock�

@@ -39,3 +39,18 @@ Protocole file-based "DHCP-like" pour coordinateurs enfants interchangeables. Ch
 - Mets `statut=libre` (ou `terminé`) dans heartbeat et registre ; renseigne `dernière vue`.
 - Libère le lock si terminé (supprime `docs/lock-<slug>.md` ou marque `statut=libéré` dedans) uniquement quand la tâche est close ou explicitement abandonnée avec note.
 - Ne laisse aucun lock actif sur une tâche terminée.
+
+## RSI OBLIGATOIRE (après CHAQUE vague)
+
+1. ANALYSE propres résultats : QA status, commits, locks, rapports
+2. IDENTIFIE irritants : doublons, mojibakes, locks orphelins, ACK manquants, format incohérent
+3. PROPOSE corrections via bus : master-directives.md, handoff.md, coord-tasks.md
+4. DOCUMENTE : faits, preuves, commit, risques, prochaine action, Questions pour COORD1
+
+## RSI SYSTÉMIQUE (checkpoint avant nouvelle vague)
+
+1. LIS coord-protocol.md, coord-status.md
+2. COMPARE état réel vs specs
+3. SIGNALE dérives : parallélisme, encodages, formats, locks, ACK
+4. PROPOSE optimisations bootstrap/coordination
+5. MET À JOUR master-directives.md / handoff.md si nécessaire

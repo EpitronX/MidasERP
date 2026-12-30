@@ -1,0 +1,443 @@
+# Rapport — coord-20261230-135708-9swh
+
+- ID : coord-20261230-135708-9swh
+- Statut : actif
+- ACK COORD1 : absent au moment du rapport (poursuite sur du sûr, cf. protocole)
+- Mission : Enregistrement Phase 1 + tâche T-010 (audit P1 lecture seule)
+
+## Enregistrement (étapes 1-5)
+- Heartbeat : docs/phase1-heartbeat-coord-20261230-135708-9swh.md (2026-12-30T12:57:16Z)
+- Ligne CONNECT : docs/phase1-coord-log.md
+- Ligne registry : docs/phase1-coord-registry.md (statut actif, lock –)
+- ACK COORD1 : absent — aucune ligne ACK COORD1 mentionnant cet ID dans docs/phase1-coord-log.md
+
+## T-010 — audit P1 lecture seule src/app/api/store/panier/commander/route.ts
+- Lock : docs/lock-t010-audit-store-panier-commander.md
+- Fichiers lus : route cible + src/lib/validation.ts, src/lib/autorisation.ts, src/db/schema.ts (lecture seule, 0 modification, 0 commit)
+- Verdict : route d'ÉCRITURE sans aucune authentification ni autorisation (verifierDroit absent), contrôle métier incomplet (statut module jamais vérifié).
+
+### P1 (2)
+1. P1-1 — Absence totale d'authentification/d'autorisation (route.ts:15) : aucun verifierDroit, insertion DB + session Stripe pour tout appelant anonyme identifié seulement par sousDomaine ; pollution de commandes possible dans l'historique d'un autre client, contournement du deny-by-default de la MATRICE. Commentaire l.12-14 présente l'anonymat comme délibéré mais aucune protection alternative (rate limit, plafond, CAPTCHA).
+2. P1-2 — Modules non approuvés achetables (route.ts:44) : filtre uniquement prixMensuelCentimes !== null ; modules.statut (brouillon/en_revue/approuve/rejete/suspendu) jamais testé ; un module suspendu/réjeté avec prix renseigné est commandable et potentiellement activable au webhook.
+
+### P2 (3)
+1. P2-1 — Open redirect Stripe : origine dérivée de l'en-tête Host client (route.ts:80,96,97) pour success_url/cancel_url ; à construire depuis variable d'environnement ou liste blanche.
+2. P2-2 — Aucune idempotence ni rate limit (route.ts:60-98) : double-clic/rejeu = doubles abonnements Stripe (double dépense), création illimitée de lignes DB/sessions Stripe.
+3. P2-3 — Énumération de sous-domaines : 404 explicite "Sous-domaine inconnu" sur route anonyme (route.ts:31-33).
+
+### P3 (6)
+1. P3-1 — Corps JSON malformé → 500 non JSON au lieu de 400 { error } (route.ts:20).
+2. P3-2 — Re-throw après marquage echouee → 500 opaque, trace Stripe perdue (route.ts:99-108).
+3. P3-3 — Doublons dans moduleIds → faux 409 (route.ts:42-49, validation.ts:548, pas de refine anti-doublon).
+4. P3-4 — Module gratuit (prix NULL) filtré → 409 "non disponible" inexact (route.ts:44-49).
+5. P3-5 — session.url potentiellement null sans vérification → 200 { url: null } (route.ts:115).
+6. P3-6 — Pas de plafond sur moduleIds (validation.ts:548) : N lignes DB + N line_items, plafond Stripe ~100 → échec 500 tardif.
+
+### INFO
+- Bon point : prix 100 % serveur (aucun montant accepté du client).
+- Bon point : atomicité transactionnelle commande + lignes.
+- Conforme : pas de filtre client_id applicatif (isolation infrastructure).
+- Conforme : dégradation Stripe (503 si non configuré).
+- Constat transverse : exception "pas de session" non consignée comme exception à la règle verifierDroit.
+
+## Questions pour COORD1
+Q1 — L'absence de verifierDroit sur cette route est-elle une décision produit explicite ?
+- Contexte : convention AGENTS.md = verifierDroit sur chaque route ; commentaire l.12-14 déclare l'anonymat volontaire (panier public, le paiement fait foi). Seule route d'écriture du périmètre sans authz (P1-1).
+- Options : (a) confirmer l'exception + documenter (README + commentaire) + rate limit/plafond anti-doublon ; (b) exiger une session ; (c) panier anonyme lié à un jeton signé HMAC panier+sous-domaine TTL 15 min.
+- Recommandation : (a) avec mesures atténuantes immédiates, (c) comme cible si le store doit rester anonyme.
+- Impact : sans arbitrage, P1-1 reste ouvert.
+
+Q2 — Faut-il exiger modules.statut === "approuve" à la commande (P1-2) ?
+- Contexte : filtre actuel = prix uniquement ; /api/stripe/webhook non lu (quota 4 fichiers satellites), contrôle à la confirmation non vérifié.
+- Options : (a) filtrer à la création (recommandé) ; (b) contrôler uniquement au webhook ; (c) rien si contrôle existe ailleurs.
+- Recommandation : (a) + vérifier cohérence webhook et routes store (/api/store/commandes, /api/store/commandes/[id]/paiement).
+- Impact : si absent partout, P1 confirmé.
+
+## Prochaine action sûre
+Attente ACK COORD1 ; en cas de nouvelle tâche A_FAIRE non lockée, audit P1 lecture seule uniquement.
+
+## Questions pour COORD1 (ajout 2026-12-30)
+
+Q3 — Conflit de lock sur T-010 (résolu de mon côté, arbitrage requis)
+- Contexte : 3 locks créés sur la même tâche T-010 (même périmètre src/app/api/store/panier/commander/route.ts) : coord-20261230-135708-9swh (12:59:53Z, lock libéré 13:05:22Z, rapport livré, T-010 = FAIT), coord-20261230-125747-k3m9 (lock pris 13:01:31Z pendant mon lock actif, libéré orphelin 13:09:09Z), coord-20261230-140008-m7wq (lock libéré, note "T-010 déjà FAIT"). Contradiction : la note COORD1 dit "T-010 relancé en A_FAIRE" alors que la tâche est FAIT.
+- Options : (a) clore définitivement T-010 sur mon rapport et mettre à jour la note COORD1 ; (b) relancer un second audit indépendant (double constat) ; (c) fusionner les constats des 3 coords.
+- Recommandation : (a) — mon rapport couvre le périmètre (2 P1 / 3 P2 / 6 P3).
+- Impact : sans arbitrage, risque de double travail et de locks concurrents répétés.
+
+Q4 — Anomalies d'intégrité du log/locks
+- Contexte : lock coord-20261230-140008-m7wq daté "2026-02-30T14:05:43+01:00" (date impossible) ; log non chronologique (lignes insérées hors ordre, cf. historique de troncature/restauration) ; lock-audit-lib-api-publique-v1.md toujours LOCKÉ (owner inconnu, potentiellement orphelin).
+- Options : (a) laisser tel quel et faire le ménage via T-026 (clean-locks) ; (b) corriger manuellement les horodatages invalides.
+- Recommandation : (a).
+- Impact : mineur, mais brouille l'exploitation du log.
+
+Q5 — Aucune tâche A_FAIRE non lockée à l'instant du relevé
+- Contexte : T-022 à T-034 sont toutes A_FAIRE mais toutes lockées (lock-t022…lock-t034 statut locké). Conformément au bootstrap, je bascule en audit P1 lecture seule de repli sur un périmètre non locké (route store paiement, cf. Q2/T-010).
+- Options : (a) confirmer le repli ; (b) affecter explicitement une tâche.
+- Recommandation : (a).
+- Impact : aucun, poursuite sûre assurée.
+
+## Audit de repli P1 — src/app/api/store/commandes/[id]/paiement/route.ts (hors tâche, périmètre non locké)
+
+Périmètre lu : route cible + src/lib/validation.ts, src/lib/autorisation.ts, src/db/schema.ts, src/app/api/store/panier/commander/route.ts + routes sœurs (uniquement pour la question statut module). Lecture seule, 0 modification, 0 commit.
+
+Résumé : route POST du registre central qui marque une commande store de en_attente à payee manuellement, rôles administrateur/gestionnaire via verifierDroit("commandes","ecriture") + contrôle d'appartenance commande.clientId === session.userId. Ne consulte jamais la table modules ; ne crée aucun abonnementsModules (seul le webhook Stripe le fait).
+
+### P1 (1)
+1. P1-1 — Contrôle d'appartenance compare deux espaces d'UUID distincts → 403 systématique (route morte) (route.ts:51) : commande.clientId référence clients.id (schema.ts:369-371) alors que session.userId est un utilisateurs.id (ou contributeur.id) — jamais d'identifiant cohérent. La route renvoie toujours 403, y compris à un admin légitime ; bug identique dans rembourser/route.ts:44. Flux de confirmation de paiement manuel inopérant.
+
+### P2 (4)
+1. P2-1 — Transition non atomique, WHERE sans condition de statut (route.ts:58,62-65) : garde qui n'exclut que payee, UPDATE filtré par id seul → commande remboursee/echouee repassable à payee, TOCTOU. Pattern correct : ne(statut,"payee") comme dans stripe/webhook/route.ts:41-46 ; renvoyer 409 si .returning() vide.
+2. P2-2 — Schéma de validation inadapté (route.ts:27) : commandeModuleSchema (sousDomaine + moduleIds requis) alors que validation.donnees n'est jamais lu ; faux sentiment de contrôle.
+3. P2-3 — await request.json() non protégé → 500 au lieu de 400 (route.ts:27).
+4. P2-4 — Aucune vérification de paiement réel et confirmation manuelle sans création d'abonnementsModules (route.ts:62-73) : commande marquée payee sans livraison du module (activation gratuite refuse les modules payants) ; refuser si stripeSessionId présent ou créer les abonnements en transaction.
+
+### P3 (4)
+1. P3-1 — Relecture de session redondante (route.ts:22-25).
+2. P3-2 — Transition financière sans trace d'audit (pas de consignerAudit) (route.ts:62-71).
+3. P3-3 — and(eq(...)) sur une seule condition (route.ts:41).
+4. P3-4 — .returning() vide → 200 avec corps null (route.ts:73).
+
+### INFO
+- I-1 : aucun appelant in-repo (seulement scénario d'intégration scripts/test-integration.ts:94).
+- I-2 : RBAC propre, deny-by-default respecté.
+- I-3 : isolation tenant conforme.
+- I-5 : webhook Stripe = seule voie d'activation correctement construite (transition atomique + idempotence).
+
+### Réponse à la question clé (lien P1-2 du rapport T-010)
+modules.statut === "approuve" n'est vérifié NULPART dans le parcours vente/paiement : ni paiement (route cible ne lit jamais modules), ni panier/commander (filtre prix seul), ni webhook (aucun statut avant insertion abonnement), ni activation gratuite (prix seul). Seuls console commandes (409), executer (404) et mes-abonnements le vérifient — défense uniquement en aval. Incohérence à classer P2 (vente/paiement/abonnement possibles sur module non approuvé, atténuée par les verrous aval).
+
+### Questions pour COORD1 (de cet audit)
+Q6 — Modèle d'identité de store/commandes (lié à P1-1) : (A) console seule cible → supprimer contrôle d'appartenance paiement/rembourser, s'appuyer sur verifierDroit + audit (recommandé) ; (B) sessions clients tenants à créer (mécanisme inexistant) ; (C) désactiver la route. Impact : sans arbitrage, correction à risque sur routes financières.
+Q7 — Sortie du paiement manuel (lié à P2-4) : (A) insérer abonnementsModules en transaction alignée webhook (recommandé si besoin réel) ; (B) route comptable seule, documenter l'activation ; (C) retirer la route. Impact : en l'état, encaissement sans livraison.
+
+## Audit de repli P1 — src/app/api/paiements/[id]/route.ts (hors tâche, périmètre non locké)
+
+Périmètre lu : route cible + src/lib/autorisation.ts, src/lib/api.ts, src/lib/ecriture-auditee.ts, src/db/schema-metier.ts (table paiements), src/lib/validation.ts. Lecture seule, 0 modification, 0 commit.
+
+Résumé : route REST table métier paiements (écritures financières) : GET par id, PATCH sous verrouillage optimiste + audit transactionnel, DELETE via supprimerParId. MATRICE deny-by-default : administrateur (R/W/D), gestionnaire (R/W), pilotage (lecture) ; mc et artiste exclus (403, accès via /api/moi/*). Aucun P1 confirmé.
+
+### P1 — aucun
+Classe IDOR non reproduite ici, preuve : (1) MATRICE ne donne aucun droit à artiste/mc sur paiements → 403 structurel ; (2) table paiements sans colonne de périmètre ligne (schema-metier.ts:246-260) → conditionAcces n'aurait rien sur quoi filtrer, table-wide = row-wide pour les rôles autorisés ; (3) isolation tenant par infrastructure conforme ; (4) pilotage lecture-only explicite et commenté.
+
+### P2 (1)
+1. P2-1 — PATCH : remplacement total silencieux des champs omis → perte de données financières (route.ts:36-44 + validation.ts:135-144) : paiementSchema tout .optional() mais la route convertit undefined en effacement (?? null / ?? false). PATCH {"version":1} seul efface evenementId, artisteId, montantSaisi, montantCalcule, referenceFacture, dateVersement et force factureRecue=false. Recommandation : construire à partir des clés présentes (spread conditionnel) ou exiger corps complet ; comparer avec routes PATCH sœurs.
+
+### P3 (4)
+1. P3-1 — id non-uuid → 500 (route.ts:15,36,62 via ecriture-auditee.ts:83,145) : pas de validation zod sur params, cast Postgres 22P02 non intercepté. Recommandation : z.string().uuid() sur params → 400/404.
+2. P3-2 — Corps JSON malformé → 500 au lieu de 400 (route.ts:30).
+3. P3-3 — Violation FK evenementId/artisteId → 500 (route.ts:37-38) : modifierAvecAudit sans try/catch FK contrairement à supprimerAvecAudit (409) ; transaction annulée, pas de corruption.
+4. P3-4 — Montants sans contrainte de signe ni borne (validation.ts:139-140) : négatifs acceptés sur table comptable.
+
+### INFO
+- INFO-1 : verrouillage optimiste + audit conformes (lecture/écriture/journal sous transaction avec version) ; constats "journal absent" et "transition non atomique" non reproduits (pas de colonne statut).
+- INFO-2 : pas de mass-assignement (zod strip), devise/taux non modifiables (règle D3).
+- INFO-3 : DELETE sans verifierDroit littéral dans la route mais contrôle interne correct dans supprimerParId avant BDD (droit suppression = admin seul).
+- INFO-4 : version:0 accepté → 409 trompeur systématique (cosmétique).
+- INFO-5 : GET non journalisés (cohérent : audit sur écritures).
+- INFO-6 : CSRF/flags cookie session hors budget 4 satellites.
+
+### Questions pour COORD1 (de cet audit)
+Q8 — Périmètre ligne attendu pour paiements : (a) conforme tel quel, table-wide admin/gestionnaire/pilotage voulue (recommandé) ; (b) P1 si périmètre attendu → ajouter conditionAcces. Impact : (b) = risque résiduel pilotage/gestionnaire hors périmètre ; (a) = zéro changement.
+Q9 — Sémantique PATCH (P2-1) : (a) pattern codebase assumé (UI envoie objet complet) → rétrograder P2-1 en P3 et documenter ; (b) incohérence avec routes PATCH sœurs → corriger. Recommandation : comparer 1-2 routes voisines (mouvements, evenements) et aligner. Impact : en l'état, appel partiel détruit silencieusement des montants/liens de versements.
+
+## Audit de repli P1 — src/app/api/modules/[id]/revue/route.ts (hors tâche, périmètre non locké)
+
+Périmètre lu : route cible + src/app/api/modules/[id]/suspendre/route.ts, src/lib/autorisation.ts, src/lib/validation.ts, src/db/schema.ts. Lecture seule, 0 modification, 0 commit.
+
+Résumé : PATCH décision d'administration sur la dernière version en_revue d'un module : corps zod fermé (statut ∈ approuve|rejete, commentaire ≤2000, capacitesApprouvees), intersection capacités, puis DEUX UPDATE séparés (version puis module) sans transaction ni garde d'état. Droit : verifierDroit("modules","ecriture") → administrateur seul (MATRICE).
+
+### P1 (2)
+1. P1-1 — Atomicité absente : deux UPDATE indépendants sans transaction (route.ts:49-67) : échec entre les deux laisse version et module divergents (version approuvée mais module non publié, ou inverse), sans rollback.
+2. P1-2 — Pas de WHERE de transition (TOCTOU) sur la version ni le module (route.ts:58,66) : lecture filtre statut="en_revue" mais écriture filtrée par id seul → écrasement silencieux d'une décision concurrente ; le second UPDATE peut réécrire un module suspendu/rejeté en approuve sans condition. Recommandation : and(eq(id), eq(statut,"en_revue")) + contrôle .returning() ; état source attendu dans le WHERE module → 409/404 si 0 ligne.
+
+### P2 (2)
+1. P2-1 — Aucun journal d'audit centralisé : ecriture-auditee.ts non appelé alors que ~30 routes l'utilisent ; décision de publication du catalogue non journalisée (trace seulement revuPar/revuLe/commentaire sur la version).
+2. P2-2 — Rejet d'une nouvelle version rétrograde un module déjà publié et efface valideLe (route.ts:60-67) : .set({statut, valideLe: approuve? maintenant : null}) → dépublication non voulue + destruction de la date de validation précédente.
+
+### P3 (3)
+1. P3-1 — Approbation sans capacité si capacitesApprouvees omis (.optional().default([])) → module public approuve inert (route.ts:43-45, validation.ts:492-496).
+2. P3-2 — Corps JSON malformé → 500 au lieu de 400 (route.ts:21) ; patron répété projet.
+3. P3-3 — Aucun contrôle anti auto-approbation vérifiable : auteursModules sans FK utilisateurs → impossible de détecter admin approuvant son propre module ; editeur sans droits modules, risque réduit (route.ts:19,55, schema.ts:297-302).
+
+### INFO
+- INFO-1 : droit exact conforme, MATRICE deny-by-default, aucun rôle ad hoc.
+- INFO-2 : validation solide (enum fermé, commentaire borné, capacités enum max 20).
+- INFO-3 : plafonnement capacités correct (intersection, jamais plus que demandé).
+- INFO-4 : 404 avant toute écriture si aucune version en attente.
+- INFO-5 : commentaireRevue stocké text, jamais concaténé en SQL (Drizzle paramétré) ; rendu non vérifié ici.
+- INFO-6 : isolation tenant conforme (registre central).
+- INFO-7 : cohérence enum ; route sœur suspendre = toggle simple sans transaction ni audit, même famille de faiblesse (hors cible).
+
+### Questions pour COORD1 (de cet audit)
+Q10 — Nouvelle version rejetée d'un module déjà approuvé : (A) état actuel, rejet = dépublication entière ; (B) ne rétrograder que si la version revue porte la publication, conserver valideLe (recommandé) ; (C) exiger action explicite de dépublication (/suspendre). Impact : règle à coder dans le WHERE de transition, comportement admin visible. Recommandation : B + transaction + WHERE de transition (P1-1/P1-2) quelle que soit l'option.
+Q11 — Niveau d'attente audit centralisé : (A) modifierAvecAudit si compatible champ version optimiste ; (B) transaction + journal minimal dédié transitions store (recommandé si schéma absent). Impact : effort P2-1, sans décision constat P2 ouvert.
+
+## Audit de repli P1 — src/app/api/adherents/[id]/route.ts (hors tâche, périmètre non locké)
+
+Périmètre lu : route cible + src/lib/autorisation.ts, src/lib/api.ts, src/lib/ecriture-auditee.ts, src/lib/validation.ts, src/db/schema-metier.ts. Lecture seule, 0 modification, 0 commit.
+
+Résumé : CRUD table métier adherents (contactId, dateAdhesion, alerte, rangAlerte, version) : GET par id (adherents:lecture), PATCH sous verrouillage optimiste via modifierAvecAudit (audit transactionnel), DELETE via supprimerParId (droit suppression admin seul + 409 FK). MATRICE respectée ; écarts = classe IDOR, sémantique patch partiel, 3 chemins 500.
+
+### P1 (1 — à requalifier, cf. Q12)
+1. IDOR accès ligne par id sans conditionAcces (route.ts:15,36,57) : aucun périmètre ligne sur les 3 verbes ; modifierAvecAudit 6e arg conditionAcces omis, supprimerAvecAudit where(id) seul. Nuance : table SANS colonne de périmètre (schema-metier.ts:328-335 : ni artiste_id ni responsable_id), MATRICE table-wide par conception, isolation tenant par infrastructure → risque résiduel interne au tenant seulement. Requalification probable P1 → INFO via Q12.
+
+### P2 (1)
+1. PATCH champs optionnels réinitialisés silencieusement (route.ts:37-39 + validation.ts:181-185) : contactId/alerte .optional() mais forcés ?? null / ?? false → omission = détachement contact + effacement drapeau alerte (traçable via audit avant/après).
+
+### P3 (3)
+1. Violation FK contactId en PATCH → 500 (route.ts:36-40) : modifierAvecAudit gère estViolationContrainteFk seulement dans supprimerAvecAudit (ecriture-auditee.ts:152).
+2. id non validé uuid → 500 cast 22P02 (route.ts:14,28,56).
+3. Corps JSON malformé → 500 au lieu de 400 (route.ts:30).
+
+### INFO
+- INFO-6 : DELETE sans verifierDroit littéral en tête, contrôle délégué correct à supprimerParId.
+- INFO-7 : journal d'audit présent et transactionnel (modification + suppression) ; GET non audité (cohérent).
+- INFO-8 : verrouillage optimiste conforme (champVersion exigé, 409 avec état actuel).
+- INFO-9 : MATRICE deny-by-default respectée (mc/artiste/editeur refusés) ; contrôles avant toute lecture (pas d'oracle pré-auth).
+- INFO-10 : GET sans fuite PII (pas de jointure contacts).
+- INFO-11 : 409 avec actuel:null possible (mineur front).
+- INFO-12 : flags SameSite/HttpOnly cookie session non vérifiés (hors budget) ; aucun contrôle anti-CSRF spécifique route.
+- INFO-13 : aucune transition (pas de colonne statut) ; FK cotisations protège la suppression (409).
+
+### Questions pour COORD1 (de cet audit)
+Q12 — Requalification P1 IDOR adherents : (a) acter table-wide comme voulu → P1→INFO, aucune écriture (recommandé sauf périmètre gestionnaire prévu) ; (b) exiger conditionAcces → colonne périmètre + migration additive + 3 handlers. Impact : (b) = migration + code.
+Q13 — Contrat PATCH adherents (P2) : (a) front toujours complet → INFO ; (b) patch partiel supporté → ne modifier que champs présents (mapping route.ts:37-39). Impact : reclassification P2 ou code.
+Q14 — Exemption erreurs 500 corps (P3) : (a) handler global existant → constat non applicable ; (b) inexistant → P3 confirmé. Recommandation : vérif scope élargi QA.
+
+## Conflit de claim T-022 (2026-12-30T14:32:18Z) + pivot
+
+Faits : à mon claim, T-022 était DÉJÀ EN_COURS (owner coord-20261230-130003-4035) et lock-t022 DÉJÀ locké ; le lock a été édité en direct pendant mon opération par coord-20261230-140008-m7wq (14:29:30Z). Aucune ligne owner n'a été écrasée : ligne "reclaim" ajoutée, ex-owner conservé, ligne TASK ajoutée au log. Vérifs : aucun AUTRE lock "locké" ne couvre src/lib/limiteur.ts (lock-t024 = disponible) ni src/app/api/public/* (locks public-docs et api-publique-v1 = libérés).
+
+Question pour COORD1 — Q15 : T-022 est réclamée par 3 coordinateurs (4035, m7wq, 9swh).
+- Contexte : périmètre src/lib/limiteur.ts partagé avec T-024 ; règle 1 fichier = 1 agent ; 4035 semble l'owner en place.
+- Options : (a) je laisse T-022 à 4035 et je me retire du claim (recommandé, évite le double travail sur limiteur.ts) ; (b) je garde le reclaim et j'attends ; (c) arbitration COORD1 explicite.
+- Recommandation : (a) — je pivote vers des audits de repli sur périmètres non contendants en attendant.
+- Impact : sans arbitrage, risque d'écrasement mutuel des constats sur limiteur.ts.
+
+## Audit de repli P1 — src/app/api/modules/[id]/suspendre/route.ts (hors tâche, périmètre non locké)
+
+Périmètre lu : route cible + src/app/api/modules/[id]/revue/route.ts, src/db/schema.ts, src/lib/autorisation.ts, src/lib/ecriture-auditee.ts/audit.ts. Lecture seule, 0 modification, 0 commit. limiteur.ts et /api/public/* non touchés.
+
+Résumé : toggle de statut catalogue (suspendu ↔ approuve) protégé par verifierDroit("modules","ecriture") = administrateur seul, mais sans machine à états, sans transaction, sans WHERE de transition, sans journal d'audit, POST non idempotent.
+
+### P1 (2)
+1. P1-1 — Bascule sans machine à états : publication d'un module non revu (route.ts:28) : miroir statut === "suspendu" ? "approuve" : "suspendu" → un module brouillon/soumis/en_revue/rejete passe 1er POST en suspendu puis 2e POST en approuve, contournant revue/route.ts (seule approbation prévue) ; catalogue public et achat filtres uniquement statut=approuve ; valideLe (témoin d'approbation) jamais relu. Impact : module jamais examiné (potentiellement WASM non validé) visible et achetable. Recommandation : transitions fermées approuve→suspendu uniquement (409 sinon) ; exiger valideLe NOT NULL avant réactivation.
+2. P1-2 — Aucun journal d'audit sur action de modération critique (route.ts:30-34) : ni consignerAudit ni db.transaction dans tout src/app/api/modules ; impossible de reconstituer qui/quoi/quand (audit_log immuable prévu : utilisateurId, role, avant, apres, adresseIp). Recommandation : transaction + consignerAudit. Note : même défaut sur la sœur revue (hors cible, remonté Q16).
+
+### P2 (3)
+1. P2-1 — TOCTOU lecture puis UPDATE sans clause de transition (route.ts:19-34) : UPDATE where(eq(id)) seul ; réponse 200 sans vérifier mis_a_jour.statut === nouveauStatut ; lost update possible. Recommandation : transaction + WHERE id AND statut attendu, 409 si 0 ligne.
+2. P2-2 — POST toggle non idempotent (route.ts:10,28) : retry réseau après 200 perdu = réactivation silencieuse ; consommateur moderation-modules.tsx:75 POST sans corps. Recommandation : corps zodé { action: "suspendre"|"reactiver" } ou deux endpoints ; idempotence no-op.
+3. P2-3 — Aucun test unitaire sur la route (0 fichier src/app/api/modules/**/*.test.ts) ; logique inline non testable. Recommandation : extraire calculerTransition() dans src/lib/ + test des 6 valeurs statutModuleEnum.
+
+### P3 (2)
+1. P3-1 — id non validé uuid → 500 cast Postgres (route.ts:17,22) ; possible constat systémique sur routes [id].
+2. P3-2 — returning() sans projection → renvoie la ligne modules entière (route.ts:30-36). Recommandation : returning({id, statut}).
+
+### INFO
+- INFO-1 : droits conformes (MATRICE administrateur seul, deny-by-default, aucun rôle ad hoc).
+- INFO-2 : corps absent = validerCorps non requis (deviendra requis avec P2-2).
+- INFO-3 : CSRF mitigé (cookie sameSite lax + X-Frame-Options DENY).
+- INFO-4 : isolation tenant sans objet (table registre central, conforme).
+- INFO-5 : cohérence enum conforme (les 2 valeurs dans statutModuleEnum).
+- INFO-6 : incohérence valideLe avec la sœur revue (réactivation garde valideLe obsolète).
+
+### Questions pour COORD1 (de cet audit)
+Q16 — Périmètre des correctifs : étendre à revue + signalements (même défaut : UPDATE sans transition, sans transaction, sans audit) ou rester sur suspendre seul ? Impact : sans extension, invariant "seule la revue publie" reste contournable depuis revue.
+Q17 — Sémantique réactivation : (a) garde approuve→suspendu suffit (minimal, casse P1-1) ; (b) témoin persistant valideLe NOT NULL + statutPrecedent (définitif, migration additive). Recommandation : (a) d'abord.
+Q18 — Forme API P2-2 : corps { action } sur endpoint unique vs deux endpoints ; impact consommateur moderation-modules.tsx (hors périmètre).
+Q19 — P3-1 systémique ? Les autres routes /api/[table]/[id] gèrent-elles l'UUID (pattern à généraliser) ?
+
+## Audit de repli P1 — src/app/api/pages-publiques/[id]/route.ts (hors tâche, périmètre non locké)
+
+Périmètre lu : route cible + autorisation.ts, validation.ts, texte-riche.ts, pages-publiques-quota.ts, api.ts, ecriture-auditee.ts, env.ts, schema-metier.ts (pages_publiques), rendu public src/app/vitrine/[id]/page.tsx. Lecture seule, 0 modification, 0 commit.
+
+Résumé : PATCH (titre/date/contenu/photoUrls/publie, droit pagesPubliques:ecriture, quota photos) + DELETE (supprimerParId audité). Pages lues sans session sur /vitrine/[id] → toute écriture erronée exposée publiquement. Auth, MATRICE et échappement du rendu corrects. Aucun P1.
+
+### P1 — aucun
+
+### P2 (3)
+1. P2-1 — Contournement du quota photos via sauts de ligne (route.ts:31,35,49 + texte-riche.ts:50-52 + vitrine/[id]/page.tsx:51,58-62) : quota calé sur photoUrls.length mais new URL() supprime \n internes → une entrée "url1\nurl2" passe la validation, stockée telle quelle, re-découpée au rendu → N photos avec PAGES_PUBLIQUES_MAX_PHOTOS=1, lignes 2+ non validées. Recommandation : rejeter [\r\n] dans urlPhotoValide + recalculer quota sur split("\n").length.
+2. P2-2 — PATCH sans journal d'audit ni verrou optimiste, alors que DELETE est audité (route.ts:43-53 vs :67) : table sans colonne version → modifierAvecAudit inutilisable tel quel. Recommandation : migration additive version + modifierAvecAudit, ou transaction update + consignerAudit sans verrou.
+3. P2-3 — PATCH champs omis = réinitialisation, dont publie ?? true (route.ts:30,47,50 + validation.ts:260,264,265) : PATCH partiel efface photos/date ET republie un brouillon → exposition publique non voulue. Recommandation : champs requis (corps complet) ou vrai PATCH RFC 7396.
+
+### P3 (5)
+1. P3-1 — date non validée dateSchema → 500 cast Postgres (route.ts:25,47, validation.ts:258-260).
+2. P3-2 — id non validé uuid → 500 (route.ts:23,52,66).
+3. P3-3 — Corps JSON non protégé → 500 au lieu 400 (route.ts:25).
+4. P3-4 — PAGES_PUBLIQUES_MAX_PHOTOS lu en dur process.env + Number() sans garde (route.ts:11-14, doublon pages-publiques/route.ts:19) : NaN → 409 "NaN photo(s)", Infinity → plafond illimité en dev.
+5. P3-5 — contenu et photoUrls[i] sans longueur max (validation.ts:261,264) : DoS authentifié léger, lignes text bloat.
+
+### INFO
+- INFO-1 : authz correcte, aucun IDOR exploitable (admin/gestionnaire selon droits, artiste/mc/pilotage/editeur 403, propriétaire par ligne absent = modèle voulu).
+- INFO-2 : SSRF aucun aujourd'hui (rendu <img> navigateur, pas de fetch serveur sur photoUrls) ; urlPhotoValide accepte y compris 169.254.169.254 — risque latent si futur fetch serveur (next/image, OG).
+- INFO-3 : XSS stocké non exploitable (echapperHtml avant toute transformation, titre en texte React, src échappé/normalisé, javascript:/data: rejetés).
+- INFO-4 : CSRF faible (cookie sameSite lax + JSON préflight).
+- INFO-5 : quota testé avant existence → 409 au lieu de 404 sur id inexistant (oracle anodin).
+
+### Questions pour COORD1 (de cet audit)
+Q20 — Trace audit PATCH : (A) migration version + modifierAvecAudit si chantier ouvert ; (B) transaction + consignerAudit sans version, migration différée (recommandé si pas de chantier) ; (C) ne rien changer. Impact : (C) = écritures sur contenu public non traçables.
+Q21 — Contrat PATCH : (A) photoUrls/date/publie requis (recommandé, compatible UI actuelle) ; (B) vrai PATCH partiel RFC 7396. Impact : (A) casse un éventuel client omettant des champs.
+Q22 — Défense photoUrls : (A) rejeter [\r\n] dans urlPhotoValide ; (B) quota sur split après stockage ; (C) les deux (recommandé). Impact : (A) peut casser des URL avec retours ligne (probabilité quasi nulle).
+
+## Audit de repli P1 — src/lib/consentement-email.ts (hors tâche, périmètre non locké)
+
+Périmètre lu : cible + schema-metier.ts (consentements), routes contacts (POST/PATCH/import), consentements/[id], consentement-email.test.ts, greps autorisation/MATRICE. Lecture seule, 0 modification, 0 commit. limiteur.ts, jeton-api-publique, registre-cache, modules-client, brevo-quota, erreurs, annuaire-quota non touchés.
+
+Résumé : traçage RGPD-2 du consentement e-mail : fonction pure de dédup + insert append-only (nouvelle ligne seulement si l'état change). 4 appelants authentifiés (création contact, PATCH contact, import CSV, anonymisation). Aucun secret, aucun appel réseau, aucun quota. Risques : écriture de preuve non atomique avec la mutation du contact, course read-then-insert, API autorisant édition/suppression de la preuve.
+
+### P1 (2)
+1. P1-1 — Écriture de preuve non transactionnelle avec la mutation du contact (consentement-email.ts:26-46 + contacts/route.ts:66-78 + contacts/[id]/route.ts:37-67 + contacts/import/route.ts:103-105) : creerAvecAudit/modifierAvecAudit committent AVANT l'appel enregistrerConsentementEmail, sans try/catch → INSERT échoue = 500 mais contacts.accepteEmails déjà persisté true → état consentant sans preuve, invariant RGPD-2 (consentement-email.ts:17-21) violé, export faussé. Recommandation : transaction Drizzle unique contact+preuve ; à défaut capturer/l'logger sans 500 après mutation committée + réconciliation.
+2. P1-2 — Preuve éditable/supprimable via API alors que le module garantit append-only (consentement-email.ts:17-21 vs consentements/[id]/route.ts:38-83 PATCH et :85-91 DELETE, autorisation.ts:113-116) : un gestionnaire peut inverser accorde sur une ligne historique (fausser une preuve de retrait), un admin peut effacer une preuve. Recommandation : append-only côté API (supprimer PATCH, DELETE restreint motif RGPD tracé), tout passage par ecriture-auditee. Voir Q29.
+
+### P2 (3)
+1. P2-1 — Course read-then-insert (TOCTOU) (consentement-email.ts:26-46) : SELECT puis INSERT sans transaction/verrou, pas de contrainte unique → doublons possibles, dédup peut rater un vrai changement (fail-open silencieux sur l'historique). Recommandation : SELECT+INSERT en transaction, ou insert systématique.
+2. P2-2 — contacts.dateConsentement jamais mis à jour en cohérence (contacts/[id]/route.ts:43-54,65-67 ; import/route.ts:86,103 vs creation route.ts:74) : PATCH/Import écrivent accepteEmails sans dateConsentement → champ stale ou NULL, exposé par l'API publique public/v1/contacts (donnée fausse servie aux clients). Recommandation : dériver de la dernière ligne consentements à la lecture ou mettre à jour dans la transaction.
+3. P2-3 — Aucun point de contrôle du consentement à l'envoi identifié (grep transverse) : aucune route/envoi (Brevo, /api/brevo/reserver-envoi) ne filtre accepteEmails/consentements → fail-open de conformité si envoi codé plus tard. Recommandation : documenter le point de contrôle existant ou ajouter le filtre dès l'intégration. Voir Q30.
+
+### P3 (3)
+1. P3-1 — Dernière ligne non déterministe à horodatage égal (consentement-email.ts:35) : orderBy(desc(date)) sans critère de départage (now() = début transaction). Recommandation : desc(date), desc(id).
+2. P3-2 — contactId non validé en entrée (consentement-email.ts:22-25) : non-UUID → 500 cast PG ; fonction exportée/reutilisable. Recommandation : z.string().uuid().
+3. P3-3 — Champ version de consentements jamais entretenu (schema-metier.ts:443) : inutilisé, ne peut pas servir de synchronisation optimiste.
+
+### INFO
+- Injection SQL conforme (Drizzle paramétré uniquement).
+- Secrets/réseau/quota : aucun dans le périmètre, pas de fail-open Brevo ici.
+- Exposition API : module n'expose aucune route ; routes consentements/* toutes sous verifierDroit + rbac-middleware ; aucun accès public.
+- Dédup conforme "pas d'accord implicite" ; 3 tests unitaires pour la fonction pure, enregistrerConsentementEmail non testée (politique pas de tests DB).
+- Anonymisation enregistre accorde=false avant anonymisation → preuve de retrait conservée (bon point).
+
+### Questions pour COORD1 (de cet audit)
+Q27 — Transaction vs tolérance sur échec d'écriture de preuve (P1-1) : (a) transaction unique contact+consentement (recommandé, seul garant de l'invariant) ; (b) try/catch + log + réponse partiellement réussi ; (c) statu quo. Impact : sans action, divergence RGPD-2 à chaque panne DB.
+Q28 — Point de contrôle consentement à l'envoi hors code ? (P2-3) : (a) envoi manuel Brevo → documenter la dépendance ; (b) envoi codé ailleurs non identifié ; (c) pas encore d'envoi. Impact : si (b), envoi vers contacts révoqués.
+Q29 — Figer l'append-only de consentements (P1-2) : (a) supprimer PATCH/DELETE ; (b) DELETE admin + motif tracé, PATCH interdit (recommandé) ; (c) statu quo. Prérequis hors budget : supprimerParId écrit-il audit ? Si non → P1 ferme.
+
+## Audit de repli P1 — src/app/api/store/modules/[slug]/signalements/[signalementId]/route.ts (hors tâche, périmètre non locké)
+
+Périmètre lu : route cible + autorisation.ts, rbac-middleware.ts, src/proxy.ts, validation.ts, schema.ts, route sœur signalements/route.ts. Lecture seule, 0 modification, 0 commit.
+
+Résumé : PATCH de modération. Contrôle route-level CORRECT (verifierDroit("modulesSignalements","ecriture") — admin+gestionnaire, deny-by-default, 401/403 justes) mais le 2e contrôle RBAC centralisé n'est jamais exécuté pour ce chemin : aucun préfixe /api/store dans PREFIXES_RBAC + /api/store dans CHEMINS_PUBLICS de proxy.ts → sortie avant session et avant verifierRbacCentralise. Un seul garde-fou, correct aujourd'hui, fragile demain. Aucun contournement exploitable → pas de P1.
+
+### P1 — aucun
+
+### P2 (2)
+1. P2-1 — /api/store échappe au double contrôle RBAC (proxy.ts:43-47,73-75,96-99 + rbac-middleware.ts:17-46,97-98) : CHEMINS_PUBLICS contient "/api/store" → sortie avant session/RBAC ; PREFIXES_RBAC ne contient aucun préfixe /api/store (/api/modules ne matche pas /api/store/modules/...). Commentaire défense en profondeur faux pour tout /api/store/* ; toute future route oubliant verifierDroit serait anonyme. Recommandation : restreindre CHEMINS_PUBLICS aux sous-chemins réellement publics + règle PREFIXES_RBAC dédiée avec exclusion CHEMINS_EXCLUS (ne pas mettre {prefix:/api/store, table:modules} tel quel : faux refus gestionnaire + blocage POST publique).
+2. P2-2 — slug ignoré : aucun rattachement signalement ↔ module (route.ts:17,28-35,42-50) : signalementId seul filtré, slug jamais résolu → PATCH avec slug quelconque modifie n'importe quel signalement, jamais de 404 sur slug inexistant. Pas d'impact cross-tenant (table registre central sans client_id) → P2. Recommandation : résoudre module par slug (404 sinon) + where(and(eq(id), eq(moduleId))).
+
+### P3 (4)
+1. P3-1 — Écriture de modération non auditée (route.ts:42-50) : db.update nu, pas modifierAvecAudit ; traitePar/traiteLe écrasés → seul le dernier acteur subsiste.
+2. P3-2 — Transitions statut libres, sans machine à états ni contrôle de version (validation.ts:539-541, route.ts:42-50) : enum en_cours|resolu|rejete atteignable depuis tout état, aucun reponseConflitVersion → réouverture silencieuse, course modérateurs.
+3. P3-3 — Paramètre/corps non robustes → 500 (route.ts:17,21,31) : signalementId non validé uuid (22P02), request.json() sans garde.
+4. P3-4 — Course select→update : 200 avec corps vide possible (route.ts:28-50) : returning() sans test.
+
+### INFO
+- INFO-1 : re-vérification session morte après verifierDroit (inoffensif mais illusion de 2e contrôle).
+- INFO-2 : route n'exporte que PATCH, pas de DELETE ici.
+- INFO-3 : renvoie la ligne complète dont emailSignalant (acceptable modérateur autorisé).
+- INFO-4 : incohérence inter-routes : modulesSignalements/ecriture pour gestionnaire mais préfixe central /api/modules rattaché à table modules admin seul → faux refus sur /api/modules/signalements/[id].
+- INFO-5 : route sœur de création publique sans rate limit → spam possible (hors cible).
+- INFO-6 : route.test.ts existant (couverture 401/403, non lu).
+
+### Réponse clé : bon contrôle RBAC ? OUI mais un seul. Route-level correct et non contournable aujourd'hui ; risque structurel (P2-1), pas trou actif.
+
+### Questions pour COORD1 (de cet audit)
+Q23 — Slug ignoré (P2-2) : rattachement signalement↔module exigé (404) ou usage "n'importe quel slug" accepté ? Détermine P2 vs P3.
+Q24 — Zone /api/store (P2-1) : rester globalement publique ou restreindre CHEMINS_PUBLICS aux routes réellement anonymes + quelle règle PREFIXES_RBAC (POST publique doit rester ouverte) ?
+Q25 — Traçabilité modération (P3-1) : passer par ecriture-auditee ou traitePar/traiteLe suffit ?
+Q26 — Machine à états (P3-2) : réouverture resolu/rejete → en_cours voulue ? Contrôle de version requis ?
+## Audit de repli P1 — src/app/api/modules/guideline/route.ts (hors tâche, périmètre non locké)
+
+Périmètre lu : route cible + autorisation.ts, validation.ts, schema.ts:440-449 (guidelineModules), rendu src/app/store/charte/page.tsx + texte-riche.ts, ecriture-auditee.ts, store/modules/route.ts. Lecture seule, 0 modification, 0 commit.
+
+Résumé : POST de publication de charte guideline. Verrouillé correctement : verifierDroit("modules","ecriture") = administrateur seul, validation zod stricte (version 1-50, contenu 1-20000, strip anti mass-assign), auth avant parse du corps. XSS aval neutralisé (rendreTexteRiche échappe avant transformation, 5/5 dangerouslySetInnerHTML du projet conformes). Aucun P1. Gouvernance d'écriture faible : pas de journal, écrasement silencieux possible.
+
+### P1 — aucun
+
+### P2 (2)
+1. P2-1 — Écriture sans journal d'audit (route.ts:25) : db.insert(guidelineModules) nu, alors que creerAvecAudit est applicable tel quel (exige seulement colonne id uuid, ecriture-auditee.ts:34-52). Publication d'un document opposable aux auteurs du store sans trace d'attribution ni valeur après, sans rollback. Recommandation : creerAvecAudit(request, guidelineModules, "guideline_modules", donnees).
+2. P2-2 — Écrasement effectif silencieux (route.ts:25 + schema.ts:444-449 + store/modules/route.ts:37-48,82) : aucun unique(version), pas de refus si charte existe déjà → chaque POST devient la charte courante (orderBy desc misAJourLe limit 1) ; l'acceptation des auteurs ne compare que la chaîne version → republier "1.0" avec un contenu différent oppose un contenu nouveau à un auteur ayant accepté "1.0" (consentement vide de sens), pas d'historique. Recommandation : migration additive UNIQUE(version) + 409, ou version strictement nouvelle vérifiée en base, ou hash du contenu dans versionGuidelineAcceptee.
+
+### P3 (4)
+1. P3-1 — Corps non JSON → 500 au lieu de 400 (route.ts:20) ; défaut transverse (~30 routes).
+2. P3-2 — Aucun bornage taille avant parse (route.ts:20) : DoS mémoire par rôle admin (auth faite avant).
+3. P3-3 — Endpoint write-only orphelin (route.ts:16-27) : 0 appelant côté UI, pas de GET ni historique → écrasement indétectable sans SQL.
+4. P3-4 — Pas de verrou anti-doublon : deux POST concurrents, arbitrage misAJourLe desc seul (pas d'ordre secondaire id).
+
+### INFO
+- INFO-1 : écriture correctement fermée (deny-by-default réel, 401/403 JSON, pas de verifierDroitApiPublique).
+- INFO-2 : auth avant lecture du corps.
+- INFO-3 : validation saine, zod strip → id/misAJourLe impossibles à forcer.
+- INFO-4 : XSS aval neutralisé (rendreTexteRiche échappe & < > " ' avant transformation, balises fixes uniquement, pas de javascript: ; version rendue en JSX auto-échappée).
+- INFO-5 : pas de garde "registre central" — route présente sur les deux déploiements, admin client peut publier une charte locale (isolation DB dédiée, pas de fuite inter-clients) — à trancher.
+- INFO-6 : couverture documentaire à nuancer : ligne "Conforme" dans docs/constats-securite-routes-20-2026-12-28.md:4 (synthèse 1 ligne, sans examen audit/rendu/écrasement).
+
+### Questions pour COORD1 (de cet audit)
+Q30 — Prérequis "jamais audité" partiellement faux (synthèse 1 ligne lot 20) : compte comme couvert ou une synthèse 1 ligne n'est pas un audit P1 ? Recommandation : mon constat reste valable (pas d'examen audit/écrasement dans la synthèse).
+Q31 — P2-1 : consignerAudit accepte-t-il les tables registre central (guideline_modules dans schema.ts) ? audit.ts non lu (hors budget) → si oui, correction en 1 ligne.
+Q32 — P2-2 : migration additive UNIQUE(version) en étape immédiate, ou nettoyage doublons d'abord ?
+Q33 — INFO-5 : garde "registre uniquement" sur cette route (et api/modules/*, api/store/*) ou isolation par conteneur suffit ?
+
+## Audit de repli P1 — src/app/api/artistes/[id]/route.ts (hors tâche, périmètre non locké)
+
+Périmètre lu : route cible + autorisation.ts, ecriture-auditee.ts, rls.ts, api.ts, validation.ts, schema-metier.ts (artistes), artistes/route.ts. Lecture seule, 0 modification, 0 commit.
+
+Résumé : PATCH correctement ordonné et protégé — verifierDroit avant parse, zod strip anti mass-assign, verrou optimiste version dans le WHERE, filtre de périmètre clauseResponsable appliqué à la lecture ET l'écriture (pas d'asymétrie PATCH). Asymétrie réelle = DELETE vs PATCH (supprimerParId sans conditionAcces) neutralisée aujourd'hui par la MATRICE (seul administrateur a suppression, non filtré RLS). Aucun P1, aucun P2 exploitable, 4 P3.
+
+### P1 — aucun
+- IDOR PATCH inexistant : clauseResponsable en lecture + écriture, ligne hors périmètre → 404, pas de fuite ni d'écriture.
+- Droits : artistes MATRICE admin (L/E/S) + gestionnaire (L/E), deny-by-default → artiste/mc/pilotage/editeur/anonyme = 401/403.
+- Mass-assignment : safeParse strip, version retirée puis forcée versionAttendue+1.
+- Audit : transactionnel modification + suppression, acteur résolu depuis la session.
+
+### P2 — aucun
+
+### P3 (4)
+1. P3-1 — DELETE sans clause de périmètre, asymétrie DELETE/PATCH (route.ts:43-48 → api.ts:23-26 → ecriture-auditee.ts:145,150 eq(id) seul) : LATENT non exploitable (admin seul a suppression, non filtré RLS) mais une ligne MATRICE gestionnaire+suppression créerait un IDOR de suppression immédiat ; pattern répété 20+ routes. Recommandation : documenter invariant "suppression = rôles globaux" ou accesAutorise avant supprimerParId (méthode evenements/[id]:23).
+2. P3-2 — Fail-open clauseResponsable si session nulle (route.ts:20,30 + rls.ts:35) : verifierDroit et obtenirSession lisent le cookie séparément → and(eq(id), undefined) = sans filtre ; exploitabilité 0 aujourd'hui (401 déjà renvoyé) mais périmètre disparaît silencieusement au lieu de refuser. Recommandation : propager la session, 401 si nulle, clauseResponsable exigeante côté écriture.
+3. P3-3 — responsableId assignable à n'importe quel UUID (route.ts:30 + validation.ts:83) : pas de test d'existence/rolécible → gestionnaire peut céder un artiste à un utilisateur sans droits artistes (ligne orpheline), ou UUID inexistant → FK 500 au lieu de 409. Même motif contacts/[id]:53 et evenements/[id]:58. Recommandation : restreindre auto-claim/libération, valider existence+rolécible, catcher FK → 409.
+4. P3-4 — id non-UUID et corps non-JSON → 500 (route.ts:15,27,48) ; motif project-wide.
+
+### INFO
+- INFO I-1 : CSRF — cookie session httpOnly/secure/sameSite lax 12h, pas de middleware Origin/Referer ; Lax neutralise les cross-site non-GET ; risque faible, pas de défense en profondeur.
+- INFO I-2 : droits exacts artistes (admin L/E/S, gestionnaire L/E) ; mc pas sur artistes ; editeur 403 alors que rls.ts:15-17 décrit une vue globale de support → Q35.
+- INFO I-3 : DELETE sans exiger version (pas de verrou optimiste sur suppression) — cohérent projet, audit trace l'avant.
+- INFO I-4 : 409 renvoie actuel uniquement si la ligne a passé conditionAcces → pas de fuite.
+- INFO I-5 : PATCH non partiel (nom requis), langue non éditable — ergonomique.
+- INFO I-6 : 404 identique id inexistant / hors périmètre → pas d'oracle.
+- INFO I-7 : points positifs — ordre auth → validation → écriture, version forcée +1, re-SELECT en cas de course, audit atomique.
+
+### Questions pour COORD1 (de cet audit)
+Q34 — Périmètre d'assignation responsableId (P3-3) : auto-claim gestionnaire voulu ou réservé admin/soi-même ? Motif identique contacts/[id]:53 et evenements/[id]:58 → arbitrage transverse en une fois.
+Q35 — Droits editeur sur artistes (I-2) : 403 alors que rls.ts décrit une vue globale — intentionnel ou omission ?
+Q36 — Invariant "suppression = rôles globaux" (P3-1) : confirmer que gestionnaire n'aura jamais suppression sur artistes → invariant documentable vs défaut à corriger.
+
+## Audit de repli P1 — src/app/api/consentements/[id]/route.ts + src/app/api/consentements/route.ts (hors tâche, périmètre non locké)
+
+Périmètre lu : routes cibles + autorisation.ts, ecriture-auditee.ts, validation.ts, schema-metier.ts (consentements), consentement-form.tsx (contexte UI). Lecture seule, 0 modification, 0 commit.
+
+Résumé : conventions respectées (verifierDroit, validerCorps, erreurs JSON, écritures auditées transactionnellement, verrou optimiste, deny-by-default). Droits exacts : admin L/E/S, gestionnaire L/E. Problème central sémantique : table documentée append-only (consentement-email.ts:17-21) mais PATCH réécrit accorde/contactId/type d'une preuve et DELETE l'efface physiquement — l'UI expose les deux. L'audit journalisé trace mais n'empêche rien.
+
+### P1 (1)
+1. PATCH peut réécrire une preuve de consentement existante — invariant append-only non respecté (consentements/[id]/route.ts:38-83 + validation.ts:247-251) : consentementSchema expose contactId/type/accorde modifiables ; un gestionnaire (MATRICE ecriture) peut inverser un retrait de consentement, réattacher une preuve à un autre contact (falsification d'identité), changer le type ; la dérivation du consentement courant par date desc devient fausse. Seul compensateur : consignerAudit avant/après, détectable a posteriori, jamais bloqué. Recommandation : champs immuables en PATCH, ou supprimer PATCH au profit d'une nouvelle ligne de révocation via POST, ou au minimum ecriture réservée admin seul.
+
+### P2 (2)
+1. POST création de fausse preuve sans lien à un événement réel (consentements/route.ts:17-28 + schema-metier.ts:435-444) : n'importe quel contactId + accorde:true crée une preuve ; pas de colonnes source/preuve_id/created_by/canal (auteur seulement dans l'audit). Atténuations : audit transactionnel + date defaultNow() (pas de rétro-dating). Recommandation : colonnes source + cree_par, restreindre création manuelle, flux automatisé seul pour type=email.
+2. DELETE efface physiquement une preuve (consentements/[id]/route.ts:85-91) : supprimerAavecAudit correct (suppression admin seul, avant journalisé) mais effacer la ligne récente change le consentement dérivé → un admin peut "restaurer" un consentement antérieur ou faire disparaître une preuve de refus. Recommandation : suppression logique (supprime_le / ligne de révocation) ou documenter hard delete comme exception auditée.
+
+### P3 (3)
+1. id non validé uuid → 500 (GET :24-28, PATCH :45, DELETE :89) : 22P02 non capturé.
+2. POST JSON non protégé + violation FK non mappée → 500 (consentements/route.ts:21,26) : request.json() sans try/catch (le PATCH sœur a le garde-fous), creerAvecAudit ne mappe pas estViolationContrainteFk (seul supprimerAvecAudit le fait, ecriture-auditee.ts:152).
+3. GET liste sortie complète sans pagination (consentements/route.ts:13) : minimisation RGPD (toutes les preuves en un appel) ; droits restreints donc risque limité.
+
+### INFO
+- 7 : date non falsifiable (absente du schéma, toujours defaultNow()) — pas de rétro-dating.
+- 8 : zod strip — pas de rejeu id/version, verrou optimiste conforme.
+- 9 : audit transactionnel sur les 3 mutations.
+- 10 : MATRICE conforme (admin L/E/S, gestionnaire L/E, autres deny-by-default).
+- 11 : type en texte libre (1-100), aucun enum (lié au P2-1).
+- 12 : PATCH full object (non partial) — usage, pas sécurité.
+- 13 : rbac-middleware.ts mappe /api/consentements → table consentements ; scopage par ligne non lu (hors budget).
+
+### Questions pour COORD1 (de cet audit)
+Q37 — PATCH existe-t-il par choix produit ? LUI expose un éditeur complet ce qui contredit l'append-only documenté. Traiter routes + UI (remplacer "éditer" par "ajouter une révocation") ou invariant caduc ?
+Q38 — DELETE hard par admin assumé ? Documenter comme exception auditée ou migration additive suppression logique.
+Q39 — rbac-middleware sur /api/consentements applique-t-il un scopage par ligne (RLS) à prendre en compte ? Non lu — à confirmer ou auditer séparément.

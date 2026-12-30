@@ -259,3 +259,28 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 9 : 4 P1 / 7 P2 / 8 P3 / 11 Info (2 audits livrés, 1 arrêté sur lock).**
 **Total cumulé (24 audits livrés) : 23 P1 / 62 P2 / 91 P3 / 114 Info.**
+
+## Constats — vague 10 (audits lecture seule)
+
+### Audit 26 — `src/app/api/chatter/route.ts` : 2 P1 / 3 P2 / 4 P3 / 5 Info
+- **P1-1** — `route.ts:153` : seul `verifierDroit(tableDroitPour)` appelé, jamais `accesAutorise(session, responsableId)` → un gestionnaire/mc lit ET écrit le fil de fiches portées par un autre (bypass RLS inter-portefeuille).
+- **P1-2** — `route.ts:100-126` : mentions sans aucun contrôle d'accès (`estAutorise` sur la table) ni de compte actif → un `mc` mentionné dans un fil `paiements`/`contacts` reçoit le corps via `/api/chatter/mentions` et push.
+- P2-1 — 500 post-commit (insert mentions + `Promise.all(notifierMention)` sans try/catch) → retry = doublon. P2-2 — aucun rate-limit/anti-spam + fan-out push illimité. P2-3 — 0 test de route.
+- P3 : `request.json()` → 500, `entiteId` non uuid → 500, GET sans existence de fiche ni pagination (oracle 404/200), `obtenirSession!` + troncature de mention au milieu de jeton.
+- Info : codes HTTP conformes, XSS sûr (rendu JSX, aucun `dangerouslySetInnerHTML`), `/api/chatter` absent de `PREFIXES_RBAC` (route seule maîtresse de son authz), `artiste` sans aucun droit chatter (à confirmer). **Recoupement hdz4** à fusionner.
+
+### Audit 27 — `src/app/api/push/abonnement/route.ts` : 1 P1 / 4 P2 / 4 P3 / 4 Info
+- **P1-1** — `route.ts:10` : `endpoint: z.string().url()` sans restriction → `webpush.sendNotification` émet vers n'importe quel hôte → **SSRF sortant authentifié** (déclenchement via mention chatter). Correction : `https://` + allowlist hôtes push connus (FCM/Mozilla/Apple).
+- P2-1 — 0 test de route. P2-2 — `request.json()` → 500. P2-3 — aucune des 3 écritures n'est auditées. P2-4 — DELETE renvoie toujours `200 {ok:true}` (ni 204 ni 404).
+- P3 — 201 sur mise à jour, course select/insert → 500 sur unicité endpoint, clés `p256dh`/`auth` non formatées, aucun plafond d'abonnements.
+- Info : session requise ✓, endpoint d'autrui → 403 ✓, écritures strictement sur sa propre ligne ✓, `/api/push` hors `PREFIXES_RBAC` et hors MATRICE = dérogation à vérifier (choix self-service type `/api/moi/*`).
+
+### Audit 28 — `src/app/api/echeances/route.ts` : 2 P1 / 2 P2 / 6 P3 / 5 Info
+- **P1-1** — `route.ts:28-33` + `validation.ts:166-171` : le POST perd silencieusement `sens`/`recurrence`/`actif` (strip zod) alors que le formulaire les envoie → une échéance « entrée récurrente » est créée « sortie » active → prévisionnel de trésorerie faux dès la création. Correction : enrichir `echeanceSchema` + persister (GO métier requis).
+- **P1-2** — `route.ts:35-41` : `await notifier()` post-commit sans try/catch → 500 avec ligne persistée + POST non idempotent (pas de UNIQUE) → **doublon financier** au retry.
+- P2-1 — 0 test. P2-2 — ambiguïté politique non arbitrée : `echeances.mc: ["lecture"]` alors que les commentaires MATRICE excluent `mc` des tables financières.
+- P3 — `request.json()` → 500, GET non borné, erreurs DB non capturées, `dateSchema` sans contrôle calendrier, POST non idempotent, latence push avant le 201.
+- Info : RBAC 3 niveaux conforme, audit transactionnel OK, FK/N/A, montants NaN/Infinity rejetés, codes conformes. **Antériorité** : `coord-audit-echeances-20261230.md`.
+
+**Total vague 10 : 5 P1 / 9 P2 / 14 P3 / 14 Info.**
+**Total cumulé (27 audits livrés) : 28 P1 / 71 P2 / 105 P3 / 128 Info.**

@@ -100,7 +100,7 @@ docker compose … up -d
 
 ### 4.2 Restauration ciblée (base seule, urgence < 20 min)
 
-Voir `docs/runbooks/rollback.md` §3 (snapshot chaud + `pg_restore`).
+Voir `docs/runbooks/rollback.md` §2 (snapshot chaud + `pg_restore`).
 
 ### 4.3 Point d'attention Drizzle
 

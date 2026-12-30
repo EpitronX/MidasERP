@@ -302,7 +302,7 @@ Cumulé do0t : 24 P1, 112 P2, 160 P3, 213 Info.
 - chatter.ts : 0 P1 ; P2 = boîte de mentions sans droit lecture sur la table de la fiche, MENTION_REGEX accepte ids non-UUID → 500 après insertion ; P3 = garde in() fail-closed, jeton forgeable, mc/pilotage ne peuvent pas marquer lu.
 
 ## QA avant commit : lint ÉCHEC (exit 1 — 5 erreurs no-unused-vars / no-explicit-any / no-useless-escape dans src/scripts/ack-monitor.ts, fichier d'un autre agent, hors de mes chemins) ; test ÉCHEC (exit 1 — 1/360 : src/app/api/store/modules/[slug]/activer/route.test.ts, fichier d'un autre agent) ; tsc --noEmit ÉCHEC (exit 2 — src/scripts/ack-monitor.ts(6,26) : module 'winreg' introuvable) ; build ÉCHEC (exit 1 — compilation Next.js 16.5.3 OK, typecheck bloqué par src/scripts/ack-monitor.ts ; 2 warnings Turbopack préexistants non bloquants). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement) : les 4 échecs sont hors de mes chemins de commit.
-## Commit : (remplis à l'étape 5)
+## Commit : 983ab4e « docs(coord): vague 12-13 audits P1 (4 perimetres, 2 P1 billetterie/push) coord-20261229-233403-do0t » — branche phase-2-conception-design, commit local unique, 7 fichiers docs (4 locks libérés + rapport + heartbeat + registry, ligne do0t uniquement), 124 insertions / 8 suppressions, aucun push, aucun force push, jamais main, aucun incident index.lock. + commit de complément (cette ligne) sur le seul rapport. Mojibake : 0 dans le diff commité.
 
 ## QA (avant commit)
 - lint : OK (exit 0)

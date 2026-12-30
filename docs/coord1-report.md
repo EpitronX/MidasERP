@@ -203,3 +203,39 @@ Attente : GO COORD1 sur les chantiers ci-dessus.
 - **13 questions ouvertes** (compteur repris de la section « Questions pour COORD1 » ci-dessus, **aucune close** : T-023 ×3, registre-cache, universign, support, RBAC, T-025, clean-locks, registry, build, artefact, vitrine) + **l'écart du §2** (intégration ou non de `coord-audit-dons`, 35 constats) → **14 à traiter**.
 
 Fin de rapport — clôture vague 1 : aucun code modifié, aucun commit réalisé par ce sous-agent, seul `docs/coord1-report.md` édité (append strict en fin).
+
+## Derniers audits — append final — 2026-12-30T19:14:54+01:00
+
+Append strict en fin (relecture des 30 dernières lignes effectuée avant écriture ; aucun contenu existant modifié, aucun code, aucun commit — git séquentiel).
+
+### a. Bilans des 6 derniers rapports d'audit
+
+| # | Rapport | Famille | P1 | P2 | P3 | INFO | Total | Constat P1 clé |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `coord-audit-diffusion-plateformes-20261230.md` | diffusion-plateformes (+ budget) | 0 | 8 | 12 | 22 | 42 | — (0 P1) |
+| 2 | `coord-audit-materiel-20261230.md` | materiel | 0 | 2 | 5 | 8 | 15 | — (0 P1) |
+| 3 | `coord-audit-mouvements-20261230.md` | mouvements | 0 | 4 | 11 | 5 | 20 | — (0 P1 côté API ; seul P1 famille = T1 rapport `dons`, pages RSC, hors périmètre) |
+| 4 | `coord-audit-adherents-20261230.md` | adherents | 1 | 5 | 5 | 9 | 20 | **P1-1 : GET liste sans scoping portefeuille** — `clauseResponsable`/`conditionAcces` absents alors que `gestionnaire` est un rôle filtré (`rls.ts:18`) et que `contacts` est filtré pour lui → contournement du RLS sur les adhérents (même classe que `consentements` P1-1) ; arbitrage Q-C1 déjà ouverte |
+| 5 | `coord-audit-modules-actifs-20261230.md` | modules-actifs | 0 | 2 | 4 | 8 | 14 | — (0 P1 nouveau ; **non-régression T-031/035 confirmée** — INFO-6, 21 tests lib dont 7 dédiés au fix `9758b89`) |
+| 6 | `coord-audit-configuration-initiale-20261230.md` | configuration-initiale (+ `modules-actifs/executer`) | 0 | 14 | ~27 | ~22 | **~63** | — (0 P1) ; bilan « confirmés + nouveaux » : 0 P1 / 14 P2 / ~26 P3 confirmés + 1 nouveau / ~20 INFO confirmés + 2 nouveaux ; **~45 constats = antériorité confirmée non recomptée** (3ouu ×4, do0t, r9en, lcln, m3r9, RIAT, ff3b) |
+| | **Sous-total vague** | **6 rapports** | **1** | **35** | **~64** | **~74** | **~174** | |
+
+- Détail du sous-total hors configuration-initiale (chiffres fournis par COORD1) : **1 / 21 / 37 / 52 = 111 constats** ; configuration-initiale ajoutée au-dessus ≈ 63 → **~174**.
+
+### b. Nouveau total global
+
+- Base connue : **1 059** (53 P1 / 188 P2 / 446 P3 / 372 INFO) + dons **35** (1/6/21/7) = **1 094** (54/194/467/379).
+- **NOUVEAU TOTAL GLOBAL = 1 094 + ~174 = ~1 268 constats = 55 P1 / 229 P2 / ~531 P3 / ~453 INFO** (contrôle : 55+229+531+453 = 1 268 ; 1 094+174 = 1 268).
+- Variantes d'arbitrage : **1 205** si l'on exclut `configuration-initiale` (1 094 + 111) ; **1 208** si l'on n'y retient que ses 3 nouveaux constats (0/0/1/2) — le bilan de ce rapport mélange confirmés antérieurs et nouveaux, à trancher par COORD1.
+
+### c. Commits docs de la vague (git séquentiel, faits par COORD1)
+
+- `adb8809`, `4e8e6c1`, `82974d8`, `9fee84e`, `bc5980b`, `255ac25`, `8748eee`, `21b3c87` — **8 commits docs de la vague**.
+- + commit absorbé : **`5ba1d86`**.
+
+### d. Chantiers GO démarrés par d'autres coords
+
+- **rate-limit T-048e livré** (`5ba1d86`) — commit absorbé dans la vague ci-dessus.
+- **Révocation session T-007 livrée** (`3314ef0`) — **2 chantiers GO démarrés par d'autres coords**.
+
+Couverture API complète : ~50/52 familles auditées ; reste : configuration-initiale (en cours) + familles hors API. Attente : GO COORD1 vague 1 de fixs.

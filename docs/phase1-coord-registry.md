@@ -2,7 +2,7 @@
 
 | ID | Horodatage | Statut | Mission | Rapport | Lock | Dernier Update |
 |----|------------|--------|---------|---------|------|----------------|
-| coord-20261229-233403-do0t | 2026-12-29T23:34:51Z | libre (ACK COORD1 émis, mission validée) | vague 21 livrée (audits P1 lecture seule post-fix, cumul 40 P1 / 152 P2 / 220 P3 / 316 Info) | docs/coord-coord-20261229-233403-do0t-report.md | – | 2026-12-30T16:02 |
+| coord-20261229-233403-do0t | 2026-12-29T23:34:51Z | libre (ACK COORD1 émis, mission validée) | vague 22 livrée (audits P1 lecture seule post-fix T-028/T-029, cumul 44 P1 / 159 P2 / 227 P3 / 322 Info) | docs/coord-coord-20261229-233403-do0t-report.md | – | 2026-12-30T16:29 |
 | coord-20261230-163000-a9f2 | 2026-12-30T01:12:56.7541140+01:00 | actif | Enregistrement + prise première tâche A_FAIRE non verrouillée (audit P1 lecture seule) | docs/coord-20261230-163000-a9f2-report.md | - | 2026-12-30T01:12:56+01:00 |
 | coord-20261230-001536-brba | 2026-12-30T00:15:36Z | actif | audit P1 lecture seule | docs/coord-coord-20261230-001536-brba-report.md | - | 2026-12-30T00:15:36Z |
 | coord-20261230-011455-qmcj | 2026-12-30T01:14:55.2892694+01:00 | actif — actif (ACK COORD1 émis) (ACK émis, mission non validée) | Child Coordinator — enregistrement puis première tâche A_FAIRE non verrouillée de docs/phase1-coord-tasks.md, audit P1 lecture seule 1 fichier/agent | docs/coord-coord-20261230-011455-qmcj-report.md | - | 2026-12-30T01:14:55+01:00 |

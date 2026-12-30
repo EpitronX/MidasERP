@@ -528,3 +528,38 @@ Cumulé do0t : 40 P1, 152 P2, 220 P3, 316 Info.
 
 ## QA avant commit : lint OK (exit 0) ; test OK (exit 0 — 65 fichiers, 417 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0 — Next.js 16.5.3, 115 pages générées, 2 warnings Turbopack préexistants non bloquants : import crypto Node dans src/lib/auth.ts Edge Runtime, path.join dynamique dans chatter/[id]/pieces-jointes). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement) : aucun échec QA à signaler. (Note : une première exécution de `npm test` redirigée en 2>&1 a rendu exit 1 à cause du warning WASI en stderr — artefact PowerShell ; re-exécution sans redirection = exit 0, 417/417.)
 ## Commit : INCIDENT DE CONCURRENCE — les 5 fichiers vague 21 (2 locks libérés + rapport + heartbeat + registry ligne do0t) ont été **balayés dans le commit d'un autre agent** : a437a1e « fix(coord): C7-C12 corrections critiques post-C1-C6 » (2026-12-30 16:07:12 +0100), créé sans pathspec pendant mon staging (git add des 4 fichiers + édition du registry). Vérification post-mortem : mon contenu est INTÉGRALEMENT dans a437a1e (section « Vague 21 » et ligne « Dernier update 16:02 » du rapport, mission « vague 21 livrée » du heartbeat, statuts « libéré — libéré le 16:02 » des 2 locks, ligne do0t « vague 21 livrée / 2026-12-30T16:02 » de docs/phase1-coord-registry.md) — aucun contenu perdu, aucun fichier d'un autre agent modifié par moi. Note registry : `docs/coord-registry.md` avait été SUPPRIMÉ par 5c5e90d (renommé `phase1-coord-registry.md`) puis recréé à 16:06 par un autre agent (424 o, sans ligne do0t) → ma ligne do0t est dans `docs/phase1-coord-registry.md` ; tentative de staging blob par blob (HEAD + seule ma ligne) abandonnée car HEAD contenait déjà ma ligne après le balayage. Commit de consignation de cette ligne du rapport : message « docs(coord): vague 21 audits P1 post-fix (4 P1 toujours ouverts) coord-20261229-233403-do0t », branche phase-2-conception-design, **hash 455aba9** (2 fichiers, 2 insertions / 3 suppressions), 1ʳᵉ tentative, aucun push, aucun force push, jamais main. Écart : ce commit (pathspec incluant `docs/phase1-coord-registry.md`) a aussi embarqué 2 hunks de mises à jour de lignes **lcln** éditées par cet agent dans le working tree entre-temps (suppression de sa ligne dupliquée + actualisation de sa ligne) — contenu légitime du registre, aucune ligne do0t ni ligne d'un 3ᵉ agent altérée, aucune perte ; le working tree du registry est de nouveau sale pour lcln (il committera ses évolutions). Mojibake : 0 (contrôle octets sur les 5 fichiers).
+
+## Vague 22 — audits P1 lecture seule post-fix (2026-12-30, 16:29)
+ACK COORD1 : PRESENT (present dans phase1-coord-log.md : "mission validee, continue audits surs" — L37 2026-12-30T14:00:00Z et L71 2026-12-30T15:00:00Z) ; 2 audits livres (verification de correctifs T-028/T-029) + RSI systemique effectue.
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/brevo/reserver-envoi/route.ts (post-fix T-029 6cba7bb) | 1 | 3 | 4 | 3 |
+| src/app/api/licence/verifier/route.ts (post-fix T-028) | 3 | 4 | 3 | 3 |
+| TOTAL vague 22 | 4 | 7 | 7 | 6 |
+
+Cumule do0t : 44 P1, 159 P2, 227 P3, 322 Info.
+
+### P1 vague 22
+1. reserver-envoi — le fix T-029 est CORRECT en code (HMAC-SHA256 + timingSafeEqual + rate-limit + garde placeholder) MAIS inactif : BREVO_QUOTA_SECRET_CLIENT absent de env.ts/.env.example/compose/provisionner -> return true permanent (fail-open) et aucun appelant n'emett x-signature-client -> vol de quota inter-clients toujours possible.
+2. licence/verifier — P1-1 : route SANS aucune authentification (aucun secret, aucun crypto, bypass proxy CHEMINS_PUBLICS), fail-open total ; le "post-fix T-028" n'existe pas dans le code (git log = 8a0e336 + d65008c seulement).
+3. licence/verifier — P1-2 : REGISTRE_SECRET non cable ni cote appelant (registre-cache.ts:90-93 sans en-tete) ni dans compose/provisionner ; corriger la route seule casserait silencieusement les licences legitimes (repli D13 avale les 401/503) -> GO ATOMIQUE obligatoire, sequence (envoi secret d'abord, refus 401 ensuite), cle par client recommandee.
+4. licence/verifier — P1-3 : revocation (statut/dateFin) calculee et stockee mais JAMAIS appliquee : abonnement annule/expire continue de debloquer palier + options payantes (preuve consommateur : vitrine-portfolio.ts:9, ged-activation.ts:14-15).
+
+### Points cles vague 22
+- reserver-envoi : P2 = rate-limit contournable par X-Forwarded-For forge, secret HMAC non declare dans env.ts, modele secret partagé vs par client non tranche ; P3 = echec zod non compte, fallback source "inconnu", 500 vs 503 canonique, 0 test.
+- licence/verifier : P2 = erreurs DB non ciblees (500 non JSON + 500 confondu avec refus definitif cote client), oracle 400/404/200 sans 403 + 404 hors format {error}, aucun rate limit sur route publique DB, limit(1) non determine (abonnements sans unique sur client_id) ; P3 = pas de no-store, clientId en query string, 0 test ; Info = schema zod client ignore dateFin/statut.
+
+### RSI systemique (irritants remontes a COORD1)
+1. T-036 : tableau A_FAIRE/libre mais lock-t036 locke par 4b17 -> lock gagne, double execution evitee.
+2. T-037 : doublon fonctionnel de T-033 FAIT (commit 5c5e90d, 17 tests) -> a annuler.
+3. Tableau "Vague 1" obsolete (IDs T-031/032/033 renommes T-035/036/037) -> source de prise de tache erronee.
+4. Deux logs vivants (coord-log.md non canonique + phase1-coord-log.md) -> protocole viole.
+5. coord-status.md jamais genere (placeholders X).
+6. Mojibake integral sur docs/coord-coord-20261229-233800-h5v2-report.md.
+7. Lignes de log non conformes (UTC mixes, pipes manquants, colonnes inversees), lock-t036 sans ISO8601 UTC.
+8. ~12 locks actifs, doublons de slug (t031/t035, t032/t036), locks sans heartbeat.
+9. ACK : mon slot a 2 passes valides ; ~15+ slots crees apres 15:00Z sans ACK -> regle "sans ACK = non aligne" inapplicable telle quelle.
+
+## QA avant commit : lint OK (exit 0) ; test OK (exit 0 — 65 fichiers, 428 tests passes) ; tsc --noEmit OK (exit 0) ; build OK (exit 0 — Next.js 16.5.3, 115 pages generees, 2 warnings Turbopack preexistants non bloquants : import crypto Node dans src/lib/auth.ts Edge Runtime, path.join dynamique chatter/[id]/pieces-jointes). Commandes npm.cmd/npx.cmd avec PATH prefixe (Windows). Aucun fichier de code modifie pendant cette vague (audits lecture seule + docs uniquement) : aucun echec QA a signaler.
+## Commit : (remplis a l'etape 5)

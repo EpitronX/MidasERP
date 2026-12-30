@@ -35,6 +35,7 @@ Fichier **obligatoire** : Compose refuse de démarrer tant qu'il est absent, et 
 | Node 22 + npm (sur l'hôte) | `node -v` | Uniquement pour `npm run db:creer-admin` / `db:seed` (§ 2.4) |
 | Ports 80/443 ouverts (pare-feu + sécurité du VPS) | `curl -sI http://localhost:80` | Défi ACME HTTP-01 de Let's Encrypt |
 | Clone du dépôt sur le VPS | `git -C /opt/midaserp status` | Branche `phase-2-conception-design` taggée `v<version>-release` (gel, J-1) |
+| `.env` à la racine du dépôt (copie de `.env.example`, valeurs serveur) | `test -f /opt/midaserp/.env && echo OK` | Compose le lit depuis le répertoire projet : indispensable aux commandes des projets **clients** (`scripts/arreter-client.sh`, `down`) qui n'exportent pas `DB_PASSWORD`/`SESSION_SECRET` |
 
 ### 1.2 DNS
 
@@ -281,8 +282,20 @@ npm run db:seed                          # grille paliers_tarifs + compte Brevo 
    ```
    Le script exécute `docker compose -p client-association-x -f docker-compose.yml -f
    docker-compose.prod.yml up -d --build` et rappelle les deux dernières étapes.
-4. **Admin du client** (même modèle que § 2.4, avec `DATABASE_URL` du client) :
-   `ADMIN_EMAIL=… ADMIN_MOT_DE_PASSE=… npm run db:creer-admin`.
+4. **Admin du client** : contrairement au registre (§ 2.4), la base client n'est
+   **pas publiée sur l'hôte** — exécuter le script dans un conteneur éphémère
+   rattaché au réseau du projet `client-<sous-domaine>` :
+   ```bash
+   cd /opt/midaserp
+   docker run --rm --network "client-association-x_default" \
+     -v "$PWD:/depot" -w /depot \
+     -e DATABASE_URL="postgres://midaserp:'<db-password>'@db:5432/midaserp" \
+     -e ADMIN_EMAIL="admin@association-x.fr" \
+     -e ADMIN_MOT_DE_PASSE='<≥ 12 caractères, au coffre>' \
+     node:22-alpine sh -c "npm ci --no-audit --no-fund && npm run db:creer-admin"
+   ```
+   `npm ci` installe les dépendances dans le montage (~1 min, réseau sortant
+   requis) ; rejouer la commande met à jour le mot de passe.
 5. **Vérifier le lien registre ↔ client** : sur le conteneur client,
    `GET /api/licence/verifier?clientId=<uuid>` doit répondre 200 `{"statut":"actif", …}`
    (400 sans clientId, 404 si la fiche existe mais sans abonnement).

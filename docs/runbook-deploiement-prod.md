@@ -216,17 +216,12 @@ PLAFOND_CONTACTS_EMAIL=150 PLAFOND_PAGES_PUBLIQUES=3 \
 - Plafonds selon le palier (optionnels, cf. en-tête du script) ; variables
   optionnelles supplémentaires : `SENTRY_DSN`, `STRIPE_*`, `DEEPL_API_KEY`…
   — **dégradation silencieuse** si absentes (D13).
-4. Premier admin du client :
-
-```bash
-ADMIN_EMAIL=... ADMIN_MOT_DE_PASSE=... \
-  docker compose -p client-<sous-domaine> run --rm app \
-  node -e "console.log('cf. README : npm run db:creer-admin')"
-```
-
-> Pratique : exécuter `npm run db:creer-admin` comme §2.3 mais avec le
-> `DATABASE_URL` et le port du client (base du projet `client-<sous-domaine>`),
-> ou depuis le dépôt avec les identifiants du client.
+4. Premier admin du client : même procédure que §2.3
+   (`ADMIN_EMAIL=… ADMIN_MOT_DE_PASSE=… DATABASE_URL=… npm run db:creer-admin`,
+   mot de passe ≥ 12 caractères), avec le `DATABASE_URL` et le mot de passe
+   propres au client — base du projet `client-<sous-domaine>`, joignable en
+   loopback via `docker compose -p client-<sous-domaine> exec db psql` ou un
+   tunnel SSH sur le port publié par le client.
 
 **Critère de sortie étape 2** : `https://<sous-domaine>.<domaine-racine>/api/health`
 200 (`{"statut":"ok"}`), login admin OK, certificat TLS valide.
@@ -269,7 +264,7 @@ de test · `2` usage · `3` prérequis/URL injoignable.
    enregistrements A/AAAA vers l'IP du VPS, TTL déjà bas (≤ 300 s).
 3. Vérifier la résolution puis le HTTPS depuis l'extérieur :
    `dig +short A registre.<domaine-racine>` puis `curl -fsS https://registre.<domaine-racine>/api/health`.
-4 annoncer « OUVERTURE DU TRAFIC » dans `#go-live-<version>` + statuspage.
+4. Annoncer « OUVERTURE DU TRAFIC » dans `#go-live-<version>` + statuspage.
 
 ### 5.2 Monitoring intensif (30 min, obligation)
 
@@ -371,10 +366,15 @@ curl -fsS https://registre.<domaine-racine>/api/health
 ./scripts/smoke-tests.sh https://<domaine-racine> --registre
 ```
 
-Conteneur client : même principe (`docker tag client-<sub>-app:latest
-client-<sub>-app:rollback` puis
-`REGISTRE_TAG=rollback scripts/provisionner-client.sh …`), ou retour au tag
-de release précédent du dépôt avant re-provisionnement.
+Conteneur client : retour à la version connue-good du dépôt puis
+re-provisionnement (couches Docker en cache, rebuild ≈ 3–5 min) :
+
+```bash
+git -C <dépôt> checkout <tag-release-précédent>
+scripts/provisionner-client.sh <sous-domaine> <db-password> <session-secret> <domaine-racine>
+curl -fsS https://<sous-domaine>.<domaine-racine>/api/health
+./scripts/smoke-tests.sh https://<domaine-racine> --client <sous-domaine>
+```
 
 Si le rollback infra ne suffit pas (migration appliquée) → §7.3.
 
@@ -407,7 +407,7 @@ docker exec registre-db-1 pg_restore -U midaserp -d midaserp \
 # 3. Redémarrage sur l'image précédente + vérifications
 REGISTRE_TAG=rollback docker compose -p registre \
   --env-file infra/.env.registre \
-  -f docker-compose.registre.yml up -d     # (chemin : infra/docker-compose.registre.yml)
+  -f infra/docker-compose.registre.yml up -d
 curl -fsS https://registre.<domaine-racine>/api/health
 ./scripts/smoke-tests.sh https://<domaine-racine> --registre
 

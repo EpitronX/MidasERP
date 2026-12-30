@@ -483,7 +483,7 @@
 ## Commit
 
 - Commits 1 à 7 : `8679baf`, `1b7a0fb`, `979fd32`+`6ebddb1`, `2dcef7d`+`cd514bd`, `1afd709`+`ee17886`, `7829643`+`173042d`, `5ee87e6`+`7c3015a`.
-- Commit 8 : à renseigner — `docs(coord): audit P1 initialiser-plateformes-diffusion + cloture tour 8 (23VR).`
+- Commit 8 : 23f7a53 — `docs(coord): audit P1 initialiser-plateformes-diffusion + cloture tour 8 (23VR).`
 
 ## Questions pour COORD1 (suite)
 

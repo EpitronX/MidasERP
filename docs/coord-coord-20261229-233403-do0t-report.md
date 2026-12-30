@@ -380,6 +380,35 @@ Cumulé do0t : 29 P1, 133 P2, 206 P3, 256 Info.
 - Fichiers inclus (12, chemins explicites, aucun autre) : les 9 locks libérés (parametres-financiers, billets-annuler, chatter-mentions, communaute-moderation, public-billets, store-mes-abonnements, erreurs-route, communaute-contributions, dons-route), docs/coord-coord-20261229-233403-do0t-report.md, docs/heartbeat-coord-20261229-233403-do0t.md, docs/coord-registry.md.
 - Hash du commit de clôture : consigné dans la réponse finale à COORD1 (le hash exact ne peut pas être écrit dans ce fichier sans boucle — vérifier `git log -1`).
 
+## Vague 16-17b — audits P1 lecture seule (2026-12-30, 12:53)
+ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour do0t dans docs/coord-log.md à 12:53, défaut sûr appliqué) ; 6 audits livrés (erreurs.ts complété).
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/lib/export-fec.ts | 0 | 4 | 9 | 8 |
+| src/lib/brevo-quota.ts | 2 | 4 | 6 | 6 |
+| src/lib/traduction.ts (DeepL) | 0 | 4 | 6 | 4 |
+| src/lib/erreurs.ts | 0 | 4 | 3 | 2 |
+| src/lib/annuaire-quota.ts | 2 | 4 | 3 | 5 |
+| src/lib/cles-api-registre.ts (+ cles-api/jeton) | 0 | 2 | 2 | 3 |
+| TOTAL vague 16-17b | 4 | 20 | 29 | 28 |
+
+Cumulé do0t : 31 P1, 132 P2, 189 P3, 266 Info.
+
+### P1 vague 16-17b (détail)
+1. brevo-quota — (a) contrôle de quota INOPÉRANT : aucun envoi Brevo réel ne passe par reserverEnvoiBrevo (0 appelant, notification-feedback envoie en direct, BREVO_QUOTA_CLE_INTERNE absente des compose) → plafond mutualisé 300/jour jamais arbitré ; (b) aucune liaison appelant↔clientId (clé symétrique globale + corps libre) → DoS de quota inter-clients + oracle d'abonnement (contradiction proxy.ts:56-57). GO COORD1 requis avant correctif.
+2. annuaire-quota — le plafond n'est appliqué que sur POST /api/contacts : les 3 autres chemins d'écriture (import CSV jusqu'à 1000 lignes, import de configuration initiale, PATCH ajout d'un email) contournent totalement le plafond.
+3. traduction (DeepL) — VITRINE_LANGUES_CIBLES absente du conteneur app → traductions calculées/facturées puis jamais servies (une ligne de compose, effet immédiat).
+4. erreurs.ts — injection de contenu (CR/LF non filtrés), DoS par remplissage + purge non automatisée (90 j), PII/stacks stockées sans masquage, methode non validé, console.error peut logger l'objet DB complet.
+
+### Points clés vague 16-17b
+- export-fec : structure FEC conforme, écritures équilibrées, aucun secret ; P2 = troncature silencieuse des décimales (totaux faux au centime sur document légal), formules Excel non bloquées, dates invalides → 500, lacunes absentes du fichier livré ; P3 = SIREN brut dans Content-Disposition, equilibre tautologique, debut>fin accepté, periode non bornée, EcritureNum non deterministe, devise ignoree.
+- brevo-quota : atomicite FOR UPDATE correcte, fail-closed, secret jamais expose, SQL parametres (Info positifs) ; P2 = debit sans remboursement/idempotence, statut abonnement non filtre (expire/annule reserve toujours), 500 non maitrises/config absente, arbitrage paliers_tarifs non deterministe (jointure sans typeStructure, limit(1) sans ORDER BY).
+- erreurs : 0 P1 ; P2 = injection log forging, DoS remplissage + purge 90j non automatisee, PII/stacks, methode non valide ; P3 = route non validee, console.error objet DB complet.
+- cles-api-registre : 0 P1 ; P2 = parsing JSON non protege sur jeton route, verifierMotDePasse peut lever si secretHash mal forme ; P3 = comparaison en boucle avec court-circuit, echecs registre silencieux.
+
+## QA avant commit : lint OK (exit 0) ; test OK (exit 0 — 64 fichiers, 360 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement).
+
 ## Questions pour COORD1
 1. **GO correctifs P1 module store/commandes ?** Contexte : 5 P1 (IDOR PATCH/DELETE/GET/POST, rupture auth serveur-à-serveur, 500 JSON). Options : (A) GO patch atomique sécurité (conditionAcces clientId + pattern D13 + try/catch JSON, tests unitaires, QA) ; (B) audit seul, correctifs planifiés plus tard. Recommandation : (A) sur périmètre strict 2 fichiers + tests.
 2. **Modèle d'accès cible pour store/commandes** : appel serveur-à-serveur via jeton scoped/API publique (pattern D13 licence/verifier) ou session utilisateur ? Impacte directement la conception des correctifs IDOR/auth. Défaut sûr en attendant : aucun code modifié.

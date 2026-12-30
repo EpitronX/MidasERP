@@ -4,5 +4,5 @@
 - **Slug d'audit** : audit-lib-export-fec
 - **Cible verrouillée** : `src/lib/export-fec.ts`
 - **Horodatage (date-heure locale)** : 2026-12-30 02:50:30
-- **Statut** : **libéré — libéré le 12:36 — audit P1 livré**
+- **Statut** : **libéré — libéré le 12:53 — audit P1 livré**
 - **Périmètre contextuel** : `src/app/api/export-fec/route.ts`, `src/lib/validation.ts`, `src/db/schema-metier.ts`

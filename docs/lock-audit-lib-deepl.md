@@ -13,5 +13,5 @@
   `docker-compose.prod.yml`, `scripts/provisionner-client.sh`, `Dockerfile`, `.dockerignore`,
   `.env.example`, `README.md` (§ Traduction automatique), `src/lib/texte-riche.ts`.
 - **Horodatage** : 2026-12-30 03:07 (heure locale).
-- **Statut** : **libéré — libéré le 12:36 — audit P1 livré**
+- **Statut** : **libéré — libéré le 12:53 — audit P1 livré**
 - **Résultat** : 0 P1, 4 P2, 6 P3, 4 Info (détail dans la réponse de l'audit).

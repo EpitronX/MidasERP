@@ -132,7 +132,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=midaserp_web
-      - traefik.http.routers.registre.rule=Host(`${REGISTRE_DOMAINE:-registre.midaserp.com}`)
+      - traefik.http.routers.registre.rule=Host(`${REGISTRE_DOMAINE:-registre.${DOMAINE_RACINE:-midaserp.com}}`)
       - traefik.http.routers.registre.entrypoints=websecure
       - traefik.http.routers.registre.tls.certresolver=midaserp
       - traefik.http.services.registre.loadbalancer.server.port=3000

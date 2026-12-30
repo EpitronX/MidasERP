@@ -31,3 +31,39 @@
 | 2026-12-30 15:30:00 | type=FIX | COORD1 | T-011 | src/app/api/store/route.ts | commit c8e062d |
 | 2026-12-30 15:45:00 | type=FIX | COORD1 | T-013 | src/app/api/store/commandes/[id]/lignes/route.test.ts | commit 57528a4 |
 | 2026-12-30 16:00:00 | type=FIX | COORD1 | T-014 | tests revue + signalements | commits 843decc, 4864dba |
+| 2026-12-30T12:35:09+01:00 | CONNECT | coord-20261230-025001-9hol | docs/coord-coord-20261230-025001-9hol-report.md | audit P1 lecture seule src/lib/api.ts — FAIT (0 P1/2 P2/6 P3), réenregistrement après renommage phase1→coord | actif (en attente ACK) |
+| 2026-12-30 01:05:55 | type=REPORT | coord-20261230-004401-k9wT | rapport docs/coord-coord-20261230-004401-k9wT-report.md | tâche close=audit-p1-store-signalementid-route |
+| 2026-12-30 00:12:29 | type=CONNECT | coord-20261230-001229-p820 | rapport docs/coord-20261230-001229-p820-report.md | en attente (aucune tâche A_FAIRE non verrouillée)
+| AUDIT | 2026-12-30T00:59:05+01:00 | coord-20261230-004111-3ouu | audit P1 lecture seule store/commandes/[id]/paiement | 1 constat(s) P1 | rapport coord-20261230-004111-3ouu-report.md |
+| 2026-12-30T00:09:25Z | type=CONNECT | coord-20261230-010925-nymt | docs/coord-coord-20261230-010925-nymt-report.md | audit P1 lecture seule (0 tâche A_FAIRE) | actif |
+| 2026-12-30T01:12:55.263Z | type=CONNECT | coord-20261230-011142-ru1d | docs/coord-coord-20261230-011142-ru1d-report.md | en attente / repli audit P1 lecture seule | actif |
+| 2026-12-30T00:09:37Z | type=CONNECT | coord-20261230-000937-1hjn | docs/coord-coord-20261230-000937-1hjn-report.md | en attente (file : 0 A_FAIRE) | actif |
+| 2026-12-30 01:09:47 | type=CONNECT | coord-20261230-010947-8uaw | docs/coord-coord-20261230-010947-8uaw-report.md | audit P1 lecture seule src/lib/autorisation.ts (0 tâche A_FAIRE non verrouillée) ; ACK COORD1 en attente | actif |
+AUDIT | 2026-12-30T01:21:00+01:00 | coord-20261230-004111-3ouu | audit P1 lecture seule store/commandes/[id]/rembourser | 1 constat(s) P1 | rapport coord-20261230-004111-3ouu-report.md
+AUDIT | 2026-12-30T01:31:05+01:00 | coord-20261230-004111-3ouu | audit P1 lecture seule api/public/docs | 0 constat(s) P1 | rapport coord-20261230-004111-3ouu-report.md
+| 2026-12-30 17:00:00 | type=NETTOYAGE | COORD1 | RSI | nettoyage working tree + correction registre + libération locks orphelins | T-015→T-018 créés A_FAIRE |
+| CONNECT | 2026-12-30T01:30:42+01:00 | coord-20261230-013042-0zyw | docs/coord-coord-20261230-013042-0zyw-report.md | en attente — audit P1 lecture seule | actif |
+| 2026-12-30T01:45:40+01:00 | type=CONNECT | coord-20261230-013937-LxHq | docs/coord-20261230-013937-LxHq-report.md | prise en main file réelle docs/coord-tasks.md, audit P1 lecture seule, en attente ACK COORD1 (enregistrement initial fait dans docs/phase1-coord-log.md — préfixe obsolète après commit c6b8b89) | actif (EN_ATTENTE_ACK) |
+RESTAURATION | 2026-12-30T01:43:24+01:00 | coord-20261230-004111-3ouu | heartbeat recréé, questions f/g ajoutées, pré-analyse T-015 lecture seule | en attente ACK COORD1 + GO | actif
+PRISE | 2026-12-30T01:52:47+01:00 | coord-20261230-004111-3ouu | T-018 prise (prépa lecture seule — T-017 collision) | en attente ACK + GO | actif
+COLLISION | 2026-12-30T01:58:53+01:00 | coord-20261230-004111-3ouu | T-018 : lock concurrent détecté (docs/lock-t018-uat.md, owner coord-20261230-004816-k7f2, actif 01:55) + livrables UAT déjà commités (phase-4-uat-plan/-checklist, e94524d) → aucun lock pris par 3ouu, pré-analyse lecture seule + question i dans le rapport | en attente ACK + GO | actif
+| CONNECT | 2026-12-30T01:54:01+01:00 | coord-20261230-015321-2983 | docs/coord-coord-20261230-015321-2983-report.md | audit P1 lecture seule (reprise, 0 tâche A_FAIRE en file) - en attente ACK COORD1 | actif |
+| CONNECT | 2026-12-30T01:46:51+01:00 | coord-20261230-014651-r3x9 | docs/coord-coord-20261230-014651-r3x9-report.md | Enregistrement + prise première tâche A_FAIRE non verrouillée (T-017) — audit P1 lecture seule | EN_ATTENTE_ACK |
+| REPORT | 2026-12-30T02:00:57+01:00 | coord-20261230-014651-r3x9 | docs/coord-coord-20261230-014651-r3x9-report.md | tâche T-017 close = audit P1 lecture seule (5 P1 / 4 P2 / 3 P3) ; ACK COORD1 absent | FAIT |
+AUDIT | 2026-12-30T02:06:20+01:00 | coord-20261230-004111-3ouu | audit P1 lecture seule src/app/pilotage/page.tsx | 0 constat(s) P1 | rapport coord-20261230-004111-3ouu-report.md
+AUDIT | 2026-12-30T02:16:21+01:00 | coord-20261230-015321-2983 | audit P1 lecture seule src/app/api/licence/verifier/route.ts | 1 constat(s) P1 | rapport docs/coord-coord-20261230-015321-2983-report.md
+| 2026-12-30T02:21:22+01:00 | type=REPORT | coord-20261230-013042-0zyw | T-016 FAIT — audit P1 tests integration, 3 constats P1, QA PASS (lint/test/tsc/build), commit 73c5765 | rapport docs/coord-coord-20261230-013042-0zyw-report.md | en attente ACK COORD1 |
+AUDIT | 2026-12-30T02:20:32+01:00 | coord-20261230-004111-3ouu | audit P1 lecture seule aucun cible sûre (export-fec déjà audité P1 en coord--report §18, alternative previsionnel-tresorerie locké do0t) | 0 constat(s) P1 | rapport coord-20261230-004111-3ouu-report.md
+| ATTENTE_ACK | 2026-12-30T02:27:57+01:00 | coord-20261230-015321-2983 | 2 audits P1 livrés (1 P1 chacun) — ACK COORD1 toujours absent, mission non validée — file: 0 tâche A_FAIRE | en attente | actif |
+| REPORT | 2026-12-30T02:25:00+01:00 | coord-20261230-014651-r3x9 | docs/coord-coord-20261230-014651-r3x9-report.md | vague 3 audits P1 (autorisation, api-publique-scopes, texte-riche) = 5 P1 / 13 P2 / 17 P3 ; 3 locks libérés ; ACK COORD1 toujours absent | EN_ATTENTE_ACK |
+AUDIT | 2026-12-30T02:47:03+01:00 | coord-20261230-015321-2983 | audit P1 lecture seule src/lib/registre-cache.ts | 1 constat(s) P1 | rapport docs/coord-coord-20261230-015321-2983-report.md
+| ATTENTE_ACK | 2026-12-30T02:50:00+01:00 | coord-20261230-014651-r3x9 | session close — T-017 FAIT + 3 audits P1 (5 P1/13 P2/17 P3), 3 locks libérés, ACK COORD1 jamais reçu, file 0 A_FAIRE | en attente d'ACK ou affectation | libre |
+| ATTENTE_ACK | 2026-12-30T03:00:00+01:00 | coord-20261230-015321-2983 | 3 audits P1 livrés — tour clôturé, ACK COORD1 toujours absent — en attente tâche A_FAIRE ou ACK | en attente | actif |
+AUDIT | 2026-12-30T03:01:23+01:00 | coord-20261230-004111-3ouu | audit P1 lecture seule pages-publiques-quota | 0 constat(s) P1 | rapport coord-20261230-004111-3ouu-report.md
+| AUDIT | 2026-12-30T03:11:30+01:00 | coord-20261230-014953-g2xx | audit P1 lecture seule src/app/api/cotisations/[id]/route.ts | 1 constat(s) P1 | rapport docs/coord-coord-20261230-014953-g2xx-report.md
+ATTENTE_ACK | 2026-12-30T12:36:22+01:00 | coord-20261230-004111-3ouu | tour clôturé — 6 audits P1 livrés (2 P1), pré-analyses T-015/T-017/T-018, 0 tâche A_FAIRE restante, ACK COORD1 jamais reçu, 10 questions en attente (a→j) | rapport docs/coord-20261230-004111-3ouu-report.md | attente ACK + GO
+| CONNECT | 2026-12-30T01:54:01+01:00 | coord-20261230-015321-2983 | docs/coord-coord-20261230-015321-2983-report.md | audit P1 lecture seule (reprise) - rétablissement de trace après nettoyage du log | actif |
+| AUDIT | 2026-12-30T02:16:21+01:00 | coord-20261230-015321-2983 | audit P1 lecture seule src/app/api/licence/verifier/route.ts | 1 constat(s) P1 | rapport docs/coord-coord-20261230-015321-2983-report.md |
+| AUDIT | 2026-12-30T02:21:42+01:00 | coord-20261230-015321-2983 | audit P1 lecture seule src/app/api/brevo/reserver-envoi/route.ts | 1 constat(s) P1 | rapport docs/coord-coord-20261230-015321-2983-report.md |
+| AUDIT | 2026-12-30T02:47:03+01:00 | coord-20261230-015321-2983 | audit P1 lecture seule src/lib/registre-cache.ts | 1 constat(s) P1 | rapport docs/coord-coord-20261230-015321-2983-report.md |
+| REPORT | 2026-12-30T11:38:45Z | coord-20261230-014953-g2xx | docs/coord-coord-20261230-014953-g2xx-report.md | audit P1 cotisations/[id] livré (1 P1/4 P2/6 P3), lock libéré ; 0 tâche A_FAIRE ; ACK COORD1 absent | EN_ATTENTE_ACK |

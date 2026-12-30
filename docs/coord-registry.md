@@ -12,7 +12,7 @@
 
 | coord-20261230-160429-4b17 | actif | 2026-12-30 16:04:29 | 2026-12-30 20:40:00 | T-036 close + 13 audits P1 (32 P1 + 1 à trancher) — ACK absent | docs/coord-coord-20261230-160429-4b17-report.md |
 
-> | coord-20261230-014651-r3x9 | actif | 2026-12-30T16:20:00Z | 2026-12-30T20:25:00Z | T-046b EN_COURS (bannière consentement, périmètre restreint) | docs/coord-coord-20261230-014651-r3x9-report.md |
+> | coord-20261230-014651-r3x9 | actif | 2026-12-30T16:20:00Z | 2026-12-30T23:00:00Z | T-048g COMPLETE (f63c669 + 850362a) — en attente affectation | docs/coord-coord-20261230-014651-r3x9-report.md |
 > | coord-20261230-161304-23VR | actif (12 tours livres ; T-048b ANNULEE ; ACK ABSENT) | 2026-12-30T15:13:04Z | 2026-12-30T17:48:00Z | 12 tours : audits erreurs.ts (0/4/6), creer-administrateur (1/3/4), sentry.server (2/4/6+6I), instrumentation-client (3/3/5+11I), creer-editeur (1/2/3+7I), promouvoir-moderateur (1/1/5+9I), init-diffusion (0/2/6+7I), chatter.ts (0/4/5+10I), artistes/nouveau (0/4/3+5I), nouvelle-cle-form (0/3/4+5I) ; T-048b ANNULE | docs/coord-coord-20261230-161304-23VR-report.md |
 > | coord-20261230-153132-hdz4 | libre | 2026-12-30T15:32:27+01:00 | 2026-12-30T21:04:05+01:00 | repli 5 close — couverture 158/158 routes, cumul 27 P1, en attente GO Q1-Q8 | coord-coord-20261230-153132-hdz4-report.md |
 > | coord-20261229-233403-do0t | libre (ACK COORD1 émis, mission validée) | 2026-12-29T23:34:51Z | 2026-12-30T16:29 | vague 22 livrée (audits P1 lecture seule post-fix T-028/T-029, cumul 44 P1 / 159 P2 / 227 P3 / 322 Info) | docs/coord-coord-20261229-233403-do0t-report.md |

@@ -965,3 +965,26 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 37 : 0 P1 / 2 P2 / 15 P3 / 12 Info.**
 **Total cumulé (103 audits livrés) : 92 P1 / 261 P2 / 393 P3 / 494 Info.**
+
+## Constats — vague 38 (audits lecture seule — familles de pages restantes)
+
+### Audit 110 — `src/app/materiel/page.tsx` : 1 P1 / 2 P2 / 3 P3 / 3 Info
+
+- **P1** — aucune garde session/rôle (layout rend `children` même sans session, RBAC proxy limité à `/api/`) → `pilotage`/`artiste`/`editeur` lisent l'inventaire par URL (MATRICE `materiel` = admin/gestionnaire/mc). **Note COORD1 : ré-acquisition de lock exigée avant tout correctif.**
+- P2 — requête non bornée/non triée, lien « Nouveau matériel » non conditionné. P3 — état vide absent, cellules `etat`/`localisation` NULL vides, colonnes `alerte`/`rangAlerte` non exposées (choix produit à confirmer).
+- Info : échappement OK, `force-dynamic` cohérent, concordance 4b17.
+
+### Audit 111 — `src/app/echanges/page.tsx` : 1 P1 / 2 P2 / 5 P3 / 7 Info
+
+- **P1-1** — aucun contrôle avant `db.select` → **PII de contacts (nom) + `resume` (notes libres 2000 car.) + `canal` lisibles par TOUT rôle connecté** (`mc`/`artiste`/`pilotage`/`editeur`) alors que la MATRICE `echanges` ET `contacts` = admin+gestionnaire. Même `pilotage` est exclu ici.
+- P2 — aucun filtre portefeuille (`contacts.responsableId`, Q40 ouverte), lien « Nouvel échange » pour rôles sans écriture. P3 — liste non bornée, colonne `date` sélectionnée mais jamais rendue, état vide absent, `resume` non tronqué, `canal` champ libre.
+- Info : `force-dynamic` OK, échappement OK, PII = nom seul (pas d'email/tél), `?? "Contact suprimé"` propre, **arbitrage** : commentaire `autorisation.ts:224` auto-contradictoire (« pilotage en lecture comme echanges » vs MATRICE) à trancher avant garde.
+
+### Audit 112 — `src/app/adherents/[id]/page.tsx` : 2 P1 / 2 P2 / 3 P3 / 4 Info
+
+- **P1-1** — aucune garde session/rôle → visiteur non connecté (layout sans condition) et rôles hors MATRICE lisent la fiche + formulaire + bouton suppression. **P1-2** — `select({id,nom}).from(contacts)` **sans condition** → carnet de contacts entier (noms) dans le `<select>` (email/téléphone NON affichés — contexte partiellement réfuté).
+- P2 — `id` non uuid → 500 (pas de `notFound`), actions d'écriture affichées à `pilotage` (lecture seule). P3 — erreur 409 masquée en message générique, contacts non triés/limités, titre statique `<h1>Adhérent</h1>`.
+- Info : échappement OK, **`version` DÉJÀ envoyée (correctif `2f257ee`, PATCH 400 = réfuté)**, 404 OK, audit antérieur livré.
+
+**Total vague 38 : 4 P1 / 6 P2 / 11 P3 / 14 Info.**
+**Total cumulé (106 audits livrés) : 96 P1 / 267 P2 / 404 P3 / 508 Info.**

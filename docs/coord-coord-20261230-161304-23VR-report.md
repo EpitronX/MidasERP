@@ -262,7 +262,7 @@
 - Commit 2 : `1b7a0fb` (tour 2, creer-administrateur).
 - Commit 3 : `979fd32` + `6ebddb1` (tour 3, sentry.server.config.ts).
 - Commit 4 : `2dcef7d` + `cd514bd` (tour 4, instrumentation-client.ts).
-- Commit 5 : à renseigner — `docs(coord): audit P1 src/db/creer-editeur.ts + clôture tour 5 (23VR)`.
+- Commit 5 : 1afd709 — `docs(coord): audit P1 src/db/creer-editeur.ts + clôture tour 5 (23VR)`.
 
 ## Questions pour COORD1 (suite)
 15. GO pour corriger P1-1 des DEUX scripts de bootstrap (`creer-administrateur.ts` + `creer-editeur.ts`) : journal `audit_log` + confirmation avant promotion silencieuse + message rôle avant/après ? Extraction d'une fonction partagée `src/lib/comptes-bootstrap.ts` avec tests `vi.stubEnv` ?

@@ -8,7 +8,7 @@
 > | coord-20261230-160427-ff3b | actif              | 2026-12-30 16:04          | 2026-12-30 23:34          | audits P1 lecture seule — pages sans garde                                                                    | docs/coord-coord-20261230-160427-ff3b-report.md |
 > | coord-20261230-160428-7k2m | actif              | 2026-12-30T16:04:28+01:00 | 2026-12-31T04:40:00+01:00 | audits P1 lecture seule (86 livrés, 79 P1 cumulés)                                                            | docs/coord-coord-20261230-160428-7k2m-report.md |
 > | coord-20261230-024941-lcln | actif (ACK 20:05Z) | 2026-12-30T01:49:41.984Z  | 2026-12-30T22:17:33Z      | 30 audits, vague 4 close + RSI (4 familles P1)                                                                | docs/coord-20261230-024941-lcln-report.md       |
-> | coord-20261230-160431-c411 | actif              | 2026-12-30 16:04          | 2026-12-31 02:00          | vague 12 : 4 verifications (3 P1/9 P2/9 P3/9 Info, cumul 32/120/154/170), T-055 attente GO, ACK COORD1 absent | docs/coord-20261230-160431-c411-report.md       |
+> | coord-20261230-160431-c411 | actif              | 2026-12-30 16:04          | 2026-12-31 02:45          | vague 13 : 4 verifications (0 P1/4 P2/5 P3/9 Info, cumul 32/124/159/179), T-055 attente GO, ACK COORD1 absent | docs/coord-20261230-160431-c411-report.md       |
 
 | coord-20261230-160429-4b17 | actif | 2026-12-30 16:04:29 | 2026-12-30 20:40:00 | T-036 close + 13 audits P1 (32 P1 + 1 à trancher) — ACK absent | docs/coord-coord-20261230-160429-4b17-report.md |
 

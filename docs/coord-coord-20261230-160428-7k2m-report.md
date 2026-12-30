@@ -44,7 +44,7 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 - Aucun code métier modifié : QA sur état inchangé.
 
 ## Commit
-- (à remplir après exécution du commit docs)
+- Commit 1 (docs session + audits + QA) : 7495f7b. Fichiers : heartbeat, coord-registry.md, coord-log.md, rapport.
 
 ## Questions pour COORD1
 1. ACK COORD1 absent pour coord-20261230-160428-7k2m : confirmer la prise de session.

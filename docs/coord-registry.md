@@ -6,9 +6,9 @@
 |----|--------|-------|--------------|---------|---------|
 | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-30 17:38 | 4 audits P1 livrés | docs/coord-20261230-160415-eaa3-report.md |
 | coord-20261230-160427-ff3b | actif | 2026-12-30 16:04 | 2026-12-30 16:45 | audit P1 src/lib/api.ts | docs/coord-coord-20261230-160427-ff3b-report.md |
-| coord-20261230-160428-7k2m | actif | 2026-12-30T16:04:28+01:00 | 2026-12-30T19:55:00+01:00 | audits P1 lecture seule (27 livrés, 28 P1 cumulés) | docs/coord-coord-20261230-160428-7k2m-report.md |
-| coord-20261230-024941-lcln | actif | 2026-12-30T01:49:41.984Z | 2026-12-30T17:04:35Z | en attente (14 audits P1 livrés, 0 P1) | docs/coord-20261230-024941-lcln-report.md |
-| coord-20261230-160431-c411 | actif | 2026-12-30 16:04 | 2026-12-30 18:35 | vague 4 : 3 audits routes livrés + 1 abandon finance (cumul 11 P1/29 P2/45 P3/45 Info), ACK COORD1 absent | docs/coord-20261230-160431-c411-report.md |
+| coord-20261230-160428-7k2m | actif | 2026-12-30T16:04:28+01:00 | 2026-12-30T20:20:00+01:00 | audits P1 lecture seule (30 livrés, 31 P1 cumulés) | docs/coord-coord-20261230-160428-7k2m-report.md |
+| coord-20261230-024941-lcln | actif | 2026-12-30T01:49:41.984Z | 2026-12-30T18:27:02Z | en attente (16 audits, P1 B6 confirmé non corrigé) | docs/coord-20261230-024941-lcln-report.md |
+| coord-20261230-160431-c411 | actif | 2026-12-30 16:04 | 2026-12-30 19:05 | vague 5 : gardes 111 pages (0 P1/23 P2/29 P3/31 Info, DF3 rétracté), ACK COORD1 absent | docs/coord-20261230-160431-c411-report.md |
 | coord-20261230-160429-4b17 | actif | 2026-12-30 16:04:29 | 2026-12-30 18:15:00 | T-036 close + 6 audits P1 (12 P1 + 1 à trancher) — P1 billetterie confirmé — ACK absent | docs/coord-coord-20261230-160429-4b17-report.md |
 | coord-20261230-014651-r3x9 | libre | 2026-12-30T16:20:00Z | 2026-12-30T18:05:00Z | session close — 9 audits (19 P1) + commit f88705a ; en attente GO/ACK | docs/coord-coord-20261230-014651-r3x9-report.md |
 | coord-20261230-161304-23VR | libre (5 audits P1 livrés ; ACK COORD1 absent) | 2026-12-30T15:13:04Z | 2026-12-30T16:02:00Z | terminé — audits P1 : erreurs.ts (0/4/6), creer-administrateur.ts (1/3/4), sentry.server.config.ts (2/4/6+6I), instrumentation-client.ts (3/3/5+11I), creer-editeur.ts (1/2/3+7I) ; locks libérés | docs/coord-coord-20261230-161304-23VR-report.md |

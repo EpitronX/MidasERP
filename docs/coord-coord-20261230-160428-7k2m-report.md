@@ -284,3 +284,27 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 10 : 5 P1 / 9 P2 / 14 P3 / 14 Info.**
 **Total cumulé (27 audits livrés) : 28 P1 / 71 P2 / 105 P3 / 128 Info.**
+
+## Constats — vague 11 (audits lecture seule)
+
+### Audit 29 — `src/app/api/evenements/[id]/diffusion/route.ts` : 2 P1 / 2 P2 / 3 P3 / 5 Info
+- **P1-1** — `route.ts:19-27` : aucun contrôle `accesAutorise(session, evenement.responsableId)` après le 404 → un gestionnaire/mc hors portefeuille lit la diffusion d'un événement d'autrui (200 au lieu de 404).
+- **P1-2** — `route.ts:49-50` : le GET déclenche `creerLignesDiffusionPourEvenement(id)` (écriture) sans vérifier le responsable → écriture hors périmètre, même contournement. **Lié à T-042 (A_FAIRE, libre)** : fusionner le fix dans `src/lib/diffusion.ts` + appelant.
+- P2-1 — 0 test de route. P2-2 — GET mutateur sans audit (et `pilotage` lecture seule peut déclencher l'écriture).
+- P3 : requête dupliquée (:29-44 vs :51-66), `[id]` non uuid → 500, race sur l'insert à la volée → 23505 → 500.
+- Info : aucun appel externe, aucun secret exposé, codes conformes, locks diffusion historiques n'existent plus.
+
+### Audit 30 — `src/app/api/chatter/mentions/route.ts` : 1 P1 / 2 P2 / 2 P3 / 4 Info
+- **P1-1** — `route.ts:20,42,51` : le corps des messages est livré sans vérifier que le mentionné a `lecture` sur `tableDroitPour(entiteType)` → un `mc` mentionné dans un fil `paiements` (où il n'a aucun droit) reçoit `corps` + `entiteId`. Le statut « ✅ RÉSOLU (16bd76b) » de `phase-3-plan-developpement.md:31` est **trompeur** (seul le RBAC chatterMentions l'est, pas l'option D de scopage par ligne).
+- P2-1 — les 3 tests n'assertent jamais le `.where(utilisateurId)` → suppression accidentelle du filtre horizontal passerait en vert. P2-2 — `artiste`/`editeur` reçoivent un badge de compteur mais 403 partout (notification morte, incohérence deny-by-default).
+- P3 — `.limit(50)` fixe sans curseur, branche 500 jamais testée.
+- Info : filtre `actif` non applicable (pas de colonne), codes HTTP conformes, **la même fuite sort aussi par le push** (`chatter/route.ts:115-125`, `corps.slice(0,200)`), rapports antérieurs à mettre à jour (`constats-securite-routes-16…` obsolète, plan « RÉSOLU » trompeur).
+
+### Audit 31 — `src/lib/chatter.ts` : 0 P1 / 2 P2 / 3 P3 / 5 Info
+- P2-1 — `extraireIdsMentionnes` (`:40-46`) sans filtre d'accès : le déni d'accès ne se joue que sur l'existence → fuite via la boîte de mentions (racine commune à l'audit 30).
+- P2-2 — `MENTION_REGEX` (`:34`) accepte des ids non-UUID (36 tirets) → cast 22P02 **après** l'insertion du message → 500 post-commit + doublon au retry.
+- P3 : `valeur in CHATTER_ENTITES` remonte la chaîne de prototypes (`:19`, fail-closed aujourd'hui → `Object.hasOwn`), `jetonMention` sans échappement `]`/`(` + spoofing de nom affiché (`:74-76`), 6 tests avec trous (0 test `tableDroitPour`).
+- Info : énumération fermée deny-by-default ✓, dédup ids ✓, pas de ReDoS (flag `g` partagé à documenter), échappement React sûr (aucun `dangerouslySetInnerHTML`).
+
+**Total vague 11 : 3 P1 / 6 P2 / 8 P3 / 14 Info.**
+**Total cumulé (30 audits livrés) : 31 P1 / 77 P2 / 113 P3 / 142 Info.**

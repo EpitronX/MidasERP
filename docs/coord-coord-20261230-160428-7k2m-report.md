@@ -516,3 +516,26 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 19 : 2 P1 / 11 P2 / 16 P3 / 15 Info.**
 **Total cumulé (51 audits livrés) : 48 P1 / 131 P2 / 199 P3 / 240 Info.**
+
+## Constats — vague 20 (audits lecture seule)
+
+### Audit 56 — `src/lib/modules-sandbox.ts` : 3 P1 / 4 P2 / 2 P3 / 4 Info
+
+- **P1-1** — `modules-sandbox.ts:69` : `timeoutMs: 2000` sans `runInWorker: true` → le SDK Extism rc13 **rejette systématiquement** `createPlugin` (`TypeError: "timeout" requires "runInWorker"`, vérifié empiriquement) → **exécution des modules 100 % cassée en prod, en 500**.
+- **P1-2** — `createPlugin` + `construireFonctionsHote` appelés hors du `try` (l.62-72 vs l.74) → toute exception sort en 500 au lieu du 422 contractuel, `finally plugin.close()` jamais atteint.
+- **P1-3** — hachage SHA-256 du binaire (`wasmHacheSha256`) **jamais re-vérifié** à l'exécution → TOCTOU disque, contournement possible de la revue d'approbation.
+- P2 : `memory.maxPages` ne borne PAS la mémoire guest (commentaire inexact, DoS possible), entrées/sorties non bornées, message d'erreur brut renvoyé au client (fuite d'implémentation), 0 test d'exécution (raison pour laquelle P1-1 est passé inaperçu).
+- P3 : `plugin.close()` peut masquer le résultat, `capacitesApprouvees` non typé défensivement.
+- Info : allowlist D3 ✓, `useWasi: false` ✓, `allowedHosts: []` + `allowedPaths: {}` ✓ (aucune fuite réseau/disque/env), format d'entrée borné.
+
+### Audit 57 — `src/app/api/modules-actifs/[slug]/executer/route.ts` : 1 P1 / 3 P2 / 5 P3 / 7 Info
+
+- **P1-1 (connu/redondé)** — aucun `verifierDroit` (seule une session) et `/api/modules-actifs` absent de `PREFIXES_RBAC` (`correspond()` exige une frontière `/`) → `artiste`/`pilotage`/`editeur` peuvent déclencher une exécution, à l'encontre du deny-by-default (atténué : capacités lecture seule, abonnement contrôlé amont, sandbox bornée). Q213/Q294 ouverte.
+- P2-1 — `request.json()` non canonné → 500. P2-2 — `entree: z.unknown()` non bornée + corps sans plafond (DoS). P2-3 (nouveau) — commentaire annonçant `redirect: "error"` + filtre `raisonPropageable` **non implémenté** → `X-REGISTRE-SECRET` réexpédié vers un hôte d'un 3xx.
+- P3 : slug brut sans zod, tous les échecs amont recompilés en 503 (404/403/422/401 perdus), 0 test, aucun rate-limit, indexation `RAISONS_CONNUES[brut]` sans garde `hasOwnProperty` côté UI (crash React possible).
+- Info : route orpheline confirmée pour l'autre porte, D13 conforme (timeout 5 s, replis, secret fail-closed), T-031/035 non régressés, page `/modules-actifs` protégée par session.
+
+### Audit 58 — `src/app/login/page.tsx` : ARRÊTÉ — verrou `lock-t046b-audit-recon.md` `Statut: locké` (recon-t046b, périmètre `/login`). Aucun audit réalisé.
+
+**Total vague 20 : 4 P1 / 7 P2 / 7 P3 / 11 Info (2 audits livrés, 1 arrêté sur lock).**
+**Total cumulé (53 audits livrés) : 52 P1 / 138 P2 / 206 P3 / 251 Info.**

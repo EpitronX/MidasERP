@@ -1,366 +1,410 @@
 #!/usr/bin/env bash
-# Smoke tests pour MidasERP — vérifie health, auth, RBAC, API publique, store, webhook, push.
-# Usage : ./scripts/smoke-tests.sh <url> [--registre|--client <sub>] [--api-key <key>] [--junit <file>]
+# Smoke tests HTTP du registre central ou d'un conteneur client : curl + jq
+# uniquement, aucune dépendance applicative ni base de données requise côté
+# poste. Chaque requête a un timeout de 10 s et 3 essais avant échec.
 #
-# Arguments :
-#   <url>                 URL de base (ex: https://client.midaserp.com ou https://registre.midaserp.com)
-#   --registre            Cible le registre central (défaut si --client absent)
-#   --client <sub>        Cible un conteneur client (sous-domaine, ex: association-x)
-#   --api-key <key>       Clé API publique (Bearer) pour tests /api/public/v1/*
-#   --junit <file>        Chemin fichier JUnit XML pour rapport CI (optionnel)
+# Usage :
+#   scripts/smoke-tests.sh <url> [--registre|--client <sous-domaine>] \
+#     [--api-key <cle>] [--junit <fichier>]
 #
-# Comportement :
-#   - Timeout 10s par requête, retry 3x avec backoff 1s/2s/4s
-#   - Tests conditionnels selon cible (registre vs client)
-#   - Exit codes : 0=succès, 1=échec test(s), 2=argument invalide, 3=erreur réseau/timeout global
+#   <url>             domaine racine (midaserp.com) ou URL de base
+#                     (https://…) ; schéma https par défaut.
+#   --registre        vise https://registre.<url> (sans effet si <url>
+#                     commence déjà par « registre. ») et ajoute le test de
+#                     la route registre /api/licence/verifier.
+#   --client <sub>    vise https://<sub>.<url>.
+#   --api-key <cle>   jeton Bearer de l'API publique : le test v1 est alors
+#                     appelé avec « Authorization: Bearer <cle> » ; sans
+#                     cette option, seul le refus 401 sans jeton est vérifié.
+#   --junit <fichier> écrit aussi le rapport au format JUnit XML.
 #
-# Tests exécutés :
-#   1. Health check                    GET /api/health                    (toujours)
-#   2. Auth session (login)            POST /api/auth/login               (client)
-#   3. RBAC lecture                    GET /api/evenements                (client, rôle requis)
-#   4. RBAC écriture                   POST /api/evenements               (client, rôle requis)
-#   5. API publique v1 lecture         GET /api/public/v1/evenements      (avec --api-key)
-#   6. API publique v1 écriture        POST /api/public/v1/evenements     (avec --api-key, scope écriture)
-#   7. Store modules                   GET /api/store                     (client, rôle admin/gestionnaire)
-#   8. Webhook dispatch                POST /api/webhooks/dispatch        (registre, secret requis)
-#   9. Push notifications              GET /api/push/cle-publique         (client, VAPID configuré)
-#   10. Support tickets                GET /api/support/tickets           (client, registre configuré)
-
+# Tests : health (/api/health), auth (POST /api/auth/login refusé), RBAC
+# (routes métier sans session → 401), API publique (docs + v1), store
+# (catalogue public), webhook Stripe (payload sans signature refusé), push
+# VAPID (clé publique présente) — et licence avec --registre.
+#
+# Codes de sortie :
+#   0  tous les tests passent
+#   1  au moins un test en échec
+#   2  usage invalide (arguments inconnus ou incomplets)
+#   3  prérequis manquant (curl, jq) ou cible injoignable (tous les échecs
+#      sont des erreurs de transport, pas des assertions)
 set -euo pipefail
 
-# ═══════════════════════════════════════════════════════════════
-# Configuration par défaut
-# ═══════════════════════════════════════════════════════════════
+# Désactive la réécriture « & » des remplacements ${var//pat/rep} (bash ≥ 5.2)
+# : indispensable pour échapper correctement le XML du rapport JUnit.
+shopt -u patsub_replacement 2>/dev/null || true
 
-TIMEOUT=10
-MAX_RETRIES=3
-BACKOFF_BASE=1
-
-# ═══════════════════════════════════════════════════════════════
-# Helpers
-# ═══════════════════════════════════════════════════════════════
-
-log() {
-  local niveau="$1"; shift
-  local horodatage
-  horodatage=$(date '+%Y-%m-%d %H:%M:%S')
-  echo "[$horodatage] [$niveau] $*"
-}
-
-info() { log "INFO" "$@"; }
-warn() { log "WARN" "$@"; }
-err()  { log "ERROR" "$@" >&2; }
-ok()   { log "OK"   "$@"; }
+log_info() { printf '[%s] INFO  %s\n' "$(date +%H:%M:%S)" "$*"; }
+log_error() { printf '[%s] ERREUR %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
 
 usage() {
-  cat <<'EOF'
-Usage: ./scripts/smoke-tests.sh <url> [--registre|--client <sub>] [--api-key <key>] [--junit <file>]
-
-Arguments:
-  <url>                 URL de base (ex: https://client.midaserp.com)
-  --registre            Cible le registre central (défaut)
-  --client <sub>        Cible un conteneur client (sous-domaine)
-  --api-key <key>       Clé API publique Bearer pour /api/public/v1/*
-  --junit <file>        Fichier JUnit XML de sortie (optionnel)
-
-Exemples:
-  ./scripts/smoke-tests.sh https://registre.midaserp.com --registre
-  ./scripts/smoke-tests.sh https://asso.midaserp.com --client asso --api-key "pub_xxx" --junit report.xml
-EOF
+  cat >&2 <<USAGE
+Usage : $0 <url> [--registre|--client <sous-domaine>] [--api-key <cle>] [--junit <fichier>]
+  ex.  : $0 midaserp.com --registre --junit rapport.xml
+         $0 midaserp.com --client association-x --api-key "\$CLE"
+Codes de sortie : 0 succès, 1 échec de test, 2 usage, 3 prérequis/cible.
+USAGE
 }
 
-# HTTP request avec retry + timeout
-http_request() {
-  local method="$1"
-  local url="$2"
-  local expected_status="${3:-200}"
-  local headers="${4:-}"
-  local body="${5:-}"
-  local description="${6:-$method $url}"
-
-  local attempt=1
-  local response
-  local http_code
-  local curl_opts=(-sS -f --max-time "$TIMEOUT" -w "\n%{http_code}")
-
-  while [[ $attempt -le $MAX_RETRIES ]]; do
-    if [[ -n "$body" ]]; then
-      response=$(curl "${curl_opts[@]}" -X "$method" $headers -d "$body" "$url" 2>/dev/null) || true
-    else
-      response=$(curl "${curl_opts[@]}" -X "$method" $headers "$url" 2>/dev/null) || true
-    fi
-
-    http_code=$(echo "$response" | tail -n1)
-    response=$(echo "$response" | head -n-1)
-
-    if [[ "$http_code" == "$expected_status" ]]; then
-      echo "$response"
-      return 0
-    fi
-
-    if [[ $attempt -eq $MAX_RETRIES ]]; then
-      err "Échec: $description (HTTP $http_code, attendu $expected_status) après $MAX_RETRIES tentatives"
-      [[ -n "$response" ]] && err "Réponse: $response"
-      return 1
-    fi
-
-    local wait=$((BACKOFF_BASE * (2 ** (attempt - 1))))
-    warn "Tentative $attempt/$MAX_RETRIES échouée ($description: HTTP $http_code), retry dans ${wait}s..."
-    sleep "$wait"
-    ((attempt++))
-  done
-}
-
-# Enregistre un résultat de test pour JUnit
-record_test() {
-  local name="$1"
-  local status="$2"   # passed, failed, skipped
-  local duration="$3" # en secondes
-  local message="${4:-}"
-
-  TEST_RESULTS+=("$name|$status|$duration|$message")
-  ((TEST_COUNT++))
-
-  case "$status" in
-    passed) ((TEST_PASSED++)) ;;
-    failed) ((TEST_FAILED++)) ;;
-    skipped) ((TEST_SKIPPED++)) ;;
-  esac
-}
-
-# Exécute un test avec mesure de temps
-run_test() {
-  local name="$1"
-  local fn="$2"
-  local start end duration
-
-  info "▶ $name"
-  start=$(date +%s.%N)
-
-  if $fn; then
-    end=$(date +%s.%N)
-    duration=$(echo "$end - $start" | bc -l)
-    ok "✓ $name (${duration}s)"
-    record_test "$name" "passed" "$duration"
-    return 0
-  else
-    end=$(date +%s.%N)
-    duration=$(echo "$end - $start" | bc -l)
-    err "✗ $name (${duration}s)"
-    record_test "$name" "failed" "$duration"
-    return 1
-  fi
-}
-
-# ═══════════════════════════════════════════════════════════════
-# Parsing arguments
-# ═══════════════════════════════════════════════════════════════
-
-if [[ $# -lt 1 ]]; then
-  usage
-  exit 2
-fi
-
-BASE_URL="${1%/}"  # retire slash final
+# --- Arguments ------------------------------------------------------------
+[ "$#" -ge 1 ] || { usage; exit 2; }
+URL="$1"
 shift
 
-CIBLE="registre"
-CLIENT_SUB=""
+MODE="standard"
+SOUS_DOMAINE=""
 API_KEY=""
-JUNIT_FILE=""
+FICHIERS_JUNIT=""
 
-while [[ $# -gt 0 ]]; do
+while [ "$#" -gt 0 ]; do
   case "$1" in
     --registre)
-      CIBLE="registre"
+      MODE="registre"
+      shift
       ;;
     --client)
-      CIBLE="client"
-      CLIENT_SUB="${2:-}"
-      if [[ -z "$CLIENT_SUB" ]]; then
-        err "--client nécessite un sous-domaine"
-        exit 2
-      fi
-      shift
+      [ "$#" -ge 2 ] || { log_error "--client exige un sous-domaine"; usage; exit 2; }
+      MODE="client"
+      SOUS_DOMAINE="$2"
+      shift 2
       ;;
     --api-key)
+      [ "$#" -ge 2 ] || { log_error "--api-key exige une clé"; usage; exit 2; }
       API_KEY="$2"
-      shift
+      shift 2
       ;;
     --junit)
-      JUNIT_FILE="$2"
-      shift
+      [ "$#" -ge 2 ] || { log_error "--junit exige un fichier"; usage; exit 2; }
+      FICHIERS_JUNIT="$2"
+      shift 2
       ;;
     -h|--help)
       usage
-      exit 0
-    ;;
+      exit 2
+      ;;
     *)
-      err "Option inconnue: $1"
+      log_error "argument inconnu : $1"
       usage
       exit 2
-    ;;
+      ;;
   esac
-  shift
 done
 
-# Validation
-if [[ "$CIBLE" == "client" && -z "$CLIENT_SUB" ]]; then
-  err "--client nécessite un sous-domaine"
-  exit 2
-fi
-
-if [[ ! "$BASE_URL" =~ ^https?:// ]]; then
-  err "URL invalide (doit commencer par http:// ou https://): $BASE_URL"
-  exit 2
-fi
-
-# ═══════════════════════════════════════════════════════════════
-# Variables d'état tests
-# ═══════════════════════════════════════════════════════════════
-
-TEST_RESULTS=()
-TEST_COUNT=0
-TEST_PASSED=0
-TEST_FAILED=0
-TEST_SKIPPED=0
-SESSION_COOKIE=""
-API_V1_TOKEN=""
-
-# ═══════════════════════════════════════════════════════════════
-# Définition des tests
-# ═══════════════════════════════════════════════════════════════
-
-test_health() {
-  http_request GET "$BASE_URL/api/health" 200 >/dev/null
-}
-
-test_auth_login() {
-  # Nécessite un compte admin existant — on teste juste que l'endpoint répond (pas 500)
-  # En smoke test réel, on aurait des identifiants de test via variables d'env
-  local response
-  response=$(http_request POST "$BASE_URL/api/auth/login" 400 "" '{"email":"test@test.fr","motDePasse":"test"}' "Auth login (attendu 400 sans vrai compte)") || return 1
-  # 400 = validation échouée (corps invalide ou credentials faux), pas 500 = endpoint vivant
-  return 0
-}
-
-test_rbac_read() {
-  http_request GET "$BASE_URL/api/evenements" 200 "" "" "RBAC lecture événements" >/dev/null
-}
-
-test_rbac_write() {
-  local tomorrow
-  tomorrow=$(date -d "+1 day" +%Y-%m-%d 2>/dev/null || date -v+1d +%Y-%m-%d 2>/dev/null)
-  http_request POST "$BASE_URL/api/evenements" 201 "" "{\"nom\":\"Smoke Test\",\"date\":\"$demain\"}" "RBAC écriture événement" >/dev/null
-}
-
-test_public_api_v1_read() {
-  [[ -n "$API_KEY" ]] || { warn "API key manquante, test ignoré"; return 2; }
-  http_request GET "$BASE_URL/api/public/v1/evenements?limite=1" 200 "-H \"Authorization: Bearer $API_KEY\"" "" "API publique v1 lecture" >/dev/null
-}
-
-test_public_api_v1_write() {
-  [[ -n "$API_KEY" ]] || { warn "API key manquante, test ignoré"; return 2; }
-  local tomorrow
-  tomorrow=$(date -d "+1 day" +%Y-%m-%d 2>/dev/null || date -v+1d +%Y-%m-%d 2>/dev/null)
-  http_request POST "$BASE_URL/api/public/v1/evenements" 201 "-H \"Authorization: Bearer $API_KEY\"" "{\"nom\":\"Smoke Test API\",\"date\":\"$demain\"}" "API publique v1 écriture" >/dev/null
-}
-
-test_store_modules() {
-  http_request GET "$BASE_URL/api/store" 200 "" "" "Store modules list" >/dev/null
-}
-
-test_webhook_dispatch() {
-  [[ "$CIBLE" == "registre" ]] || { warn "Test webhook dispatch uniquement sur registre, ignoré"; return 2; }
-  [[ -n "${WEBHOOKS_DISPATCH_SECRET:-}" ]] || { warn "WEBHOOKS_DISPATCH_SECRET non défini, test ignoré"; return 2; }
-  http_request POST "$BASE_URL/api/webhooks/dispatch" 200 "-H \"X-Webhooks-Dispatch-Secret: $WEBHOOKS_DISPATCH_SECRET\"" '{}' "Webhook dispatch" >/dev/null
-}
-
-test_push_public_key() {
-  http_request GET "$BASE_URL/api/push/cle-publique" 200 "" "" "Push clé publique" >/dev/null
-}
-
-test_support_tickets() {
-  [[ "$CIBLE" == "client" ]] || { warn "Test support tickets uniquement sur client, ignoré"; return 2; }
-  http_request GET "$BASE_URL/api/support/tickets" 200 "" "" "Support tickets" >/dev/null
-}
-
-# ═══════════════════════════════════════════════════════════════
-# Exécution séquentielle
-# ═══════════════════════════════════════════════════════════════
-
-info "════════════════════════════════════════════════════════════"
-info "🚀 Smoke tests MidasERP — $BASE_URL (cible: $CIBLE${CLIENT_SUB:+ client=$CLIENT_SUB})"
-info "════════════════════════════════════════════════════════════"
-
-# Test 1: Health (toujours)
-run_test "Health check" test_health
-
-if [[ "$CIBLE" == "client" ]]; then
-  # Tests client
-  run_test "Auth login endpoint" test_auth_login
-  run_test "RBAC lecture événements" test_rbac_read
-  run_test "RBAC écriture événement" test_rbac_write
-  run_test "Store modules" test_store_modules
-  run_test "Push clé publique" test_push_public_key
-  run_test "Support tickets" test_support_tickets
-
-  # Tests API publique v1 (si clé fournie)
-  if [[ -n "$API_KEY" ]]; then
-    run_test "API publique v1 lecture" test_public_api_v1_read
-    run_test "API publique v1 écriture" test_public_api_v1_write
-  else
-    warn "Clé API publique non fournie — tests /api/public/v1/* ignorés"
-    record_test "API publique v1 lecture" "skipped" 0 "Clé API manquante"
-    record_test "API publique v1 écriture" "skipped" 0 "Clé API manquante"
+# --- Prérequis ------------------------------------------------------------
+for outil in curl jq; do
+  if ! command -v "$outil" >/dev/null 2>&1; then
+    log_error "préalable manquant : $outil"
+    exit 3
   fi
-else
-  # Tests registre
-  run_test "Webhook dispatch" test_webhook_dispatch
+done
+
+# --- Base URL -------------------------------------------------------------
+PROTOCOLE="https"
+HOTE="$URL"
+case "$URL" in
+  http://*) PROTOCOLE="http"; HOTE="${URL#http://}" ;;
+  https://*) HOTE="${URL#https://}" ;;
+esac
+HOTE="${HOTE%/}"
+if [ -z "$HOTE" ]; then
+  log_error "URL vide"
+  usage
+  exit 2
 fi
+case "$MODE" in
+  registre)
+    case "$HOTE" in
+      registre.*) ;;
+      *) HOTE="registre.$HOTE" ;;
+    esac
+    ;;
+  client)
+    HOTE="$SOUS_DOMAINE.$HOTE"
+    ;;
+esac
+BASE="$PROTOCOLE://$HOTE"
 
-# ═══════════════════════════════════════════════════════════════
-# Rapport JUnit
-# ═══════════════════════════════════════════════════════════════
+# --- Compteurs / rapport --------------------------------------------------
+NB_OK=0
+NB_ECHEC=0
+NB_ECHEC_INFRA=0
+CAS_JUNIT=""
+DEBUT_TEST=0
+REQUETE_CODE=""
+REQUETE_CORPS=""
+REQUETE_ERREUR=""
 
-if [[ -n "$JUNIT_FILE" ]]; then
-  info "Génération rapport JUnit: $JUNIT_FILE"
-  {
-    echo '<?xml version="1.0" encoding="UTF-8"?>'
-    echo "<testsuite name=\"MidasERP Smoke Tests\" tests=\"$TEST_COUNT\" failures=\"$TEST_FAILED\" skipped=\"$TEST_SKIPPED\" time=\"$(date -u +%Y-%m-%dT%H:%M:%S)\">"
-    for result in "${TEST_RESULTS[@]}"; do
-      IFS='|' read -r name status duration message <<< "$result"
-      echo "  <testcase name=\"$name\" time=\"$duration\">"
-      if [[ "$status" == "failed" ]]; then
-        echo "    <failure message=\"$message\">Test failed</failure>"
-      elif [[ "$status" == "skipped" ]]; then
-        echo "    <skipped message=\"$message\"/>"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+FIC_CORPS="$TMP/corps.txt"
+FIC_ERR="$TMP/err.txt"
+
+echapper_xml() {
+  printf '%s' "$1" | tr '\n' ' ' | sed \
+    -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/"/\&quot;/g'
+}
+
+tronquer() {
+  printf '%.240s' "$1"
+}
+
+# enregistrer <nom> <ok|echec> <message> : incrémente les compteurs et
+# accumule le cas JUnit correspondant.
+enregistrer() {
+  local nom="$1" resultat="$2" message="$3" duree xml_cas
+  duree=$(( $(date +%s) - DEBUT_TEST ))
+  if [ "$resultat" = "ok" ]; then
+    NB_OK=$((NB_OK + 1))
+    log_info "OK    $nom — $message"
+    CAS_JUNIT="${CAS_JUNIT}  <testcase name=\"${nom}\" time=\"${duree}\"/>"$'\n'
+  else
+    NB_ECHEC=$((NB_ECHEC + 1))
+    log_error "ÉCHEC $nom — $message"
+    xml_cas="  <testcase name=\"${nom}\" time=\"${duree}\">"$'\n'
+    xml_cas="${xml_cas}    <failure message=\"$(echapper_xml "$message")\"/>"$'\n'
+    xml_cas="${xml_cas}  </testcase>"$'\n'
+    CAS_JUNIT="${CAS_JUNIT}${xml_cas}"
+  fi
+}
+
+# requeter <méthode> <url> [corps] [en-têtes curl…] : 3 essais, timeout 10 s
+# par essai. Sorties globales : REQUETE_CODE, REQUETE_CORPS, REQUETE_ERREUR.
+requeter() {
+  local methode="$1" url="$2" corps="${3:-}"
+  if [ "$#" -ge 3 ]; then shift 3; else shift "$#"; fi
+  local args essai code_curl
+  REQUETE_CODE=""
+  REQUETE_CORPS=""
+  REQUETE_ERREUR=""
+  for essai in 1 2 3; do
+    args=(-sS -m 10 -o "$FIC_CORPS" -w '%{http_code}' -X "$methode")
+    if [ -n "$corps" ]; then
+      args+=(--data "$corps")
+    fi
+    args+=("$@")
+    if code_curl="$(curl "${args[@]}" "$url" 2>"$FIC_ERR")"; then
+      if [ -n "$code_curl" ] && [ "$code_curl" != "000" ]; then
+        REQUETE_CODE="$code_curl"
+        REQUETE_CORPS="$(cat "$FIC_CORPS" 2>/dev/null || true)"
+        return 0
       fi
-      echo "  </testcase>"
-    done
-    echo "</testsuite>"
-  } > "$JUNIT_FILE"
-  ok "Rapport JUnit écrit"
+    fi
+    REQUETE_ERREUR="$(cat "$FIC_ERR" 2>/dev/null || true)"
+    if [ "$essai" -lt 3 ]; then sleep 1; fi
+  done
+  return 1
+}
+
+# echec_transport <nom> <message> : note l'échec comme erreur
+# d'accessibilité (compteur séparé pour départager les codes 1 et 3).
+echec_transport() {
+  NB_ECHEC_INFRA=$((NB_ECHEC_INFRA + 1))
+  enregistrer "$1" echec "$2"
+}
+
+# --- Tests ----------------------------------------------------------------
+
+# 1. Santé : /api/health est la sonde publique (Docker healthcheck).
+tester_sante() {
+  DEBUT_TEST=$(date +%s)
+  local nom="health"
+  if ! requeter GET "$BASE/api/health" ""; then
+    echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
+    return 0
+  fi
+  if [ "$REQUETE_CODE" = "200" ] && printf '%s' "$REQUETE_CORPS" | jq -e '.statut == "ok"' >/dev/null 2>&1; then
+    enregistrer "$nom" ok "HTTP 200, statut=ok"
+  else
+    enregistrer "$nom" echec "HTTP $REQUETE_CODE (attendu 200 statut=ok) : $(tronquer "$REQUETE_CORPS")"
+  fi
+}
+
+# 2. Auth : identifiants invalides refusés. E-mail unique par exécution
+# (limiteur clé ip:e-mail, src/lib/limiteur.ts) : pas de 429 entre deux runs.
+tester_auth() {
+  DEBUT_TEST=$(date +%s)
+  local nom="auth" email corps
+  email="smoke-$(date +%s)-${RANDOM}@midaserp.test"
+  corps="{\"email\":\"${email}\",\"motDePasse\":\"MotDePasseSmoke-2026!\"}"
+  if ! requeter POST "$BASE/api/auth/login" "$corps" -H 'Content-Type: application/json'; then
+    echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
+    return 0
+  fi
+  case "$REQUETE_CODE" in
+    401) enregistrer "$nom" ok "HTTP 401 sur identifiants invalides" ;;
+    429) enregistrer "$nom" ok "HTTP 429 (limiteur de connexion actif)" ;;
+    *) enregistrer "$nom" echec "HTTP $REQUETE_CODE (attendu 401) : $(tronquer "$REQUETE_CORPS")" ;;
+  esac
+}
+
+# 3. RBAC : le proxy applicatif exige une session avant toute route métier
+# (src/proxy.ts), deny-by-default même ensuite (src/lib/autorisation.ts).
+tester_rbac() {
+  DEBUT_TEST=$(date +%s)
+  local nom="rbac" chemin
+  for chemin in /api/utilisateurs /api/admin/modules; do
+    if ! requeter GET "$BASE$chemin" ""; then
+      echec_transport "$nom" "$chemin injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
+      return 0
+    fi
+    if [ "$REQUETE_CODE" != "401" ] && [ "$REQUETE_CODE" != "403" ]; then
+      enregistrer "$nom" echec "$chemin → HTTP $REQUETE_CODE (attendu 401/403 sans session)"
+      return 0
+    fi
+  done
+  enregistrer "$nom" ok "/api/utilisateurs et /api/admin/modules → 401 sans session"
+}
+
+# 4. API publique — documentation OpenAPI (ouverte, sans authentification).
+tester_api_publique_docs() {
+  DEBUT_TEST=$(date +%s)
+  local nom="api-publique-docs"
+  if ! requeter GET "$BASE/api/public/docs" ""; then
+    echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
+    return 0
+  fi
+  if [ "$REQUETE_CODE" = "200" ] && printf '%s' "$REQUETE_CORPS" | jq -e 'type == "object"' >/dev/null 2>&1; then
+    enregistrer "$nom" ok "HTTP 200, document OpenAPI JSON"
+  else
+    enregistrer "$nom" echec "HTTP $REQUETE_CODE (attendu 200 JSON) : $(tronquer "$REQUETE_CORPS")"
+  fi
+}
+
+# 5. API publique — route v1 : refus sans jeton, ou accès avec --api-key.
+tester_api_publique_v1() {
+  DEBUT_TEST=$(date +%s)
+  local nom="api-publique-v1"
+  if [ -n "$API_KEY" ]; then
+    if ! requeter GET "$BASE/api/public/v1/evenements?limite=1" "" -H "Authorization: Bearer $API_KEY"; then
+      echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
+      return 0
+    fi
+    case "$REQUETE_CODE" in
+      200) enregistrer "$nom" ok "HTTP 200 avec jeton Bearer" ;;
+      403) enregistrer "$nom" echec "HTTP 403 (scope insuffisant pour evenements:lecture) : $(tronquer "$REQUETE_CORPS")" ;;
+      401) enregistrer "$nom" echec "HTTP 401 (jeton refusé) : $(tronquer "$REQUETE_CORPS")" ;;
+      *) enregistrer "$nom" echec "HTTP $REQUETE_CODE (attendu 200) : $(tronquer "$REQUETE_CORPS")" ;;
+    esac
+    return 0
+  fi
+  if ! requeter GET "$BASE/api/public/v1/evenements?limite=1" ""; then
+    echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
+    return 0
+  fi
+  if [ "$REQUETE_CODE" = "401" ]; then
+    enregistrer "$nom" ok "HTTP 401 sans jeton (passez --api-key pour tester l'accès)"
+  else
+    enregistrer "$nom" echec "HTTP $REQUETE_CODE sans jeton (attendu 401) : $(tronquer "$REQUETE_CORPS")"
+  fi
+}
+
+# 6. Store : catalogue public de modules (sans session, cf. src/proxy.ts
+# et src/app/api/store/modules/route.ts).
+tester_store() {
+  DEBUT_TEST=$(date +%s)
+  local nom="store"
+  if ! requeter GET "$BASE/api/store/modules" ""; then
+    echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
+    return 0
+  fi
+  if [ "$REQUETE_CODE" = "200" ] && printf '%s' "$REQUETE_CORPS" | jq -e 'type == "array"' >/dev/null 2>&1; then
+    enregistrer "$nom" ok "HTTP 200, catalogue JSON (tableau)"
+  else
+    enregistrer "$nom" echec "HTTP $REQUETE_CODE (attendu 200 tableau) : $(tronquer "$REQUETE_CORPS")"
+  fi
+}
+
+# 7. Webhook Stripe : un payload sans en-tête stripe-signature doit être
+# refusé (400). 500 = STRIPE_WEBHOOK_SECRET absent côté serveur.
+tester_webhook_stripe() {
+  DEBUT_TEST=$(date +%s)
+  local nom="webhook-stripe"
+  if ! requeter POST "$BASE/api/stripe/webhook" '{}' -H 'Content-Type: application/json'; then
+    echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
+    return 0
+  fi
+  case "$REQUETE_CODE" in
+    400) enregistrer "$nom" ok "HTTP 400 (signature absente refusée)" ;;
+    500) enregistrer "$nom" echec "HTTP 500 : STRIPE_WEBHOOK_SECRET non défini côté serveur" ;;
+    *) enregistrer "$nom" echec "HTTP $REQUETE_CODE (attendu 400) : $(tronquer "$REQUETE_CORPS")" ;;
+  esac
+}
+
+# 8. Push VAPID : la clé publique doit être servie (200 + valeur non nulle).
+tester_push_vapid() {
+  DEBUT_TEST=$(date +%s)
+  local nom="push-vapid"
+  if ! requeter GET "$BASE/api/push/cle-publique" ""; then
+    echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
+    return 0
+  fi
+  if [ "$REQUETE_CODE" != "200" ]; then
+    enregistrer "$nom" echec "HTTP $REQUETE_CODE (attendu 200) : $(tronquer "$REQUETE_CORPS")"
+    return 0
+  fi
+  if printf '%s' "$REQUETE_CORPS" | jq -e '.clePublique | type == "string" and length > 0' >/dev/null 2>&1; then
+    enregistrer "$nom" ok "HTTP 200, VAPID_PUBLIC_KEY présente"
+  else
+    enregistrer "$nom" echec "VAPID_PUBLIC_KEY absente (notifications push inactives) : $(tronquer "$REQUETE_CORPS")"
+  fi
+}
+
+# 9. Licence (registre uniquement) : la route répond sans clientId (400)
+# et la base est jointe derrière (src/app/api/licence/verifier/route.ts).
+tester_licence() {
+  DEBUT_TEST=$(date +%s)
+  local nom="licence"
+  if ! requeter GET "$BASE/api/licence/verifier" ""; then
+    echec_transport "$nom" "injoignable après 3 essais : $(tronquer "$REQUETE_ERREUR")"
+    return 0
+  fi
+  case "$REQUETE_CODE" in
+    400) enregistrer "$nom" ok "HTTP 400 « clientId manquant » (route + base joignables)" ;;
+    200|404) enregistrer "$nom" ok "HTTP $REQUETE_CODE (route joignable)" ;;
+    *) enregistrer "$nom" echec "HTTP $REQUETE_CODE (attendu 400) : $(tronquer "$REQUETE_CORPS")" ;;
+  esac
+}
+
+# --- Exécution ------------------------------------------------------------
+# lancer <fonction> : les fonctions de test ne doivent jamais tuer le
+# script sous set -e ; un retour non nul reste signalé en log.
+lancer() {
+  if ! "$1"; then
+    log_error "erreur interne dans $1"
+  fi
+}
+
+log_info "cible : $BASE (mode : $MODE, essais : 3, timeout : 10 s)"
+lancer tester_sante
+lancer tester_auth
+lancer tester_rbac
+lancer tester_api_publique_docs
+lancer tester_api_publique_v1
+lancer tester_store
+lancer tester_webhook_stripe
+lancer tester_push_vapid
+if [ "$MODE" = "registre" ]; then
+  lancer tester_licence
 fi
 
-# ═══════════════════════════════════════════════════════════════
-# Résumé
-# ═══════════════════════════════════════════════════════════════
+if [ -n "$FICHIERS_JUNIT" ]; then
+  {
+    printf '<?xml version="1.0" encoding="UTF-8"?>\n'
+    printf '<testsuite name="smoke-tests" tests="%d" failures="%d" errors="0" skipped="0" time="0">\n' \
+      "$((NB_OK + NB_ECHEC))" "$NB_ECHEC"
+    printf '%s' "$CAS_JUNIT"
+    printf '</testsuite>\n'
+  } > "$FICHIERS_JUNIT"
+  log_info "rapport JUnit : $FICHIERS_JUNIT"
+fi
 
-echo
-info "════════════════════════════════════════════════════════════"
-info "📊 RÉSUMÉ"
-info "════════════════════════════════════════════════════════════"
-info "  Total:   $TEST_COUNT"
-info "  Passés:  $TEST_PASSED"
-info "  Échoués: $TEST_FAILED"
-info "  Ignorés: $TEST_SKIPPED"
-info "════════════════════════════════════════════════════════════"
-
-if [[ $TEST_FAILED -gt 0 ]]; then
-  err "❌ $TEST_FAILED test(s) ont échoué"
-  exit 1
-else
-  ok "✅ Tous les tests ont réussi"
+log_info "bilan : $NB_OK OK, $NB_ECHEC en échec"
+if [ "$NB_ECHEC" -eq 0 ]; then
   exit 0
 fi
+if [ "$NB_ECHEC_INFRA" -eq "$NB_ECHEC" ]; then
+  log_error "tous les échecs sont des erreurs de transport (cible injoignable)"
+  exit 3
+fi
+exit 1

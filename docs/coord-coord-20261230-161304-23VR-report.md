@@ -604,12 +604,12 @@
 
 ## QA
 
-- Aucun fichier `src/` modifié → QA code non requis. Re-QA avant commit 10 : voir ci-dessous.
+- Aucun fichier `src/` modifié → QA code non requis. Re-QA du tree : lint OK, `tsc --noEmit` OK, `npm.cmd run build` OK (Next 16.5.3, 115 pages) ; `npm.cmd test` = 5 échecs sur 625 — TOUS sur `src/lib/openreplay.test.ts` (test propre, tracké ; le module `src/lib/openreplay.ts` est en ` M` = travail d'un autre agent, +268/−37, relance +60 s sans effet) ; 77 fichiers de tests verts dont `brevo/reserver-envoi` et `store/commandes/[id]/paiement` qui sont repassés au vert ; AUCUN échec imputable à 23VR ; mémoire 8368836 kB.
 
 ## Commit
 
 - Commits 1 à 9 : `8679baf`, `1b7a0fb`, `979fd32`+`6ebddb1`, `2dcef7d`+`cd514bd`, `1afd709`+`ee17886`, `7829643`+`173042d`, `5ee87e6`+`7c3015a`, `23f7a53`+`bfc9558`, `169d6b2`+`acdc09f`.
-- Commit 10 (tour 10) : à renseigner après exécution.
+- Commit 10 : à renseigner — `docs(coord): arbitrage T-048b ANNULE + RSI tour 10 (23VR).`
 
 ## Questions pour COORD1 (suite)
 

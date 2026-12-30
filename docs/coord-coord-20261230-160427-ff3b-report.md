@@ -125,6 +125,32 @@ Source fidèle : `docs/coord-audit-ff3b-validation.ts.md` (audit P1 lecture seul
 
 **Décompte : 0 P1 / 6 P2 / 10 P3 / 6 Info** (22 constats ; `I-7` listé mais rattaché aux routes, hors périmètre, non compté par le livrable).
 
+## Constats — audit src/lib/texte-riche.ts
+
+Source fidèle : `docs/coord-audit-ff3b-texte-riche.ts.md` (audit P1 lecture seule sur `src/lib/texte-riche.ts`, 2026-12-30). **Décompte : 0 P1 / 2 P2 / 4 P3 / 9 Info** (15 constats). Aucun P1 : aucun vecteur d'injection HTML/JS exploitable ; échappement unique (non exporté), fait avant markdown ; les 5 seuls `dangerouslySetInnerHTML` du codebase passent par `rendreTexteRiche`.
+
+| # | Sévérité | Fichier:ligne | Constat |
+|---|----------|---------------|---------|
+| P2-1 | **P2** | `src/lib/texte-riche.ts:46-55` (avec `src/lib/validation.ts:264`, `src/app/api/pages-publiques/route.ts:49,79`, `src/app/vitrine/[id]/page.tsx:51,58-63`) | Bypass de `urlPhotoValide` par smuggling de `\n`/`\r`/`\t` : `new URL()` supprime ces octets de contrôle avant analyse → l'élément `"https://a.fr/x.jpg\njavascript:alert(1)"` est accepté ; stocké tel quel (`join("\n")`) puis redécoupé par `split("\n")` à la lecture → 2e ligne `javascript:`/`data:` atterrit dans le `src` d'une `<img>` publique. Violation de l'invariant « jamais un schéma exécutable » ; non exploitable en XSS aujourd'hui (navigateurs + React) mais brèche de l'invariant. |
+| P2-2 | **P2** | `src/lib/validation.ts:261` (`pagePubliqueSchema.contenu`), `:269` (`vitrineInformationsSchema.texte`) vs `src/lib/texte-riche.ts:16-39` | Aucun `.max()` sur les contenus nourrissant `rendreTexteRiche` sur pages publiques `force-dynamic` : coût mesuré ~2 MB/s de CPU par requête (240 ko/80 k lignes ≈ 557 ms ; 20 Mo ≈ 10 s), vs convention interne `validation.ts:444` (max 5 000) et guideline (max 20 000) → amplification CPU sans authentification. |
+| P3-1 | P3 | `src/app/vitrine/[id]/page.tsx:51` (écriture : `api/pages-publiques/route.ts:50`, `[id]/route.ts:31`) | `photoUrls` validées uniquement à l'écriture, jamais à la lecture (`split("\n")` ne filtre que les lignes vides) → ligne legacy/seed rendue en `<img src>` sans contrôle. |
+| P3-2 | P3 | `src/lib/texte-riche.ts:18-19` | Markdown non récursif : `***x***` → `<strong><em>x</strong></em>` (imbriquement mal formé) ; `*a**b*` → deux `<em>` ; `**non ferme` reste littéral. |
+| P3-3 | P3 | `src/lib/texte-riche.ts:23-37` | Cas limites non documentés/testés : entrée vide → `<p></p>` parasite (`vitrine/[id]:64` rend sans garde) ; règle « liste homogène ou rien » surprenante ; `- ` seul → `<li></li>`. |
+| P3-4 | P3 | `src/lib/texte-riche.test.ts:4-43` (8 tests) | Couverture lacunaire : aucun test de caractères d'attribut (`"`/`'`), d'`&` (ordre d'échappement), de commentaires `<!-- -->`, d'entités pré-échappées, d'Unicode (bidi/emoji), de `***x***`, de chaîne vide ni d'URL critiques (`data:`, `//evil`, `JAVASCRIPT:`, smuggling `\n`). |
+| I-1 | Info | `src/lib/texte-riche.ts:7-17` | Ordre d'échappement correct (`&` d'abord) et échappement **avant** markdown. |
+| I-2 | Info | `:7, :16` | `echapperHtml`/`transformerLigne` non exportées : point d'échappement unique. |
+| I-3 | Info | grep global `dangerouslySetInnerHTML` | 5/5 occurrences wrapped par `rendreTexteRiche` ; 0 `innerHTML`/`srcdoc`/`insertAdjacentHTML`/`document.write`. |
+| I-4 | Info | `:18-19, :23` | Pas de ReDoS (quantificateurs paresseux sans alternance ; mesures : 100 000 `*` = 3 ms). |
+| I-5 | Info | `:22, :46-55` + `schema-metier.ts:454,472`, `schema.ts:447` | Typage strict `string → string`, colonnes `notNull` : `null`/`undefined` exclus à la compilation. |
+| I-6 | Info | `:46-55` | `urlPhotoValide` bâtie sur l'API `URL` : robuste aux majuscules, espaces, contrôles en tête, `//evil`, `data:` ; regex `/uploads/` ancrée conforme au format d'upload réel. |
+| I-7 | Info | `:27, :32, :37` | Sortie toujours équilibrée (paire ouvrante/fermante), protection `every()` sur tableau vide. |
+| I-8 | Info | `:52` | `http://` et hôte externe acceptés pour les photos : choix de conception, pas de fetch serveur (pas de SSRF) — à documenter comme politique. |
+| I-9 | Info | `:17` vs données | Entités pré-échappées en entrée affichées en double échappement (`&amp;lt;…`) : cosmétique, aucun risque XSS. |
+
+**Décompte : 0 P1 / 2 P2 / 4 P3 / 9 Info** (15 constats).
+
+Points forts du livrable : 5/5 `dangerouslySetInnerHTML` passent par le module, 0 `innerHTML`/`srcdoc`, échappement avant markdown, aucun ReDoS.
+
 ## Commit
 
 - **`8c69e8037b2aed35a7be2e376f42a622750aed3a`** — `docs(coord-ff3b): enregistrement + audit T-025 doublon migration 0022 (2 P1) - QA PASS`

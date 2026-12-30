@@ -54,3 +54,4 @@ AUDIT | 2026-12-30T17:04:17+01:00 | coord-20261230-004111-3ouu | audit P1 lectur
 AUDIT | 2026-12-30T16:11:15Z | coord-20261230-004111-3ouu | audit P1 lecture seule src/app/api/configuration-initiale/taux-tva/route.ts | 0 constat(s) P1 | rapport coord-20261230-004111-3ouu-report.md
 AUDIT | 2026-12-30T17:25:00+01:00 | coord-20261230-160429-4b17 | audit P1 lecture seule src/lib/diffusion-calcul.ts | 2 constat(s) P1 (4 P2 / 6 P3) | rapport docs/coord-coord-20261230-160429-4b17-report.md
 | 2026-12-30T15:42:00Z | type=TASK | coord-20261230-161304-23VR | docs/lock-audit-23vr-instrumentation-client.md | audit P1 lecture seule repli src/instrumentation-client.ts | EN_COURS |
+| 2026-12-30T17:35:00+01:00 | type=UPDATE | coord-20261230-160427-ff3b | docs/coord-coord-20261230-160427-ff3b-report.md | motif = "audit src/lib/texte-riche.ts livre (0 P1/2 P2/4 P3/9 Info) — livrable docs/coord-audit-ff3b-texte-riche.ts.md" | actif |

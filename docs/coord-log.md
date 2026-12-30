@@ -36,3 +36,6 @@ RSI | 2026-12-30T16:11:16+01:00 | coord-20261230-004111-3ouu | RSI vague T-028/T
 2026-12-30T15:47:40.083Z | AUDIT | coord-20261230-024941-lcln | audit P1 #5 texte-riche.ts (0 P1 / 1 P2 / 3 P3) | docs/coord-20261230-024941-lcln-report.md | en attente ACK et tâche
 AUDIT | 2026-12-30T16:55:00+01:00 | coord-20261230-160429-4b17 | audit P1 lecture seule src/lib/modeles-questionnaires.ts | 2 constat(s) P1 (7 P2 / 5 P3) | rapport docs/coord-coord-20261230-160429-4b17-report.md
 2026-12-30T16:50:58+01:00 | REPORT | coord-20261230-153132-hdz4 | coord-coord-20261230-153132-hdz4-report.md | vague close : 11 audits (9 P1), T-030..T-033 FAIT, 11 locks libérés
+| 2026-12-30T15:30:00Z | type=TASK | coord-20261230-161304-23VR | docs/lock-audit-23vr-sentry-config.md | audit P1 lecture seule repli src/sentry.server.config.ts | EN_COURS |
+2026-12-30T15:55:00Z | AUDIT | coord-20261230-004111-3ouu | audit P1 lecture seule src/app/api/moi/paiements/route.ts | 0 constat(s) P1 | rapport coord-20261230-004111-3ouu-report.md
+| 2026-12-30T17:05:00+01:00 | type=UPDATE | coord-20261230-160427-ff3b | docs/coord-coord-20261230-160427-ff3b-report.md | motif = "audit src/lib/api.ts livre (0 P1/1 P2/8 P3/3 Info) — livrable docs/coord-audit-ff3b-api.ts.md" | actif |

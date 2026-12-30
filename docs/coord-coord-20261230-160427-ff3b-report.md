@@ -72,9 +72,31 @@ QA complet exécuté sur la branche `phase-2-conception-design` — **5 verdicts
 
 `npm run check:migrations` reste **rouge** (exit 1) tant que l'orphelin 0033 n'est pas traité — état connu et documenté dans le livrable (hors scope du QA ci-dessus).
 
+## Constats — audit src/lib/api.ts
+
+Source fidèle : `docs/coord-audit-ff3b-api.ts.md` (livrable P1 lecture seule sur `src/lib/api.ts`, 2026-12-30). **Décompte : 0 P1 / 1 P2 / 8 P3 / 3 Info** (12 constats).
+
+| # | Sévérité | Fichier:ligne | Constat |
+|---|----------|---------------|---------|
+| C1 | **P2** | `src/lib/api.ts:17-27` → `src/lib/ecriture-auditee.ts:145,150` | `id` jamais validé comme UUID → erreur Postgres `22P02` rethrowée → **500 non-JSON au lieu de 400/404** sur les ~23 routes DELETE appelantes |
+| C2 | P3 | `src/lib/api.ts:28-40` | `switch (resultat.statut)` sans branche `default` ni `assertNever` → risque de retour `undefined` silencieux si l'union s'élargit |
+| C3 | P3 | `src/lib/api.ts:19` | `droitTable: string` non contraint (fail-closed sur coquille, mais non détecté à la compilation ni au test) |
+| C4 | P3 | `src/lib/api.ts:17-27` vs `src/lib/ecriture-auditee.ts:70-78` | Asymétrie `conditionAcces` : `modifierAvecAudit` filtre par ligne, la suppression jamais → IDOR de suppression latent si un rôle scopé obtient `suppression` |
+| C5 | P3 | `src/lib/ecriture-auditee.ts:149-156` (invoqué par `api.ts:26`) | Retour depuis transaction PG abortée : `COMMIT` converti silencieusement en `ROLLBACK`, pas de `ROLLBACK` explicite avant `conflit_fk` |
+| C6 | P3 | `src/lib/ecriture-auditee.ts:145-163` (invoqué par `api.ts:26`) | Course select→delete sans verrou : suppression concurrente → entrée d'audit dupliquée/mal attribuée (**nouveau**, absent du rapport 9310) |
+| C7 | P3 | `src/lib/api.test.ts:4-18` | Aucun test de `supprimerParId` alors qu'il pilote 23 routes DELETE (contrat 401/403 → 404 → 409 → 204 non exercé) |
+| C8 | P3 | `src/lib/api.ts:26` | Aucun filet `try/catch` : exception imprévue → 500 non-JSON au lieu de la convention `{ error }` (**nouveau**, absent du rapport 9310) |
+| C9 | P3 | `src/lib/api.ts:19,26` ; `src/app/api/store/commandes/[id]/route.ts:120` | `droitTable` sert à la fois de clé RBAC et de libellé d'audit : journalisation `commandes` pour la table physique `commandesModules` |
+| I1 | Info | `src/lib/api.ts:6-9` ; `src/lib/api.test.ts:4-18` vs `src/lib/erreurs-postgres.test.ts:5-21` | Double couverture des tests FK/unicité (23503/23505 testés en double) |
+| I2 | Info | `src/app/api/questionnaires/[id]/questions/[qid]/route.ts.patch` (7 l.) | Artefact `.ts.patch` mort (hors motifs tsconfig/ESLint, non compilé) — signalé, non supprimé |
+| I3 | Info | `src/lib/api.ts:28-37` | Oracle d'existence 404 vs 409 (sans impact tant que `suppression` reste admin/editeur) |
+
+**Antériorité** : `src/lib/api.ts` a déjà été audité dans la nuit par `docs/coord-coord-20261230-015556-9310-report.md:48-74` (0 P1 / 1 P2 / 6 P3). Le présent audit est **indépendant** (analyse refaite avant lecture du rapport antérieur) : convergences confirmées sur C1–C5, C7, C9 + **2 P3 nouveaux** (C6, C8).
+
 ## Commit
 
 - **`8c69e8037b2aed35a7be2e376f42a622750aed3a`** — `docs(coord-ff3b): enregistrement + audit T-025 doublon migration 0022 (2 P1) - QA PASS`
+- *(à compléter)* — `docs(coord-ff3b): audit P1 src/lib/api.ts (0 P1/1 P2/8 P3) + consignation` : `docs/coord-audit-ff3b-api.ts.md`, `docs/coord-coord-20261230-160427-ff3b-report.md`, `docs/heartbeat-coord-20261230-160427-ff3b.md`, `docs/coord-log.md` (hash réel reporté en second commit, jamais d'amend).
 - Fichiers commités (6) : `docs/coord-coord-20261230-160427-ff3b-report.md`, `docs/heartbeat-coord-20261230-160427-ff3b.md`, `docs/coord-t025-audit-doublon-0022.md`, `docs/lock-t025-migration-doublon-0022.md`, `docs/coord-registry.md`, `docs/coord-log.md`.
 - `docs/coord-tasks.md` inchangé dans le working tree (déjà committé en l'état par `9758b89`) → absent du commit, aucune perte.
 - Complétude de la section (hash réel) apportée par un second commit `docs(coord-ff3b): completude rapport` (historique jamais modifié, pas d'amend).
@@ -85,3 +107,10 @@ QA complet exécuté sur la branche `phase-2-conception-design` — **5 verdicts
 2. **`evenements.capacite`** : colonne présente dans le SQL orphelin mais absente du schéma Drizzle : l'ajouter au TS ou la retirer du SQL ? (P1-2)
 3. **GO journalisation** : GO pour journaliser l'existant `0033_*` en idx 32 (Option 1 recommandée, sous-choix renommage en `0032` à valider) ? Prérequis : vérification `information_schema` sur le registre et chaque conteneur client (P2-3).
 4. **Statut de T-025** : la ligne était **déjà `EN_COURS` owner `coord-20261230-160427-ff3b`** au moment de la prise (lock `docs/lock-t025-migration-doublon-0022.md`) — confirmer le passage à `FAIT`/audit livré ou maintenir `EN_COURS` en attente du GO de correction ?
+
+## Vague suivante
+
+- Audit P1 `src/lib/api.ts` **lancé** après QA PASS et commits `8c69e80` / `5c0c0e0`.
+- Périmètre : lecture seule, non locké, hors zones interdites (`contacts`, `documents`, `prospection`, `support`, `webhooks`, `vitrine`, lot25 finance, `T-007 auth.ts`, `T-010 panier`).
+- Livrable attendu : `docs/coord-audit-ff3b-api.ts.md`.
+- Aucune édition hors heartbeat / registre / log / rapport ; aucun `npm`, aucun test, aucun commit.

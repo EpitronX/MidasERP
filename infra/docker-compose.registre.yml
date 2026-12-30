@@ -4,8 +4,8 @@
 # par serveur par scripts/deploy-registre.sh).
 #
 # Usage (à la racine du dépôt, après scripts/deploy-registre.sh — le
-# projet « registre » est explicite : même nom que le projet infra, mais
-# fichiers compose différents, cf. runbook § 2.3) :
+# projet est explicite (`-p registre`), distinct du projet « infra » qui
+# porte Traefik/Unleash, cf. runbook § 2.3) :
 #
 #   docker compose -p registre -f infra/docker-compose.registre.yml \
 #     --env-file infra/.env.registre up -d --build
@@ -40,12 +40,13 @@ services:
     image: postgres:17-alpine
     environment:
       # POSTGRES_DB : base créée à l'initialisation, alignée sur la base
-      # de DATABASE_URL du modèle runbook §2.2 (« registre »). DB_PASSWORD
-      # est la même valeur que celle encodée dans DATABASE_URL (env_file
-      # de app/migrate), d'où l'interpolation ici.
+      # de DATABASE_URL du modèle runbook §2.2 (« midaserp », même nom que
+      # sur les conteneurs clients). DB_PASSWORD est la même valeur que
+      # celle encodée dans DATABASE_URL (env_file de app/migrate), d'où
+      # l'interpolation ici.
       POSTGRES_USER: ${POSTGRES_USER:-midaserp}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini (voir infra/.env.registre, runbook §2.2)}
-      POSTGRES_DB: ${POSTGRES_DB:-registre}
+      POSTGRES_DB: ${POSTGRES_DB:-midaserp}
     # Port loopback uniquement : outillage hôte du runbook (§2.4 création
     # du 1er admin, seed, §3 psql, pg_dump/restore du §7) via DATABASE_URL
     # en 127.0.0.1:5433. Jamais exposé sur 0.0.0.0 (pare-feu inchangé).
@@ -56,7 +57,7 @@ services:
     healthcheck:
       # $$ : échappement compose — expansion dans le conteneur, où les
       # variables POSTGRES_* sont définies par environment ci-dessus.
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-midaserp} -d $${POSTGRES_DB:-registre}"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-midaserp} -d $${POSTGRES_DB:-midaserp}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -93,7 +94,7 @@ services:
     # le script npm équivalent, comme dans docker-compose.yml racine.
     command: npm run db:migrate
     env_file:
-      # DATABASE_URL du modèle runbook §2.2 (hôte « db », base « registre ») :
+      # DATABASE_URL du modèle runbook §2.2 (hôte « db », base « midaserp ») :
       # source unique, la même que celle de app et des outils db:*.
       - .env.registre
     depends_on:

@@ -67,7 +67,7 @@ Créer **avant** tout déploiement (sinon l'ACME échoue, cf. `infra/README.md`)
 | Variable | Portée | Génération |
 |---|---|---|
 | `ACME_EMAIL` | registre (infra) | e-mail de contact Let's Encrypt |
-| `DB_PASSWORD` | registre (base `midaserp`) | `openssl rand -hex 24` |
+| `DB_PASSWORD` | registre (base `registre`) | `openssl rand -hex 24` |
 | `SESSION_SECRET` | registre (app) | `openssl rand -hex 32` |
 | `BREVO_QUOTA_CLE_INTERNE` | **registre uniquement** | `openssl rand -hex 24` |
 | `CLES_API_CLE_INTERNE` | registre **et** chaque client (même valeur) | `openssl rand -hex 24` |
@@ -255,8 +255,8 @@ npm run db:seed                          # grille paliers_tarifs + compte Brevo 
    dédiée à ce jour → SQL depuis l'hôte) :
    ```bash
    set -a; . infra/.env.registre; set +a
-   docker compose --env-file infra/.env.registre \
-     -f infra/docker-compose.yml -f infra/docker-compose.registre.yml \
+   docker compose -p registre --env-file infra/.env.registre \
+     -f infra/docker-compose.registre.yml \
      exec -T db psql -U midaserp -d registre <<'SQL'
    INSERT INTO clients (nom, type_structure, email)
    VALUES ('Association X', 'association', 'contact@association-x.fr')
@@ -328,8 +328,8 @@ Conserver les rapports JUnit comme preuve (critère G-3).
    ```
 2. **Monitoring intensif 30 min (J 03:15 → 03:45)**, à répéter toutes les 5 min :
    ```bash
-   docker compose --env-file infra/.env.registre \
-     -f infra/docker-compose.yml -f infra/docker-compose.registre.yml ps
+   docker compose -p registre --env-file infra/.env.registre \
+     -f infra/docker-compose.registre.yml ps
    docker stats --no-stream                 # CPU / RAM normaux, pas d explosion
    docker compose … logs --since 5m app 2>&1 | grep -cE ' (ERROR|ERR) |"status":5[0-9][0-9]'
    curl -o /dev/null -s -w '%{http_code} %{time_total}s\n' https://registre.midaserp.com/api/health
@@ -412,9 +412,9 @@ docker tag registre-migrate:latest registre-migrate:rollback
 # ── Déclenchement ──────────────────────────────────────────────
 # 1. Couper le trafic (mode maintenance Traefik / page statique)        [~1 min]
 # 2. Revenir aux images précédentes, SANS rebuild (REGISTRE_TAG=rollback)
-cd /opt/midaserp && REGISTRE_TAG=rollback docker compose \
+cd /opt/midaserp && REGISTRE_TAG=rollback docker compose -p registre \
   --env-file infra/.env.registre \
-  -f infra/docker-compose.yml -f infra/docker-compose.registre.yml \
+  -f infra/docker-compose.registre.yml \
   up -d --no-build
 # 3. Health checks + smoke tests                                       [~2 min]
 curl -fsS https://registre.midaserp.com/api/health
@@ -434,7 +434,7 @@ snapshot). Le snapshot est pris au début de la fenêtre (J 02:02) :
 
 ```bash
 cd /opt/midaserp
-CF="docker compose --env-file infra/.env.registre -f infra/docker-compose.yml -f infra/docker-compose.registre.yml"
+CF="docker compose -p registre --env-file infra/.env.registre -f infra/docker-compose.registre.yml"
 mkdir -p /var/backups/midaserp
 
 # 1. Snapshot pré-go-live (chaque déploiement)                          [~2 min]

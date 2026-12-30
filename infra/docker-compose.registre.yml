@@ -26,7 +26,7 @@
 # réseau default du projet (implicite, aucun service exposé sur l'hôte).
 #
 # Ordre de démarrage : db (healthy) → migrate (terminé) → app ;
-# redis (healthy) avant app. Seul le port loopback de db (127.0.0.1:5432)
+# redis (healthy) avant app. Seul le port loopback de db (127.0.0.1:5433)
 # est publié, pour l'outillage hôte (création du 1er admin, seed, pg_dump
 # du runbook) ; le reste du trafic passe par Traefik (:80/:443).
 services:
@@ -40,6 +40,16 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-midaserp}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini (voir infra/.env.registre, runbook §2.2)}
       POSTGRES_DB: ${POSTGRES_DB:-registre}
+    # Port loopback uniquement : outillage hôte du runbook (§2.4 création
+    # du 1er admin, seed, §3 psql, pg_dump/restore du §7) via DATABASE_URL
+    # en 127.0.0.1:5433. Jamais exposé sur 0.0.0.0 (pare-feu inchangé).
+    ports:
+      - "127.0.0.1:5433:5432"
+    # Port hôte limité à la loopback : outillage d'exploitation depuis le
+    # VPS (npm run db:creer-admin, db:seed, pg_dump — cf. runbook § 2.4),
+    # jamais exposé à Internet.
+    ports:
+      - "127.0.0.1:5433:5432"
     volumes:
       - registre_db_data:/var/lib/postgresql/data
     healthcheck:

@@ -1,120 +1,119 @@
-# Post-mortem — Template blameless
+# Post-mortem — template (blameless)
 
-> **Phase 7** — À remplir **sous 48 h** après la clôture d'un incident P1
-> (et P2 impliquant data loss, rollback ou récidive). Voir
-> `docs/alerting-runbook.md` §7.
+> **Phase 7** — À utiliser pour tout incident **P1** et pour tout **P2**
+> dur > 1 h (cf. `docs/alerting-runbook.md` §2 étape 6).
+> **Délai de rédaction : < 48 h** après résolution. Owner : incident
+> commander. Revue : COORD1.
 >
-> **Règle blameless** : on analyse des **systèmes et des processus**, pas
-> des personnes. Aucune action n'est de la forme « X aurait dû… » : on
-> cherche le défaut de garde-fou qui a permis à l'erreur d'arriver jusqu'à
-> la production.
+> Principe **blameless** : on analyse le système, les processus et les
+> conditions, jamais les personnes. Interdit : « untel aurait dû… » —
+> remplacer par « le processus ne permettait pas de… ».
 
 ---
 
-## 1. En-tête
+## Post-mortem : <titre de l'incident>
 
 | Champ | Valeur |
-|---|---|
-| Titre incident | |
-| Sévérité | P1 / P2 |
-| Date début (UTC) | |
-| Date fin (UTC) | |
-| Durée totale | |
-| Durée de détection | (alerte ou premier signalement → ack) |
-| Durée de résolution | (ack → résolution confirmée) |
-| Incident commander | |
-| Participants | |
-| Documents liés | canal `#incident`, alertes, dashboard, déploiement concerné |
-| Clients impactés | (registre / liste de sous-domaines — **sans donnée nominative**) |
-
-## 2. What happened — que s'est-il passé ?
-
-> 3 à 6 phrases, un non-initié doit comprendre le problème.
-
-*Exemple : « Après le déploiement de vX à 02:14, la route /api/evenements
-a répondu 500 sur 12 % des requêtes pendant 22 min, faute d'une variable
-d'env non propagée au conteneur. »*
-
-## 3. Timeline — chronologie (heure UTC)
-
-| Heure | Événement | Auteur / source |
-|---|---|---|
-| | Détection (alerte `X`) | Prometheus |
-| | Ack | |
-| | Diagnostic (hypothèse retenue) | |
-| | Décision (rollback / fix) | |
-| | Résolution confirmée (smoke tests exit 0) | |
-| | Communication statuspage | |
-
-> Inclure les **signaux faibles** antérieurs (alertes ignorées, bruit
-> d'alerting, message support le J-1…).
-
-## 4. Root cause — cause racine (5 pourquoi)
-
-1. Pourquoi <symbole immédiat> ? →
-2. Pourquoi <…> ? →
-3. Pourquoi <…> ? →
-4. Pourquoi <…> ? →
-5. Pourquoi <…> ? → **cause racine :**
-
-**Cause racine (une phrase) :**
-
-**Facteurs contributifs** (optionnel) : charge, dépendance tierce,
-fenêtre de nuit, connaissance du domaine…
-
-## 5. Impact
-
-| Dimension | Évaluation |
-|---|---|
-| Disponibilité | durée d'indisponibilité / dégradation |
-| Fonctions touchées | (connexion, catalogue, commandes, API publique, push…) |
-| Données | perte ? corruption ? aucun (à prouver : `pg_restore`/comptages) |
-| Clients | nombre de sous-domaines impactés (sans données nominatives) |
-| Financier | si applicable : montant, crédits à accorder |
-| Confiance / RGPD | fuite de secret ? donnée personnelle exposée ? (L4 si oui) |
-| Détection | auto-détecté par alerte ? sinon, pourquoi ? |
-
-## 6. What went well / what didn't
-
-| ✅ Ce qui a bien marché | ❌ Ce qui a mal marché |
-|---|---|
-| ex. alerte déclenchée en 30 s | ex. rollback non testé depuis 3 mois |
-| ex. smoke tests fiables | ex. 25 min sans ack (téléphone non à jour) |
-| ex. rollback DB en 12 min | ex. dashboard ne montrait pas le 5xx par service |
-
-## 7. Action items
-
-> Chaque action a un **owner** et une **due date**. Tant qu'une action est
-> ouverte, l'incident reste « ouvert » au bilan hebdo.
-
-| # | Action | Type (prévention / détection / correction) | Owner | Due date | Statut |
-|---|---|---|---|---|---|
-| 1 | | | | | ☐ ouverte |
-| 2 | | | | | ☐ ouverte |
-| 3 | | | | | ☐ ouverte |
-
-Types attendus :
-- **Prévention** : garde-fou empêchant la récidive (test, validation de
-  schéma, checklist, feature flag).
-- **Détection** : alerte ou dashboard manquant (`monitoring/alerting-rules.yml`).
-- **Correction** : fix applicatif + test de non-régression colocalisé
-  (`src/**/*.test.ts`, cf. `AGENTS.md`).
-
-## 8. Leçons apprises
-
--
-
-## 9. Suivi
-
-| Étape | Deadline | Owner | Fait le |
-|---|---|---|---|
-| Post-mortem rédigé | **< 48 h** après clôture | IC | |
-| Revue (on-call + Tech Lead) | < 72 h | Tech Lead | |
-| Actions créées dans le backlog | < 48 h | IC | |
-| Vérification des actions closes | prochain bilan hebdo | Tech Lead | |
-| Mise à jour des runbooks si process défaillant | < 7 j | auteur du runbook | |
+|-------|--------|
+| ID incident | INC-YYYYMMDD-NN |
+| Sévérité | P1 / P2 / P3 |
+| Début (UTC) | |
+| Fin (UTC) | |
+| Durée impact | |
+| Auteur du post-mortem | |
+| Revue par (COORD1) | |
+| Date de revue | |
+| Statut | Brouillon / En revue / Clôturé |
 
 ---
 
-*Modèle : `docs/postmortem-template.md` — dupliquer ce fichier en
-`docs/postmortems/AAAA-MM-DD-<symbole>.md` et ne jamais écraser le modèle.*
+### 1. Résumé exécutif (5 lignes max)
+
+> En langage simple : ce qui s'est passé, pour qui, combien de temps, ce
+> qu'on en retient. Lisible par la direction.
+
+### 2. What happened — que s'est-il passé ?
+
+Description factuelle de la panne ou de la dégradation : symptômes observés,
+composant touché (registre central, conteneur client X, DB, intégration
+tierce), comment elle s'est manifestée pour l'utilisateur.
+
+### 3. Timeline — chronologie (UTC)
+
+| Heure | Événement | Source |
+|-------|-----------|--------|
+| | Première anomalie / alerte | alerte `...` |
+| | Ack primary (< 5 min ?) | Slack `#incident` |
+| | Diagnostic / hypothèse initiale | |
+| | Escalade éventuelle (L2/L3/L4) | |
+| | Mitigation / rollback engagé | `docs/runbooks/rollback.md` |
+| | Service rétabli | smoke tests |
+| | Vérifications post-résolution | |
+
+> Inclure aussi les **temps de réponse réels vs cibles** (ack, diagnostic,
+> résolution) — c'est un indicateur de garde (`docs/on-call.md`).
+
+### 4. Root cause — cause racine
+
+- **Cause directe** : le mécanisme exact (ex. migration non additive,
+  variable absente, pool de connexions saturé, ACME bloqué par DNS).
+- **Cause profonde** : pourquoi le système l'a permis (ex. pas de test de
+  restore, seuil d'alerte trop haut, vérification CI contournable).
+- **Facteurs contributifs** : charge, timing (fenêtre de nuit), dépendance
+  tierce, dette technique connue.
+- Outil conseillé : les 5 pourquoi, arrêté quand l'action corrective devient
+  possible.
+
+### 5. Impact
+
+| Dimension | Mesure |
+|-----------|--------|
+| Clients affectés | n / total |
+| Utilisateurs affectés (estimé) | |
+| Durée de service dégradé / indisponible | |
+| Données | aucune / perdues depuis <t> / corrigées |
+| Revenu / facturation | |
+| Réputation / communication | statuspage, email clients |
+| Coût de l'incident (heures × personnes) | |
+
+### 6. Ce qui a bien marché
+
+- Alertes déclenchées dans les temps ? runbooks utilisables ? escalade
+  efficace ? rollback < 5 min ? → capitaliser (ne pas seulement lister ce
+  qui a échoué).
+
+### 7. Action items
+
+| # | Action | Type (corrective / préventive) | Owner | Due date | Statut |
+|---|--------|-------------------------------|-------|----------|--------|
+| 1 | | corrective | | YYYY-MM-DD | À faire |
+| 2 | | préventive | | YYYY-MM-DD | À faire |
+| 3 | | préventive (doc/runbook si écart) | | YYYY-MM-DD | À faire |
+
+Règles des action items :
+
+- [ ] Chaque action a **un owner unique** et une **due date**.
+- [ ] Une action sans owner n'est pas une action : elle est écartée ou
+      requalifiée.
+- [ ] Les items « documenter le runbook » sont traités comme toute autre
+      action (sinon l'écart se reproduit).
+- [ ] Revue des items ouverts à chaque point hebdomadaire jusqu'à clôture.
+
+### 8. Leçons apprises
+
+Ce qu'on change dans nos pratiques (pas seulement dans le code) : checklist,
+tests, seuils d'alerte, rotation on-call, revue de migration…
+
+### 9. Clôture
+
+| Champ | Valeur |
+|-------|--------|
+| Action items ouverts | |
+| Prochaine revue | |
+| Clôturé par / le | |
+
+---
+
+**Diffusion** : équipe (Slack `#incident`), COORD1 ; résumé 10 lignes en
+newsletter interne si P1. Conserver au dépôt `docs/` avec le nom
+`postmortem-YYYYMMDD-<slug>.md`.

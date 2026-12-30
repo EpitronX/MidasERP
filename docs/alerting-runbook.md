@@ -1,119 +1,143 @@
-# Runbook — Alerting & Procédures d'incident (P1 / P2 / P3)
+# Runbook — Alerting & gestion d'incident
 
-> **Phase 7** — Référence unique pour traiter une alerte ou un signalement.
-> **Public** : on-call (primary), COORD1 (escalade), communication (COORD1).
-> Complète `monitoring/alerting-rules.yml` (les alertes pointent vers ce
-> document) et s'appuie sur `docs/on-call.md` (rôles, contacts),
-> `docs/runbooks/*` (actions), `docs/postmortem-template.md` (bilan).
+> **Phase 7** — Procédures d'incident P1/P2/P3. Public : on-call, Tech
+> Lead, COORD1. Se nourrit de `monitoring/alerting-rules.yml` (seuils) et
+> alimente `docs/on-call.md` (escalade) et `docs/postmortem-template.md`
+> (retour d'expérience). S'appuie aussi sur `docs/runbooks/rollback.md`.
 
-## 1. Chaîne d'alerting
+## 1. Sévérités — définitions
+
+| Sévérité | Définition | Ack | Diagnostic | Communication | Exemples |
+|---|---|---|---|---|---|
+| **P1** | Service **inaccessible** ou **données menacées** : tous les clients touchés | **< 5 min** | immédiat, en continu | statuspage + clients dès l'ack | 5xx > 1 %, `/api/health` KO, perte de données, faille active |
+| **P2** | Service **dégradé** : une fonction critique ne marche pas pour une partie des clients | **< 30 min** | sous 1 h | clients impactés, statuspage si > 30 min | registre KO (store/licence en repli), DB > 80 % connexions, sauvegarde absente, cron en échec |
+| **P3** | **Inconfort** opérationnel, pas d'impact utilisateur direct | **< 4 h** | en heures ouvrables | interne uniquement | certificat < 30 j, Unleash KO (repli `false`), 4xx > 10 %, croissance disque |
+
+Règle : **en cas de doute, on sur-classifie** (un P3 annoncé en P1 coûte
+une heure ; un P1 géré en P3 coûte un client).
+
+## 2. Cycle de vie d'un incident
 
 ```
-Prometheus (monitoring/alerting-rules.yml)
-   ├─ for: 2–10 min (anti-bruit) → Alertmanager
-   │     ├─ Slack #incident        (toutes sévérités, ack requis)
-   │     ├─ SMS / appel            (critique = P1, hors heures ouvrées)
-   │     └─ PagerDuty équivalent   (escalade automatique, cf. docs/on-call.md)
-   ├─ Grafana (monitoring/grafana-dashboards.json) → diagnostic
-   └─ Statuspage (status.<racine>) → communication externe
+Détection → Ack (< 5 min P1) → Stabilisation (stop the bleeding)
+   → Diagnostic → Correction → Vérification → Communication → Post-mortem
 ```
 
-Déploiement optionnel : le stack n'est pas encore câblé dans
-`infra/` — tant que `prometheus`/`grafana` ne tournent pas, les règles
-sont la **référence des seuils** et les contrôles sont manuels
-(`scripts/smoke-tests.sh`, `docker compose ps`, dashboards Traefik).
+### 2.1 Étape 1 — Ack (5 min max pour P1)
 
-## 2. Gravité
+1. **Prendre l'incident** : réagir sur le canal `#alerts` avec
+   `ACK <id> @moi` — ne jamais laisser deux personnes corriger en parallèle.
+2. **Ouvrir un canal** dédié `#inc-<id>-<sujet>` + un fil de chronologie
+   (heure, fait, décision) : c'est la matière du post-mortem.
+3. **Annoncer** sur la statuspage : « Investiguation en cours » (dès l'ack
+   pour P1, dès P2 confirmé).
 
-| Niveau | Définition | Exemples | Ack | Escalade | Post-mortem |
-|--------|-----------|----------|-----|----------|-------------|
-| **P1** | Service indisponible ou données à risque, impact large immédiat | `/api/health` down, 5xx > 1 % soutenu, certificat TLS expiré, fuite de secret, paiements Stripe non reçus, perte de données | **< 5 min** | Immédiate → COORD1 + DBA + DevOps | **< 48 h** |
-| **P2** | Dégradation substantielle, contournement possible | P95 > 500 ms, disque > 80 %, connexions DB > 80 %, cron en échec, sauvegarde absente > 25 h, test de restauration en retard | **< 30 min** | Si pas de progrès en 1 h → P1 | < 48 h si impact client |
-| **P3** | Gêne limitée, pas d'impact utilisateur immédiat | quota Brevo atteint, flag Unleash indisponible (repli silencieux), certificat < 15 j, dette technique | **< 4 h** | Si récidive hebdo → P2 | Aucun (journal ops) |
+### 2.2 Étape 2 — Diagnostic (check-list en 5 questions)
 
-Critères de **rollback** (décision COORD1 + DBA, sans débat prolongé) :
-`docs/runbooks/rollback.md` §2 (R-1 → R-7).
+1. **Quoi ?** — quelle alerte, quelles métriques associées
+   (`monitoring/grafana-dashboards.json` : Traefik / App / DB / Unleash).
+2. **Depuis quand ?** — `time() - <métrique> offset` : coïncide-t-elle avec
+   un déploiement, une rotation de secret, un cron, un pic de charge ?
+3. **Qui ?** — tous les clients ou un seul ? registre, app, DB, ou socle
+   (Traefik/DNS/ACME) ?
+4. **Où ?** — `docker compose ps`, `docker compose logs --tail=100
+   <service>`, `df -h`, `docker stats --no-stream`.
+5. **Rien changé ?** — vérifier `git log --oneline -5`, `docker ps` (image
+   récente ?), dernière exécution cron, dernière sauvegarde.
 
-## 3. Procédure P1 — immédiate
+### 2.3 Étape 3 — Stabiliser avant de corriger
 
-**Objectif :** rétablir le service, pas trouver la cause.
+Ordre de priorité (jamais l'inverse) :
 
-1. **Ack (< 5 min)** — réagir dans Slack `#incident` :
-   `ACK P1 <alerte> — primary @<nom> — début diagnostic HH:MM`.
-2. **Déclarer l'incident** — ouvrir un fil dédié, poster la ligne de statut :
-   `INCIDENT EN COURS — <service> — gravité P1 — statut : diagnostic`.
-3. **Diagnostic (< 10 min)** — dans cet ordre :
-   ```bash
-   curl -fsS https://<racine>/api/health                 # app vivante ?
-   docker compose ps                                     # conteneur en échec ?
-   docker compose logs --tail 200 app migrate cron       # dernière erreur ?
-   scripts/smoke-tests.sh --registre                     # quel périmètre ?
-   scripts/smoke-tests.sh --client <client>              # client touché ?
-   ```
-   Corréler avec Grafana (`monitoring/grafana-dashboards.json`) et la date du
-   dernier déploiement.
-4. **Stabiliser** — privilégier le retour à l'état connu :
-   - cause = dernière mise en jour → **rollback** (`docs/runbooks/rollback.md`)
-     ;
-   - cause = base → snapshot + restauration, décision **COORD1 + DBA**
-     (`docs/runbooks/rollback.md` §4) ;
-   - cause = ressources (disque/RAM) → actions `docs/runbooks/scaling.md` §3.
-5. **Escalade** — si pas de stabilisation en **15 min** : appeler le
-   secondary puis COORD1 (`docs/on-call.md` §3).
-6. **Communication** (dès la déclaration, puis toutes les 30 min) :
-   - statuspage : « Investiguation en cours » → mis à jour ;
-   - Slack `#incident` (interne) ;
-   - clients touchés : e-mail/WhatsApp par COORD1 (modèle dans
-     `docs/on-call.md` §4).
-7. **Résolution** — critères cumulatifs : `/api/health` 200, 0 nouveau 5xx
-   sur 5 min, smoke tests exit 0. Mettre la statuspage à « Résolu » avec
-   l'heure, annoncer dans `#incident`.
-8. **Bilan** — post-mortem blameless **< 48 h**
-   (`docs/postmortem-template.md`), même pour un incident « simple ».
+1. **Couper l'hémorragie** : `scripts/runbooks/rollback.md` (rollback
+   infra < 5 min, DB < 20 min). En cas de doute : rollback d'abord.
+2. **Ne jamais supprimer de données** ni de volume.
+3. **Isoler** : arrêt d'un client (`scripts/arreter-client.sh`) plutôt que
+   de laisser un projet dégradé affecter le VPS entier.
+4. **Corriger la cause racine** seulement une fois le service stabilisé.
 
-## 4. Procédure P2
+### 2.4 Étape 4 — Vérifier
 
-1. **Ack < 30 min** : `ACK P2 <alerte> — primary @<nom>`.
-2. **Diagnostic < 1 h** : dashboard concerné (Traefik / App / DB / Unleash),
-   logs, `scripts/smoke-tests.sh`.
-3. **Correction planifiée** sous 24 h (correctif, nettoyage disque,
-   rotation de clé cf. `docs/runbooks/secret-rotation.md`, ou
-   redimensionnement VPS).
-4. Si impact utilisateur apparaît → **requalifier en P1** (procédure §3).
-5. Si pas de résolution en **24 h** → escalade COORD1, entrée au comité ERP
-   mensuel.
-6. Consigner dans le journal ops ; post-mortem si impact client.
+- [ ] `/api/health` → `{"statut":"ok"}` (registre + clients impactés)
+- [ ] `scripts/smoke-tests.sh --registre` puis `--client` : 0 échec
+- [ ] Taux 5xx < 1 %, P95 < 200 ms pendant 5 min d'observation
+- [ ] Métrique déclenchante revenue à la normale
 
-## 5. Procédure P3
+### 2.5 Étape 5 — Communiquer
 
-1. **Ack < 4 h** (Slack `#incident` ou journal ops).
-2. Traitement au cours de la semaine courante ; regrouper les corrections
-   dans la prochaine release (`docs/upgrade-process.md`).
-3. Récidive ≥ 2 fois/mois → requalification P2.
+| Quand | Canal | Message |
+|---|---|---|
+| Ack P1 | statuspage + `#alerts` | « Incident en cours, investigation, prochaine mise à jour dans 15 min » |
+| Toutes les 15 min (P1) | statuspage | avancée : cause connue / non, action en cours |
+| Résolution | statuspage + clients | « Résolu à HH:MM, durée, cause, mesures correctives » |
+| P2 > 30 min | clients impactés (email) | impact fonctionnel précis, workaround éventuel |
+| P3 | `#alerts` / interne | note au prochain point |
 
-## 6. Checklists de sortie
+Interlocuteurs : voir `docs/on-call.md` §4 (contacts, statut page,
+communication clients).
 
-### P1
-- [ ] Ack < 5 min tracé (horodaté)
-- [ ] Statuspage mise à jour à chaque étape
-- [ ] `/api/health` 200 + smoke tests registre & client exit 0
-- [ ] 0 nouveau 5xx sur 5 min après stabilisation
-- [ ] Cause racine identifiée **ou** rollback appliqué et gel du déploiement
-- [ ] Clients impactés notifiés (COORD1)
-- [ ] Post-mortem ouvert < 48 h
+### 2.6 Étape 6 — Post-mortem
 
-### P2
-- [ ] Ack < 30 min ; correction ou plan daté
-- [ ] Régression surveillée 24 h (l'alerte ne rouvre pas)
-- [ ] Journal ops mis à jour
+- **P1 : obligatoire, rendu < 48 h** (`docs/postmortem-template.md`).
+- **P2 : obligatoire si durée > 1 h ou cause inconnue**, < 5 jours.
+- **P3 : optionnel**, note dans le journal d'incidents.
 
-### P3
-- [ ] Ack < 4 h ; tâche créée avec owner + échéance
+Aucun blâme : on cherche le **défaut de système** (procédure, garde-fou,
+observabilité), jamais la personne.
 
-## 7. Références
+## 3. Procédures par type d'alerte (aiguillage rapide)
 
-- Règles : `monitoring/alerting-rules.yml` · Dashboards : `monitoring/grafana-dashboards.json`
-- Rôles / contacts / escalade : `docs/on-call.md`
-- Rollback : `docs/runbooks/rollback.md` · Sauvegardes : `docs/runbooks/backup-restore.md`
-- Scaling : `docs/runbooks/scaling.md` · Secrets : `docs/runbooks/secret-rotation.md`
-- Bilan : `docs/postmortem-template.md` · Mises à jour : `docs/upgrade-process.md`
+| Alerte (cf. `alerting-rules.yml`) | Sév. | Première action |
+|---|---|---|
+| `HealthCheckIndisponible` | P1 | `docker compose ps` + logs app → rollback §2 si récent déploiement |
+| `TauxErreur5xxEleve` | P1 | dashboard Traefik : service concerné → rollback ou isoler le client |
+| `LatenceP95Elevee` | P1 | dashboard : DB (connexions) d'abord, puis CPU/RAM |
+| `CertificatExpire` / `CertificatBientotExpire` | P1 / P2 | `dig +short <domaine>` → DNS résolu ? sinon ACME bloqué (cf. `infra/README.md`) |
+| `MemoireCritique` / `DisqueCritique` | P1 | `docker stats` puis `docker system df` (jamais de purge de volumes) |
+| `ConnexionsDbCritiques` | P1 | `pg_stat_activity` : requêtes longues ; `scaling.md` §2.3 |
+| `SanteDegradee` | P2 | test base : `docker compose exec db pg_isready` |
+| `RegistreIndisponible` | P2 | clients en repli cache (D13) ; relancer le projet registre |
+| `ConnexionsDbElevees` | P2 | `scaling.md` §2.3 ; vérifier pics de cron |
+| `SauvegardeAbsente` | P2 | `backup-restore.md` §3 : variables `SAUVEGARDE_*` présentes ? S3 joignable ? |
+| `CronEchec` / `CronNonExecute` | P2 | `docker compose logs --since 48h cron` |
+| `UnleashIndisponible` | P3 | flags en repli `false` : aucun impact user ; relancer `infra` |
+| `GlitchTipIndisponible` | P3 | observabilité aveugle : relancer le projet `midaserp-observabilite` |
+| `TauxErreur4xxEleve` | P3 | route/RBAC : `docs/constats-securite-routes-*` en cas de doute d'autorisation |
+| `TailleBaseEnCroissance` | P3 | tables de logs / journaux immuables : rétention à définir |
+
+## 4. Réglages d'Alertmanager (référence)
+
+```yaml
+# Extrait — notifications par sévérité
+route:
+  receiver: slack-par-defaut
+  group_by: ['alertname', 'severity']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - match: { severity: p1 }
+      receiver: slack-p1
+      repeat_interval: 5m        # jamais silencieux sur un P1
+      continue: true
+    - match: { severity: p2 }
+      receiver: slack-alerts
+    - match: { severity: p3 }
+      receiver: slack-alerts
+      mute_time_intervals: heures-ouvrables   # P3 seulement en heures ouvrables
+inhibit_rules:
+  - source_match: { severity: p1 }
+    target_match_re: { severity: p2|p3 }
+    equal: ['instance']          # un P1 étouffe ses P2/P3 sur la même cible
+```
+
+## 5. Journal des incidents
+
+Consigner chaque incident (même P3) dans un tableau daté :
+
+| ID | Début | Fin | Sév. | Résumé | Cause racine | Actions | Post-mortem |
+|---|---|---|---|---|---|---|---|
+| INC-0001 | AAAA-MM-JJ HH:MM | | | | | | lien |
+
+Ce journal alimente les tendances (alertes récurrentes = signal d'un
+problème structurel, cf. `docs/upgrade-process.md`).

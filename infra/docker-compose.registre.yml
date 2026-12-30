@@ -23,7 +23,8 @@
 # infra/docker-compose.yml, déclaré externe ici — cette surcouche se lance
 # après lui, cf. runbook Étape 1) pour être routé par Traefik et joindre
 # unleash par son nom de service Docker ; db/redis/migrate restent sur le
-# réseau default du projet (implicite, aucun service exposé sur l'hôte).
+# réseau default du projet (implicite ; seul db y publie son port loopback
+# hôte, cf. le service db plus bas).
 #
 # Ordre de démarrage : db (healthy) → migrate (terminé) → app ;
 # redis (healthy) avant app. Seul le port loopback de db (127.0.0.1:5433)
@@ -75,6 +76,11 @@ services:
     restart: unless-stopped
 
   migrate:
+    # Tags attendus par le rollback du runbook § 7.2 :
+    # REGISTRE_TAG=rollback → registre-migrate:rollback (même mécanique
+    # que registre-app, pour ne pas ré-appliquer de migrations neuves
+    # après une restauration de base, runbook § 7.3).
+    image: registre-migrate:${REGISTRE_TAG:-latest}
     # Même Dockerfile que le service "app" (contexte racine), cible
     # migrator : node_modules complets (drizzle-kit, tsx) + dossier
     # drizzle/. La cible runner (image de app) ne contient ni node_modules
@@ -96,6 +102,10 @@ services:
     restart: "no"
 
   app:
+    # Tag lisible et attendu par le rollback du runbook § 7.2
+    # (docker tag registre-app:latest registre-app:rollback à J-1) :
+    # une image déjà présente est utilisée sans rebuild avec --no-build.
+    image: registre-app:${REGISTRE_TAG:-latest}
     build:
       context: ..
       dockerfile: Dockerfile

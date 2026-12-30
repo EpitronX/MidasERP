@@ -86,6 +86,7 @@ Dernière mise à jour: 2026-12-30T21:31:36Z — règle index git pathspec + ren
 - **Ordre recommandé** : 1) T-025 dès le GO COORD1 (migration 0033) ; 2) fixes P1 code restants (T-041, T-042) ; 3) audits P1 (T-038, T-039, T-040, T-043, T-044) ; 4) RSI + contrôle des verrous orphelins.
 - **Garde-fous inchangés** : 1 fichier/agent, QA `lint + test + tsc + build` avant commit, aucun push `main`, aucun force push, aucune suppression de données.
 - **Vague 3 close (RSI) : T-007/T-047/T-048e/T-048f/T-048h FAIT** (arbitrage COORD1 2026-12-30 ; commits `3314ef0`, `4e0584f`, `cc33dd3`, `b9b01d7`, `bc9659c`, `5ba1d86`, `c822cc5`, `48b7135`, `b2f4f45`, `e17cf48`).
+- **Vague 4 close (RSI) : 9 formulaires champVersion + P1-1 diffusion ; 0 thread COORD1 actif.**
 
 ## Questions COORD1 → parent (en attente, 2026-12-30)
 
@@ -182,6 +183,12 @@ Arbitrages rendus par COORD1 à l'issue de la RSI de vague 2, **applicables par 
 ## Règles système — leçons RSI (suite) — 2026-12-30T21:31:36Z
 
 10. **Index Git : le D d'index ne survit pas à un commit pathspec.** Un fichier supprimé (`git rm --cached` / suppression trackée) dont le fichier est encore présent sur disque est **ignoré** par `git commit -- <pathspec>` (« nothing to commit »). Procédure obligatoire : (a) vérifier `git diff --cached --name-status` **juste avant** le commit ; (b) si le `D` est absent de l'index → `git rm --cached <fichier>` **ou** déplacer le fichier hors worktree **avant** `git add` ; (c) **jamais** supposer l'état de l'index. Preuve : incident du backup `*.utf16.bak` (commit 6b98939, 2026-12-30).
+
+11. **Re-scan scripté des locks à chaque RSI** (instantané manuel périmé en minutes).
+
+12. **QA canonique : lint → test → tsc → build ; si `tsc` échoue uniquement sur `.next/types` manquant → relancer après `build`.**
+
+13. **Sérialiser les `next build` entre threads** (lock Turbopack : 'Another next build process already running').
 
 ---
 

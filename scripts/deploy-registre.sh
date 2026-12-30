@@ -78,7 +78,9 @@ if ! printf '%s' "$UNLEASH_DOMAINE" | grep -Eq '^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$';
   log_error "unleash-domaine invalide : $UNLEASH_DOMAINE"
   exit 2
 fi
-if [ "$UNLEASH_DOMAINE" != *".$DOMAINE_RACINE" ] && [ "$UNLEASH_DOMAINE" != "$DOMAINE_RACINE" ]; then
+# [[ ]] (et non [ ]) : la comparaison à droite utilise un motif, que le
+# test externe [ ] ne interprète pas.
+if [[ "$UNLEASH_DOMAINE" != *".$DOMAINE_RACINE" && "$UNLEASH_DOMAINE" != "$DOMAINE_RACINE" ]]; then
   log_error "unleash-domaine ($UNLEASH_DOMAINE) hors du domaine racine ($DOMAINE_RACINE)"
   exit 2
 fi
@@ -149,15 +151,22 @@ if ! docker compose -f "$COMPOSE_FILE" up -d --build; then
 fi
 
 # --- Health checks (3 essais max, backoff 1 s / 2 s) -----------------------
-# attendre <nom> <url> <codes-attendus...> : 3 requêtes ≤ 10 s chacune,
-# backoff 1 s puis 2 s. curl -w renvoie 000 si la connexion échoue.
+# attendre <nom> <url> [-k] <codes-attendus...> : 3 requêtes ≤ 10 s chacune,
+# backoff 1 s puis 2 s. « -k » accepte un certificat non signé (certificat
+# par défaut de Traefik sur :443 avant la délivrance ACME). curl -w renvoie
+# 000 si la connexion échoue.
 attendre() {
   local nom="$1" url="$2"
   shift 2
+  local curl_opts=()
+  if [ "${1:-}" = "-k" ]; then
+    curl_opts+=("-k")
+    shift
+  fi
   local essai code c
   code="000"
   for essai in 1 2 3; do
-    code="$(curl -sS -m 10 -o /dev/null -w '%{http_code}' "$url" 2>/dev/null || true)"
+    code="$(curl -sS -m 10 "${curl_opts[@]}" -o /dev/null -w '%{http_code}' "$url" 2>/dev/null || true)"
     [ -n "$code" ] || code="000"
     for c in "$@"; do
       if [ "$code" = "$c" ]; then
@@ -172,9 +181,19 @@ attendre() {
 }
 
 log_info "health checks : traefik :80/:443 puis unleash /api/admin/health"
-attendre "traefik :80"  "http://localhost:80/"  200 301 302 || exit 1
-attendre "traefik :443" "https://localhost:443/" 200 301 302 404 || exit 1
-attendre "unleash" "https://$UNLEASH_DOMAINE/api/admin/health" 200 || exit 1
+# L'entrypoint web de infra/docker-compose.yml redirige :80 → :443 (308 par
+# défaut en Traefik v3, 301/302 selon la configuration).
+attendre "traefik :80"  "http://localhost:80/"  200 301 302 307 308 404 || exit 1
+# Sans routeur correspondant à « localhost », Traefik répond 404 avec son
+# propre certificat (non signé) : d'où -k.
+attendre "traefik :443" "https://localhost:443/" -k 200 301 302 307 308 404 || exit 1
+# /api/admin/health peut exiger une session selon la version d'Unleash :
+# si elle répond 401/403, le service est joignant et on valide l'endpoint
+# public /health ({"health":"GOOD"}).
+if ! attendre "unleash" "https://$UNLEASH_DOMAINE/api/admin/health" 200; then
+  log_info "repli unleash : test de l'endpoint public /health"
+  attendre "unleash (health public)" "https://$UNLEASH_DOMAINE/health" 200 || exit 1
+fi
 
 log_info "déploiement du registre terminé : https://$DOMAINE_RACINE (unleash : https://$UNLEASH_DOMAINE)"
 exit 0

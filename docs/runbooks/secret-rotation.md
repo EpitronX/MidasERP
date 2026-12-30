@@ -47,7 +47,7 @@ si ça dérape.
 | `DEEPL_API_KEY` | concernés | traduction vitrine/interface silencieusement arrêtée | 1 an | Non |
 | VAPID (`VAPID_*`) | par conteneur | **abonnements push invalidés** (re-abonnement) | 1 an | Oui |
 | `SAUVEGARDE_AGE_CLE_PUBLIQUE` | concernés | nouveaux dumps chiffrés avec une clé différente (voir §7) | 2 an | Non |
-| `SAUVEGARDE_S3_*` | concernés | sauvegardes qui échouent silencieusement (alerte `sauvegarde_echouee`) | 90 j | Non |
+| `SAUVEGARDE_S3_*` | concernés | sauvegardes qui échouent silencieusement (alerte `SauvegardeEchouee`) | 90 j | Non |
 | `UNLEASH_API_TOKEN` | tous les clients | flags indisponibles (repli : flags à `false`) | 1 an | Non |
 | `MINIO_*`, `CONNECTEURS_PROSPECTION_CLE` | concernés | GED / connecteurs prospection en erreur | 1 an | Oui (GED) |
 
@@ -215,7 +215,7 @@ l'exploitant).
   sauvegarde`, déclencher une sauvegarde manuelle
   (`docker compose run --rm sauvegarde`), vérifier l'upload, puis révoquer
   les anciens identifiants. Ne jamais laisser une fenêtre où la sauvegarde
-  échoue silencieusement (alerte `sauvegarde_echouee`).
+  échoue silencieusement (alerte `SauvegardeEchouee`).
 
 ## 8. Calendrier type
 

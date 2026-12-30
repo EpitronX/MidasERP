@@ -138,7 +138,7 @@ groups:
 
       - alert: MemoireSaturee
         expr: |
-          100 * (1 - node_memory_MemAvailable_bytes / node_memory_Mem_total_bytes) > 85
+          100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 85
         for: 10m
         labels:
           severity: p2
@@ -191,7 +191,7 @@ groups:
           description: "Vérifier le conteneur db + disque plein (cause n°1)."
 
       - alert: RequetesLentes
-        expr: increase(pg_stat_database_conflicts_total[5m]) > 0
+        expr: increase(pg_stat_database_conflicts[5m]) > 0
         for: 0m
         labels:
           severity: p3

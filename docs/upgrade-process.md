@@ -1,175 +1,196 @@
-# Processus de mise à jour (upgrade) — MidasERP
+# Processus de mise à jour (Phase 7)
 
-> **Phase 7** — Procédure de release mineure/majeure : versionnement, QA,
-> migrations additives, déploiement blue/green ou rolling, smoke tests,
-> rollback.
->
-> **Public** : Tech Lead / DevOps / on-call. **Entrée obligatoire** :
-> QA complet vert (`npm run lint` → `npm test` → `npx tsc --noEmit` →
-> `npm run build`) + `npm audit --audit-level=high`.
-> Code, commentaires et UI en français (cf. `AGENTS.md`).
+> Comment on fait évoluer MidasERP en production sans casser les clients :
+> versioning, migrations Drizzle additives uniquement, déploiement
+> blue/green ou glissant (Traefik), validation automatique (CI/CD) et plan
+> de rollback. Public : DevOps, Tech Lead, COORD1.
+> Complète `docs/runbook-deploiement-prod.md` (premier déploiement),
+> `docs/runbooks/rollback.md` (retour arrière) et `docs/on-call.md`
+> (fenêtres de garde).
 
-## 1. Versionnement (SemVer)
+## 1. Versioning — Semantic Versioning
 
-Format : `v<major>.<minor>.<patch>` (+ suffixe `-rc.N` en recette,
-`-release` en prod, `-rollback` pour l'image de repli, cf.
-`docs/runbook-deploiement-prod.md`).
+Le dépôt est `private` mais le taggit : **chaque mise en production porte un
+tag** `vMAJEUR.MINEUR.PATCH` (ex. `v1.4.2`). C'est ce tag qui sert de cible
+de rollback (image Docker taguée).
 
-| Composant | Quand | Exemples | Cadence type |
+| Bump | Quand | Exemples | Impact attendu |
 |---|---|---|---|
-| **PATCH** `v1.4.2` | Correctif sans changement de schéma ni de contrat : bugfix, correctif de sécurité, UI | correctif de calcul, CSS, message d'erreur | à la demande |
-| **MINOR** `v1.5.0` | Nouvelles fonctionnalités **additives** : migration Drizzle additive, nouvelle route, nouveau champ nullable/default | module nouveau, champ supplacé | mensuelle |
-| **MAJOR** `v2.0.0` | Rupture : migration potentiellement destructive, changement d'API publique incompatibles, changement d'infrastructure, changement de quota | retrait de colonne, version majeure de Next/Node | rare, planifiée |
+| **PATCH** `v1.4.2` | correctif sans changement visible, hotfix, correctif de sécurité | fix de bug, réglage d'alerte, typo, dépendance patchée | risque minimal, fenêtre courte |
+| **MINOR** `v1.5.0` | nouvelle fonctionnalité **rétrocompatible** | nouveau module, nouvelle route API, colonne ajoutée, feature flag | normal, smoke tests complets |
+| **MAJEUR** `v2.0.0` | rupture : migration destructive refusée, changement d'API publique, changement de comportement par défaut, suppression de colonne | refonte d'un schéma, retrait d'un endpoint `/api/public/*` | **revue COORD1 obligatoire**, communication client, double fenêtre (migration + code) |
 
-**Règles** :
-- L'API publique (`/api/public/*`) suit la SemVer **indépendamment** : un
-  breaking change là-bas force un MAJOR même si le reste est mineur.
-- Les quotas par palier (`README.md`) et la `MATRICE` RBAC sont des contrats :
-  toute modification visible = MINOR minimum + note de release.
-- **Ne jamais** réutiliser un tag existant ; un tag poussé est figé.
+Règles :
 
-## 2. Prérequis de toute release
+- **La version de l'application et celle des migrations sont liées** : un
+  tag contient toujours les migrations qui vont avec (jamais une migration
+  « en attente » sur un tag publié).
+- Chaque release est documentée dans le CHANGELOG / notes de version :
+  *Ajouté / Corrigé / Changé / Sécurité*, en français.
+- L'API publique suit sa propre discipline (`docs/api-publique.md`) : tout
+  retrait ou changement de sens d'un champ est **MAJEUR** + préavis client.
+- Les variables d'env nouvelles vont dans `.env.example` (et
+  `docker-compose.prod.yml` + `scripts/provisionner-client.sh` si le
+  conteneur client en a besoin) **dans le même commit** que le code qui les
+  lit.
 
-- [ ] Branche/commits verts sur CI : `npm audit --audit-level=high` → lint → test → build (ordre CI).
-- [ ] QA local complet **4 étapes** :
+## 2. Migrations — additives uniquement (Drizzle)
 
-```bash
-npm run lint
-npm test
-npx tsc --noEmit
-npm run build
+Principe intangible : **une migration appliquée ne se modifie jamais**, et
+aucune écriture destructive (AGENTS.md).
+
+1. Modifier `src/db/schema.ts` / `src/db/schema-metier.ts`.
+2. `npm run db:generate` → vérifier le SQL généré à la main (c'est le
+   review point) ; `npm run db:generate` ne doit jamais proposer de DROP.
+3. Journal : `npm run check:migrations` (cohérence `drizzle/` ↔
+   `drizzle/meta/`).
+4. **Additif seulement** : `ALTER TABLE ... ADD COLUMN`, `CREATE INDEX`,
+   contraintes `NOT NULL` avec défaut non nul, colonnes peuplées par le code
+   ancien **et** nouveau (double écriture possible).
+5. Interdits : `DROP`, `TRUNCATE`, `DELETE`, renommage de colonne, changement
+   de type non réversible → dans ce cas, deux versions (nouvelle colonne +
+   backfill + bascule de lecture + suppression au MAJEUR suivant).
+6. **Compatibilité N-1** : pendant la fenêtre bleu/vert, l'ancienne version
+   tourne encore avec la nouvelle base. La migration doit donc être lisible
+   par l'ancien code (colonnes supplémentaires ignorées).
+7. Le service `migrate` s'exécute **avant** le démarrage de la nouvelle
+   version (`condition: service_healthy` / `service_completed_successfully`).
+   En cas d'échec : l'ancienne version reste en place (blue/green) → aucun
+   redémarrage en erreur.
+
+## 3. Déploiement
+
+### 3.1 Prérequis (toujours)
+
+- QA complet vert **avant** tout push de release :
+  `npm run lint` → `npm test` → `npx tsc --noEmit` → `npm run build`
+  (la CI fait exactement cet ordre, `.github/workflows/ci.yml`).
+- Snapshot de la base obligatoire **à l'ouverture de la fenêtre**
+  (`docs/runbook-deploiement-prod.md` §2.1 / §7.3).
+- Image de la version courante taguée et disponible :
+  `docker tag midaserp/app:v1.4.1 ...` → cible de rollback.
+- Fenêtre choisie hors heures ouvrées, hors campagne de billetterie,
+  **jamais** pendant une garde en cours de P1 (`docs/upgrade-process.md` §6).
+
+### 3.2 Registre central — blue/green via Traefik
+
+Le registre est unique et partagé : on ne l'arrête jamais dans le vide.
+
+1. **Green** : `docker compose ... up -d --build app-green` (nouvelle
+   image, service Traefik différent, **poids 0**).
+2. Vérifier green en direct sur son port (bypass Traefik) :
+   `curl -fsS http://localhost:3001/api/health` + smoke tests sur l'URL
+   verte.
+3. **Bascule progressive** (Traefik pèse les serveurs d'un même service) :
+   ```yaml
+   # poids bleu/vert sur le service partagé — ex. 20 % → 100 %
+   traefik.http.services.registre.loadbalancer.server.port=3000   # green
+   traefik.http.services.registre-blue.loadbalancer.weight=80     # bleu
+   ```
+   Monter par paliers **10 % → 50 % → 100 %**, 5 min d'observation à chaque
+   palier (taux 5xx, P95, health).
+4. À 100 % vert : `docker compose ... stop app-blue`, garder l'image bleue
+   taguée 48 h.
+5. Reverser en cas de symptôme sur un palier → retour au poids précédent
+   (< 1 min, **c'est le rollback infra**, `docs/runbooks/rollback.md` §2).
+
+> Variante simple (déploiement à froid, acceptable hors heures ouvrées) :
+> `up -d --no-deps app` (coupure de ~30 s). La bleu/vert est exigée si le
+> registre porte des appels clients en continu.
+
+### 3.3 Conteneurs clients — déploiement glissant (rolling)
+
+Un conteneur + une base par client (`AGENTS.md`) : le rolling se fait **client
+par client**, jamais tous en même temps.
+
+```sh
+# Vague 1 : 1 client pilote (le moins critique ou le plus surveillé)
+scripts/smoke-tests.sh https://pilot.<racine> --client pilot   # avant
+docker compose -p client-pilot up -d --no-deps app             # image nouvelle
+scripts/smoke-tests.sh https://pilot.<racine> --client pilot   # après → 0 échec
+# Observer 15 min (dashboards Grafana « App ») puis vagues de 5 clients max
 ```
 
-- [ ] `npm run check:env` · `npm run check:migrations` · `npm run check:api` verts si le changement touche env/migrations/routes.
-- [ ] Migrations **additives uniquement** (§3).
-- [ ] `.env.example` à jour pour toute nouvelle variable (et `docker-compose.prod.yml` + `scripts/provisionner-client.sh` si le conteneur client en a besoin).
-- [ ] Changelog + tag `v<X.Y.Z>-rc.N` déployé sur **staging**.
-- [ ] Fenêtre planifiée, gel annoncé J-1 (`#deploiements`), image précédente taggée `v<X.Y.Z-1>-rollback`.
+- **Migrations** : appliquées par `migrate` à chaque projet client avant
+  `app` (additives → l'ancien code continue de tourner si une autre vague
+  n'est pas à jour).
+- Ordre : **registre d'abord** (les clients dépendent de lui, D13 gère
+  l'indisponibility mais inutile de cumuler), puis clients.
+- Stopper la vague à la moindre alerte P1/P2 ; reprendre après analyse.
+- Un client en fenêtre de forte affluence (billetterie en cours) est reporté
+  à la vague suivante.
 
-## 3. Migrations (Drizzle) — additives only
+### 3.4 Validation automatique (CI/CD)
 
-| Autorisé | Interdit |
-|---|---|
-| `CREATE TABLE`, `ADD COLUMN` (nullable ou avec défaut) | `DROP TABLE`, `DROP COLUMN` |
-| `CREATE INDEX` (concurrently de préférence) | Renommage destructif |
-| `ALTER … SET DEFAULT` | Contrainte cassant les lignes existantes |
-| Remplissage d'une colonne existante (idempotent) | Réécriture de lignes en masse sans filet |
-| Nouvelle table + backfill progressif | `UPDATE` destructif non réversible |
-
-Procédure :
-1. Modifier `src/db/schema.ts` / `schema-metier.ts`.
-2. `npm run db:generate` → vérifier le SQL généré ligne à ligne.
-3. **Ne jamais éditer une migration déjà appliquée** : le journal
-   `__drizzle_migrations` ne correspond plus et le prochain démarrage échoue
-   (→ rollback §6). Une erreur = nouvelle migration additive de correction.
-4. Tester 3 cycles à blanc sur clone : `scripts/test-migration.ts`
-   (critère G-2).
-5. La migration part **avec** l'application dans la même image/le même
-   run : le service `migrate` s'exécute avant `migrate → app`
-   (dépendances `service_healthy` / `service_completed_successfully`).
-
-## 4. Déploiement
-
-### 4.1 Option A — Blue/green (recommandé pour le registre)
-
-```bash
-# 1) Monter la nouvelle instance verte (même réseau midaserp_web, labels
-#    Traefik distincts : poids 0)
-docker compose -f infra/docker-compose.yml -f infra/docker-compose.registre.yml up -d --build
-# 2) Smoke tests sur l'instance verte (via son host/port interne)
-./scripts/smoke-tests.sh https://<vert> --registre
-# 3) Bascule : augmenter le poids Traefik de 0 → 100 (service.weight)
-#    puis 100 → 0 sur l'ancienne (bleue) — trafic basculé sans coupure
-# 4) Surveillance 30 min (docs/runbook-deploiement-prod.md §5)
-# 5) Conserver la bleue 24 h avant destruction
-```
-
-### 4.2 Option B — Rolling (conteneurs clients)
-
-```bash
-# Un client à la fois, jamais tous en même temps
-docker compose -p client-<sub> -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-./scripts/smoke-tests.sh https://<racine> --client <sub>
-# → client suivant, avec un palier de 10 min entre deux
-```
-
-- **Jamais deux builds simultanés** sur le VPS (CPU saturé, cf.
-  `docs/runbooks/scaling.md` §2.2).
-- Ordre : **d'abord le registre central** (les clients en dépendent de façon
-  non bloquante D13, mais les licences/flags viennent de lui), puis les
-  clients un par un.
-
-### 4.3 Fenêtre
-
-- Créneaux : 02:00–04:00 UTC (standard) ; hypercare : toute fenêtre avec
-  on-call renforcé.
-- Rollback déclenchable à tout moment sous **20 min** (§6).
-
-## 5. Validation post-déploiement (automatique, bloquante)
-
-```bash
-# 1) Registre
-./scripts/smoke-tests.sh https://registre.<racine> --registre --junit smoke-registre.xml
-# 2) Chaque client déployé
-./scripts/smoke-tests.sh https://<racine> --client <sub> --junit smoke-<sub>.xml
-# 3) Santé + migrations
-curl -fsS https://registre.<racine>/api/health
-docker compose … ps      # migrate exit 0, app/db/redis healthy, 0 restart
-```
-
-| Critère | Attendu | Sinon |
+| Étape | Où | Blocante ? |
 |---|---|---|
-| Smoke tests registre | **exit 0** | rollback §6 |
-| Smoke tests clients | **exit 0** chacun | rollback du client concerné |
-| `__drizzle_migrations` | = journal de la version | rollback §6 (DB) |
-| 5xx / 5 min | 0 (alerte > 1 %) | rollback §6 |
-| P95 / 5 min | < 200 ms | diagnostiquer (alerte > 500 ms) |
-| Logs | 0 stacktrace, 0 `ECONNREFUSED` | corriger ou rollback |
-| Alertes Grafana | silencieuses 15 min | `docs/alerting-runbook.md` |
+| `npm audit --audit-level=high` | CI (avant lint) | ✅ |
+| `npm run lint` | CI | ✅ |
+| `npm test` (Vitest, ~154 tests unitaires) | CI | ✅ |
+| `npm run build` (typecheck TS strict inclus) | CI | ✅ |
+| `npx playwright test` (e2e, parcours connexion/vente billet) | CI job `e2e` | ✅ |
+| Build image Docker (`docker/build-push-action`) | CI job `docker` | ✅ |
+| `scripts/smoke-tests.sh` (registre + client pilote) | post-déploiement | ✅ avant vague suivante |
+| Monitoring 15 min (5xx, P95, health, erreurs) | Grafana / alertes | ✅ avant vague suivante |
 
-En CI/CD : enchaîner automatiquement les 4 étapes QA **puis** smoke tests
-sur l'environnement de recette ; en prod, les smoke tests sont **bloquants**
-avant l'ouverture du trafic (critère hors critères du go-live, cf.
-`runbook-deploiement-prod.md` §6).
+Une étape rouge = **stop**, on ne déploie pas « en espérant ».
 
-## 6. Rollback de release
+## 4. Validation post-déploiement (check-list)
 
-1. Critères R-1…R-7 → `docs/runbooks/rollback.md` §1 (décision < 5 min).
-2. Exécution : **< 5 min** sans migration appliquée, **< 20 min** avec DB
-   (restauration = décision **COORD1 + DBA**).
-3. Ne jamais éditer une migration appliquée pour « corriger » : nouvelle
-   migration additive sur la version suivante.
-4. Après rollback : QA complet de la version corrigée avant re-tentative
-   (min. **J+2**, cf. `rollback.md` §6).
+- [ ] `/api/health` `ok` (registre + client pilote)
+- [ ] `scripts/smoke-tests.sh --registre` puis `--client <pilote>` : 0 échec
+- [ ] Migrations : `__drizzle_migrations` aligné sur `drizzle/meta/`
+      (`npm run check:migrations` côté dev, comptage côté prod)
+- [ ] 5 min d'observation : 5xx < 1 %, P95 < 200 ms, aucune alerte P1/P2
+- [ ] Parcours métier manuel sur le pilote : connexion, création, export
+- [ ] Webhooks/push/Brevo : aucun pic d'erreur (replis silencieux OK)
+- [ ] Tag `vX.Y.Z` poussé + notes de version écrites
+- [ ] Snapshot **post-déploiement** pris une fois stable
+- [ ] Communication : `#go-live` (déploiement terminé), clients si impact
 
-## 7. Checklist de sortie de release
+## 5. Plan de rollback
 
-- [ ] Tag `v<X.Y.Z>-release` poussé, image buildée et scannée.
-- [ ] QA 4 étapes verts sur CI et en local.
-- [ ] Migrations additives vérifiées + 3 cycles à blanc OK.
-- [ ] `.env.example` / compose / provision à jour.
-- [ ] Déploiement registre puis clients (ordre respecté, paliers 10 min).
-- [ ] Smoke tests exit 0 sur les deux cibles.
-- [ ] 30 min de surveillance sans alerte.
-- [ ] Notes de version publiées (internes + clients si impact visible).
-- [ ] Ancienne image conservée `v<X.Y.Z-1>-rollback` ≥ 7 jours.
-- [ ] Incident notable → `docs/postmortem-template.md`.
+Déclenchement et exécution : `docs/runbooks/rollback.md` (infra < 5 min,
+avec DB < 20 min, décision COORD1 + DBA). Résumé intégral au déploiement :
 
-## 8. Cadence de veille (Phase 7)
+1. **Sans migration appliquée** → revenir à l'image précédente taguée
+   (blue/green : repasser le poids à 100 % bleu, < 1 min).
+2. **Avec migration additive** → rollback du code suffit (la colonne
+   supplémentaire est ignorée par l'ancienne version). **Ne jamais** écrire
+   une migration de « retour » sauf colonne neuve jamais peuplée (validation
+   DBA).
+3. **Avec migration destructive / perte de données** → restauration du
+   snapshot pré-fenêtre, perte de tout écrit depuis le snapshot,
+   **COORD1 + DBA**.
+4. Après rollback : smoke tests, snapshot frais, incident ouvert
+   (P1/P2 → post-mortem < 48 h), et **la version fautive reste taguée mais
+   n'est pas repoussée sans analyse**.
 
-| Fréquence | Action |
-|---|---|
-| Quotidienne | sauvegardes valides (26 h), alertes silencieuses (`docs/runbooks/backup-restore.md` §2) |
-| Hebdomadaire | `npm audit --audit-level=high`, dépendances (Dependabot/Renovate), point relève on-call |
-| Mensuelle | test de restauration, post-mortems ouverts, `npm outdated`, mise à jour mineure planifiée |
-| Trimestrielle | rotation des secrets (`docs/runbooks/secret-rotation.md` §7), mise à jour majeure (Node/Docker/Traefik) sur staging d'abord |
-| À chaque CVE critique | évaluation < 24 h, patch PATCH dans la fenêtre suivante |
+## 6. Fenêtres & interdictions
 
-## 9. Références
+- Fenêtre type : nuit, `02:00 → 05:00` locale, annoncée J-3.
+- **Interdit** : déploiement pendant un incident P1 ouvert ; pendant une
+  campagne de billetterie en cours (client notifié) ; sans snapshot ; sans
+  QA vert ; par plus de 2 opérateurs sur le même projet ; sans primary de
+  garde joignable (`docs/on-call.md`).
+- Déploiement d'urgence (CVE) : QA raccourci mais **jamais sauté**
+  (lint → test → build reste minimal), snapshot obligatoire, notification
+  COORD1 a posteriori si hors fenêtre.
 
-- `AGENTS.md` — QA ordre CI, migrations additives, dégradation silencieuse
-- `docs/runbooks/rollback.md` — exécution du rollback
-- `docs/runbook-deploiement-prod.md` — fenêtre, Go/No-Go, monitoring 30 min
-- `docs/runbooks/scaling.md` — capacité avant un déploiement chargeant
-- `scripts/smoke-tests.sh`, `scripts/test-migration.ts` — validation
-- `docs/alerting-runbook.md` · `docs/on-call.md` — astreinte pendant release
+## 7. Veille & mises à jour régulières (Phase 7)
+
+| Fréquence | Action | Référence |
+|---|---|---|
+| Quotidien | alertes + sauvegarde réussies, journal ops | `docs/alerting-runbook.md` |
+| Hebdomadaire | `npm audit --audit-level=high`, mise à jour des dépendances patch, revue des actions de post-mortems | CI + `docs/on-call.md` §1 |
+| Mensuel | **test de restauration** de sauvegarde, revue des seuils d'alerte, rotation si échéance | `docs/runbooks/backup-restore.md` §5 |
+| Trimestriel | rotation des secrets partagés | `docs/runbooks/secret-rotation.md` §8 |
+| À chaque release | tag, notes de version, snapshot post-déploiement | ce document §1 |
+
+## 8. Références
+
+- `docs/runbook-deploiement-prod.md` — premier déploiement, critères Go/No-Go
+- `docs/runbooks/rollback.md` — retour arrière détaillé
+- `docs/runbooks/scaling.md` — capacité avant d'ajouter des clients
+- `docs/on-call.md`, `docs/alerting-runbook.md` — garde et incidents
+- `AGENTS.md` — QA complet, migrations additives, conventions

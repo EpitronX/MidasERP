@@ -918,3 +918,25 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 35 : 2 P1 / 6 P2 / 8 P3 / 10 Info.**
 **Total cumulé (98 audits livrés) : 91 P1 / 253 P2 / 369 P3 / 474 Info.**
+
+## Constats — vague 36 (audits lecture seule)
+
+### Audit 104 — `src/app/api/questionnaires/route.ts` : 0 P1 / 2 P2 / 5 P3 / 1 Info
+
+- Lock 3ouu **libéré** → audit mené. Saine : `verifierDroit` en 1re instruction (bons verbes), MATRICE deny-by-default, filet `PREFIXES_RBAC`, zod strip, 6 tests (401/403/400/201), requêtes paramétrées.
+- P2-1 — POST `route.ts:30-40` : insert nu, **zéro `creerAvecAudit`** (création + publication immédiate `accesPublic` sans trace immuable — calibration P2 : attribution en ligne via `createdBy`). P2-2 — `request.json()` → 500 (chantier transverse).
+- P3 — GET non paginé, POST non idempotent (pas d'`UNIQUE(titre)`), exceptions DB → 500 hors `{error}`, `modele` libre non validé contre le catalogue fermé, tests sans cas corps malformé ni vérification `audit_log`.
+- Info : portefeuille GET inapplicable (table sans `responsableId` — conformité à confirmer avec l'architecte), concordance totale avec l'audit 3ouu (toujours non corrigé).
+
+### Audit 105 — `src/app/api/public/v1/billets/route.ts` : 1 P1 / 4 P2 / 4 P3 / 7 Info
+
+- Locks libérés → audit mené. Conforme : débit → auth → DB, quota écriture 30/min cumulé v0/v1 (T-052), RFC7807, pagination curseur 1-100, zod strip, webhook best-effort.
+- **P1-1** — POST `route.ts:114-122` : insertion nue, **capacité jamais appliquée** (helper toujours sans appelant) → surréservation identique à la v0, promotion/liste d'attente inopérantes. GO prioritaire : brancher `reserverBilletAvecGestionCapacite` (coordonner avec le détenteur du correctif, R4).
+- P2 — `filtrerChamps` no-op par défaut sans `?champs=` (colonnes internes `statut`/`rangListeAttente`/`version` + toute future colonne = publique), insert FK hors try/catch → 500 au lieu du problem+json promis, réponse POST sans projection (ligne complète, schéma OpenAPI violé), 0 test de route.
+- P3 — curseur `id` non uuid → 500, requêtes DB sans try/catch, aucune audit/notification de création (clé API non traçable), quota lecture v0/v1 non cumulé (240/min au lieu de 120).
+- Info : pagination/validation/webhook conformes, OpenAPI sans 413/429, `contactId/scannePar/scanneLe` exposés au scope lecture (documenté).
+
+### Audit 106 — `src/app/api/modules-actifs/**` : RIEN À AUDITER (seule route = `[slug]/executer`, déjà auditée ×4 ; famille close 0 P1 nouveau).
+
+**Total vague 36 : 1 P1 / 6 P2 / 9 P3 / 8 Info (2 audits livrés, 1 périmètre vide).**
+**Total cumulé (100 audits livrés) : 92 P1 / 259 P2 / 378 P3 / 482 Info.**

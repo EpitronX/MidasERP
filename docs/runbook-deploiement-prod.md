@@ -150,12 +150,13 @@ openssl pkey -in /root/cle-api-privee.pem -pubout -out /root/cle-api-publique.pe
   printf 'REGISTRE_DOMAINE=%s\n'      "$REGISTRE_DOMAINE"
   printf '\n# Base et sessions (registre)\n'
   printf 'DB_PASSWORD=%s\n'           "$DB_PASSWORD"
-  # POSTGRES_* : lues par le service « db » via env_file (infra/docker-
-  # compose.registre.yml) ; doivent rester alignées avec DATABASE_URL.
+  # POSTGRES_* : le service « db » déclare POSTGRES_* en environment
+  # (infra/docker-compose.registre.yml) ; ces lignes restent alignées avec
+  # la base réellement créée, « midaserp » (POSTGRES_DB du service).
   printf 'POSTGRES_USER=midaserp\n'
   printf 'POSTGRES_PASSWORD=%s\n'      "$DB_PASSWORD"
-  printf 'POSTGRES_DB=registre\n'
-  printf 'DATABASE_URL=postgres://midaserp:%s@db:5432/registre\n' "$DB_PASSWORD"
+  printf 'POSTGRES_DB=midaserp\n'
+  printf 'DATABASE_URL=postgres://midaserp:%s@db:5432/midaserp\n' "$DB_PASSWORD"
   printf 'SESSION_SECRET=%s\n'        "$SESSION_SECRET"
   printf '\n# Clés internes du registre\n'
   printf 'BREVO_QUOTA_CLE_INTERNE=%s\n' "$BREVO_QUOTA_CLE_INTERNE"
@@ -226,7 +227,7 @@ cd /opt/midaserp && npm ci
 set -a; . infra/.env.registre; set +a    # fournit DB_PASSWORD
 # L'URL du fichier pointe vers le nom de service « db », résolu uniquement
 # dans le réseau compose : la remplacer pour tout script lancé sur l'hôte.
-export DATABASE_URL="postgres://midaserp:${DB_PASSWORD}@127.0.0.1:5433/registre"
+export DATABASE_URL="postgres://midaserp:${DB_PASSWORD}@127.0.0.1:5433/midaserp"
 
 ADMIN_EMAIL=admin@midaserp.com \
 ADMIN_MOT_DE_PASSE='<≥ 12 caractères, au coffre>' \
@@ -257,7 +258,7 @@ npm run db:seed                          # grille paliers_tarifs + compte Brevo 
    set -a; . infra/.env.registre; set +a
    docker compose -p registre --env-file infra/.env.registre \
      -f infra/docker-compose.registre.yml \
-     exec -T db psql -U midaserp -d registre <<'SQL'
+     exec -T db psql -U midaserp -d midaserp <<'SQL'
    INSERT INTO clients (nom, type_structure, email)
    VALUES ('Association X', 'association', 'contact@association-x.fr')
    RETURNING id;
@@ -438,12 +439,12 @@ CF="docker compose -p registre --env-file infra/.env.registre -f infra/docker-co
 mkdir -p /var/backups/midaserp
 
 # 1. Snapshot pré-go-live (chaque déploiement)                          [~2 min]
-$CF exec -T db pg_dump -U midaserp -Fc registre \
+$CF exec -T db pg_dump -U midaserp -Fc midaserp \
   > /var/backups/midaserp/registre-pre-go-live-$(date +%Y%m%d-%H%M).dump
 
 # 2. Arrêt application + restauration (décision COORD1 + DBA)           [~10 min]
 $CF stop app
-$CF exec -T db pg_restore -U midaserp -d registre --clean --if-exists \
+$CF exec -T db pg_restore -U midaserp -d midaserp --clean --if-exists \
   < /var/backups/midaserp/registre-pre-go-live-<timestamp>.dump
 
 # 3. Redémarrage version précédente : REGISTRE_TAG=rollback restaure AUSSI

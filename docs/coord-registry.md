@@ -2,12 +2,12 @@
 
 > Note : registre historique conservé dans `docs/phase1-coord-registry.md` (préfixe phase1 obsolète après renommage). Ce fichier reprend la table complète, fusionnée.
 >
-> | ID                         | statut             | début                     | dernière vue              | mission                                                       | rapport                                         |
-> | -------------------------- | ------------------ | ------------------------- | ------------------------- | ------------------------------------------------------------- | ----------------------------------------------- |
-> | coord-20261230-160415-eaa3 | actif              | 2026-12-30 16:04          | 2026-12-30 20:27          | ACK reçu — 8 audits P1                                        | docs/coord-20261230-160415-eaa3-report.md       |
-> | coord-20261230-160427-ff3b | actif              | 2026-12-30 16:04          | 2026-12-30 22:27          | audits P1 lecture seule — pages sans garde                    | docs/coord-coord-20261230-160427-ff3b-report.md |
-> | coord-20261230-160428-7k2m | actif              | 2026-12-30T16:04:28+01:00 | 2026-12-31T02:35:00+01:00 | audits P1 lecture seule (71 livrés, 65 P1 cumulés)            | docs/coord-coord-20261230-160428-7k2m-report.md |
-> | coord-20261230-024941-lcln | actif (ACK 20:05Z) | 2026-12-30T01:49:41.984Z  | 2026-12-30T21:25:56Z      | 22 audits, vague 2 en cours                                   | docs/coord-20261230-024941-lcln-report.md       |
+> | ID                         | statut             | début                     | dernière vue              | mission                                                               | rapport                                         |
+> | -------------------------- | ------------------ | ------------------------- | ------------------------- | --------------------------------------------------------------------- | ----------------------------------------------- |
+> | coord-20261230-160415-eaa3 | actif              | 2026-12-30 16:04          | 2026-12-30 20:27          | ACK reçu — 8 audits P1                                                | docs/coord-20261230-160415-eaa3-report.md       |
+> | coord-20261230-160427-ff3b | actif              | 2026-12-30 16:04          | 2026-12-30 22:27          | audits P1 lecture seule — pages sans garde                            | docs/coord-coord-20261230-160427-ff3b-report.md |
+> | coord-20261230-160428-7k2m | actif              | 2026-12-30T16:04:28+01:00 | 2026-12-31T02:35:00+01:00 | audits P1 lecture seule (71 livrés, 65 P1 cumulés)                    | docs/coord-coord-20261230-160428-7k2m-report.md |
+> | coord-20261230-024941-lcln | actif (ACK 20:05Z) | 2026-12-30T01:49:41.984Z  | 2026-12-30T21:25:56Z      | 22 audits, vague 2 en cours                                           | docs/coord-20261230-024941-lcln-report.md       |
 > | coord-20261230-160431-c411 | actif              | 2026-12-30 16:04          | 2026-12-31 00:35          | T-055 EN_COURS — audit livré, attente GO (Q84/Q85), ACK COORD1 absent | docs/coord-20261230-160431-c411-report.md       |
 
 | coord-20261230-160429-4b17 | actif | 2026-12-30 16:04:29 | 2026-12-30 20:40:00 | T-036 close + 13 audits P1 (32 P1 + 1 à trancher) — ACK absent | docs/coord-coord-20261230-160429-4b17-report.md |

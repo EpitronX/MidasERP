@@ -988,3 +988,28 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 38 : 4 P1 / 6 P2 / 11 P3 / 14 Info.**
 **Total cumulé (106 audits livrés) : 96 P1 / 267 P2 / 404 P3 / 508 Info.**
+
+## Constats — vague 39 (audits lecture seule — pages détail restantes)
+
+### Audit 113 — `src/app/echanges/[id]/page.tsx` (+ form) : 3 P1 / 4 P2 / 7 P3 / 7 Info
+
+- **P1-1** — aucun contrôle avant `db.select` → rôles hors MATRICE (`mc`/`artiste`/`pilotage`/`editeur`) lisent `canal` + `resume` (2000 car.) alors que l'API refuse. **P1-2** — annuaire `contacts {id,nom}` sans filtre → noms hors portefeuille. **P1-3** — `select()` sans projection → PII complète + annuaire en props du composant client (extraction en masse par lecture HTML).
+- P2 (dont 1 nouveau) — `id` non uuid → 500 (`idSchema` jamais utilisé dans les pages), 2 requêtes séquentielles non bornées, requête contacts triplicée (3 pages identiques sans helper), 403 masqué en message générique (409/400/500 identiques).
+- P3 — titre générique, contacts non triés, `.limit(1)` redondant, 404 = oracle, pas de metadata, bouton Supprimer pour tout rôle, `canal` champ libre.
+- Info : auth proxy OK (autorisation KO), 404 OK hors format, échappement OK, **`version` corrigée (`aed3292`)**, lock `champversion-echange-form` à **double statut** (nettoyage COORD1), arbitrage `autorisation.ts:224` à trancher.
+
+### Audit 114 — `src/app/materiel/[id]/page.tsx` (+ form) : 1 P1 / 1 P2 / 3 P3 / 4 Info
+
+- **P1** — aucune garde session/rôle → inventaire (nom/état/localisation/alerte) + formulaire à tout visiteur et rôles deny (MATRICE admin/gestionnaire/mc).
+- P2 — `id` non uuid → 500 (la route API valide via `idSchema` → 400). P3 — 409 version en message générique sans reprise, 401/403 non traités (pas de redirect login), bouton Supprimer pour tout rôle.
+- Info : échappement OK, 404 OK, **P1 « form sans version » soldé** (`35c5573`, lock libéré), problème systémique = même profil sur toutes les pages (ré-acquisition exigée pour la liste `materiel/page`).
+
+### Audit 115 — `src/app/cotisations/**/page.tsx` (liste + [id] + nouveau + form) : 1 P1 / 2 P2 / 10 P3 / 8 Info
+
+- **P1-1 (3 fichiers)** — aucune garde de rôle sur les 3 pages → `mc`/`artiste`/`editeur` lisent `contactNom` (PII), `montant`, `annee`, ligne complète (règle E06 : données sensibles sans garde = P1) ; **pages jamais auditées** (exclues lot25 par c411).
+- P2 — liste non bornée/non triée, montants non formatés FR (`12.5 €` au lieu de `12,50 €`).
+- P3 (10) — id non uuid → 500, fetch form sans try/catch, message 400 masqué, `lien-paiement` sans contrôle de type/protocole, états vides absents, `datePaiement` sélectionné jamais rendu, inputs sans min/max, `pilotage` voit les actions d'écriture, champ montant non masqué OpenReplay (écart famille).
+- Info : auth proxy OK, échappement OK, verrou optimiste côté serveur OK, **famille `adherents/page` = même profil (déjà noté E06)**, 0 test = conforme convention, **nouveauté totale** vs audits routes.
+
+**Total vague 39 : 5 P1 / 7 P2 / 20 P3 / 19 Info.**
+**Total cumulé (109 audits livrés) : 101 P1 / 274 P2 / 424 P3 / 527 Info.**

@@ -412,3 +412,28 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 15 : 2 P1 / 8 P2 / 16 P3 / 16 Info.**
 **Total cumulé (39 audits livrés) : 37 P1 / 102 P2 / 151 P3 / 182 Info.**
+
+## Constats — vague 16 (audits lecture seule)
+
+### Audit 44 — `src/lib/sante.ts` (+ `src/app/api/health/route.ts`) : 1 P1 / 1 P2 / 4 P3 / 9 Info
+
+- **P1-1** — `/api/health` est dans `CHEMINS_PUBLICS` et chaque GET anonyme déclenche `select 1` sans aucun rate-limit → saturation du pool Postgres (max 10 connexions) → 503 généralisés (DoS de disponibilité). Correction : `limiteur.ts` + singleflight ~5 s.
+- P2-1 — pas de `Cache-Control: no-store` sur la réponse de santé (cache = alerte retardée).
+- P3 : catch vide sans journal (MTTR), `Promise.race` n'annule pas la requête DB (fuite de connexion), `delaiMs` non borné, mapping HTTP non testé.
+- Info : auth absente = vouu (ADR 0007, healthcheck Docker) ✓, aucune fuite version/env/secret ✓, `select 1` statique ✓, timers propres ✓, `startsWith` exempte aussi `/api/healthfoo` (404 public).
+
+### Audit 45 — `src/app/api/parametres-api/cles/[id]/route.ts` : 1 P1 / 1 P2 / 4 P3 / 3 Info
+
+- **P1-1** — chaîne de révocation inopérante CONFIRMÉE ligne à ligne : navigateur→conteneur OK, conteneur→registre sans cookie → `verifierDroit` côté registre = 401 aplatis en `503 "registre injoignable"` → `revoqueeLe` reste NULL → **une clé compromise continue d'émettre des jetons**. Arbitrage COORD1 requis (contrat S2S, conflits #202/#302/#395).
+- P2-1 — 0 test sur `parametres-api/**` et tests registre qui mockent `verifierDroit` → le P1 est invisible en CI.
+- P3 — `id` non uuid ni `encodeURIComponent` (500 registre aplati en 503, PATCH potentiel vers un autre chemin), tous les statuts non-2xx aplatis en 503 sans log, aucune audit de révocation, droit divergent route (`suppression`) vs filet RBAC (`ecriture`).
+- Info : `refuserSiCleInterneInvalide` volontairement absent ici (correct), `clientId` fixé par env + re-filtré en base (pas d'IDOR), double filet proxy+RBAC conforme, bouton UI qui n'affiche qu'une seule alerte quel que soit le code.
+
+### Audit 46 — `src/lib/chatter-stockage.ts` : 0 P1 / 3 P2 / 5 P3 / 2 Info
+
+- P2-1 — aucune fonction d'IO avec gestion d'erreur FS (les routes font du fs nu → 500 opaque). P2-2 — taille 10 Mo testée APRÈS `formData()` complet, pas de garde `Content-Length`. P2-3 — aucun mécanisme de suppression/cleanup (volume `chatter_data` qui croît à l'infini, fichiers orphelins après échec d'insert).
+- P3 — chemin brut sans helper de résolution sûre, MIME basé sur l'en-tête client sans magic bytes, `stockage/` absent de `.gitignore` (fuite par `git add -A` en dev), homonyme `EXTENSIONS_PAR_MIME`, 0 test.
+- Info : nom de fichier UUID4 non prédictible ✓, dossier hors `public/` ✓, allowlist MIME fermée (3 entrées) ✓, aucun secret/URL/env ✓, pas de plafond cumulatif = choix délibéré documenté.
+
+**Total vague 16 : 2 P1 / 5 P2 / 13 P3 / 14 Info.**
+**Total cumulé (42 audits livrés) : 39 P1 / 107 P2 / 164 P3 / 196 Info.**

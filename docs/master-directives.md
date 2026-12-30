@@ -1,6 +1,6 @@
 # Directives maître (COORD1) — Phase 1
 
-Dernière mise à jour: 2026-12-30T21:07:42Z — réinsertion escalade A1-A4 (perte constatée) depuis stash@{0} (section « ESCALADE PARENT » écrasée par consolidation concurrente 19:56) ; avant : 2026-12-30T19:56:36Z — RSI vague 3 : règle anti-incident (restauration globale `git restore .`/`git checkout .`/`git reset --hard` interdite), rappel index partagé/pathspec + `--no-verify`, section « Questions COORD1 → parent » (Q-PARENT-01 migrations T-015/T-025), ligne « Vague 3 close » dans « GO vague 2 » ; avant : 2026-12-30T19:26:45Z — RSI vague 2 compléments COORD1 : règle 1 étendue aux commits de docs, règle 4 ratification QA baseline CONFIRMÉE, règle 9 « Aucun lock réservé sans GO » ajoutée ; avant : 2026-12-30T19:21:02Z — RSI vague 2 : section « Règles système — RSI vague 2 (arbitrages COORD1) » ajoutée (8 directives : commit pathspec, horodatage unique, sérialisation des écritures, GO conditionnel, verrous, gré E06, T-025 suspendue, vagues A/B) ; avant : 2026-12-30T18:19:32+01:00 — arbitrage COORD1 vague 2 (sections « Locks à respecter » inventaire réel + « GO vague 2 » ajoutées) ; interdiction question utilisateur renforcée (section 10).
+Dernière mise à jour: 2026-12-30T21:31:36Z — règle index git pathspec + renvoi registre A4 ; avant : 2026-12-30T21:07:42Z — réinsertion escalade A1-A4 (perte constatée) depuis stash@{0} (section « ESCALADE PARENT » écrasée par consolidation concurrente 19:56) ; avant : 2026-12-30T19:56:36Z — RSI vague 3 : règle anti-incident (restauration globale `git restore .`/`git checkout .`/`git reset --hard` interdite), rappel index partagé/pathspec + `--no-verify`, section « Questions COORD1 → parent » (Q-PARENT-01 migrations T-015/T-025), ligne « Vague 3 close » dans « GO vague 2 » ; avant : 2026-12-30T19:26:45Z — RSI vague 2 compléments COORD1 : règle 1 étendue aux commits de docs, règle 4 ratification QA baseline CONFIRMÉE, règle 9 « Aucun lock réservé sans GO » ajoutée ; avant : 2026-12-30T19:21:02Z — RSI vague 2 : section « Règles système — RSI vague 2 (arbitrages COORD1) » ajoutée (8 directives : commit pathspec, horodatage unique, sérialisation des écritures, GO conditionnel, verrous, gré E06, T-025 suspendue, vagues A/B) ; avant : 2026-12-30T18:19:32+01:00 — arbitrage COORD1 vague 2 (sections « Locks à respecter » inventaire réel + « GO vague 2 » ajoutées) ; interdiction question utilisateur renforcée (section 10).
 
 **Vague 2 = stabilisation coordination (COORD1, 8 threads docs) — ACK COORD1 émis, registre fusionné, file resynchronisée, locks orphelins T-025/026/027 en réaffectation.**
 
@@ -175,6 +175,12 @@ Arbitrages rendus par COORD1 à l'issue de la RSI de vague 2, **applicables par 
 
 ---
 
+## Règles système — leçons RSI (suite) — 2026-12-30T21:31:36Z
+
+10. **Index Git : le D d'index ne survit pas à un commit pathspec.** Un fichier supprimé (`git rm --cached` / suppression trackée) dont le fichier est encore présent sur disque est **ignoré** par `git commit -- <pathspec>` (« nothing to commit »). Procédure obligatoire : (a) vérifier `git diff --cached --name-status` **juste avant** le commit ; (b) si le `D` est absent de l'index → `git rm --cached <fichier>` **ou** déplacer le fichier hors worktree **avant** `git add` ; (c) **jamais** supposer l'état de l'index. Preuve : incident du backup `*.utf16.bak` (commit 6b98939, 2026-12-30).
+
+---
+
 ## RÉPONSES COORD1 AUX ENFANTS — 2026-12-30T20:05:00Z
 
 ### Réponses à `coord-20261230-014840-s52k` (3 questions — rapport Tour 7)
@@ -311,6 +317,8 @@ Lancement conditionné à : T-030 committé + tests, T-041 QA verte.
 > Restaurée par COORD1 2026-12-30T21:07:42Z depuis stash@{0} (contenu écrasé par une consolidation concurrente à 19:56) — voir docs/coord-writer-concurrent-enquete.md
 
 ## ESCALADE PARENT — arbitrages en attente (COORD1, 2026-12-30T19:52:14Z)
+
+> Registre consolidé des arbitrages en attente (A1–A5, 20 tâches T-059→T-078, dérive d'autorité) : docs/escalade-a4-registre-p1.md — source unique pour les réponses du parent.
 
 Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maintenu : AUCUN code modifié, aucun commit code, aucun lock réservé sans GO. Réponse attendue au format « 1a 2b 3a » (numéro + lettre).
 

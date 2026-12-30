@@ -79,3 +79,28 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 - Info : atomicité audit/écriture conforme, aucun SQL interpolé, verrou optimiste correct, `DrizzleQueryError.message` contient SQL+params (ne jamais propager), verrou `version` contourné par `billets/[id]/entree/route.ts:25-29` (audit transverse à faire).
 
 **Total vague 2 : 1 P1 / 6 P2 / 10 P3 / 14 Info.**
+
+## Constats — vague 3 (audits lecture seule)
+
+### Audit 5 — `src/lib/rls.ts` : 3 P1 / 2 P2 / 2 P3 / 4 Info
+- **P1-1** — `rls.ts:35` : `clauseResponsable` retourne `undefined` (aucun filtre) si `session` nulle, alors que `accesAutorise` (:48) échoue en fail-closed dans le même cas → appelant oubliant la vérification lit toute la table. Correction : clause toujours-fausse (`sql\`false\``).
+- **P1-2** — `src/lib/api.ts:17` + `artistes/[id]/route.ts:48` + `evenements/[id]/route.ts:78` : suppression sans aucun filtre RLS (`supprimerParId` ignore le concept) → un `gestionnaire`/`mc` peut supprimer les données d'un collègue (hors périmètre strict, à réaffecter : 1 fichier = 1 agent).
+- **P1-3** — pages Server Components `src/app/artistes/page.tsx:8`, `src/app/evenements/page.tsx:25-29`, `artistes/[id]/page.tsx:19`, `evenements/[id]/page.tsx:20` : lectures DB sans `clauseResponsable`/`accesAutorise` → l'UI montre tout le portefeuille alors que l'API filtre (incohérence API/UI).
+- P2-1 — `rls.ts:22-24` : rôle inconnu ⇒ vue globale (fail-open par défaut). P2-2 — `rls.test.ts` : zéro test de `clauseResponsable`.
+- P3 : `SessionRLS.role: string` (:20), `userId` non validé en uuid → 22P02 (:36). Info : aucune injection SQL, lignes `responsableId NULL` visibles par tous (choix documenté), tables RLS limitées à artistes/contacts/evenements.
+
+### Audit 6 — `src/lib/audit.ts` : 1 P1 / 2 P2 / 5 P3 / 6 Info
+- **P1-1** — `audit.ts:24-49` : zéro test unitaire de `consignerAudit` (3 branches d'acteur + parseur `adresseIp` sans couverture CI).
+- P2-1 — `audit.ts:31-32,44-45` : `avant`/`apres` consignent la ligne entière sans masquage (PII dans un journal immuable sans purge ; `masquerSecrets` existe mais non appliqué).
+- P2-2 — `schema-audit.ts:17` : colonne `cle_api_id` jamais renseignée (`audit.ts:38-48`).
+- P3 : type `Executeur` n'impose pas `tx` (:8), échec d'audit peut bloquer une écriture légitime (uuid/JSON non validés :30,38), `table` chaîne libre (:29), `adresseIp` lit la 1re valeur de `x-forwarded-for` forgeable (:10-14), trigger DB sans protection `TRUNCATE` (`drizzle/0031...sql:41-49`).
+- Info : immuabilité applicative confirmée (insert seul), tx partagée correcte, pas de fuite via l'URL (pathname seulement), IP = donnée personnelle à durée de conservation à documenter.
+
+### Audit 7 — `src/lib/texte-riche.ts` : 1 P1 / 2 P2 / 5 P3 / 7 Info
+- **P1-1** — `texte-riche.ts:46-56` : `urlPhotoValide` passe l'URL brute à `new URL()` qui SUPPRIME les caractères de contrôle CR/LF/TAB avant analyse → `"https://a.fr/x.jpg\njavascript:alert(1)"` est validé `true` alors que `photo_urls` est un multi-URL délimité par `\n` (`schema-metier.ts:457`) → la 2e ligne n'est jamais validée. Correction : rejeter tout caractère de contrôle (`/[\u0000-\u0020\u007F]/`) avant l'analyse + valider après `split("\n")`. Exploitabilité XSS conditionnée au mode de rendu du consumer vitrine (zone interdite, à transférer).
+- P2-1 — `texte-riche.test.ts:26-43` : aucun test `data:`/`vbscript:`/casse/`\n` interne. P2-2 — `texte-riche.test.ts:4-24` : aucun test de frontière de `rendreTexteRiche`.
+- P3 : `<p></p>` sur texte vide (:23,37), `null` → TypeError (:23), CRLF laissé (:27), `***a***` tags croisés (:18), `http:` accepté (:52).
+- Info : `rendreTexteRiche` n'émet ni URL ni attribut (vecteurs structurellement non applicables), pas de double décodage d'entités, pas de mXSS, 5 call sites `dangerouslySetInnerHTML`.
+
+**Total vague 3 : 5 P1 / 6 P2 / 9 P3 / 17 Info.**
+**Total cumulé (7 audits) : 6 P1 / 14 P2 / 21 P3 / 33 Info.**

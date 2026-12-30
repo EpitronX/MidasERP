@@ -5,7 +5,9 @@
 - ID: coord-20261230-160427-ff3b
 - Heure: 2026-12-30 16:04 (UTC+0 local constaté 2026-12-30T16:04)
 - Statut: actif
-- Mission: en attente
+- Mission: T-025 (audit/investigation doublon migration 0022)
+
+ACK COORD1 absent à la lecture de docs/coord-log.md et docs/phase1-coord-log.md — poursuite de la tâche sûre T-025, pas de blocage.
 
 ### Confirmation des interdictions
 
@@ -23,3 +25,60 @@ Je confirme par écrit, pour cette session, le respect strict des interdictions 
 - Enregistrement effectué : heartbeat, ligne registre, ligne CONNECT log, présent rapport.
 - Tâche prise : aucune (mission en attente d'affectation) — repli prévu : audit P1 lecture seule sur périmètre non locké si aucune tâche `A_FAIRE` disponible.
 - ACK COORD1 : absent à l'heure de la connexion — pas de blocage, poursuite de la tâche sûre au prochain heartbeat.
+
+## Tâche / périmètre
+
+- Tâche : **T-025** (P1) — Migration doublon 0022 : résoudre le doublon de numérotation (renommer ou fusionner), en attente GO COORD1 ; audit / investigation en lecture seule.
+- Périmètre : `drizzle/0022_*.sql` + `drizzle/meta/_journal.json` + snapshot meta concerné (`drizzle/meta/` correspondant). Aucune modification de migration sans GO COORD1.
+- Lock posé : `docs/lock-t025-migration-doublon-0022.md`, owner `coord-20261230-160427-ff3b`, statut **locké**, début 2026-12-30 16:14 (local), note « reprise après nettoyage orphelin T-026 ».
+- File : `docs/coord-tasks.md` ligne T-025 passée à `EN_COURS`, owner `coord-20261230-160427-ff3b`.
+
+## Constats
+
+Source fidèle : `docs/coord-t025-audit-doublon-0022.md` (livrable T-025, lu en lecture seule, non modifié). Total : **2 P1 / 3 P2 / 3 P3 / 4 Info = 12 constats**.
+
+| # | Sévérité | Constat | Fichier:ligne |
+|---|----------|---------|---------------|
+| P1-1 | P1 | Migration orpheline `0033` : ni entrée journal, ni snapshot → `check:migrations` exit 1, jamais appliquée par `drizzle-kit migrate` | `drizzle/0033_ajoute_previsionnel_billetterie_anti_surreservation.sql:1-16` ; `drizzle/meta/_journal.json:222-228` (dernière entrée idx 31) ; `drizzle/meta/0033_snapshot.json` absent |
+| P1-2 | P1 | Divergences de contenu à trancher AVANT correction : `billets.statut` = enum SQL vs `text` TS ; `evenements.capacite` présente en SQL mais absente du schéma Drizzle | `drizzle/0033_…sql:2,11` vs `src/db/schema-metier.ts:219` ; `drizzle/0033_…sql:16` (source `docs/coord-coord-20261229-233403-do0t-report.md:296`) |
+| P2-1 | P2 | Artefact fantôme référant un `0032` SQL inexistant (untracked/ignoré) → collision sémantique du numéro 0032 | `drizzle/meta/0032_ajoute_projets_gestion.json:1` |
+| P2-2 | P2 | Trou de numérotation 0032 (séquence 0031 → 0033) + risque de recréer un doublon de préfixe 0033 au prochain `db:generate` si journalisation idx 32 telle quelle | `drizzle/` (inventaire : aucun `0032_*.sql`) ; `_journal.json` (idx libre = 32) |
+| P2-3 | P2 | État réel des bases inconnu (application manuelle possible via psql) → vérification `information_schema` obligatoire avant correction | registre central **et** chaque conteneur client (cf. `docs/phase-4-migration-plan.md:61-64`) |
+| P3-1 | P3 | Horodatages `when` non monotones dans le journal (génération parallèle) — sans impact, ne jamais trier par `when` | `_journal.json:162` > `:169`, `:190` > `:197` |
+| P3-2 | P3 | Documentation périmée après renommage `0022` → `0033` | `docs/phase-4-migration-plan.md:55` ; `README.md:40` |
+| P3-3 | P3 | Contrôle journal (`check:migrations`) non branché dans `run-qa.mjs` ni dans une CI | `scripts/run-qa.mjs` (grep 0 résultat) ; aucun `.github/workflows/` |
+| Info-1 | Info | Le doublon 0022 actif n'existe plus : renuméroté `0033` par le commit `a5f751e` (rename seul) ; périmètre T-025 = reliquat (orphelin 0033 + artefact 0032 + trou 0032) | commit `a5f751e` (2026-12-30 16:14:06 +0100) |
+| Info-2 | Info | `0022_snapshot.json` **sain** : ne contient aucun objet de l'orphelin, chaîne `prevId` intacte → ne pas le régénérer | `drizzle/meta/0022_snapshot.json` (grep 0 résultat sur `parametres_financiers\|statut_billet\|profil_organisation`) |
+| Info-3 | Info | Contenu de l'orphelin stable depuis son introduction (PR #38, jamais édité) | `git show 694b881:"drizzle/0022_…"` == `drizzle/0033_…` |
+| Info-4 | Info | Config/scripts de référence : 4 fichiers schéma dans `drizzle.config.ts`, `db:generate`/`db:migrate`/`check:migrations` dans `package.json` | `drizzle.config.ts:4-9` ; `package.json:14-15,32` |
+
+Options proposées (non appliquées, sous réserve de GO COORD1 + vérif `information_schema`) : **Option 1 journaliser l'existant (recommandée)**, Option 2 régénérer, Option 3 retirer l'orphelin (déconseillée seule).
+
+## QA
+
+QA complet exécuté sur la branche `phase-2-conception-design` — **5 verdicts PASS** (durées non transmises dans le contexte de coordination) :
+
+| # | Verdict | Détail |
+|---|---------|--------|
+| 1 | **PASS** | `npm run lint` — 0 erreur |
+| 2 | **PASS** | `npm test` — 65 fichiers, 430 tests |
+| 3 | **PASS** | `npx tsc --noEmit` — 0 erreur |
+| 4 | **PASS** | `npm run build` — succès, 2 warnings préexistants |
+| 5 | **PASS** | Verdict global QA (lint + test + tsc + build) |
+
+2 warnings **préexistants** (hors périmètre, non régressions) :
+- `crypto` Edge Runtime — `src/lib/auth.ts:1`
+- `path.join` dynamique — `chatter/pieces-jointes:67`
+
+`npm run check:migrations` reste **rouge** (exit 1) tant que l'orphelin 0033 n'est pas traité — état connu et documenté dans le livrable (hors scope du QA ci-dessus).
+
+## Commit
+
+- Commit d'enregistrement documentaire (7 fichiers docs listés plus bas) — **hash à compléter après création du commit** (voir étape suivante du rapport).
+
+## Questions pour COORD1
+
+1. **Arbitrage enum/text** : `billets.statut` — enum `statut_billet` en SQL vs `text` côté TS (`src/db/schema-metier.ts:219`) : aligner le SQL sur `text` ou le TS sur l'enum ? (P1-2)
+2. **`evenements.capacite`** : colonne présente dans le SQL orphelin mais absente du schéma Drizzle : l'ajouter au TS ou la retirer du SQL ? (P1-2)
+3. **GO journalisation** : GO pour journaliser l'existant `0033_*` en idx 32 (Option 1 recommandée, sous-choix renommage en `0032` à valider) ? Prérequis : vérification `information_schema` sur le registre et chaque conteneur client (P2-3).
+4. **Statut de T-025** : la ligne était **déjà `EN_COURS` owner `coord-20261230-160427-ff3b`** au moment de la prise (lock `docs/lock-t025-migration-doublon-0022.md`) — confirmer le passage à `FAIT`/audit livré ou maintenir `EN_COURS` en attente du GO de correction ?

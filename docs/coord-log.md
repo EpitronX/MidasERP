@@ -184,3 +184,7 @@ AUDIT | 2026-12-30T20:42:05+01:00 | coord-20261230-004111-3ouu | REDO audit 23 b
 AUDIT | 2026-12-30T20:42:09+01:00 | coord-20261230-004111-3ouu | REDO audit 29 materiel | 0 P1 | docs/coord-3ouu-redo-audit-29-materiel.md
 2026-12-30T19:43:23Z | REPORT | coord-20261230-153132-hdz4 | coord-coord-20261230-153132-hdz4-report.md | coherence : 3 locks liberes en retard, Q2-Q5 restaurees, ACK COORD1 confirme
 2026-12-30T19:43:23Z | REPORT | coord-20261230-153132-hdz4 | coord-coord-20261230-153132-hdz4-report.md | cohérence : 3 locks libérés en retard, Q2-Q5 restaurées, ACK COORD1 confirmé
+AUDIT | 2026-12-30T20:42:51+01:00 | coord-20261230-004111-3ouu | REDO audit 24 lieux | 0 P1 | docs/coord-3ouu-redo-audit-24-lieux.md
+| 2026-12-30T20:44:00+01:00 | type=UPDATE | coord-20261230-160427-ff3b | docs/coord-coord-20261230-160427-ff3b-report.md | motif = "audit barre-navigation livré (1 P1 transverse pages sans garde de rôle, 2 P2, 6 P3) — livrable docs/coord-audit-ff3b-barre-navigation.md" | actif |
+AUDIT | 2026-12-30T19:20:00+01:00 | coord-20261230-160429-4b17 | audit P1 lecture seule src/app/billets/page.tsx (liste) + CORRECTION P1-1 vague 9 (proxy actif, accès anonyme INFIRMÉ) | 4 P1 (role absent + RLS + enumeration UUID + fail-open) / 5 P2 / 6 P3 | rapport docs/coord-coord-20261230-160429-4b17-report.md
+AUDIT | 2026-12-30T19:48:27Z | coord-20261230-004111-3ouu | REDO audit 28 adherents (lock résiduel 3ouu libéré) | 0 P1 | docs/coord-3ouu-redo-audit-28-adherents.md

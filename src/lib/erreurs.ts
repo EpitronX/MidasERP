@@ -8,9 +8,15 @@ const LONGUEUR_MAX_MESSAGE = 2000;
 const LONGUEUR_MAX_PILE = 10000;
 const LONGUEUR_MAX_ROUTE = 500;
 
+// Message servi aux clients lorsque le message d'origine est entièrement
+// technique (pile, requête SQL, chemin de fichier…) ou vide après
+// assainissement : formulation française générique, sans aucun contexte
+// interne (T-033).
+const MESSAGE_ERREUR_GENRIQUE = "Une erreur interne est survenue.";
+
 // Résultat d'une sérialisation d'erreur destinée à une réponse (JSON) ou à
-// un journal : en production, seul le message (nettoyé des secrets) est
-// conservé — jamais la pile d'appel.
+// un journal : en production, seul le message (nettoyé des secrets et des
+// détails internes) est conservé — jamais la pile d'appel.
 export type ErreurSerialisee = {
   error: string;
   pile?: string;
@@ -38,12 +44,56 @@ const MOTIFS_SECRETS: ReadonlyArray<[RegExp, string]> = [
   ],
 ];
 
+// Détails internes interdits dans toute exposition d'erreur (T-033) : une
+// déclaration SQL, un signal d'erreur de la base, une pile d'appel
+// incorporée au message, un chemin de fichier ou une variable
+// d'environnement ne doivent jamais atteindre un client — ni la ligne
+// relue depuis GET /api/erreurs. Un message ordinaire (français, sans
+// artefact technique) n'est pas modifié.
+const MOTIFS_DETAILS_INTERNES: ReadonlyArray<[RegExp, string]> = [
+  // lignes de pile incorporées au message : «     at fonction (…) »
+  [/[ \t]+at\s+[^\n\r]+/g, " "],
+  // en-tête d'exception en tête de message : « TypeError: … », « Error: … »
+  [/^(?:[A-Za-z]*Error|Exception)\s*:\s*/, ""],
+  // déclaration SQL et son contenu, jusqu'au « ; » ou à la fin du message
+  [
+    /\b(?:SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM|MERGE\s+INTO|CREATE\s+(?:OR\s+REPLACE\s+)?(?:TABLE|INDEX|VIEW)|ALTER\s+TABLE|DROP\s+(?:TABLE|INDEX|VIEW)|TRUNCATE(?:\s+TABLE)?)\b[\s\S]*?(?:;|$)/gi,
+    " [requête SQL masquée]",
+  ],
+  // signaux d'erreur PostgreSQL : livrent le nom des contraintes, des
+  // relations et des colonnes
+  [
+    /\b(?:duplicate key value violates unique constraint|relation\s+"[^"]+"\s+(?:already exists|does not exist)|foreign key constraint|check constraint|syntax error at or near|null value in column "[^"]+"|violates\s+[a-z-]+\s+constraint)[^;.\n]*/gi,
+    " [erreur base de données masquée]",
+  ],
+  // chemin de fichier Windows absolu : « C:\app\src\module.ts »
+  [/\b[A-Za-z]:\\[^\s"'<>|]+/g, " [chemin masqué]"],
+  // référence source : « src/lib/module.ts:12:5 » ou chemin à extension
+  [
+    /\b(?:(?:[\w.@-]+\/)+[\w.-]+\.(?:ts|tsx|js|jsx|mjs|cjs|json|sql|log|ya?ml|env)(?:\.local)?(?::\d+){0,2}|[\w.-]+\.(?:ts|tsx|js|jsx|mjs|cjs)(?::\d+){1,2})\b/g,
+    " [fichier masqué]",
+  ],
+  // variable d'environnement « NOM_DE_VARIABLE=… » (les clés en minuscules
+  // sont déjà masquées par masquerSecrets)
+  [/\b[A-Z][A-Z0-9_]{2,}=\S*/g, " [variable masquée]"],
+];
+
 // Point unique de décision sur l'environnement (T-037) : la pile d'appel
 // n'est stockée ni exposée qu'en dehors de production. Centralisé ici pour
 // que les deux voies (sérialisation et insertion en base) ne puissent jamais
 // diverger — l'une masque et pas l'autre serait une fuite. Ne lève jamais.
 function environnementProduction(): boolean {
   return process.env.NODE_ENV === "production";
+}
+
+// Identifiant de corrélation d'erreur : permet de rattacher une erreur aux
+// journaux serveur pour le diagnostic. Conservation côté log uniquement (T-033) :
+// il n'est jamais ajouté au message renvoyé au client ni à la ligne stockée
+// en base. Ne lève jamais.
+function genererIdCorrelation(): string {
+  const horodatage = Date.now().toString(36);
+  const aleatoire = Math.random().toString(36).slice(2, 10);
+  return `err-${horodatage}-${aleatoire}`;
 }
 
 // Retire les éléments d'identification d'un texte d'erreur. Ne lève jamais.
@@ -55,16 +105,39 @@ export function masquerSecrets(texte: string): string {
   );
 }
 
+// Assainit un message d'erreur avant toute exposition (réponse JSON ou ligne
+// de journal relue depuis l'interface) : secrets masqués, puis détails
+// internes retirés (pile, SQL, base, chemins, variables d'environnement),
+// puis longueur bornée. Si le message réduit n'est plus qu'un résidu
+// technique, on renvoie le message générique en français. Ne lève jamais.
+export function assainirMessageErreur(message: string): string {
+  const sansSecrets = masquerSecrets(message);
+  const sansDetails = MOTIFS_DETAILS_INTERNES.reduce(
+    (accumulateur, [motif, remplacement]) =>
+      accumulateur.replace(motif, remplacement),
+    sansSecrets,
+  ).trim();
+
+  // Les emplacements de remplacement (« [masqué] », « [requête SQL
+  // masquée] »…) ne sont pas du contenu exploitable : si plus rien ne reste,
+  // le message d'origine était purement technique.
+  const residu = sansDetails.replace(/\[[^\]]*\]/g, " ").trim();
+  if (!residu) return MESSAGE_ERREUR_GENRIQUE;
+
+  return sansDetails.slice(0, LONGUEUR_MAX_MESSAGE);
+}
+
 // Sérialise une erreur pour une réponse ou un journal :
 // - NODE_ENV=production : jamais de pile d'appel ni de détail interne, seul
-//   le message (nettoyé des secrets) est exposé ;
+//   le message (nettoyé des secrets et des détails techniques, borné en
+//   longueur) est exposé ;
 // - développement/test : pile conservée explicitement pour le diagnostic.
 // Point unique de décision (T-033, T-037) : toute nouvelle exposition
 // d'erreur doit passer par cette fonction.
 export function serialiserErreur(erreur: unknown): ErreurSerialisee {
   const brut =
     erreur instanceof Error ? erreur.message : String(erreur ?? "Erreur");
-  const error = masquerSecrets(brut);
+  const error = assainirMessageErreur(brut);
 
   if (environnementProduction()) return { error };
 
@@ -89,9 +162,10 @@ export function extraireJetonSession(
 // Insertion partagée par la capture serveur (src/instrumentation.ts) et
 // client (POST /api/erreurs). Ne lève jamais : le suivi d'erreurs ne doit
 // pas, lui-même, faire planter autre chose.
-// La ligne est ensuite exposée par GET /api/erreurs et /erreurs : en
-// production on n'y écrit donc ni pile ni secret (T-033), la pile reste
-// acquise en développement/test.
+// La ligne est ensuite exposée par GET /api/erreurs et /erreurs : on n'y
+// écrit donc ni pile en production ni message non assaini (T-033) — la pile
+// reste acquise en développement/test, et le journal serveur (voir
+// enregistrerErreurServeur) conserve le détail complet.
 export async function enregistrerErreur(parametres: {
   type: TypeErreur;
   message: string;
@@ -99,15 +173,18 @@ export async function enregistrerErreur(parametres: {
   route?: string | null;
   methode?: string | null;
   utilisateurId?: string | null;
+  // Identifiant de corrélation fourni par l'appelant serveur : tracé dans
+  // les journaux uniquement, jamais stocké ni exposé (T-033).
+  idCorrelation?: string;
 }): Promise<void> {
   try {
     const pileAutorisee = !environnementProduction();
     await db.insert(erreursApplication).values({
       type: parametres.type,
-      message: masquerSecrets(parametres.message).slice(
-        0,
-        LONGUEUR_MAX_MESSAGE,
-      ),
+      // Message assaini : ni secret, ni détail interne (SQL, pile, chemin,
+      // variable d'environnement), longueur bornée — la ligne est lisible
+      // depuis GET /api/erreurs sans exposer de contexte interne.
+      message: assainirMessageErreur(parametres.message),
       pile: pileAutorisee
         ? (parametres.pile?.slice(0, LONGUEUR_MAX_PILE) ?? null)
         : null,
@@ -116,8 +193,11 @@ export async function enregistrerErreur(parametres: {
       utilisateurId: parametres.utilisateurId ?? null,
     });
   } catch (erreurInsertion) {
+    // Côté log uniquement : l'identifiant de corrélation sert à rattacher
+    // cette ligne d'échec aux journaux serveur.
+    const idCorrelation = parametres.idCorrelation ?? genererIdCorrelation();
     console.error(
-      "Échec de l'enregistrement d'une erreur applicative :",
+      `[erreurs] corrélation=${idCorrelation} — échec de l'enregistrement d'une erreur applicative :`,
       erreurInsertion,
     );
   }
@@ -138,8 +218,23 @@ export async function enregistrerErreurServeur(
   const jeton = extraireJetonSession(requete.headers?.["cookie"]);
   const session = jeton ? verifierJetonSession(jeton) : null;
 
-  // Sérialisation unique : en production, ni pile ni secret ne quittent le
-  // serveur (T-033) ; en développement/test, la pile est conservée.
+  // Journal serveur : seul endroit où le message brut et la pile complète
+  // restent consultables en production (ni l'un ni l'autre ne sont stockés
+  // en base ni renvoyés au client). L'identifiant de corrélation n'existe
+  // que dans ces journaux (T-033).
+  const idCorrelation = genererIdCorrelation();
+  const detail =
+    erreur instanceof Error
+      ? (erreur.stack ?? erreur.message)
+      : String(erreur ?? "Erreur");
+  console.error(
+    `[erreurs] corrélation=${idCorrelation} route=${requete.path ?? "-"} méthode=${requete.method ?? "-"}`,
+    masquerSecrets(detail),
+  );
+
+  // Sérialisation unique : en production, ni pile ni détail interne ne
+  // quittent le serveur (T-033) ; en développement/test, la pile est
+  // conservée.
   const serialise = serialiserErreur(erreur);
 
   await enregistrerErreur({
@@ -149,5 +244,6 @@ export async function enregistrerErreurServeur(
     route: requete.path ?? null,
     methode: requete.method ?? null,
     utilisateurId: session?.userId ?? null,
+    idCorrelation,
   });
 }

@@ -588,3 +588,28 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 22 : 1 P1 / 7 P2 / 16 P3 / 14 Info.**
 **Total cumulé (59 audits livrés) : 54 P1 / 157 P2 / 233 P3 / 279 Info.**
+
+## Constats — vague 23 (audits lecture seule)
+
+### Audit 65 — `src/app/api/store/modules/mes-abonnements/route.ts` : 1 P1 / 3 P2 / 3 P3 / 3 Info
+
+- **P1-1** — `route.ts:11-33` : GET **zéro-authentification** avec `clientId` auto-déclaré en query → IDOR trans-tenant (n'importe qui lit l'état contractuel d'un autre client). Les 3 filets sont neutralisés : `/api/store` dans `CHEMINS_PUBLICS` (session+RBAC court-circuités), aucun préfixe `/api/store` dans `PREFIXES_RBAC`, aucun contrôle route. Le commentaire promet « même principe que executer et licence/verifier » alors que rien n'est appliqué. Correction : `X-REGISTRE-SECRET` à temps constant (modèle T-028 `licence/verifier`) + mise à jour de `listerModulesSouscritsDistant()` avec repli D13. Chantier S2S atomique déjà ouvert (#54/#177, synthèse P1-A02).
+- P2-1 — oracle d'existence d'abonnements sans auth (400/200 vide/200 plein). P2-2 — `clientId` non validé en uuid. P2-3 — 0 test de route.
+- P3 — requête sans try/catch (500 non JSON), réponse nue sans borne ni tri, commentaire faux.
+- Info : aucune écriture (audit non applicable) ✓, pas de montant ni PII exposés (liste blanche 4 champs), consommateur D13 déjà strict (anti-poisonnement), convergent ff3b/3ouu/hdz4.
+
+### Audit 66 — `src/app/api/modules/signalements/route.ts` (+ `[id]`) : 1 P1 / 3 P2 / 4 P3 / 4 Info
+
+- **P1-1** — `route.ts:9` et `[id]/route.ts:12` : `verifierDroit("modules", …)` au lieu de `"modulesSignalements"` → **droits morts confirmés** : `mc`/`pilotage`/`gestionnaire` reçoivent 403 alors que la matrice leur accorde `lecture` (+ `ecriture` gestionnaire). Dérive vers MOINS d'accès (pas de faille d'ouverture). Correction : changer la table dans les 2 routes + aligner la nav (`barre-navigation.tsx:91-96` filtre aussi sur `modules`).
+- P2-1 — 0 test sur le périmètre. P2-2 — POST anonyme du store sans rate-limit ni dédup (flood de la file de modération). P2-3 — PATCH sans machine à états (`ouvert` exclu, toute transition acceptée, `traitePar/traiteLe` écrasés).
+- P3 — GET sans pagination/filtre (PII `emailSignalant` en clair), GET sans try/catch, nav qui rend le P1 invisible côté UI, échecs API silencieux dans l'UI.
+- Info : codes GET 401/403/200 ✓, PII à masquer AVANT d'ouvrir les droits, aucune table d'audit dans le registre (cohérent), périmètre respecté.
+
+### Audit 67 — `src/app/api/store/modules/[slug]/signalements/[signalementId]/route.ts` : 0 P1 / 3 P2 / 5 P3 / 6 Info
+
+- P2-1 — double contrôle RBAC absent sur tout `/api/store` (risque structurel, aucun trou actuel — la route a le bon garde `modulesSignalements:ecriture`). P2-2 — écriture de modération sans transaction ni audit (`traitePar/traiteLe` écrasés). P2-3 — **`slug` ignoré** : aucun rattachement signalement↔module (contrat d'URL trompeur, divergence de grade P2/P3 à arbitrer Q23).
+- P3 — `signalementId` non uuid → 500, `request.json()` → 500, transitions libres sans 409 (réouverture silencieuse, plan produit `ouvert→en_cours→resolu|rejete` non codé), course select→update (200 trompeur), 5 cas de tests manquants (6/6 verts aujourd'hui, tsc/eslint OK).
+- Info : re-vérification de session morte mais inoffensive, PATCH seul (405), PII dans la réponse (modérateur autorisé), **aucun lien signalement→suspension du module** (acte manuel séparé, à documenter), doublon console RBAC divergent (Q3 en attente).
+
+**Total vague 23 : 2 P1 / 9 P2 / 12 P3 / 13 Info.**
+**Total cumulé (62 audits livrés) : 56 P1 / 166 P2 / 245 P3 / 292 Info.**

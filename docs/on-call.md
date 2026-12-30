@@ -1,114 +1,102 @@
-# Astreinte (on-call) — MidasERP
+# On-call — MidasERP
 
-> **Phase 7** — Qui décrit quoi, qui appelle qui, et comment on parle aux
-> clients pendant un incident. Procédure détaillée : `docs/alerting-runbook.md`.
-> Code et commentaires en français (`AGENTS.md`).
+> Document opérationnel de garde. Se lit avec `docs/alerting-runbook.md`
+> (procédure d'incident) et `docs/on-call.md` → runbooks de référence (§5).
+> Ce fichier fixe **qui**, **quand**, **vers qui on monte**, et **comment on
+> communique**.
 
 ## 1. Rôles
 
-### Primary (d'astreinte principal)
+| Rôle | Missions | Temps de réponse attendu |
+|---|---|---|
+| **Primary** (on-call en cours) | Ack des alertes `page`, diagnostic initial, stabilisation, premier niveau d'escalade, communication statuspage | **< 5 min** (P1), < 30 min (P2), < 4 h (P3) |
+| **Secondary** (astreinte) | Couvre les pauses du primary, prend le relais si le primary est injoignable 10 min, valide les rollback | < 15 min |
+| **L2 — Tech Lead + DevOps** | Diagnostic approfondi, décision rollback, changements d'infra | < 15 min (P1), < 2 h (P2) |
+| **L3 — COORD1 + Direction** | Décision de restauration DB, communication clients, arbitrage budget | < 30 min (P1) |
+| **DBA** | Snapshot, restauration, intégrité (`docs/runbooks/backup-restore.md`) | Sur appel L2/L3 |
 
-- Premier **ack** de toutes les alertes (seuils : `docs/alerting-runbook.md` §1).
-- Mène le diagnostic, décide du contournement/rollback dans son périmètre,
-  tient la timeline du canal `#inc-…`.
-- Point de contact **unique** pour la communication (statuspage, clients,
-  interne). Une seule voix = moins d'informations contradictoisses.
-- Ne dort pas avec une alerte P1 non ack : c'est la règle absolue.
+Règles de garde :
+- Toujours **une** primary et **une** secondary identifiées (jamais les deux en même temps sur le même créneau).
+- Le primary ne fait jamais seul une restauration DB ni une rotation de secret en cas de fuite : il escalade.
+- Changer de garde = mise à jour du tableau ci-dessous **et** passage de relais actif (message `#incidents` : « garde prise par @X »).
 
-### Secondary (d'astreinte de soutien)
+## 2. Tableau de garde (à maintenir)
 
-- Joignable en continu, intervient dès que le primary l'appelle ou que le
-  délai d'ack est dépassé.
-- Prend la main si le primary est indisponible > 15 min (P1) ou > 1 h (P2).
-- Rédige le **post-mortem** (relu par le primary) et assigne les action items.
-- Couvre la rotation pendant les congés / absences du primary.
-
-### Réserves d'expertise (hors rotation)
-
-| Sujet | Rôle | Sujet | Rôle |
+| Semaine | Primary | Secondary | Disponibilité |
 |---|---|---|---|
-| Base de données, migrations | **DBA** (COORD1 + DBA pour toute décision DB) | Infrastructure, Traefik, VPS | Tech lead infra |
-| Paiements Stripe, webhooks | Référent paiement | Sécurité, secrets, CVE | Référent sécu |
-| Décision au-dessus des budgets | **COORD1** | Client impacté | Support |
+| S+0 | _(à affecter)_ | _(à affecter)_ | 24/7 |
+| S+1 | _(à affecter)_ | _(à affecter)_ | 24/7 |
 
-## 2. Escalade
+- Astreinte : 24/7 pendant les 2 premières semaines post-go-live (hypercare),
+  puis 7/7 en P1 et ouvré 8h–20h en P2/P3 (`docs/phase-7-hypercare-veille-mise-a-jour.md`).
+- Périodes de congé : déclarer ≥ 7 j à l'avance, la secondary couvre.
 
-| Niveau | Déclencheur | Délai |
+## 3. Escalade
+
+| Niveau | Déclencheur | Délai | Contact |
+|---|---|---|---|
+| **P1** | Ack immédiat | **5 min** | primary → L2 si non stabilisé à 15 min → L3 à 30 min |
+| **P2** | Ack | **30 min** | primary → L2 à 2 h |
+| **P3** | Ack | **4 h** | primary, sinon file hebdomadaire |
+
+Procédure d'escalade :
+1. Annoncer dans `#incidents` avant de réveiller le niveau supérieur (nom, gravité, symptôme, ce qui a déjà été tenté).
+2. Si **aucune réponse du primary en 10 min** : la secondary prend le relais automatiquement.
+3. P1 non résolu à 30 min : appel téléphonique L3 (jamais seulement Slack), ouverture de bridge vidéo.
+
+## 4. Contacts
+
+| Canal | Usage | Identifiant |
 |---|---|---|
-| **P1** → primary | alerte critique | ack **< 5 min** |
-| **P1** → secondary | pas d'ack à 5 min, ou diagnostic bloqué 15 min | immédiat |
-| **P1** → COORD1 + expert | > 30 min sans rétablissement, impact multi-clients, décision DB/rollback | immédiat |
-| **P2** → primary | alerte majeure | ack **< 30 min** |
-| **P2** → secondary | pas d'ack à 30 min, ou > 1 h sans rétablissement | immédiat |
-| **P3** → primary | alerte mineure | ack **< 4 h** (revue du matin si hors heures ouvrées) |
+| Slack/Teams `#incidents` | Toute alerte, ack, journal en direct | _(à renseigner)_ |
+| Slack/Teams `#go-live-<version>` | Fenêtres de déploiement et rollback | _(à renseigner)_ |
+| Téléphone primary | Escalade P1, injoignabilité Slack | _(à renseigner)_ |
+| Téléphone L3 (COORD1) | Restauration DB, fuite de secret, décision publique | _(à renseigner)_ |
+| Email `support@…` | Tickets clients, résumés post-incident | _(à renseigner)_ |
+| Hébergeur VPS (contrat H24) | Panne machine, réseau, snapshot disque | _(à renseigner)_ |
+| Fournisseurs : Stripe / Brevo / DeepL / S3 | Incident tiers | Statut pages respectives |
 
-Escalade **toujours horodatée** dans le canal (`ESCALADE P1 → secondary à
-14:07`). Une escalade non suivie en 5 min s'escalade à nouveau d'un niveau.
+> ⚠️ Renseigner les identifiants réels **hors git** (gestionnaire de secrets) :
+> ce document ne contient que les emplacements.
 
-## 3. Contacts
+## 5. Communication
 
-> À compléter avec les valeurs réelles à la mise en production (placeholders
-> ci-dessous). Ne jamais coller un secret dans un canal : uniquement des
-> références (`docs/runbooks/secret-rotation.md`).
+| Situation | Canal | Qui écrit | Quand |
+|---|---|---|---|
+| Ack d'une alerte `page` | `#incidents` | Primary | < 5 min |
+| Mise à jour d'incident P1 | Statuspage | Primary | Dès l'ack, puis toutes les 30 min |
+| Impact client avéré | Email clients + statuspage | COORD1 | Dès confirmation |
+| Résolution | `#incidents` + statuspage | Primary | Immédiat |
+| Post-mortem P1/P2 | `docs/postmortem-template.md` + partage | Enquêteur désigné L2 | **< 48 h** |
+| Bilan hebdomadaire | `#incidents` | Primary sortante | Fin de garde |
 
-| Canal | Usage | Valeur |
-|---|---|---|
-| Slack `#incidents` | ack et coordination de tous les incidents | `#incidents` |
-| Slack `#go-live` | visibilité direction, incidents majeurs | `#go-live` |
-| Slack `#securite` | fuite de secret, CVE, rotation | `#securite` |
-| Téléphone primary | P1 et escalade immédiate | `<numéro primary>` |
-| Téléphone secondary | P1, primary injoignable | `<numéro secondary>` |
-| Email équipe | post-mortems, rapports, non urgent | `equipe@midaserp.example` |
-| Email clients | communication officielle d'incident | via le registre (liste de diffusion) |
-| Fournisseur VPS | panne matérielle/réseau | `<support OVH/Scaleway>` |
-| Fournisseur S3/MinIO | indisponibilité des backups | `<support>` |
+Messages : factuels (symptôme, impact, action, ETA), **aucune donnée client**,
+aucune cause spéculée.
 
-Heures de couverture : **P1 24/7** ; P2/P3 heures ouvrées, sauf fenêtre de
-déploiement (toujours un primary + secondary joignables pendant une fenêtre).
+## 6. Runbooks de référence (à garder ouverts pendant la garde)
 
-## 4. Communication
-
-### 4.1 Statuspage (P1, et P2 si impact visible)
-
-- **Détection** : publier sous 10 min — « Incident en cours, investigation ».
-- **Mises à jour** : toutes les 30 min (« cause identifiée / en cours de
-  correction / monitoring »).
-- **Résolution** : sous 15 min après rétablissement — cause, périmètre
-  exact, mesures correctives.
-- Rédigé en français, factuel, **sans cause racine spéculée**.
-
-### 4.2 Clients impactés (P1, P2 durable)
-
-- Un seul envoi à la résolution (+ rappel si incident > 4 h) : qui était
-  impacté, depuis quand, ce qui est perdu éventuellement (cf. pertes de
-  données du rollback), quoi faire.
-- Un incident **avec perte de données** doit le dire explicitement et
-  proposer le point de contact support.
-
-### 4.3 Interne
-
-- Canal `#inc-<date>-<sujet>` : timeline au fil de l'eau (heure, action,
-  auteur), décisions consignées avec leur horodatage.
-- Brief de fin d'incident : 5 points (symptôme, durée, cause, impact, suite).
-
-## 5. Runbooks de référence
-
-| Besoin | Runbook |
+| Situation | Runbook |
 |---|---|
-| Rollback urgent | `docs/runbooks/rollback.md` |
-| Ajouter/suspendre un client, ressources VPS | `docs/runbooks/scaling.md` |
-| Backup / restauration / RPO-RTO | `docs/runbooks/backup-restore.md` |
-| Rotation de secret ou suspicion de fuite | `docs/runbooks/secret-rotation.md` |
-| Procédure d'incident complète | `docs/alerting-runbook.md` |
-| Compte rendu d'incident | `docs/postmortem-template.md` |
-| Mise à jour de version | `docs/upgrade-process.md` |
+| Service down / régression release | `docs/runbooks/rollback.md` |
+| Disque, RAM, CPU, ajout de client, Traefik | `docs/runbooks/scaling.md` |
+| Backup manquant, restauration, test mensuel | `docs/runbooks/backup-restore.md` |
+| Fuite ou rotation de secret | `docs/runbooks/secret-rotation.md` |
+| Incident et gravité | `docs/alerting-runbook.md` |
+| Mise en production d'une version | `docs/upgrade-process.md` |
+| Post-mortem | `docs/postmortem-template.md` |
 
-## 6. Hygiène de l'astreinte
+## 7. Check-list de prise de garde
 
-- Rotation hebdomadaire primary/secondary (changement lundi matin).
-- Chaque changement de garde : revoir les alertes ouvertes, les P2 en cours
-  et les action items non assignés (`docs/coord-tasks.md`).
-- Revue mensuelle des alertes : seuils trop bruyants → calibrer
-  `monitoring/alerting-rules.yml` ; runbooks jamais consultés → réécrire.
-- Formation : tout nouvel arrivant fait une astreinte supervisée (2 semaines,
-  cf. `docs/phase-5-formation-go-live.md`).
+- [ ] Tableau §2 à jour (nom, téléphone testé)
+- [ ] Accès vérifiés : Slack, VPN/SSH VPS, Grafana, GlitchTip, dashboard hébergeur
+- [ ] Clé de restauration/rotation (coffre) joignable
+- [ ] Dernière sauvegarde OK (`docs/runbooks/backup-restore.md` §4)
+- [ ] Dernière release connue + état des actions correctives ouvertes
+- [ ] Fenêtres de maintenance prévues dans la semaine identifiées
+
+## 8. Références
+
+- `docs/alerting-runbook.md` — procédure P1/P2/P3
+- `monitoring/alerting-rules.yml` — seuils qui déclenchent cette garde
+- `docs/runbook-deploiement-prod.md` §8 — contacts d'urgence de la fenêtre go-live
+- `docs/phase-7-hypercare-veille-mise-a-jour.md` — périmètre de la phase 7

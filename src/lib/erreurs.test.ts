@@ -22,8 +22,13 @@ const mocks = vi.hoisted(() => {
 
 vi.mock("@/db", () => ({ db: mocks.db }));
 
+// enregistrerErreurServeur lit la session via src/lib/auth : stub minimal
+// (pas de DB, pas de HMAC) pour tester uniquement le masquage de la pile.
+vi.mock("@/lib/auth", () => ({ verifierJetonSession: () => null }));
+
 import {
   enregistrerErreur,
+  enregistrerErreurServeur,
   extraireJetonSession,
   masquerSecrets,
   serialiserErreur,
@@ -70,6 +75,7 @@ describe("serialiserErreur", () => {
 
     expect(serialise.error).toBe("Échec de la connexion à la base");
     expect(serialise.pile).toBeUndefined();
+    expect(Object.keys(serialise)).not.toContain("pile");
     expect(JSON.stringify(serialise)).not.toContain("erreurs.ts");
     expect(JSON.stringify(serialise)).not.toContain(" at ");
   });
@@ -193,5 +199,43 @@ describe("enregistrerErreur (pile masquée en production)", () => {
     const ligne = mocks.lignes[0] as { message: string; pile: string | null };
     expect(ligne.message).toBe("connexion refusée password=[masqué]");
     expect(ligne.pile).toBeNull();
+  });
+});
+
+// 3ᵉ point d'entrée (T-037) : la capture serveur (src/instrumentation.ts,
+// onRequestError) passe par enregistrerErreurServeur → serialiserErreur →
+// enregistrerErreur. Vérifie que la pile d'appel d'une erreur serveur n'est
+// jamais écrite en base en production.
+describe("enregistrerErreurServeur (pile masquée en production)", () => {
+  afterEach(() => {
+    mocks.lignes.length = 0;
+  });
+
+  it("n'écrit aucune pile en production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+
+    await enregistrerErreurServeur(new Error("échec interne"), {
+      path: "/api/exemple",
+      method: "GET",
+    });
+
+    expect(mocks.lignes).toHaveLength(1);
+    const ligne = mocks.lignes[0] as {
+      message: string;
+      pile: string | null;
+      route: string | null;
+    };
+    expect(ligne.pile).toBeNull();
+    expect(ligne.message).toBe("échec interne");
+    expect(ligne.route).toBe("/api/exemple");
+  });
+
+  it("conserve la pile en développement pour le diagnostic", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+
+    await enregistrerErreurServeur(new Error("échec interne"), {});
+
+    const ligne = mocks.lignes[0] as { pile: string | null };
+    expect(ligne.pile).toContain(" at ");
   });
 });

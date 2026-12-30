@@ -38,6 +38,14 @@ const MOTIFS_SECRETS: ReadonlyArray<[RegExp, string]> = [
   ],
 ];
 
+// Point unique de décision sur l'environnement (T-037) : la pile d'appel
+// n'est stockée ni exposée qu'en dehors de production. Centralisé ici pour
+// que les deux voies (sérialisation et insertion en base) ne puissent jamais
+// diverger — l'une masque et pas l'autre serait une fuite. Ne lève jamais.
+function environnementProduction(): boolean {
+  return process.env.NODE_ENV === "production";
+}
+
 // Retire les éléments d'identification d'un texte d'erreur. Ne lève jamais.
 export function masquerSecrets(texte: string): string {
   return MOTIFS_SECRETS.reduce(
@@ -51,14 +59,14 @@ export function masquerSecrets(texte: string): string {
 // - NODE_ENV=production : jamais de pile d'appel ni de détail interne, seul
 //   le message (nettoyé des secrets) est exposé ;
 // - développement/test : pile conservée explicitement pour le diagnostic.
-// Point unique de décision (T-033) : toute nouvelle exposition d'erreur doit
-// passer par cette fonction.
+// Point unique de décision (T-033, T-037) : toute nouvelle exposition
+// d'erreur doit passer par cette fonction.
 export function serialiserErreur(erreur: unknown): ErreurSerialisee {
   const brut =
     erreur instanceof Error ? erreur.message : String(erreur ?? "Erreur");
   const error = masquerSecrets(brut);
 
-  if (process.env.NODE_ENV === "production") return { error };
+  if (environnementProduction()) return { error };
 
   const pile = erreur instanceof Error ? erreur.stack : undefined;
   return pile ? { error, pile } : { error };
@@ -93,7 +101,7 @@ export async function enregistrerErreur(parametres: {
   utilisateurId?: string | null;
 }): Promise<void> {
   try {
-    const pileAutorisee = process.env.NODE_ENV !== "production";
+    const pileAutorisee = !environnementProduction();
     await db.insert(erreursApplication).values({
       type: parametres.type,
       message: masquerSecrets(parametres.message).slice(

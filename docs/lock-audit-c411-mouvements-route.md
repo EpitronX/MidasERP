@@ -5,6 +5,7 @@
 - **cible** : `src/app/api/mouvements/route.ts` (lecture seule)
 - **horodatage** : 2026-12-30T18:10:00+01:00
 - **statut** : libéré — abandonné le 2026-12-30T18:35:00+01:00 — ZONE_FINANCE (lot25), audit non conduit, aucun constat retenu
+- statut: libéré — abandonné le 2026-12-30T18:35:00+01:00 — ZONE_FINANCE (lot25), audit non conduit, aucun constat retenu
 - **mode** : AUDIT P1 LECTURE SEULE (0 modification fichier code, 0 commande npm, 0 commit)
 
 ## Exclusions

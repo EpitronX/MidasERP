@@ -9,6 +9,7 @@
 - **Type** : audit de sécurité P1 (RBAC, validation, écritures auditées, méthodes, fuite d'info, filet central) puis P2/P3.
 - **Date ISO** : 2026-12-30T15:31:32Z
 - **Statut** : `libéré`
+- statut: `libéré`
 - **Libéré**: 2026-12-30T19:16:04+01:00 — constats consolidés dans le rapport
 - **Conflits vérifiés** : aucun lock actif ne couvrait ce périmètre (lock historique `lock-audit-3ouu-parametres-financiers-route.md` libéré).
 

@@ -6,6 +6,7 @@
   (contexte lu : `src/lib/stripe.ts`, `src/lib/autorisation.ts`, `src/lib/validation.ts`, `src/db/schema.ts`)
 - **Horodatage ISO (prise de lock)** : 2026-12-30T19:23:28.922Z
 - **Statut** : `libéré — audit livré` (à 2026-12-30T19:30:54.626Z)
+- statut: `libéré — audit livré` (à 2026-12-30T19:30:54.626Z)
 - **Mode** : `AUDIT P1 LECTURE SEULE` — aucune modification de code, aucune commande git/npm, aucune question à l'utilisateur
 - **Rapport livré** : `docs/coord-t048d-audit-report.md` (3 P1 / 7 P2 / 4 P3 / 8 INFO — verdict : P1-D01 confirmé)
 

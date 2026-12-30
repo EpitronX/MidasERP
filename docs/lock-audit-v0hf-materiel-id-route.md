@@ -5,6 +5,7 @@
 - **périmètre** : fichier cible seul ; contexte `src/lib` en lecture seule (`autorisation.ts`, `api.ts`, `ecriture-auditee.ts`, `validation.ts`, `rbac-middleware.ts`), `src/db/schema-metier.ts` (table `materiel`)
 - **horodatage début (ISO)** : 2026-12-30T21:00:19+01:00 (2026-12-30T20:00:19Z)
 - **statut** : libéré — libéré le 2026-12-30T21:08:00+01:00 (2026-12-30T20:08:00Z) — audit P1 livré (1 P1 / 2 P2 / 6 P3), section `## Audit P1 — src/app/api/materiel/[id]/route.ts` du rapport `docs/coord-20261230-015455-v0hf-report.md` ; lecture seule, aucune modification de code, aucun commit
+- statut: libéré — libéré le 2026-12-30T21:08:00+01:00 (2026-12-30T20:08:00Z) — audit P1 livré (1 P1 / 2 P2 / 6 P3), section `## Audit P1 — src/app/api/materiel/[id]/route.ts` du rapport `docs/coord-20261230-015455-v0hf-report.md` ; lecture seule, aucune modification de code, aucun commit
 - **mode** : AUDIT P1 LECTURE SEULE — 0 modification de fichier code, 0 commande npm, 0 commit
 - **exclusions** : contacts, documents/[id], prospection, support, vitrine-informations, webhooks abonnements/universign
 

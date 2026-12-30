@@ -3,6 +3,7 @@
 - **ID** : `coord-20261230-014917-e9ad`
 - **Cible** : `src/app/api/echanges/[id]/route.ts`
 - **Statut** : libéré
+- statut: libéré
 - **Ouvert (ISO)** : 2026-12-30T14:51:41Z
 - **Fermé (ISO)** : 2026-12-30T14:57:20Z
 - **Livrable** : `docs/coord-20261230-014917-e9ad-audit-echanges-id.md`

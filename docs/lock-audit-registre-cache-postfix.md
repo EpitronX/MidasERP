@@ -5,7 +5,9 @@
 - **Cible** : `src/lib/registre-cache.ts`
 - **Référence correctif** : commit `8fa390f` — `fix(securite): P1 fail-open registre-cache (borne de grace + invalidation 403/404) + durcissement env (https prod, min length secrets, rejet placeholders)`
 - **Horodatage (date-heure locale)** : 2026-12-30 15:19:15
+- note COORD1: horodatage heure locale signalé (2026-12-30 15:19:15, sans fuseau), valeur réelle inconnue, lock clos — historique intouchable, COORD1 2026-12-30T21:50:31Z
 - **Statut** : libéré — libéré le 2026-12-30 15:37 — audit P1 livré
+- statut: libéré — libéré le 2026-12-30 15:37 — audit P1 livré
 - **Mode** : lecture seule — aucun fichier source modifié lors de cet audit.
 
 ## Périmètre

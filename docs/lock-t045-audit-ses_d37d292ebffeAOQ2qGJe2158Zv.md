@@ -9,6 +9,7 @@
 ## Libération
 
 - **statut** : `libéré — audit livré`
+- statut: `libéré — audit livré`
 - **heure de libération** : 2026-12-30T20:17:33+01:00 (2026-12-30T19:17:33Z)
 - **rapport livré** : `docs/coord-t045-audit-report.md` (3 P1 / 6 P2 / 4 P3 / 6 INFO — verdict : P1-C02/P1-D02 confirmé)
 - **Aucun fichier de code modifié** ; lock concurrent préexistant `docs/lock-t045.md` (owner `coord-20261230-135708-9swh`, T-045 fix) non touché — conflit signalé en INFO-2 du rapport.

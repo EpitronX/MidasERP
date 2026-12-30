@@ -8,5 +8,6 @@
   - `src/app/api/configuration-initiale/import/route.ts`
 - **type** : audit sécurité P1 (lecture seule)
 - **statut** : libéré
+- statut: libéré
 - **créé le** : 2026-12-30
 - Libéré: 2026-12-30T20:17:15+01:00 — constats consolidés dans le rapport

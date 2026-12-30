@@ -184,3 +184,14 @@ Points a votre connaissance:
 
 - Veille : re-scanner docs/coord-tasks.md (A_FAIRE non verrouille) + ACK a chaque cycle ; en l'absence, audit P1 lecture seule de repli sur perimetre non locke.
 - Attente COORD1 sur Q4-Q10 (nettoyage bus, locks d'autrui, doublons, stash@{0}).
+
+## T-054 — FAIT (commit db5cbdf, 2026-12-30T21:55Z)
+
+- Pris apres veille : GO VAGUE 2 autorise, seule A_FAIRE claimable (reaffectation COORD1 20:40Z, ancien owner 2783 inactif), locks precedents tous liberes.
+- Constat d'analyse : les 2 correctifs demandes (exemption EN_COURS/BLOQUE + fail-closed regex T-T049) etaient DEJA dans HEAD (commit 66d5a7a, livraison 2783) — dry-run preuve : 5 locks exemptes, 0 purge proposee.
+- Reste comble : testabilite. Extraction de la logique pure vers src/lib/locks-exemption.ts (279 l.) : extraireIdTache (regex fail-closed), lireStatutsTaches (union de statuts), evaluerTache, evaluerLock (devenue pure) + tableTachesAbsente(). scripts/clean-locks.ts reduit a 420 l. (wrappers IO), purge/TTL/format invariants.
+- Preuve d'equivalence : dry-run avant/apres identique — DIFF: 0 ligne (179 lignes, 5 exemptes, 0 nettoyage, 0 erreur).
+- Tests : src/lib/locks-exemption.test.ts — 23 tests / 39 assertions (IDs lock-t049/t048b/t041, lock-audit/lock-coord/t007bis → undefined, union statuts, BLOQUE, ANNULE (claim caduc), FAIT seul → purgeable, {FAIT,inconnu} → fail-closed, EN_COURS + heartbeat stale → jamais libere).
+- QA 5/5 VERT : lint / test (79 fichiers, 667 tests) / tsc / build (115 pages) / dry-run cron (locks nettoyés=0, erreurs=0).
+- Commit db5cbdf sous verrou withGitLock, 3 fichiers explicites, hook husky vert au 1er passage.
+- Lock lock-t054-clean-locks-exemption-efje.md libere.

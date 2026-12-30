@@ -5,7 +5,8 @@
 - tâche : T-055 (P2)
 - fichier cible : `src/app/api/erreurs/route.ts`
 - périmètre : ① try-catch/`lireCorpsJson` → 400 ② limiteur `limiteur.ts` (modèle session) sur `POST` — source `docs/coord-audit-erreurs-route.md`
-- horodatage : 2026-12-31T00:05:00+01:00
+- horodatage : 2026-12-30T21:40:06Z
+- renouvellement : renouvelé par COORD1 2026-12-30T21:40:06Z — tâche EN_COURS, horodatage futur corrigé (2026-12-31T00:05:00+01:00 → 2026-12-30T21:40:06Z) ; mtime de création 21:25:16Z (cause racine : heure locale suffixée Z)
 - statut : locké
 - branche : phase-2-conception-design
 - mode : audit lecture seule d'abord

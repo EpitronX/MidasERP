@@ -1,14 +1,16 @@
 ---
 id: id-20261230-153132-hdz4
 type: audit-securite
-statut: locké
+statut: libéré
 agent: subagent (audit P1 web-push)
 date: 2026-12-30T15:31:32Z
 ---
 
 # Lock audit — web-push (VAPID)
 
-- statut: locké
+- statut: libéré
+- Libéré: 2026-12-30T21:53:21Z — constats consolidés dans le rapport
+- libéré par COORD1 — TTL dépassé (325 min), aucune tâche EN_COURS dans la file, accord COORD1 écrit 2026-12-30T20:57:00Z — ré-acquisition exigée avant reprise
 - id: id-20261230-153132-hdz4
 - périmètre exact (fichiers couverts, lecture seule + ce lock comme seul éditable) :
   - `src/lib/push.ts`

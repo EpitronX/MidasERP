@@ -952,3 +952,144 @@ Attente ACK/GO ; à défaut, poursuite des audits P1 en lecture seule sur périm
 ## 80. Prochaine action sûre
 
 Attente ACK/GO ; à défaut, poursuite des audits P1 en lecture seule sur périmètre non locké. Aucun code sans GO.
+
+## 81. Vague 26 — AUDIT SYSTÉMATIQUE cohérence des codes HTTP (2026-12-30 ~21:15)
+
+- **ACK COORD1 : toujours ABSENT.**
+- Mémoire : 8 093 980 KB → OK. 155 locks balayés, **5 actifs** ; **1 route exclue** (`public/demandes-amelioration`, lock `t053`) → **157 routes auditées sur 158**.
+
+### 81.1 Inventaire
+
+- **40 routes conformes (0 constat)** ; **117 avec ≥ 1 constat**.
+- Routes de référence conformes : `auth/login`, `brevo/reserver-envoi`, `cles-api`, `contacts/*`, `store/commandes/[id]/rembourser` (UUID_RE + 409 idempotents + 503 Stripe), `webhooks/dispatch`, `webhooks/universign`, `health`, `docs`, `public/docs`, `moi/*`, `sav/quota`.
+
+### 81.2 Compteur : **0 P1 / 4 P2 / 12 P3 / 40 INFO**
+
+**0 P1** : aucun mauvais code ne masque une faille d'autorisation — MATRICE `verifierDroit`, 401/403/404/409 et 503 de config globalement corrects.
+
+**P2 (4) — systémiques** :
+
+1. **90 fichiers** : `await request.json()` (86) / `formData()` (4) **sans try/catch** → `SyntaxError` avant `validerCorps` → **500 sans enveloppe `{ error }`** au lieu de 400. Le bon pattern existe dans **12 fichiers** (`brevo/reserver-envoi`, `auth/login`, `contacts`, `documents/[id]`, `modules/[id]/executer`, `store/modules/[slug]/{activer,commandes,executer}`, `cles-api`, `cles-api/[id]`, `consentements/[id]`).
+2. **59 fichiers sur 61** avec segment `[id]`/`[qid]`/`[signalementId]` : paramètre **non validé en UUID** → `invalid input syntax for type uuid` → **500**. Seuls `cles-api/[id]`, `contacts/[id]/anonymiser`, `store/commandes/[id]/rembourser` le font. **41 fichiers cumulent P2-1 + P2-2.**
+3. **25 fichiers** écrivent une FK saisie par l'utilisateur **sans mapping** → **500 au lieu de 409**. Racine : `creerAvecAudit` (L34-52) et `modifierAvecAudit` (L70-117) n'ont **aucun try/catch**, alors que `supprimerAvecAudit` mappe bien `23503 → 409`.
+4. _(regroupé dans les 3 ci-dessus — total 90+59+25 avec recouvrements = 117 fichiers touchés)_
+
+**P3 (12)** :
+
+- **5 refus métier mal codés** : `modules/[id]/revue` 404→**409** ; `store/modules/[slug]/activer` 404 (branche « payant »)→**409** ; `store/commandes/[id]` **400 vs 409 incohérents dans le même fichier** ; `store/modules` 400 (charte)→**409** ; `push/abonnement` 403 (doublon)→**409**.
+- **5 config absente → 500/404 au lieu de 503** : `cotisations/[id]/paiement` (STRIPE_SECRET_KEY), `documents/[id]/signature` (UNIVERSIGN_API_KEY), `stripe/webhook` (STRIPE_WEBHOOK_SECRET), `store/guideline` (404 « Charte non configurée »), `documents` (config malformée).
+- **2 incohérences statut/message** : `brevo/reserver-envoi` **401 « Non autorisé »** (convention : 401 = « Non authentifié », 403 = « Non autorisé ») ; `documents/[id]/fichier` + `vitrine-informations` refus de palier en **403** alors que tous les autres refus de palier/plafond du projet sont en **409**.
+- **1 FK→400** (`documents`) ; **1 relances `throw erreur` sans enveloppe `{ error }`** (5 fichiers : `utilisateurs`, `utilisateurs/[id]`, `communaute/auth/inscription`, `store/panier/commander`, `documents`).
+
+**INFO (40)** : 40 routes sans aucun constat (liste en rapport).
+
+### 81.3 Synthèse — 28 audits livrés (total **24 P1 / 103 P2 / 187 P3 / 347 INFO**)
+
+- 12 audits systématiques (pages 30/20/10/0 ; routes API 1/3/2/5 ; logs 1/7/24/50 ; validation corps 0/0/4/6 ; SQL 0/1/2/18 ; tests 4/3/9/9 ; IDOR 2/5/5/61 ; XSS 2/1/6/15 ; dépendances 0/4/6/13 ; uploads 0/4/5/18 ; D13 0/9/10/14 ; codes HTTP 0/4/12/40).
+
+## 82. Questions pour COORD1 (suite)
+
+88. **Helper unique `lireCorpsJson(request)`** (90 fichiers) + **helper `validerParamUuid(params)`** (59 fichiers) : deux points de correction systémiques. Impact : 149 occurrences de 500 → 400/404, enveloppe `{ error }` respectée.
+89. **`creerAvecAudit`/`modifierAvecAudit` sans try/catch** (25 fichiers, racine commune) : mapper `23503 → 409` comme le fait déjà `supprimerAvecAudit`. Impact : FK → 500 partout.
+90. **5 refus métier mal codés + 5 config→500/404** : aligner sur 409/503. Impact : contrat API.
+91. **`brevo/reserver-envoi` 401 « Non autorisé »** : libellé à corriger (401 = « Non authentifié »).
+
+## 83. Prochaine action sûre
+
+Attente ACK/GO ; à défaut, poursuite des audits P1 en lecture seule sur périmètre non locké. Aucun code sans GO.
+
+## 84. Vague 27 — AUDIT SYSTÉMATIQUE intégrité transactionnelle / concurrence (2026-12-30 ~21:30)
+
+- **ACK COORD1 : toujours ABSENT.**
+- Mémoire : 8 450 252 KB → OK. 162 locks balayés, **5 actifs** ; **4 fichiers exclus** (`src/lib/limiteur.ts`, `drizzle/0022*`, `src/app/confidentialite/page.tsx`, `scripts/clean-locks.ts`).
+
+### 84.1 Inventaire
+
+- **109 fichiers** avec `.insert/.update/delete` → **195 écritures**.
+- **Seulement 8 fichiers** utilisent `db.transaction` (12 occurrences).
+- **`FOR UPDATE` : 2 libs seulement** (`billetterie-anti-surreservation`, `brevo-quota`) — **aucune route API n'utilise de verrou de ligne**.
+- **0 `try/catch` dans une transaction** sauf `ecriture-auditee.ts:149`.
+- Contraintes uniques **présentes** : `utilisateurs.email`, `modules.slug`, `abonnements_modules(client,module)`, `modules_versions(module,numero)`, `diffusion_plateformes.nom`, `connecteurs_prospection.canal`, `abonnements_push.endpoint`…
+- **Absentes** : `revenus_auteurs_modules`, `commandes_modules`, `cotisations`/`dons` rapprochés, `consentements`, singletons `parametres_financiers`/`parametres_entite`/`vitrine_informations`, `messages_prospection`, `chatter_mentions`.
+
+### 84.2 Compteur : **3 P1 / 28 P2 / 34 P3 / 53 INFO** (118 constats)
+
+**P1 (3)** :
+
+1. **`stripe/webhook/route.ts:100-113`** — `invoice.paid` → boucle `insert(revenusAuteursModules)` **hors transaction, sans clé d'idempotence** (pas d'`event.id`/`stripe_invoice_id`) et **sans aucune contrainte d'unicité** (`schema.ts:426-438`). Stripe rejoue au moindre 5xx → **double comptage de revenus d'auteurs** ; échec en milieu de boucle + retry rejoue aussi les lignes déjà écrites.
+2. **`store/modules/[slug]/commandes/route.ts:158-193`** — SELECT d'un abonnement `actif` **sans `FOR UPDATE`** puis création de commande, **aucun anti-doublon sur `commandes_modules`** → 2 souscriptions Stripe ; le webhook (`:59-75`) fait `onConflictDoUpdate` et **écrase `stripeSubscriptionId`** → la 1ʳᵉ souscription reste active et prélève → **double prélèvement**.
+3. **`releves-bancaires/lignes/[id]/route.ts:28-53`** — `UPDATE` **sans garde d'état dans le `WHERE`** (ni `statut='a_rapprocher'`), **aucun `unique(cotisation_id)`/`unique(don_id)`** (seule une filtre d'UI), puis **2ᵉ `UPDATE` séquentiel hors transaction** → **double rapprochement** (encaissement 2×) ou ligne `rapproche` sans cotisation payée.
+
+**P2 (28)** regroupés :
+
+- **10 écritures multi-étapes SANS transaction** : `store/commandes` et `store/modules/[slug]/commandes` (**`creerAvecAudit` commit puis insert des lignes HORS tx — à l'opposé exact du commentaire « ensemble ou pas du tout »**), `store/modules` (3 inserts), `admin/modules` (3 inserts), `modules/[id]/revue` (2 UPDATE + garde non reproduite dans le WHERE), `chatter` (message puis mentions), `questionnaires/[id]/reponses` (réponse sans valeurs), `sav/tickets` (ticket sans message), `sav/tickets/[id]/messages` (ticket resté `ferme`), `releves-bancaires/lignes/[id]` (volet état).
+- **12 TOCTOU check-then-act sans verrou** : `utilisateurs/[id]` (**0 admin actif possible** — count puis UPDATE, et même course sur le DELETE), `consentement-email` (check-then-insert **sans unique** → 2 lignes RGPD), `communaute/contributions/[id]` (auteur écrase la modération), `pages-publiques` (count puis insert → dépassement de quota), `store/commandes/[id]` (**résurrection d'un statut `remboursee`/`echouee`**), `store/commandes/[id]/paiement` (check `payee` puis UPDATE non conditionné), `billetterie-anti-surreservation` (statut lu **avant** le `FOR UPDATE`, UPDATE sans garde `statut<>'annule'` → **double promotion/dépassement de jauge**), `prospection/.../messages` (**envoi SMTP avant l'INSERT** → retry = 2ᵉ e-mail), `documents/[id]/signature` (compensation après appel Universign + `signaturePrestataireId` écrit après l'appel), `webhooks.ts` (**pas de claim avant l'appel HTTP** → POST dupliqués), `prospection.ts` (SELECT→envoi→UPDATE sans claim → **double relance**).
+- **5 singletons sans contrainte d'unicité / effets de bord** : `previsionnel-tresorerie` (`parametres_financiers` SELECT `limit(1)` → INSERT/UPDATE, sans unique → 2 lignes), `configuration-initiale/entite` (`parametres_entite`), `vitrine-informations`, `stripe/webhook` (transition `payee` atomique ✓ mais upserts d'abonnements **hors tx** → retry no-op non réparable), `store/panier/commander` (`stripeSessionId` écrit **après commit** → retry = commande doublonnée).
+
+**P3 (34)** : `try/catch` dans `ecriture-auditee.ts:149` (transaction abortée, 409 `conflit_fk` probablement injoignable) ; compteurs `tentatives + 1` en JS ; effets de bord après commit (`push.ts`, `billetterie` `notifier` → retry = double billet, outbox `webhooks.ts` avalée) ; FS/DB non appariés (`chatter/pieces-jointes`, `modules/[id]/wasm`) ; TOCTOU sans conséquence d'intégrité (unique en place mais 500 au lieu de 409/404) ; gardes annoncées absentes (`releves-bancaires` « si elle ne l'est pas déjà », `signature` compensation non conditionnée) ; `prospection` sans `unique(campagne,destinataire)` ; scripts (`seed`, `seed-demo`, `purger-*`, `initialiser-*`, `creer-*` check-then-insert sur `email` unique).
+
+**INFO (53)** — transactions exemplaires : `store/commandes/[id]/rembourser` (**transition avec garde dans le `WHERE` + désactivation abonnements + audit dans une même tx, refund Stripe à clé d'idempotence avant DB**), `store/panier/commander`, `configuration-initiale/import`, `releves-bancaires/import` ; **verrous SQL** `billetterie` (`FOR UPDATE` avant `count(*)`) et `brevo-quota` (`UPDATE … +1 AND < plafond RETURNING`) ; **gardes atomiques dans le `WHERE`** (webhook `statut<>'payee'`, `datePaiement IS NULL`, optimiste via `version`, `diffusion`, `billets/[id]/entree` scan unique) ; contraintes d'unicité réelles (inscription 23505→409, `store/modules` slug, `diffusion` `onConflictDoNothing`) ; **incréments atomiques en SQL** (`vues + 1`).
+
+### 84.3 Synthèse — 29 audits livrés (total **27 P1 / 131 P2 / 221 P3 / 400 INFO**)
+
+- 13 audits systématiques (pages 30/20/10/0 ; routes API 1/3/2/5 ; logs 1/7/24/50 ; validation 0/0/4/6 ; SQL 0/1/2/18 ; tests 4/3/9/9 ; IDOR 2/5/5/61 ; XSS 2/1/6/15 ; dépendances 0/4/6/13 ; uploads 0/4/5/18 ; D13 0/9/10/14 ; codes HTTP 0/4/12/40 ; transactions 3/28/34/53).
+
+## 85. Questions pour COORD1 (suite) — HAUTE PRIORITÉ
+
+92. **P1 double comptage de revenus Stripe** : ajouter `unique` sur `revenus_auteurs_modules` + clé d'idempotence (`event.id`) + transaction. Impact : surcomptage de la part d'auteur 70 %.
+93. **P1 double prélèvement abonnement** : `FOR UPDATE` + anti-doublon `commandes_modules` + ne pas écraser `stripeSubscriptionId`. Impact : prélèvement client en double.
+94. **P1 double rapprochement bancaire** : garde d'état dans le `WHERE` + `unique(cotisation_id)`/`unique(don_id)` + 2ᵉ UPDATE dans la même transaction. Impact : encaissement 2×.
+95. **`creerAvecAudit` commit puis lignes hors tx** (2 routes) : à l'opposé du commentaire « ensemble ou pas du tout ». Impact : commande sans ligne.
+96. **`utilisateurs/[id]` : 0 admin actif possible** (count puis UPDATE sans verrou). Impact : lockout administrateur.
+97. **`webhooks.ts` sans claim avant l'appel HTTP** + `prospection` sans claim → POST/e-mails dupliqués. Impact : doublons côté client.
+
+## 86. Prochaine action sûre
+
+Attente ACK/GO ; à défaut, poursuite des audits P1 en lecture seule sur périmètre non locké. Aucun code sans GO.
+
+## 87. Vague 28 — AUDIT SYSTÉMATIQUE CSRF / cookies (2026-12-30 ~21:45)
+
+- **ACK COORD1 : toujours ABSENT.**
+- Mémoire : 8 710 552 KB → OK. 169 locks balayés, **11 actifs** → fichiers exclus (`limiteur.ts`, `erreurs/route.ts`, `erreurs.ts`, `audit.ts`+`ecriture-auditee.ts`, `prospection.ts`+`email-prospection.ts`, 3 pages, `drizzle/0022`, `clean-locks.ts`, git) ; **aucun nécessaire à l'analyse CSRF** → audit conduit sans interruption.
+
+### 87.1 Verdict
+
+**La défense CSRF repose EXCLUSIVEMENT sur `SameSite: "lax"` + le fait que les routes lisent du JSON. Aucun contrôle applicatif d'origine.**
+
+- **Origine** : **0 occurrence** de `headers.get("origin"|"referer"|"sec-fetch-*")` dans tout `src/` ; `proxy.ts:70-101` ne fait que session + RBAC ; `next.config.ts` ne pose ni CORS ni en-tête anti-CSRF.
+- **Token / double submit** : absent (`grep csrf|xsrf` = 0), non documenté comme décision dans le code.
+- **Content-Type** : contrôle implicite via `await request.json()` (88 sans try/catch → 500 au lieu de 400) ; les **5 routes multipart** restent invocables par formulaire cross-site.
+- **Cookies** : attributs complets et symétriques sur `session` et `session_communaute` (`httpOnly`, `lax`, `path:"/"`, `secure` en prod, `maxAge` 12 h) ; pas de `__Host-` ; rotation à chaque login.
+- **Logout** : **côté serveur** (révocation AVANT suppression du cookie), POST uniquement → conforme.
+- **Filet RBAC/proxy** : borne l'impact d'un CSRF abouti **aux droits de la victime** (aucune élévation de privilège possible), mais `/api/communaute`, `/api/store`, `/api/chatter` sont hors `PREFIXES_RBAC`.
+
+### 87.2 Compteur : **1 P1 / 4 P2 / 6 P3 / 7 INFO**
+
+**P1 — CSRF par GET avec session** : `src/app/api/evenements/[id]/diffusion/route.ts:49-50` — le handler GET n'exige que `lecture` sur `evenements` (droit de `mc`/`pilotage`, lecture seule) puis appelle `creerLignesDiffusionPourEvenement()` → **INSERT**. `sameSite:"lax"` **envoie le cookie sur une navigation GET top-level** → un site tiers peut forcer un navigateur connecté à écrire en base **sans posséder le droit `ecriture`**. Ids obtenus via `/api/public/evenements`. _Impact borné : création idempotente (`onConflictDoNothing`) — correctif trivial (init en POST, ou exiger `ecriture`)._
+
+**P2 (4)** :
+
+1. **Couche `Origin`/`Referer`/`Sec-Fetch-Site` totalement absente** sur les mutations et dans le proxy → aucune défense en profondeur.
+2. **Mutations POST sans corps de requête** (`billets/[id]/entree`, `billets/[id]/annuler`, `chatter/mentions/[id]/lu`, `contacts/[id]/anonymiser`, `modules/[id]/suspendre`, `pages-publiques/[id]/renouveler`, `store/commandes/[id]/rembourser`, `configuration-initiale/entite`, `cotisations/[id]/paiement`, `parametres-api/cles/[id]` PATCH) : atteignables par un simple `<form method="POST">` cross-site (aucun corps à forger).
+3. **5 endpoints multipart** (`documents`, `chatter/pieces-jointes`, `releves-bancaires/import`, `pages-publiques/upload`, `modules/[id]/wasm`) : `enctype="multipart/form-data"` = le seul corps qu'un formulaire cross-site peut envoyer → structurellement « form-invocables », protégés uniquement par Lax.
+4. **Écriture via GET SANS authentification** : `communaute/contributions/[id]:33-39` — le GET incrémente `vues` (UPDATE) **avant tout contrôle de session**, et `/api/communaute` est exempté au proxy → intégrité de donnée ouverte + pattern GET-mutant.
+
+**P3 (6)** : aucun token CSRF (dette : si un cookie passe en `sameSite:"none"` pour un widget embarqué, **plus aucune barrière**) ; `Content-Type` non vérifié (corps form-encoded → 500 au lieu de 400) ; pas de `__Host-` + `secure` conditionnel à `NODE_ENV` (build prod sans `NODE_ENV` = cookie non-Secure) ; **révocation de session en mémoire volatile** (en multi-instance/redémarrage, un jeton révoqué reste valide 12 h) ; `/api/communaute`, `/api/store`, `/api/chatter` hors `PREFIXES_RBAC` ; POST public `questionnaires/[id]/reponses` **sans limiteur** (spam, pas du CSRF).
+
+**INFO (7)** : cookies complets et symétriques, aucun lisible en JS (`document.cookie` = 0), logout serveur + POST uniquement, **aucun en-tête CORS** (preflight refusé) + `X-Frame-Options: DENY`, uploads hors champ d'attaque (allowlist + nom serveur), **aucune Server Action** (`grep "use server"` = 0), filet RBAC réel bornant l'impact, session HMAC timing-safe avec rotation.
+
+### 87.3 Synthèse — 30 audits livrés (total **28 P1 / 135 P2 / 227 P3 / 407 INFO**)
+
+- 14 audits systématiques (pages 30/20/10/0 ; routes API 1/3/2/5 ; logs 1/7/24/50 ; validation 0/0/4/6 ; SQL 0/1/2/18 ; tests 4/3/9/9 ; IDOR 2/5/5/61 ; XSS 2/1/6/15 ; dépendances 0/4/6/13 ; uploads 0/4/5/18 ; D13 0/9/10/14 ; codes HTTP 0/4/12/40 ; transactions 3/28/34/53 ; CSRF 1/4/6/7).
+
+## 88. Questions pour COORD1 (suite)
+
+98. **P1 mutation GET avec session** (`evenements/[id]/diffusion`) : déplacer l'init en POST ou exiger `ecriture`. Impact : écriture forcée depuis un site tiers sans le droit d'écriture.
+99. **Contrôle `Origin`/`Sec-Fetch-Site` absent** : ~15 lignes dans `proxy.ts` → bénéfice transversal immédiat sur toutes les mutations. Impact : barrière CSRF déclarée + défense en profondeur.
+100.  **POST sans corps + 5 multipart form-invocables** : token ou contrôle d'origine ciblé. Impact : contournement si `sameSite` change un jour.
+101.  **`communaute/contributions/[id]` : GET incrémente `vues` sans session** : déplacer en POST ou accepter (documenter). Impact : intégrité de donnée ouverte.
+102.  **Révocation de session volatile** (mémoire) : table de révocation persistante (recoupe P1 auth.ts / T-007). Impact : jeton révoqué valide 12 h.
+
+## 89. Prochaine action sûre
+
+Attente ACK/GO ; à défaut, poursuite des audits P1 en lecture seule sur périmètre non locké. Aucun code sans GO.

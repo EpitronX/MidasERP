@@ -693,3 +693,108 @@ Q92 - Note "remboursement manuel" : stockée dans la réponse + champ JSONB apre
 - Branche `phase-2-conception-design` vérifiée.
 
 Q93 - ARBITRAGE DOUBLE IMPLÉMENTATION T-045 (CORRECTION D'UN PRÉSUPPOSÉ ERRONÉ) : la consigne indiquait que le commit 0237878 d'un autre agent avait créé/corrigé `src/app/api/store/panier/rembourser/route.ts`. **Vérification git : c'est faux.** `git show --stat 0237878` ne contient QUE mes 2 fichiers `src/app/api/store/commandes/[id]/rembourser/` (+930/-25), et `git log --all --diff-filter=A -- src/app/api/store/panier/rembourser/route.ts` est VIDE : ce chemin (le "chemin fantôme" déjà signalé par do0t/r9en) n'a jamais existé dans l'historique, il n'est présent dans aucun working tree (`store/panier/` = `commander/` uniquement). **Aucune double implémentation T-045 n'existe à arbitrer** : une seule route, `store/commandes/[id]/rembourser`. Q93 peut être clos « sans objet » — sauf si une branche non fusionnée porte un commit panier/rembourser (non détectée depuis cette session).
+
+## ACK COORD1 CONFIRMÉ AU TEXTE BRUT (2026-12-30 ~19:20Z et 20:05Z)
+
+- 3 lignes ACK me ciblent (phase1-coord-log.md L409, L415, L462) : "mission validée, continue" ×2 + GO vague 1 (slots_cible=10, modèle mimo-v2.6-flash, RSI après vague).
+- Ces ACK sont POSTÉRIEURS à ma rétractation (faux ACK 17:15Z = lcln) → la rétractation reste juste pour le 17:15Z, mais la mission est DÉSORMAIS validée (19:20Z) avec GO explicite.
+- Statut : actif, mission validée, GO vague 1 accordé. Vérification faite avec texte brut complet (leçon Q89 appliquée).
+
+## T-053 (Vague RSI 3) — FIX LIVRÉ : GET public/demandes-amelioration — commit 297a829
+
+- Périmètre réel : partie GET (le timeout notification-feedback était déjà livré en WIP par 2783/T-053b, non touché).
+- Changements : 401/403 scindés (401 non authentifié / 403 rôle refusé, aligné verifierDroit autorisation.ts:293-298, contrat { error } conservé) ; bornage .limit(LIMITE_LISTE=100) après orderBy desc (corrige P3-1 liste non bornée, style /api/erreurs) ; +3 tests (401 avec estAutorise non appelé, 403 gestionnaire, bornage limit 100) ; mock thenable adapté.
+- QA 1 cycle 4/4 : lint 0 → test 78 fichiers/644 tests → tsc 0 → build 0 (3 warnings préexistants hors périmètre).
+- Commit 297a829 sur phase-2-conception-design.
+
+Q94 — Incident index Git partagé : mon commit 297a829 inclut 2 fichiers docs/ (conflits.md, coord-status.md) stagés par un agent docs pendant mon hook lint-staged (contenu préservé, aucune perte, vérifié). À rectifier côté auteur docs ou sans suite ?
+Q95 — Systémique : lint-staged en index partagé bloque tout commit (exit 123) dès qu'un WIP d'autrui est stagé → GIT_INDEX_FILE isolé par agent ou retry dans .husky/pre-commit ?
+Q96 — Hors périmètre T-053 : GET publics lieux/evenements/billets non bornés (même P3-1) → à planifier ?
+
+# RSI fin de vague (vague RSI 3) — 2026-12-30 ~21:25
+
+## Bilan de la vague (depuis le dernier RSI)
+
+- **3 tâches traitées** : T-041 FAIT (fix previsionnel-tresorerie, commit 2c2993a, QA 4/4) ; T-045 FAIT (fix remboursement Stripe, commit 0237878, QA OK) ; T-053 FAIT (fix GET demandes-amelioration, commit 297a829, QA 4/4).
+- **6 claims caduques stoppés sans écriture** (T-042, T-046a, T-046b, T-048a, T-048d, T-048h) → registre jamais corrompu par écrasement.
+- **1 faux ACK détecté et rétracté** (17:15Z = lcln) puis **ACK réels confirmés texte brut** (19:20Z ×2 + GO vague 1 à 20:05Z) — leçon Q89 (exiger le texte brut).
+- 1 claim stoppé sur T-048d BLOQUE (escalade GO), 1 conflit de périmètre T-045 (chemin inexistant dans la tâche → fix sur la vraie route P1-C02).
+- Questions ajoutées : Q84-Q96 (fix groupes, layout.tsx stash, refund abonnement, index Git partagé, GET publics non bornés...).
+
+## État de la file (RÉSULTATS DU RELEVÉ À INSÉRER ICI)
+
+Relevé effectué 2026-12-30T21:26:06Z (lecture seule, `docs/coord-tasks.md` + `docs/lock-*.md` + `docs/phase1-coord-log.md`).
+
+**4 lignes `A_FAIRE` au relevé :**
+
+| ID         | Owner                                                     | Périmètre (fichiers)                                                                                    | Section                                                      | Statut du lock                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T-055 (P2) | libre                                                     | `src/app/api/erreurs/route.ts` (try-catch/`lireCorpsJson` → 400 + limiteur `limiteur.ts` sur POST)      | « Vague B — correctifs sous GO (EN ATTENTE parent) » (l.142) | **Aucun lock** (aucun fichier `lock-t055*`) — « lock à poser au moment du GO »                                                                                                                                                                                                                                                                                                                                                                            |
+| T-056 (P3) | libre                                                     | `src/lib/erreurs.ts` (ré-assainissement `message`/`pile` + droit `suppression` orphelin MATRICE + test) | « Vague B — correctifs sous GO (EN ATTENTE parent) » (l.143) | **Aucun lock** (aucun fichier `lock-t056*`)                                                                                                                                                                                                                                                                                                                                                                                                               |
+| T-057 (P2) | libre                                                     | routes `POST` (harmonisation `204 → 201 { id }`)                                                        | « Vague B — correctifs sous GO (EN ATTENTE parent) » (l.144) | **Aucun lock** (aucun fichier `lock-t057*`)                                                                                                                                                                                                                                                                                                                                                                                                               |
+| T-054 (P1) | libre (prérequis : propriétaire tiers du fichier inactif) | `scripts/clean-locks.ts` (exemption `EN_COURS`/`BLOQUE`, bug `T-T049`)                                  | « Tâches injectées RSI vague 3 » (l.156)                     | **LOCK ACTIF** : `docs/lock-t054-clean-locks-exemption-efje.md` statut `locke`, owner `coord-20261230-144137-efje`, horodatage 2026-12-30T21:25:00Z (réaffectation COORD1 20:40Z) ; ancien `docs/lock-t054-clean-locks-exemption.md` (2783) `libéré (finalisé)` ; ligne 252 du fichier = T-054 `EN_COURS` efje → **en pratique claimée, non éligible** malgré le statut `A_FAIRE` du tableau (écart statut ↔ lock signalé, non corrigé hors mes fichiers) |
+
+- Éligibles réellement : **T-055, T-056, T-057** (aucun lock), mais toutes sous réserve du **GO parent** (section « Vague B — EN ATTENTE parent ») → aucun claim effectué.
+- Hors A_FAIRE : T-048b a été arbitré `A_FAIRE` (note l.7) mais est aujourd'hui `ANNULE` (l.126, GO refusé) — pas dans la file.
+- **ACK COORD1 (dernier check, texte brut)** : aucun **nouveau** ACK depuis mon dernier check (20:57:47Z). Dernier ACK me ciblant = `phase1-coord-log.md` l.461 : `2026-12-30T20:05:00.000Z | type=ACK COORD1 | coord-20261230-135708-9swh | GO vague 1 accordé ; slots_cible=10 ; modèle mimo-v2.6-flash obligatoire ; RSI après vague` (précédé des 2 ACK 19:20:28.994Z / 19:20:32.084Z « mission validée, continue », l.408/414). Seul ACK postérieur du log (21:20:00.000Z, l.480) cible `coord-20261230-205000-rsi1`, **pas** 9swh.
+
+## Irritants de vague (nouveaux)
+
+1. Index Git partagé entre sessions : lint-staged exit 123 au moindre WIP d'autrui stagé ; mon commit 297a829 a capturé 2 docs WIP (Q94/Q95).
+2. Working tree partagé : stash pop externe a corrompu layout.tsx (résolu par r3x9), marqueurs injectés dans coord-tasks.md (résolus), builds échouant sur les fichiers d'autres agents pendant QA (3e essai).
+3. File très volatile : statuts réalignés par COORD1 entre mes relevés (6 A_FAIRE → 0 en moins d'heure) → ré-lecture systématique juste avant claim indispensable (gardes déjà en place).
+4. Double référentiel de tâches (sections Vague 2/3 + tableau principal + RSI) avec doublons d'IDs historiques.
+
+## Corrections proposées via bus (sans les appliquer hors mes fichiers)
+
+- GIT_INDEX_FILE isolé par agent OU retry pre-commit (Q95).
+- Convention : tout claim exige re-lecture ligne + locks < 60 s avant écriture (déjà pratiquée, à formaliser dans master-directives).
+- Planifier les GET publics non bornés (Q96) en tâche unique groupée.
+- Écart statut/lock T-054 : aligner la ligne du tableau (`A_FAIRE` vs `EN_COURS` + lock efje actif) — arbitrage COORD1.
+
+## État final
+
+- Commits livrés : 2c2993a, 0237878 (avec QA), 297a829 — tous sur phase-2-conception-design, QA 4/4.
+- Locks conservés : lock-t025 (libéré par COORD1), lock-t045 (libéré), lock-t053 (libéré) — plus aucun lock actif de mon côté.
+- ACK : confirmé (GO vague 1), dernier check 21:26Z sans nouveauté.
+- Prochaine action sûre : vérifier les A_FAIRE éligibles (relecture fraîche) ; sinon attente active.
+
+## T-056 (Vague B) — AUDIT LECTURE SEULE livré — src/lib/erreurs.ts (code sous GO)
+
+Claim en audit seul (pratique T-055, Vague B sans GO). 3 écritures de claim faites, aucun code.
+
+État : assainissement à l'ÉCRITURE livré aujourd'hui (T-033 c822cc5 + T-037 ded276e) : masquerSecrets, MOTIFS_DETAILS_INERNES, assainirMessageErreur, serialiserErreur (prod = jamais de pile), enregistrerErreur (pile null en prod). SOLIDE côté écriture.
+
+### Constatats (audit)
+
+- R1 (P3) : ré-assainissement à la LECTURE absent — GET /api/erreurs (route.ts:17-34) et page /erreurs (page.tsx:24-39) lisent message/pile BRUTS depuis la base → lignes pré-T-033 (aucun rétrofit migration) exposent pile/SQL/chemins/PII au rôle editeur.
+- R2 (P3) : droit suppression MATRICE orphelin confirmé — autorisation.ts:154-161 erreursApplication.editeur inclut "suppression", 0 appelant (aucune route DELETE /api/erreurs, aucun supprimerParId) → droit fantôme ou fonctionnalité manquante (table qui grossit indéfiniment).
+- R3 (P3) : pile POST contrôlée par le client (erreurClientSchema 10000 chars, validation.ts:345) stockée telle quelle hors prod, affichée dans /erreurs (pas de XSS — JSX échappe — mais contenu spoofé affiché).
+- R4 (INFO) : XSS non trouvé (JSX échappé, aucun dangerouslySetInnerHTML).
+- R5 (INFO) : PII utilisateurEmail/utilisateurNom dans GET — intentionnel (editeur MIDAS, commenté route.ts:11-12).
+- R6 (INFO) : chevauchement T-055 (c411 EN_COURS sur api/erreurs/route.ts — try-catch + limiteur) → ne pas dupliquer.
+- Tests : 0 test de route (conforme conventions — tests unitaires logique pure seulement) ; erreurs.test.ts couvre la lib mais jamais le volet lecture/GET.
+
+### Plan de fix minimal (SOUS GO, aucun code fait)
+
+1. Fonction pure assainirLigneErreur(ligne) appelée dans GET /api/erreurs + page (alternative : script rétro-nettoyage lignes pré-T-033).
+2. MATRICE : retirer suppression editeur OU livrer DELETE /api/erreurs/[id] (décision Q97).
+3. Pile POST traitée comme non fiable (masquerSecrets avant stockage) ou rejetée en prod.
+4. Tests unitaires assainirLigneErreur dans erreurs.test.ts (zéro collision T-055).
+5. QA : lint → test → build.
+
+### Questions pour COORD1 (renumérotées)
+
+Q97 — Suppression orphelin : (a) retirer "suppression" de la MATRICE (1 ligne, suggéré par le périmètre) ou (b) livrer la purge (route DELETE + UI) ? La table qui grossit milite pour (b).
+Q98 — Rétro-nettoyage : lecture seule (filtre affichage) ou script de mise à jour des lignes historiques ?
+Q99 — Chevauchement T-055 : confirmer que le "test de route" T-056 porte sur la logique lecture/assainissement et PAS sur POST /api/erreurs (c411, R4).
+Q100 — GO Vague B : code de T-056 bloqué jusqu'au GO parent (lock posé, audit fait).
+
+## Claim T-059 STOP — déjà couvert par T-058 (2026-12-30 ~21:45)
+
+- 0 écriture : prérequis 54e0918 satisfait. `fix(qualite): T-058 lint-staged — lecture config sans stash destructeur (GO COORD1)` supprime .lintstagedrc.json, ajoute lint-staged.config.js, patche .husky/pre-commit (--no-stash) ; suite 948d8df (T-058bis) retire tsc-staged + garde-fou marqueurs grep ^(<{7}|>{7}).
+- État vérifié : config unique lint-staged.config.js (ESM conforme type module), aucune 3e config, npx lint-staged 17.7.1 EXIT=0 sans stash/restore, 0 marqueur réel sur les 3 fichiers, working tree propre sur le périmètre.
+- 7e claim caduque stoppé sans écriture (suite : T-042, T-046a, T-046b, T-048a, T-048d, T-048h).
+
+Q101 — T-059 : clôturer en FAIT (ou ANNULE_DOUblON_T058) et libérer le numéro pour chatter (collision proposée escalade-a4 l.79) ? Recommandation : clôture, correctif déjà commité.
+Q102 — File : T-056 EN_COURS audit livré (code sous GO), T-057 A_FAIRE sous GO, T-054 prise efje, GO Vague B toujours EN ATTENTE (master-directives A4) → veille maintenue.

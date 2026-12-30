@@ -5,6 +5,7 @@
 - **cible** : `src/app/api/licence/verifier/route.ts` (post-fix T-028)
 - **horodatage** : `2026-12-30T16:25:39+01:00` (date-heure locale)
 - **statut** : **libéré** — libéré le 2026-12-30 16:29 — audit P1 livré
+- statut: **libéré** — libéré le 2026-12-30 16:29 — audit P1 livré
 - **parent** : sous-agent de `coord-20261229-233403-do0t`
 
 ## Périmètre verrouillé

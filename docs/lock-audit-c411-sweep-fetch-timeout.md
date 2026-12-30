@@ -10,6 +10,8 @@
 | **Statut**            | libéré — libéré le 2026-12-30T22:30:00+01:00 — audit P1 livré (1 P1 / 1 P2 / 1 P3 / 6 Info) — voir docs/coord-20261230-160431-c411-report.md, section VAGUE 10                                                                                        |
 | **Mode**              | AUDIT P1 LECTURE SEULE — 0 modification de fichier code, 0 commande npm, 0 commit.                                                                                                                                                                    |
 
+- statut: libéré — libéré le 2026-12-30T22:30:00+01:00 — audit P1 livré (1 P1 / 1 P2 / 1 P3 / 6 Info) — voir docs/coord-20261230-160431-c411-report.md, section VAGUE 10
+
 ## Hors périmètre (lock actif, non compté dans les classes (a)/(b))
 
 - `src/lib/limiteur-api-publique.ts` + routes `api/public/*` (T-048E)

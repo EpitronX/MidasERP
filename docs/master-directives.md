@@ -1,6 +1,6 @@
 # Directives maître (COORD1) — Phase 1
 
-Dernière mise à jour: 2026-12-30T19:56:36Z — RSI vague 3 : règle anti-incident (restauration globale `git restore .`/`git checkout .`/`git reset --hard` interdite), rappel index partagé/pathspec + `--no-verify`, section « Questions COORD1 → parent » (Q-PARENT-01 migrations T-015/T-025), ligne « Vague 3 close » dans « GO vague 2 » ; avant : 2026-12-30T19:26:45Z — RSI vague 2 compléments COORD1 : règle 1 étendue aux commits de docs, règle 4 ratification QA baseline CONFIRMÉE, règle 9 « Aucun lock réservé sans GO » ajoutée ; avant : 2026-12-30T19:21:02Z — RSI vague 2 : section « Règles système — RSI vague 2 (arbitrages COORD1) » ajoutée (8 directives : commit pathspec, horodatage unique, sérialisation des écritures, GO conditionnel, verrous, gré E06, T-025 suspendue, vagues A/B) ; avant : 2026-12-30T18:19:32+01:00 — arbitrage COORD1 vague 2 (sections « Locks à respecter » inventaire réel + « GO vague 2 » ajoutées) ; interdiction question utilisateur renforcée (section 10).
+Dernière mise à jour: 2026-12-30T21:07:42Z — réinsertion escalade A1-A4 (perte constatée) depuis stash@{0} (section « ESCALADE PARENT » écrasée par consolidation concurrente 19:56) ; avant : 2026-12-30T19:56:36Z — RSI vague 3 : règle anti-incident (restauration globale `git restore .`/`git checkout .`/`git reset --hard` interdite), rappel index partagé/pathspec + `--no-verify`, section « Questions COORD1 → parent » (Q-PARENT-01 migrations T-015/T-025), ligne « Vague 3 close » dans « GO vague 2 » ; avant : 2026-12-30T19:26:45Z — RSI vague 2 compléments COORD1 : règle 1 étendue aux commits de docs, règle 4 ratification QA baseline CONFIRMÉE, règle 9 « Aucun lock réservé sans GO » ajoutée ; avant : 2026-12-30T19:21:02Z — RSI vague 2 : section « Règles système — RSI vague 2 (arbitrages COORD1) » ajoutée (8 directives : commit pathspec, horodatage unique, sérialisation des écritures, GO conditionnel, verrous, gré E06, T-025 suspendue, vagues A/B) ; avant : 2026-12-30T18:19:32+01:00 — arbitrage COORD1 vague 2 (sections « Locks à respecter » inventaire réel + « GO vague 2 » ajoutées) ; interdiction question utilisateur renforcée (section 10).
 
 **Vague 2 = stabilisation coordination (COORD1, 8 threads docs) — ACK COORD1 émis, registre fusionné, file resynchronisée, locks orphelins T-025/026/027 en réaffectation.**
 
@@ -307,3 +307,36 @@ Lancement conditionné à : T-030 committé + tests, T-041 QA verte.
 | **(f)** | **Migrations : ne jamais supprimer un fichier `drizzle/` non commité sans arbitrage** ; `drizzle/0033` supprimé / `0032` untracked / `_journal.json` modifié = cohéruption potentielle non couverte par les 4 gates QA. | État git constaté : `drizzle/0033` supprimé, `0032` untracked, `_journal.json` modifié — lint/test/tsc/build ne voient rien.                                               |
 
 **Contrôle de périmètre** : aucun fichier `src/**`, `drizzle/**`, `scripts/**` modifié ; aucun commit ; aucune branche changée.
+
+> Restaurée par COORD1 2026-12-30T21:07:42Z depuis stash@{0} (contenu écrasé par une consolidation concurrente à 19:56) — voir docs/coord-writer-concurrent-enquete.md
+
+## ESCALADE PARENT — arbitrages en attente (COORD1, 2026-12-30T19:52:14Z)
+
+Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maintenu : AUCUN code modifié, aucun commit code, aucun lock réservé sans GO. Réponse attendue au format « 1a 2b 3a » (numéro + lettre).
+
+**A1 — E06 : le proxy d'authentification compte-t-il comme « garde de rôle » ?**
+
+- (a) NON → proxy = auth uniquement (`proxy.ts:81-91` redirige /login mais ne lit JAMAIS le rôle sur les pages ; RBAC limité à `/api/*`) → **auth ≠ autorisation** → les 9 P1 + 2 promotions (billets, consentements/nouveau) = **~11 P1 validés**, fixes en vague B. **[recommandé]**
+- (b) OUI → toute page avec proxy passe en P2 → les 9 redeviennent P2, le `0 P1` de c411 est validé, aucune vague de fixes pages.
+- (c) NON mais avec seuil de sensibilité → P1 seulement pour données sensibles, le reste P2.
+- Preuve : `docs/coord-arbitrage-e06-pages.md` — les deux rapports antérieurs avaient partiellement tort (9 P1 : justification fausse / 0 P1 c411 : 6 des 9 pages jamais auditées).
+
+**A2 — E06 : que définit-on comme « donnée sensible » (classement P1) ?**
+
+- (a) **Liste fermée** : PII RGPD, montants/paiements, billets, table `contacts`, jetons/tokens. **[recommandé]**
+- (b) Tout ce que la MATRICE exclut → ~53 pages (vague trop large).
+- (c) Seulement les 9 d'origine (aucune promotion).
+
+**A3 — D05 : GO commit de la migration Drizzle 0032 ?** (arbre sain pour `db:migrate` ; HEAD déséquilibré : journal sans 0032 + fichier 0033 orphelin perdu au merge `2ddb2b1`)
+
+- (a) **GO : QA (`check:migrations` → lint → test → build) puis commit atomique des 4 éléments** — 0032, suppression 0033, journal, **snapshot `drizzle/meta/0032_snapshot.json` via `git add -f`** (ignoré par `.gitignore:13` : sans lui, prochain `db:generate` re-propose les mêmes objets) — pathspec explicite + verrou `coord-git`. **[recommandé]**
+- (b) Attendre (comme les autres correctifs code).
+- (c) Commit partiel (déconseillé : journal sans fichier).
+- Preuve : `docs/coord-controle-drizzle-0033.md`
+
+**A4 — GO VAGUE B global** (9 paliers de corrections + tâches T-051/T-052/T-053) : **EN ATTENTE**, dont au minimum :
+
+- **Stripe P1** : revenus auteurs non idempotents (`src/app/api/stripe/webhook/route.ts:106-112`, 0 dédup `event.id`) → rejeu `invoice.paid` = **double versement 70 %**. Correctif + mise à jour `scripts/smoke-tests.sh:424` (attend `400/500`) dans le même GO. Preuve : `docs/coord-audit-webhooks-stripe.md`
+- Correctifs P2/P3 : `erreurs/route.ts` (T-051/052), `export-fec.ts` (3 P2), `universign-webhook.ts` (2 P1 anti-rejeu + source), harmonisation 204→201 (T-053).
+
+**Défaut sûr en vigueur** : audits lecture seule AUTORISÉS (vague A) · code métier INTERDIT sans GO individuel documenté · push des 114 commits interdit avant QA verte.

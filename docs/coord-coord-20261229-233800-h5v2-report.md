@@ -3,7 +3,7 @@
 - ID: coord-20261229-233800-h5v2
 - Heure: 2026-12-29 23:38:30
 - Statut: actif
-- Mission: audits P1 lecture seule autorisation.ts + auth.ts + jeton-api-publique.ts + validation.ts + api.ts + erreurs-postgres.ts + ecriture-auditee.ts + surface registre (registre.ts absent) (fallback, aucune tâche A_FAIRE) ; ACK COORD1 absent
+- Mission: audits P1 lecture seule autorisation.ts + auth.ts + jeton-api-publique.ts + validation.ts + api.ts + erreurs-postgres.ts + ecriture-auditee.ts + surface registre + audit.ts (fallback, aucune t?che A_FAIRE) ; ACK COORD1 absent
 - Interdictions confirmÃ©es: pas de question utilisateur ; aucun canal utilisateur ; pas d'utilisation de l'outil `question` ; interlocuteur unique COORD1 ; jamais `main` ; jamais force push ; pas de code mÃ©tier sans GO COORD1 ; QA avant commit code.
 
 ## ACK bootstrap
@@ -202,6 +202,28 @@ Périmètre: `src/lib/registre.ts` **absent**. Audit lecture seule réalisé sur la 
 - **P1/P2** Valider réponses registre via schémas zod minimaux; repli D13 + log sur invalidité.
 - **P2** Encoder IDs path, durcir URL registre (HTTPS/allowlist/normalisation), journaliser statuts erreurs.
 - **P3** Centraliser client registre, harmoniser timeout/cache/observabilité.
+
+## Audit P1 (lecture seule) ? `src/lib/audit.ts`
+P?rim?tre: fichier unique `src/lib/audit.ts` (49 lignes). Aucune modification.
+
+### Synth?se
+- Base correcte: insert audit `await`? dans transaction via appelants `ecriture-auditee.ts`; immuabilit? DB confirm?e par trigger BEFORE UPDATE/DELETE.
+- Risques: snapshots avant/apr?s complets sans redaction (secrets/PII), tra?abilit? API incompl?te (`cle_api_id` non renseign?), contexte forensique minimal.
+
+### Constats
+- **AU1 (OK)** `consignerAudit` ins?re `utilisateurId/role, action, table, entiteId, avant, apres, chemin, adresseIp` (l.38-48). Aucune erreur silencieuse (pas de try/catch, insert await?).
+- **AU2 (OK/P3)** Appelants directs uniquement `ecriture-auditee.ts` (creation/modification/suppression) avec `tx` pass?; atomicit? ?criture+audit. Couverture audit non globale (?critures hors helpers non audit?es).
+- **AU3 (P1)** `avant/apres` stock?s bruts complets (l.44-45) sans masquage/allowlist. Risque fuite hash mdp (`utilisateurs.motDePasseHash`), `clesApi.secretHash`, tokens/PII selon table audit?e.
+- **AU4 (P1)** Tra?abilit? API incompl?te: r?le `api_publique` possible mais `cle_api_id` jamais renseign? et jeton ne porte pas d'id de cl?/client journalis?.
+- **AU5 (P2)** Contexte minimal: `pathname` seul (pas m?thode/correlation id), IP extraite de `x-forwarded-for/x-real-ip` sans validation forte.
+- **AU6 (P3)** Pas de preuve crypto anti-alt?ration (trigger immuabilit? seulement), pas de contr?le taille snapshots; `entiteId/table/role` peu contraints c?t? TS.
+
+### Recommandations
+- **P1** Redacter champs sensibles (`*hash*/*secret*/*token*/*password*`) avant insert; politique r?tention/minimisation PII.
+- **P1** Renseigner `cleApiId`/identifiant client cl? API (?tendre jeton si n?cessaire).
+- **P2** Ajouter m?thode + correlation id, durcir parsing/validation IP, valider UUID entiteId et noms tables.
+- **P3** Cha?nage hash/scellement, contr?le taille payload, tests unitaires `audit.ts`.
+
 ## Faits / preuves
 - Aucune modification code mÃ©tier.
 - Ã‰ditions limitÃ©es aux fichiers coordination: heartbeat, registry, rapport, log.
@@ -219,7 +241,7 @@ Périmètre: `src/lib/registre.ts` **absent**. Audit lecture seule réalisé sur la 
 - Fichiers coordination partagÃ©s modifiÃ©s localement (registry/log) non commitÃ©s pour Ã©viter mÃ©lange avec autres coords.
 
 ## Prochaine action sA?re
-1. 8 audits P1 lecture seule consignAcs (autorisation.ts, auth.ts, jeton-api-publique.ts, validation.ts, api.ts, erreurs-postgres.ts, ecriture-auditee.ts, surface registre) ??" aucun correctif appliquAc.
+1. 9 audits P1 lecture seule consign?s (autorisation.ts, auth.ts, jeton-api-publique.ts, validation.ts, api.ts, erreurs-postgres.ts, ecriture-auditee.ts, surface registre, audit.ts) ? aucun correctif appliqu?.
 2. Ecart protocole phase 1: docs `phase1-*` absents; branche demandee `phase-2-conception-28` vs reelle `phase-2-conception-design` (signale, aucune action git).
 3. Prochain audit P1 lecture seule sA?r (seulement si non lockAc) : `src/lib/api-publique-scopes.ts` ou `src/lib/rbac-middleware.ts` (pAcrimA"tre 1 fichier, sAcquentiel, hors zones interdites).
 4. Mettre A? jour heartbeat (dernier update) aprA"s consignation.

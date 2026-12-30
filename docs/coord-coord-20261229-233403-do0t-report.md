@@ -356,7 +356,7 @@ Cumulé do0t : 29 P1, 133 P2, 206 P3, 256 Info.
 - db-api : 3 echecs cumules ; @architect : limite d'usage.
 
 ## QA avant commit : lint OK (exit 0) ; test OK (exit 0 — 64 fichiers, 360 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement) : aucun échec QA à signaler.
-## Commit : (remplis à l'étape 5)
+## Commit : fcff91119019c55a2fd8080725af330bea53faf3 (fcff911) « docs(coord): vague 16-17a audits P1 (3 libs, 2 P1 brevo-quota) coord-20261229-233403-do0t » — branche phase-2-conception-design, 6 fichiers docs (3 locks créés/libérés export-fec/brevo-quota/deepl + rapport + heartbeat + registry), 73 insertions / 8 suppressions, 1ʳᵉ tentative (aucun incident index.lock), aucun push, aucun force push, jamais main. Note : le registry contenait en working tree 3 lignes concurrentes non modifiées par moi (3ouu, 0zyw, 9hol) intégrées au commit via le pathspec — contenu UTF-8 légitime, 0 mojibake (contrôle octets sur le diff commité) ; ligne do0t seule éditée par moi. + commit de complément (cette ligne) sur le seul rapport. Mojibake : 0 dans le diff commité.
 
 ## QA (avant commit)
 - lint : OK (exit 0)

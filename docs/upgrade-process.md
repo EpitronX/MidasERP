@@ -76,6 +76,11 @@ aucune écriture destructive (AGENTS.md).
 
 Le registre est unique et partagé : on ne l'arrête jamais dans le vide.
 
+> **Note** : les services `app-green` / `app-blue` et les labels de poids
+> doivent être déclarés dans `infra/docker-compose.registre.yml` avant de
+> pouvoir utiliser cette voie (aucun n'existe aujourd'hui). Sans eux, utiliser
+> la variante à froid ci-dessous, qui est la pratique courante du dépôt.
+
 1. **Green** : `docker compose ... up -d --build app-green` (nouvelle
    image, service Traefik différent, **poids 0**).
 2. Vérifier green en direct sur son port (bypass Traefik) :

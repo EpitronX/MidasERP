@@ -160,3 +160,62 @@
 8. GO pour ajouter `beforeSend`/`beforeSendTransaction` (réutilisant `masquerSecrets`) + `sendDefaultPii: false` explicite sur `src/sentry.server.config.ts` ? Même correctif à porter sur `src/instrumentation-client.ts` et `src/app/global-error.tsx` (hors périmètre de ce tour).
 9. GO pour protéger l'init (`try/catch`) et l'import (`instrumentation.ts:26`, `.catch()`) afin de garantir la dégradation silencieuse ?
 10. Faut-il injecter `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE` dans `docker-compose.prod.yml` + `scripts/provisionner-client.sh` (règle « variables optionnelles » d'AGENTS.md) ?
+
+---
+
+# Tour 4 — audit P1 de repli : `src/instrumentation-client.ts`
+
+## Tâche / périmètre
+- Repli lecture seule : `src/instrumentation-client.ts` (48 lignes, `Sentry.init` côté navigateur, corrélation OpenReplay).
+- Éligibilité prouvée : 0 lock ne mentionne le fichier ; locks actifs au contrôle (`lock-audit-r3x9-communaute-auth`, `lock-audit-r3x9-audit-lib`, `lock-t035`, `lock-t024`) ne le couvrent pas ; hors zones interdites ; jamais audité (1 seul commit `0256f3a` ; seules mentions = contexte dans mon propre rapport).
+- Lock d'audit : `docs/lock-audit-23vr-instrumentation-client.md`, libéré en fin de tour.
+- SDK réellement vérifié dans `node_modules` : `@sentry/nextjs` 11.29.0 (constats fondés sur le code installé, pas sur une doc générique).
+- Aucun fichier `src/` modifié, aucun commit code.
+
+## Constats
+
+### P1
+- P1-1 (L13-20, L41-45 + `src/app/global-error.tsx:19`) — Aucun `beforeSend` / `beforeSendTransaction` : contournement de T-033 et de `masquerSecrets` (`src/lib/erreurs.ts` : « toute nouvelle exposition d'erreur doit passer par cette fonction », pas de pile en production). Vérifié dans le SDK : `httpContextIntegration` ajoute `request.url` avec query string (denylist générique : `clientId`, `email`, `q`, `id`, `code`, `montant` passent) + en-têtes `Referer`/`User-Agent` ; `consoleIntegration`/`breadcrumbsIntegration` journalisent les arguments complets des `console.*` et les URLs fetch/xhr ; `globalHandlersIntegration` capture `onerror`/`unhandledrejection` sans filtre (doublon avec `suivi-erreurs-client.tsx` qui, lui, passe par `masquerSecrets`) ; `global-error.tsx:19` envoie message + pile bruts. Destination : instance GlitchTip unique partagée par tous les clients (README), hors rétention `erreursApplication`, non conforme D12. Recommandation : `beforeSend` réutilisant `masquerSecrets` + nettoyage de `request`/`breadcrumbs`/`tags` + `beforeSendTransaction` filtrant `/_next/*`, `/api/health`, `/api/public/*`.
+- P1-2 (L13-20, L35-47) — Démarrage SANS consentement, en asymétrie avec `src/lib/openreplay.ts` qui pose « Aucune initialisation sans consentement » (`assurerTracker()` refuse sans `consentementSuiviAccorde()`, plus `respectDoNotTrack: true`). Ici Sentry démarre pour tout visiteur dès que le DSN est figé au build, DNT/GPC compris, et continue d'envoyer erreurs + traces. Risque : deux trackers du même produit sous deux régimes RGPD. Atténuants : GlitchTip auto-hébergé, DSN absent = no-op. Recommandation : gate sur `consentementSuiviAccorde()` + écoute d'événement d'accord, OU délibération formelle « supervision d'erreurs = strictement nécessaire » archivée (D12) + respect DNT/GPC.
+- P1-3 (L18-19, écho `sentry.server.config.ts:15-17`, `README.md:565-568`) — La garantie RGPD annoncée n'est pas portée par le code : l'option citée `sendDefaultPii` **n'existe plus** dans la version installée (grep `node_modules/@sentry` : jamais dans `core`/`browser`/`nextjs`), remplacée par `dataCollection` dont les défauts sont `userInfo/cookies/httpHeaders/urlQueryParams: true`. Constats : pas d'IP en navigateur (vrai), pas de cookie (vrai), mais **`Referer` et `User-Agent` joints à chaque événement** (faux) et query string jointe. Recommandation : `dataCollection: { userInfo: false, cookies: false, httpHeaders: false, urlQueryParams: false }` + corriger le commentaire, `README.md:565-568` et `sentry.server.config.ts:15-17` + test du helper.
+
+### P2
+- P2-1 (L17) — `tracesSampleRate: Number(... ?? "1.0")` : `Dockerfile:22-25` déclare `ARG` sans défaut puis `ENV` → un build sans argument injecte `""` → `Number("") === 0` = 0 % de traces silencieusement ; `"abc"` → `NaN` → 0 dans les faits ; la garde `env.ts:118` valide la valeur RUNTIME alors que le fichier lit une valeur FIGÉE AU BUILD (environnements distincts en Docker) ; `env.ts` traite `""` comme absent → le cas `""` passe la validation. Défaut 1.0 = 100 % vers l'instance mutualisée. Recommandation : helper pur borné + repli explicite + `console.warn`, défaut 0.1-0.2 en prod, validation aussi au build.
+- P2-2 (L35-47) — Corrélation `openReplaySession.id` / `openReplaySessionURL` : réintroduit le lien de réidentification que `openreplay.ts` pseudonymise volontairement ; AUCUNE purge (`removeTag` absent) → le retrait de consentement (`retirerConsentementSuivi`) n'est pas effectif sur l'identifiant dans Sentry ; les tags posés sur le scope global survivent au changement d'utilisateur dans le même onglet → erreurs de l'utilisateur 2 étiquetées session replay de l'utilisateur 1.
+- P2-3 — Divergence de traitement : la voie maison applique T-033 (`masquerSecrets`, pile supprimée en prod, `pathname` seul) alors que la voie Sentry reçoit le même message + la même pile sans filtre → deux vérités pour une même erreur ; un contrôle sur `erreurs.ts` conclut à tort que tout est masqué.
+
+### P3
+- P3-1 — Pas de `try/catch` autour de `Sentry.init` ni dans le handler (contraire à la « dégradation silencieuse » d'AGENTS.md ; `openreplay.ts` enveloppe tout) ; `onRouterTransitionStart` référencé sans test d'existence. Probabilité basse, sévérité haute (page blanche client).
+- P3-2 (L35-47) — `(evenement as CustomEvent).detail` = cast TS sans validation runtime : un dispatch tiers peut poser un tag corrompu ; pas de contrôle `typeof detail?.sessionId === "string"`.
+- P3-3 — `docker-compose.prod.yml:49` déclare `NEXT_PUBLIC_SENTRY_DSN` en `environment:` alors qu'elle est figée au build (`Dockerfile:17-21`) : ça ne marche « que par accident de la composition » ; changer le DSN sans `--build` ne change rien.
+- P3-4 — Pas d'`ignoreErrors`/`denyUrls` ni filtrage de transaction, avec `tracesSampleRate` à 1.0 → bruit (extensions tiers, `/api/health` sondé en continu).
+- P3-5 — Aucun test unitaire, logique inline non extraite (non conforme au pattern « fonctions pures de `src/lib/` + `vi.stubEnv` »).
+
+### Info
+- I-1 : DSN absent = no-op documenté (conforme) ; `Dockerfile:26` force `""` → message « Invalid DSN » possible en console.
+- I-2 : pas d'IP ni de cookie en navigateur confirmé dans le SDK installé (la moitié « innocente » du commentaire est exacte).
+- I-3 : pas de Session Replay (`replaysSessionSampleRate`/`replaysOnErrorSampleRate` non renseignés → 0) : bonne décision, évite le double enregistrement.
+- I-4 : couplage lâche par `CustomEvent` = bon pattern (pas d'import direct du tracker).
+- I-5 : `onRouterTransitionStart` bien exporté au format attendu par Next.
+- I-6 : `environment: … ?? NODE_ENV` → en bundle client `NODE_ENV` inliné en `production` : repli sûr.
+- I-7 : double signalement maison + Sentry intentionnel et documenté.
+- I-8 : voie maison conforme (pathname seul, masquage, pile supprimée en prod, `/api/erreurs` sous RBAC).
+- I-9 : les 4 variables `NEXT_PUBLIC_SENTRY_*` sont dans `.env.example` et `env.ts` ; `docker-compose.prod.yml` n'expose que le DSN (cf. P3-3).
+- I-10 : pas de `withSentryConfig` → pas d'upload de source maps (limite connue README, à réévaluer).
+- I-11 : `browserTracingIntegration` actif par défaut → la promesse « traces de performance » n'est tenue que si `tracesSampleRate > 0` (cf. P2-1).
+- Git : arbre propre sur la cible, 1 seul commit `0256f3a`, aucune route n'importe ce fichier (chargement auto Next), seul point d'appel client = `src/app/global-error.tsx:19`.
+
+## QA
+- Aucun fichier `src/` modifié → QA code non requis. Re-QA du tree avant commit 4 : tests OK (446/446), `tsc --noEmit` OK, `npm.cmd run build` OK (Next 16.5.3, 115/115 pages) ; `npm.cmd run lint` ÉCHEC sur `scripts/coord-io.ts:15` (import `dirname` inutilisé) — fichier UNTRACKED d'un autre agent, hors périmètre 23VR, signalé à COORD1 (bloquant CI tant que non corrigé) ; mémoire 4881064 kB.
+
+## Commit
+- Commit 1 : `8679baf` (tour 1, T-037).
+- Commit 2 : `1b7a0fb` (tour 2, creer-administrateur).
+- Commit 3 : `979fd32` + `6ebddb1` (tour 3, sentry.server.config.ts).
+- Commit 4 : à renseigner — `docs(coord): audit P1 src/instrumentation-client.ts + clôture tour 4 (23VR)` (renseigné après exécution, cf. commit final du rapport).
+
+## Questions pour COORD1 (suite)
+11. GO pour appliquer T-033 côté client : `beforeSend`/`beforeSendTransaction` réutilisant `masquerSecrets` sur `src/instrumentation-client.ts` + `src/sentry.server.config.ts` + `src/app/global-error.tsx` ?
+12. Arbitrage RGPD : gate de consentement sur Sentry (cohérent avec OpenReplay) OU délibération « supervision d'erreurs strictement nécessaire » archivée dans D12/README ? À trancher avant tout code.
+13. GO pour `dataCollection: { userInfo/cookies/httpHeaders/urlQueryParams: false }` + correction du commentaire faux, de `README.md:565-568` et de `sentry.server.config.ts:15-17` ?
+14. Faut-il corriger le `ARG NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` sans défaut du `Dockerfile` (repli 0.1 en prod) et retirer `NEXT_PUBLIC_SENTRY_DSN` de `environment:` dans `docker-compose.prod.yml` ?

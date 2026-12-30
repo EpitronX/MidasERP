@@ -538,7 +538,6 @@ async function scenarioP004(
   }
 
   const urlMaintenance = urlAvecBase(new URL(urlTest), "postgres");
-  const urlBaseTest = urlAvecBase(new URL(urlTest), nomBase);
   let charge: ResultatCharge | null = null;
   let migrationsAppliquees = -1;
   let erreurMigration: string | null = null;
@@ -557,7 +556,7 @@ async function scenarioP004(
     });
     await sleep(2_000);
     try {
-      const sql = postgres(urlBaseTest.href, { max: 1 });
+      const sql = postgres(urlCible, { max: 1 });
       try {
         await migrate(drizzle(sql), { migrationsFolder: DOSSIER_DRIZZLE });
       } finally {
@@ -569,7 +568,7 @@ async function scenarioP004(
     }
     charge = await promesseCharge;
 
-    const sql = postgres(urlBaseTest.href, { max: 1 });
+    const sql = postgres(urlCible, { max: 1 });
     try {
       const lignes = await sql.unsafe<{ n: number }[]>(
         "SELECT count(*)::int AS n FROM __drizzle_migrations",

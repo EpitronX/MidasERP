@@ -86,3 +86,13 @@ RAM au lancement : 7567316 KB (> 2500000 → gate 15 slots). 3 audits en parall�
 - Livré : T-017 FAIT (audit perf) + vague 3 audits P1 (5 P1 / 13 P2 / 17 P3). Aucun code modifié, aucun commit, aucun npm.
 - RAM : 7963736 KB (gate 15 slots). ollama stop qwen2.5-coder:14b-instruct-q3_K_M fait au démarrage.
 - Prochaine action saine : en attente d'ACK ou d'une nouvelle tâche A_FAIRE ; sans cela, repli audit lecture seule sur périmètre non locké hors zones interdites.
+
+## T-048c (FAIT) — panier/commander : authz + filtre statut
+- P1-C10 : verifierDroit(commandes,ecriture) + verifierDroit(lignesCommandeModules,ecriture) en tête de POST avant stripeConfigure (modèle store/modules/[slug]/commandes).
+- P1-C11 : select enrichi de modules.statut ; filtre modulesVendables = statut === "approuve" && prix !== null (alignement store/modules/[slug]/commandes:142, store/route.ts:25) ; renommage modulesApprouves → modulesVendables.
+- Commentaire de tête mis à jour (route plus documentée comme anonyme).
+- Tests : route.test.ts — 4 tests (refus RBAC sans insert/Stripe, suspendu 409, approuvé gratuit 409, nominal 200 + 2 inserts).
+- QA : lint PASS, 565 tests PASS, tsc PASS, build PASS (4/4).
+- INCIDENTS GIT : (1) agent t-042 a balayé l'index → route.ts embarquée dans 409cf62 (aucun amend/force, règle respectée, violation R1/R4 signalée) ; (2) index partagé en mutation permanente (staging ff3b/c411 observés) → commit final fait par pathspec pour isoler le périmètre.
+- Hors périmètre locké, à remonter : contrôle statut absent de stripe/webhook/route.ts:50-76 et store/modules/[slug]/activer (0 occurrence) → Q COORD1 : étendre ou créer T-049.
+- Risque produit : route non plus anonyme (Q1 ouverte conflits.md:110) — arbitrage confirmé par la création de T-048c.

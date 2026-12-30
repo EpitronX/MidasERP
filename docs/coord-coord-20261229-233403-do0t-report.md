@@ -330,6 +330,34 @@ Cumulé do0t : 27 P1, 121 P2, 185 P3, 238 Info.
 ## QA avant commit : lint ÉCHEC (exit 1 — 5 erreurs no-unused-vars / no-explicit-any / no-useless-escape dans src/scripts/ack-monitor.ts, fichier d'un autre agent, hors de mes chemins) ; test OK (exit 0 — 64 fichiers, 360 tests passés) ; tsc --noEmit ÉCHEC (exit 2 — src/scripts/ack-monitor.ts(6,26) : module 'winreg' introuvable) ; build ÉCHEC (exit 1 — typecheck bloqué par la même erreur src/scripts/ack-monitor.ts, warnings Turbopack préexistants non bloquants). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement) : les 3 échecs sont hors de mes chemins de commit.
 ## Commit : 2c20ab4b4cdb88bb1e7a09e8d3d4f97798de6212 (2c20ab4) « docs(coord): vague 14-15 audits P1 (4 libs, 3 P1 tresorerie/diffusion) coord-20261229-233403-do0t » — branche phase-2-conception-design, 7 fichiers docs (4 locks libérés + rapport + heartbeat + registry), 94 insertions / 6 suppressions, aucun push, aucun force push, jamais main, aucun incident index.lock. Note : commit effectué sur l'index (sans pathspec) car le working tree du registry contenait aussi les lignes concurrentes 3ouu/0zyw d'autres agents — staging construit blob par blob pour n'inclure que la ligne do0t (contrôle octets : 0 séquence double-encodée, 134 « é » UTF-8 corrects) ; + commit de complément (cette ligne) sur le seul rapport. Mojibake : 0 dans le diff commité.
 
+## Vague 16-17a — audits P1 lecture seule (2026-12-30, 12:36)
+ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour do0t dans docs/coord-log.md à 12:36, défaut sûr appliqué) ; 3 audits livrés (1 en attente : src/lib/erreurs.ts).
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/lib/export-fec.ts | 0 | 4 | 9 | 8 |
+| src/lib/brevo-quota.ts | 2 | 4 | 6 | 6 |
+| src/lib/traduction.ts (DeepL — deepl.ts inexistant) | 0 | 4 | 6 | 4 |
+| TOTAL vague 16-17a | 2 | 12 | 21 | 18 |
+
+Cumulé do0t : 29 P1, 133 P2, 206 P3, 256 Info.
+
+### P1 vague 16-17a (détail)
+1. brevo-quota — (a) contrôle de quota INOPÉRANT : aucun envoi Brevo réel ne passe par reserverEnvoiBrevo (0 appelant de la route, notification-feedback envoie en direct, BREVO_QUOTA_CLE_INTERNE absente des compose) → plafond mutualisé 300/jour jamais arbitré ; (b) aucune liaison appelant↔clientId (clé symétrique globale + corps libre) → DoS de quota inter-clients + oracle d'abonnement (contradiction proxy.ts:56-57). GO COORD1 requis avant correctif.
+
+### Points clés vague 16-17a
+- export-fec : 0 P1 (FEC conforme art. A47 A-1, écritures équilibrées, double autorisation, aucun secret) ; P2 = troncature silencieuse des décimales >2 (totaux faux au centime sur document légal), formules Excel non bloquées (= + @), dates invalides → 500, lacunes absentes du fichier livré ; P3 = SIREN brut dans Content-Disposition, équilibre tautologique, debut>fin accepté, periode non bornee, EcritureNum non deterministe, devise ignoree.
+- brevo-quota : atomicite FOR UPDATE correcte, fail-closed, secret jamais expose, SQL parametres (Info positifs) ; P2 = debit sans remboursement/idempotence, statut abonnement non filtre (expire/annule reserve toujours), 500 non maitrises/config absente = 500 au lieu de 503, arbitrage paliers_tarifs non deterministe (jointure sans typeStructure, limit(1) sans ORDER BY).
+- traduction (DeepL) : 0 P1 (cle cloonnee au service cron, hors image, texte echappe) ; P2 = VITRINE_LANGUES_CIBLES absente du conteneur app → traductions facturees puis jamais servees, fetch sans timeout (seul du repo), un echec avorte tout le run nocturne, re-traduit integral + cron traduire-interface sans lecteur = quota gaspille ; P3 = langue non validee, reponse non schema, hôte :fx fragile, cle mal formee non alertee, brouillons envoyes a DeepL.
+
+### Incidents outils
+- general : echec "OpenCode Go 5 hour usage limit" → bascule explore (audit erreurs en cours).
+- devops-sec (Ollama local) : ECONNREFUSED (Ollama injoignable) → relance via general (reussie).
+- db-api : 3 echecs cumules ; @architect : limite d'usage.
+
+## QA avant commit : lint OK (exit 0) ; test OK (exit 0 — 64 fichiers, 360 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié pendant cette vague (audits lecture seule + docs uniquement) : aucun échec QA à signaler.
+## Commit : (remplis à l'étape 5)
+
 ## QA (avant commit)
 - lint : OK (exit 0)
 - test : OK (61 fichiers, 348 tests passés)

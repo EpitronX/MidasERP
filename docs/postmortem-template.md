@@ -1,14 +1,12 @@
-# Post-mortem (blameless) — modèle
+# Post-mortem — Template (blameless)
 
-> **Phase 7** — À remplir après **chaque P1 et chaque P2 à impact
-> client ou données**, publication **< 48 h** après résolution
-> (`docs/alerting-runbook.md` §7).
+> **Phase 7** — Modèle de retour d'expérience **sans attribution de faute**.
+> Obligatoire pour tout incident **P1 (< 48 h après résolution)**, conseillé
+> pour P2 récurrents (`docs/alerting-runbook.md` §8).
 >
-> **Règle blameless** : on analyse le système, les processus et les
-> conditions — jamais la personne. Les questions « qui a faim ? » sont
-> remplacées par « quelle faille du système a permis l'erreur ? ».
-> Un incident n'est jamais imputable à un individu : si une action
-> humaine a été possible, c'est que le garde-fou manquait.
+> **Principe** : on analyse *ce qui a permis la défaillance* (système,
+> procédure, outil), jamais *qui a fauté*. Aucun nom dans la section « cause ».
+> Copier ce fichier : `docs/postmortems/AAAA-MM-DD-<titre>.md`.
 
 ---
 
@@ -16,141 +14,108 @@
 
 | Champ | Valeur |
 |---|---|
-| **ID incident** | INC-YYYYMMDD-NN |
-| **Titre** | <symptôme en une ligne> |
-| **Priorité** | P1 / P2 / P3 |
-| **Service touché** | registre central / client(s) / socle VPS |
-| **Début** | AAAA-MM-JJ HH:MM (UTC) |
-| **Fin (résolution)** | AAAA-MM-JJ HH:MM (UTC) |
-| **Durée totale** | <h:mm> · **Durée de détection** : <mm> min · **MTTR** : <mm> min |
-| **Auteur** | <nom> · **Relecteur** : <COORD1 ou Tech Lead> |
-| **Date de publication** | <≤ 48 h après résolution> |
-| **Incident lié** | alerte(s) `monitoring/alerting-rules.yml`, ticket(s), déploiement `v…` |
+| **Titre** | |
+| **Date de l'incident** | AAAA-MM-JJ (HH:MM → HH:MM, fuseau) |
+| **Prio** | P1 / P2 / P3 |
+| **Durée d'incidence (MTTR)** | |
+| **Rédacteur du post-mortem** | |
+| **Participants** | (rôle : Tech Lead, DBA, DevOps, on-call…) |
+| **Date du rétrospective** | < 48 h après résolution (P1) |
+| **Statut** | ☐ Brouillon ☐ Revu ☐ Validé (COORD1) ☐ Actions suivies |
 
 ---
 
-## 1. Que s'est-il passé ? (What happened)
+## 1. What happened — Qu'est-ce qui s'est passé ?
 
-*3 à 6 phrases, compréhensibles hors contexte technique : ce qui a été
-observé, par qui, et ce que cela a empêché de faire.*
+> 3 à 6 phrases, compréhensible par un non-technicien.
 
-> Exemple : « À 02:14, l'alerte `TauxErreur5xxEleve` s'est déclenchée sur
-> le registre. Les utilisateurs recevaient une page d'erreur 50% du temps
-> pendant 18 minutes. Les clients conteneurs n'étaient pas impactés. »
+- Service concerné :
+- Symptôme constaté :
+- Impact utilisateur **réel** (pas théorique) :
+- Qui a détecté (alerte, client, observation) :
 
-- **Symptôme observé** :
-- **Détection** : alerte / signalement client / constat manuel
-- **Ce qui a marché** : (détection, runbook, communication…)
+## 2. Timeline — Chronologie (minute par minute)
 
-## 2. Chronologie (Timeline)
-
-*Horodatage, fait, personne/équipe, décision. Aucun jugement.*
-
-| HH:MM (UTC) | Événement | Qui / source |
-|---|---|---|
-| | Déclenchement de l'alerte `<nom>` | Prometheus |
-| | Ack, ouverture `#incidents` | primary |
-| | Diagnostic — première hypothèse | |
-| | Décision (rollback / hotfix / contournement) | COORD1 + Tech Lead |
-| | Action exécutée | |
-| | Retour au vert | |
-| | Résolution + statuspage *resolved* | |
-
-*Durées clés à extraire : détection → ack → décision → exécution → retour
-au vert.*
-
-## 3. Impact
-
-| Dimension | Constat |
-|---|---|
-| **Durée d'indisponibilité / dégradation** | |
-| **Clients touchés** | aucun / liste (registre + N conteneurs) |
-| **Utilisateurs touchés** | <nombre estimé> connexions / sessions échouées |
-| **Fonctionnalités** | ex. connexion, paiements, envois d'e-mails, API publique |
-| **Données** | intactes / perte estimée depuis HH:MM (RPO réel) — le cas échéant : liste et notification des clients |
-| **Financier / contractuel** | impact abonnement, SLA, remboursements éventuels |
-| **Sécurité / RGPD** | exposition, notification à effectuer (72 h si RGPD) |
-
-## 4. Cause racine (Root cause)
-
-*Analyse en 5 pourquoi (5 Whys), du symptôme jusqu'à la condition
-systémique. Une cause racine n'est jamais « une erreur humaine » : on
-remonte jusqu'au processus, au test, à l'outillage qui ont laissé passer.*
-
-1. Pourquoi <symptôme> ? → …
-2. Pourquoi … ? → …
-3. Pourquoi … ? → …
-4. Pourquoi … ? → …
-5. Pourquoi … ? → …
-
-**Cause racine unique (si plusieurs, en lister une principale et des
-contributives)** :
-
-- **Contributives** (facteurs aggravants) : détection tardive · runbook
-  incomplet · manque de test · monitoring insuffisant · charge imprévue ·
-  dépendance externe.
-
-## 5. Ce qui a bien fonctionné
-
-- Détection : <alerte, sonde, signalement> — délai <mm> min
-- Exécution : runbook utilisé `<docs/…>` — respecté / à corriger
-- Communication : statuspage, canaux, délais
-- Travail d'équipe : coordination, escalade
-
-## 6. Ce qui doit changer (Action items)
-
-*Chaque action a un **propriétaire** et une **échéance** ; sans les deux,
-ce n'est pas une action mais un vœu. Prioriser P1/P2/P3 et lier à la
-release concernée.*
-
-| # | Action | Type (correctif / préventif / détection / doc) | Priorité | Owner | Échéance | Statut |
-|---|---|---|---|---|---|---|
-| 1 | | | P1 | @nom | AAAA-MM-JJ | ☐ ouverte |
-| 2 | | | P2 | @nom | AAAA-MM-JJ | ☐ ouverte |
-| 3 | | | P3 | @nom | AAAA-MM-JJ | ☐ ouverte |
-
-*Exemples de types d'actions attendus : test automatisé · règle
-d'alerte · runbook mis à jour · garde-fou applicatif · amélioration de
-l'observabilité · revue de processus.*
-
-## 7. Mise à jour des artefacts
-
-- [ ] `docs/alerting-runbook.md` — seuils ou procédure à ajuster ?
-- [ ] `monitoring/alerting-rules.yml` — règle manquante ?
-- [ ] Runbook concerné (`docs/runbooks/*`) — étape fautive ou absente ?
-- [ ] `docs/upgrade-process.md` — le déploiement doit-il être renforcé ?
-- [ ] Checklist de go-live / CI — item à ajouter ?
-
-## 8. Leçons apprises (Lessor learnings)
-
-*2 à 4 phrases, transmissibles à d'autres équipes ou projets.*
-
-1.
-2.
-
-## 9. Sign-off
-
-| Rôle | Nom | Date | Signature |
+| Heure | Événement | Qui (rôle) | Note |
 |---|---|---|---|
-| Auteur (primary) | | | |
-| Relecture Tech Lead / DBA | | | |
-| Validation COORD1 | | | |
+| HH:MM | Première anomalie / alerte | monitoring | |
+| HH:MM | ACK de l'on-call | primary | < 5 min ? |
+| HH:MM | Diagnostic établi | | |
+| HH:MM | Décision (rollback, hotfix…) | | |
+| HH:MM | Résolution, alertes au silence | | |
+| HH:MM | Communication clients | | |
 
-*Publication : `docs/postmortem-<ID>.md` + lien depuis le journal
-d'incident (`docs/alerting-runbook.md` §8). Suivi des actions dans la
-revue hebdomadaire jusqu'à clôture de la dernière ligne.*
+*Colonnes à compléter : délai de détection, délai d'ACK, délai de décision,
+délai de résolution.*
+
+## 3. Root cause — Cause racine
+
+> **Blameless** : décrire les conditions qui ont rendu la défaillance possible.
+
+- **Cause immédiate** :
+- **Cause profonde (5 Pourquoi)** :
+  1. Pourquoi ? …
+  2. Pourquoi ? …
+  3. Pourquoi ? …
+  4. Pourquoi ? …
+  5. Pourquoi ? …
+- **Facteurs contributifs** (détection, procédure, doc, charge, dépendance tierce) :
+- **Ce qui a bien fonctionné** (ce qu'il faut préserver) :
+
+## 4. Impact — Impact mesuré
+
+| Axe | Mesure |
+|---|---|
+| Durée d'indisponibilité / dégradation | |
+| Requêtes en erreur (nombre, %) | |
+| Clients impactés (noms / nombre) | |
+| Données perdues ou corrompues (RPO) | ☐ aucune ☐ estimées : `____` |
+| Revenus / paiements impactés | |
+| Équipes mobilisées (heures) | |
+| Communication effectuée (statuspage, email) | |
+
+*Si perte de données : joindre le récapitulatif de réconciliation
+(paiements, billets, factures) et la décision COORD1 + DBA.*
+
+## 5. Action items — Actions correctives
+
+| # | Action | Type (corriger / atténuer / détecter) | Owner (rôle) | Due date | Statut |
+|---|---|---|---|---|---|
+| 1 | | | | AAAA-MM-JJ | ☐ à faire ☐ en cours ☐ fait ☐ rejetté (motif) |
+| 2 | | | | | |
+| 3 | | | | | |
+
+**Règles** :
+- chaque action a **un owner unique** et **une date** (sinon elle n'existe pas) ;
+- prioriser : *détecter* > *atténuer* > *corriger* pour les causes
+  structurelles ;
+- lier l'action au ticket / à la release concernée (`docs/upgrade-process.md`) ;
+- une action « formation / doc » doit préciser **quel document** est mis à jour.
+
+## 6. Ce que nous changeons dans les runbooks
+
+- [ ] `docs/alerting-runbook.md` — règle d'alerte ajoutée/corrigée ?
+- [ ] `docs/runbooks/*.md` — procédure réelle a-t-elle dévié du runbook ?
+- [ ] `docs/on-call.md` — escalade ou contacts à ajuster ?
+- [ ] `monitoring/alerting-rules.yml` / `grafana-dashboards.json` — nouveau
+      seuil ou panneau pour détecter plus tôt ?
+
+## 7. Sign-offs
+
+| Rôle | Nom | Date | Commentaire |
+|---|---|---|---|
+| Rédacteur | | | |
+| Tech Lead | | | |
+| COORD1 (validation) | | | |
 
 ---
 
-### Rappels de rédaction
+### Rappels de méthode
 
-- **Blameless** : pas de nom porteur de faute dans le corps ; les rôles
-  sont cités, les personnes ne sont pas jugées.
-- **Faits horodatés** : se baser sur les logs et le canal `#incidents`,
-  pas sur la mémoire.
-- **Une cause racine ≠ liste de symptômes** : remonter jusqu'à la
-  condition qui a rendu l'erreur possible.
-- **Toutes les actions ont un owner et une échéance** — c'est le seul
-  indicateur de la valeur du post-mortem.
-- Délais : brouillon < 24 h, publication **< 48 h**
-  (`docs/alerting-runbook.md` §7).
+- **Blameless** : « comment le système l'a-t-il permis ? » — jamais « pourquoi
+  X a-t-il fait ça ? ».
+- **Complet** : un post-mortem sans action datée et nommée n'est pas validé.
+- **Court** : une page si possible ; la timeline et les actions priment.
+- **Diffusé** : partagé à l'équipe entière, pas seulement aux acteurs.
+- **Suivi** : les action items sont relus au point hebdo jusqu'à clôture
+  (`docs/on-call.md` §7).

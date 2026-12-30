@@ -1,138 +1,150 @@
-# Runbook — Alerting & gestion des incidents
+# Runbook — Alerting & gestion d'incident
 
-> **Phase 7** — Procédures d'incident P1/P2/P3, à lire en conjonction avec
-> `monitoring/alerting-rules.yml` (détection) et `docs/on-call.md` (astreinte,
-> contacts, escalade).
->
-> **Public** : on-call primary/secondary, Tech Lead, COORD1.
-> Code, commentaires et UI en français (cf. `AGENTS.md`).
+> Procédure unique de traitement des alertes Prometheus/Grafana
+> (`monitoring/alerting-rules.yml`). Public : on-call, COORD1.
+> Complété par `docs/on-call.md` (rôles, contacts, escalade),
+> `docs/runbooks/rollback.md` (retour arrière), `docs/postmortem-template.md`.
 
-## 1. Sévérités
+## 1. Priorités
 
-| Prio | Définition | Exemples (alertes `monitoring/alerting-rules.yml`) | ACK | Diagnostic | Escalade auto |
+| Priorité | Définition | Ack | Diagnostic | Escalade | Post-mortem |
 |---|---|---|---|---|---|
-| **P1** | Service indisponible, perte de données, brèche | `HealthCheckDown`, `TauxErreur5xxEleve` (>1 %), `LatenceP95Critique` (>500 ms), `DBIndisponible`, `SauvegardeEchouee` (>48 h), `WebhooksStripeEnErreur`, `ApiPubliqueEnErreur` | **< 5 min** | < 15 min | → COORD1 si pas de résolution à 30 min |
-| **P2** | Dégradation forte, risque de P1 | `DisqueEleve` (>80 %), `MemoireElevee` (>85 %), `SwapActif`, `ConnexionsDBElevees` (>80 %), `CertificatTLSBientotExpire`, `UnleashIndisponible`, 2 sauvegardes en échec | **< 30 min** | < 2 h | → Tech Lead à 4 h |
-| **P3** | Anomalie sans impact utilisateur immédiat | `LatenceP95Elevee` (200–500 ms), `DisqueEleveWarning`, `CpuEleveWarning`, `CronTraductionEchec`, `TauxRefusAuthEleve`, `InstanceDown` hors prod | **< 4 h** | 1 jour ouvré | → Tech Lead à 2 jours |
+| **P1** | Service indisponible ou données menacées : health check KO > 2 min, 5xx > 3 %, base inaccessible, disque > 90 %, fuite/compromission, sauvegarde > 36 h sans succès | **< 5 min** | en continu, statut toutes les 10 min | COORD1 + DevOps immédiat ; DBA si base | **< 48 h** |
+| **P2** | Dégradation marquée sans coupure : 5xx > 1 %, P95 > 200 ms soutenu, RAM > 85 %, connexions DB > 80 %, cron/webhooks en échec, TLS à risque | **< 30 min** | diagnostic sous 1 h | Tech Lead si non résolu en 1 h | < 48 h si impact client |
+| **P3** | Anomalie sans impact utilisateur : replis D13 en fonction (registre, Unleash), redémarrage inattendu, requêtes lentes isolées, perte de métriques | **< 4 h** | au prochain créneau | Tech Lead si récurrent (> 2 en 7 j) | pas de post-mortem, note au journal ops |
 
-**Règle** : en cas de doute sur la priorité, **prendre la plus haute** et
-rétrograder ensuite (jamais l'inverse).
+Règle : **une alerte non ack en 5 min devient une alerte P1** (le silence est
+le pire signal).
 
-## 2. Démarche commune (toutes priorités)
+## 2. Premières minutes (toutes priorités)
 
-```
-1. RECEVOIR    → alerte Slack #incident (ou page)
-2. ACK         → réagir ✅ / 👀 sur le message et poster « ACK <nom> »
-3. DIAGNOSTIQUER → §3 (checklist 10 min)
-4. STABILISER  → rollback / redémarrage / mode maintenance (docs/runbooks/rollback.md)
-5. COMMUNIQUER → §5 (selon priorité)
-6. RÉSOLUTION  → alertes revenues au silence, validation §7
-7. POST-MORTEM → P1 < 48 h (docs/postmortem-template.md), P2 sur demande
-```
+1. **Ack** : noter dans le canal d'incident (Slack `#incident` ou
+   `#go-live`) — « ack P1 sur *HealthCheckHorsLigne* instance X, je prends ».
+   Le second de garde (`docs/on-call.md`) est pingué en même temps.
+2. **Ouvrir** : dashboard Grafana correspondant (Traefik / App / DB /
+   Unleash, `monitoring/grafana-dashboards.json`) + les logs :
+   ```sh
+   docker compose -p client-<sous-domaine> logs --tail=200 app
+   docker compose -f infra/docker-compose.yml -f infra/docker-compose.registre.yml logs --tail=200 app
+   ```
+3. **Chronométrer** : heure de début d'incident notée dans le canal (sert
+   au MTTR et au post-mortem).
+4. **Isoler** : un seul conteneur ou tous ? registre ou client ? la base ou
+   l'app ? (tableau §3).
 
-## 3. Diagnostic — checklist 10 minutes
+## 3. Diagnostic guidé
 
-```bash
-# 1) L'app répond-elle ?
-curl -fsS https://registre.<racine>/api/health
-./scripts/smoke-tests.sh https://registre.<racine> --registre
-./scripts/smoke-tests.sh https://<racine> --client <sub>
+### 3.1 `/api/health` KO (alerte `HealthCheckHorsLigne`)
 
-# 2) État des conteneurs et derniers logs
-docker compose -f infra/docker-compose.yml -f infra/docker-compose.registre.yml ps
-docker compose -f infra/docker-compose.yml -f infra/docker-compose.registre.yml logs --since 30m --tail 200 app migrate
-docker compose ls
-
-# 3) Ressources hôte
-df -h ; free -h ; docker stats --no-stream
-
-# 4) Base
-docker compose … exec -T db psql -U midaserp -d midaserp -c \
-  "select count(*) from pg_stat_activity;"
-
-# 5) Dernier déploiement / changement ? (release, rotation, DNS, certificat)
-git log --oneline -5 ; docker compose … images | head
+```sh
+curl -i https://<instance>/api/health          # 503 = statut "degrade" ou erreur DB
+docker compose ... ps                           # état db / app / migrate
+docker compose ... exec -T db pg_isready -U midaserp -d midaserp
 ```
 
-**Arbre de décision rapide** :
-
-| Symptôme | Cause probable | Action |
+| Réponse | Cause probable | Action |
 |---|---|---|
-| `up == 0`, conteneur restart en boucle | Migration échouée au démarrage | `logs migrate`, `__drizzle_migrations` vs journal → `docs/runbooks/rollback.md` |
-| 5xx > 1 %, app healthy | Régression code / dépendance tierce | Rollback image précédente (§7.2) |
-| 5xx sur `/api/public/*` | `CLES_API_CLE_INTERNE` ou paire Ed25519 écart | `docs/runbooks/secret-rotation.md` |
-| 5xx sur `/api/stripe/webhook` | `STRIPE_WEBHOOK_SECRET` manquant après rotation | idem |
-| 401 massifs | `SESSION_SECRET` non propagé à tous les conteneurs | Propager + redémarrer |
-| P95 > 200 ms, DB OK | Build Docker concurrent | Décaler les builds |
-| P95 > 200 ms, connexions DB > 80 % | Fuite de connexions / requête lente | `docs/runbooks/scaling.md §2.5` |
-| Disque > 80 % | Build cache, archives, logs | `docker system prune --filter until=168h`, § `scaling.md` |
-| Certificat expiré | DNS / port 80 / ACME | `infra/README.md`, vérifier `acme.json` (600) |
-| Aucune sauvegarde > 48 h | Service `sauvegarde` échoue (age ou S3) | `docs/runbooks/backup-restore.md §2` |
+| timeout | conteneur ou Traefik mort | `up -d --no-deps app`, sinon rollback infra (< 5 min) |
+| 503 + `statut: "degrade"` | `select 1` en échec → base | §3.2 |
+| 503 sans DB | service en cours de build/démarrage | attendre 1 healthcheck interval, puis logs |
+| 200 en direct, alerte périmée | flush Prometheus | vérifier `probe_success` à l'instant T, clos l'alerte |
 
-## 4. Déclenchement des procédures lourdes
+### 3.2 Base de données
 
-| Situation | Procédure | Décision |
-|---|---|---|
-| Régéressions fonctionnelles / 5xx persistants | `docs/runbooks/rollback.md` §2 (< 5 min) | COORD1 + Tech Lead |
-| Migration échouée, données à restaurer | `docs/runbooks/rollback.md` §3 (< 20 min) | **COORD1 + DBA** |
-| Secret exposé | `docs/runbooks/secret-rotation.md` §5 | COORD1 + Sécurité |
-| Sauvegarde indisponible / perte | `docs/runbooks/backup-restore.md` §7 (RPO) | COORD1 + DBA |
-| Capasité saturée (disque/RAM/CPU) | `docs/runbooks/scaling.md` §2 | DevOps |
-| Mise en prod requise pour corriger | `docs/upgrade-process.md` (QA complet obligatoire) | Tech Lead |
+```sh
+docker compose ... exec -T db psql -U midaserp -d midaserp -c \
+  "select pid, state, now()-query_start as duree, left(query,80) from pg_stat_activity where state<>'idle' order by duree desc limit 10;"
+df -h /var/lib/docker        # disque plein = cause n°1 d'arrêt de PG
+```
 
-**Jamais** : restaurer une base, tourner un secret impactant, ou déployer
-hors QA complet (`npm run lint` → `npm test` → `npx tsc --noEmit` →
-`npm run build`) sans décision explicite consignée.
+- Disque > 90 % → §3.4 immédiatement (PG refuse l'écriture).
+- Requête bloquée > 60 s → `pg_cancel_backend(<pid>)` (jamais `pg_terminate`
+  sans avis DBA).
+- **Perte ou corruption suspectée → STOP.** Décision **COORD1 + DBA**,
+  `docs/runbooks/rollback.md` §3 (restauration < 20 min, perte depuis le
+  snapshot).
+
+### 3.3 Taux 5xx / latence
+
+1. Reproduire : `scripts/smoke-tests.sh https://<racine> --registre` puis
+   `--client <sous-domaine>`.
+2. Corréler avec le dernier déploiement (heure exacte) : si dans les 30 min
+   → **rollback candidate** (`docs/runbooks/rollback.md` §1).
+3. Sinon : requêtes lentes (dashboard « DB »), RAM chassée, dépendance
+   tierce (Stripe/Brevo/registre — replis D13 non bloquants, donc rarement
+   la cause d'une 5xx).
+
+### 3.4 Ressources hôte (disque, RAM, CPU)
+
+```sh
+docker system df
+du -sh /var/lib/docker/volumes/* | sort -h | tail
+# dumps oubliés, uploads, logs applicatifs
+npm run hygiene:purger        # exports temporaires, orphelins, logs expirés
+```
+Ordre d'agrandissement si besoin : disque → RAM → CPU
+(`docs/runbooks/scaling.md` §3.2).
+
+### 3.5 Cron / sauvegarde
+
+```sh
+docker compose logs --since 48h cron        # traduction 3h, purge dim. 4h, webhooks
+docker compose logs --since 48h sauvegarde  # backup 2h
+docker compose run --rm sauvegarde          # déclenchement manuel (backup-restore.md §7)
+```
+
+- Intégration optionnelle absente (clé Brevo/DeepL manquante) = dégradation
+  **silencieuse normalisée**, ne pas ouvrir d'incident pour ça.
+- Sauvegarde en échec > 36 h = **P1** (`docs/runbooks/backup-restore.md` §4).
+
+### 3.6 Perte de métriques (`up == 0` partout)
+
+Exporter Prometheus ou le node_exporter est mort → P3, pas d'incident
+applicatif. Vérifier avec un health check manuel avant de conclure.
+
+## 4. Escalade
+
+| Étape | P1 | P2 | P3 |
+|---|---|---|---|
+| t + 0 | on-call primary ack | on-call primary ack | on-call primary ack |
+| t + 5 min non résolu | **COORD1 + DevOps** dans le canal | — | — |
+| t + 15 min | + DBA si base / Sécurité si fuite | Tech Lead | — |
+| t + 30 min | TOUS + ouverture statuspage | **Tech Lead** | — |
+| t + 1 h | communication clients | escalade COORD1 | — |
+| t + 4 h | revue de crise horaire | — | Tech Lead si récurrent |
+
+Les coordonnées et canaux exacts sont dans `docs/on-call.md` (ne pas les
+dupliquer ici : une seule source de vérité).
 
 ## 5. Communication
 
-| Prio | Interne | Clients / externe | Délai |
-|---|---|---|---|
-| P1 | `#incident` : nom, prio, impact, action en cours, prochaine mise à jour | Statuspage « Investigating » + email aux clients impactés | Interne immédiat (ACK), externe < 15 min |
-| P2 | `#incident` : identique | Statuspage si impact visible ; email sinon à la résolution | Interne < 30 min |
-| P3 | `#incident` ou ticket | — | Résumé dans le point hebdo |
+| Moment | Qui | Quoi |
+|---|---|---|
+| Dès P1 confirmée | interne | canal d'incident : contexte, chronomètre, impact supposé |
+| P1 > 15 min | clients | statuspage « Service dégradé », périmètre (registre / quels clients) |
+| Résolution | clients | statuspage « Opérationnel » + cause provisoire |
+| P2 avec impact client | clients concernés | email après résolution (pas pendant) |
+| P3 | interne | note au journal ops, rien aux clients |
 
-- **Mises à jour** : P1 toutes les 15 min, P2 toutes les h, jusqu'à résolution.
-- **Modèle de message** :
-  `[P1] <service> — <symptôme> — impact: <qui> — cause: <connue/à déterminer> — action: <…> — prochaine MAJ: <hh:mm>`
-- **Résolution** : même canal, cause, durée, lien du post-mortem à venir.
+Templates : phrases courtes, cause en une ligne, prochaine mise à jour
+annoncée (« prochaine info à 14:30 »), **jamais de spéculation** sur la
+cause. Rédaction en français, ton factuel.
 
-## 6. Escalade
+## 6. Clôture
 
-```
-Primary on-call (P1 : si pas de ACK en 5 min → page le secondary)
-   └─→ Secondary on-call (P2 : 30 min sans résolution)
-         └─→ Tech Lead / DevOps (P1 : 30 min ; P2 : 4 h ; P3 : 2 j)
-               └─→ COORD1 (toute décision rollback / restauration / secret)
-                     └─→ Direction (perte de données, brèche, client majeur impacté)
-```
+- [ ] Alertes revenues au vert sur le dashboard (5 min d'observation)
+- [ ] `/api/health` `ok` + `scripts/smoke-tests.sh` : 0 échec
+- [ ] Statut à jour (statuspage + canal interne)
+- [ ] Si P1/P2 : **post-mortem < 48 h** (`docs/postmortem-template.md`)
+- [ ] Si rollback : snapshot frais pris sur l'état stable
+      (`docs/runbooks/rollback.md` §6)
+- [ ] Seuils d'alerte revus si l'alerte était un faux positif
+      (`monitoring/alerting-rules.yml` — règle : seuils d'abord, runbooks ensuite)
 
-Détails, contacts et disponibilités : `docs/on-call.md`.
+## 7. Références
 
-## 7. Critères de résolution
-
-- [ ] Alertes correspondantes revenues au silence pendant **15 min**.
-- [ ] `scripts/smoke-tests.sh` → exit 0 (registre + client concerné).
-- [ ] `GET /api/health` → `{"statut":"ok"}`.
-- [ ] Aucun conteneur en boucle de restart (`docker compose ps`).
-- [ ] Statuspage mis à jour (« Resolved ») si communiqué.
-- [ ] Durée d'incidence notée (MTTR) et stockée pour le point hebdo.
-
-## 8. Post-incident
-
-- [ ] **P1** : post-mortem blameless **< 48 h** → `docs/postmortem-template.md`.
-- [ ] **P2** : post-mortem si action corrective structurante ou 2e occurrence
-      en 30 jours.
-- [ ] **P3** : entrée au backlog avec le détail de l'alerte.
-- [ ] Ajouter/corriger une règle d'alerte si la détection a été trop lente
-      ou trop bruyante (boucle d'amélioration : `monitoring/alerting-rules.yml`).
-- [ ] Mettre à jour ce runbook si la procédure réelle a dévié.
-
-## 9. Références
-
-- `monitoring/alerting-rules.yml` — règles Prometheus et libellés `prio`
+- `monitoring/alerting-rules.yml` — seuils et expr exacts
 - `monitoring/grafana-dashboards.json` — dashboards Traefik / App / DB / Unleash
-- `docs/on-call.md` — rôles, contacts, communication
-- `docs/postmortem-template.md` — modèle blameless < 48 h
-- `docs/runbooks/*.md` — exécution technique (rollback, backup, scaling, secrets)
-- `scripts/smoke-tests.sh` — validation de résolution (exit 0 exigé)
+- `docs/on-call.md` — rôles, contacts, escalade
+- `docs/runbooks/rollback.md`, `backup-restore.md`, `scaling.md`
+- `docs/runbook-deploiement-prod.md` §1.5 (monitoring) et §8 (contacts d'urgence)

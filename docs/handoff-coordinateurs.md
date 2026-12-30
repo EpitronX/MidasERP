@@ -1,6 +1,8 @@
 # Handoff coordinateurs (Phase 1) — 2026-12-29 (protocole anti-incident propagé ; règle communication COORD1-enfants ajoutée ; interdiction question utilisateur renforcée)
 
-> **Vague 1 en cours — 10 agents architect mimo-v2.6-flash** (GO COORD1 émis 2026-12-30T15:30:00Z) : tâches T-022→T-025 + T-029→T-034, QA `lint + test + tsc + build` par agent avant commit, 1 fichier/agent.
+> Vague 1 close en partie (T-022..T-027, T-029..T-034 : FAIT ou EN_COURS avec locks actifs). Vague 2 = STABILISATION COORDINATION (COORD1) : ACK COORD1 émis dans coord-log.md, coord-registry.md fusionné depuis phase1-coord-registry.md, coord-tasks.md resynchronisé, locks orphelins T-025/026/027 en réaffectation.
+
+> **Vague 2 close, QA verte 446 tests, 4 commits, file ouverte T-045→T-048 (toutes A_FAIRE, locks à prendre), ACK COORD1 posés pour 9 coords dans coord-log.md.** (renumérotation : IDs demandés T-035→T-038 déjà pris → T-045, T-046a/b, T-047, T-048a.. ; push non effectué)
 
 ## Objectif
 - Auditer en lecture seule les routes API restantes (RBAC/validation/idempotence/exposition), consolider en docs `constats-securite-routes-XX-2026-12-28.md`, commits atomiques + push sur `audit/phase1-2026-12-28`.
@@ -11,16 +13,37 @@
 - QA/checks déjà verts (lint/tests/typecheck/build, check:env/migrations/api).
 - Bruit local à ne pas commiter: `FIX_REPORT.md`, `next-env.d.ts`, `null`, `stderr.txt`, `stdout.txt`, `tsconfig.tsbuildinfo`, `scripts/*.diff`.
 
+## État rapide — stabilisation (2026-12-30T18:12:18+01:00)
+
+- **File A_FAIRE** : T-025, T-026, T-027 (locks orphelins, en réaffectation) + T-031, T-032, T-033 (locks actifs hdz4/agent4).
+- **EN_COURS** : T-023, T-024, T-030.
+- **ACK COORD1** : désormais émis dans `docs/coord-log.md` (lignes `ACK COORD1` horodatées 16:19:07 et updates `type=UPDATE` associées).
+- Contrôle disque à la même minute (source : `docs/coord-tasks.md` + scan `docs/lock-*.md`) — **divergences à resynchroniser** :
+  - `coord-tasks.md` porte T-026/T-027/T-030/T-031/T-032/T-033 en **FAIT** (commits `5c5e90d`, `533e473`) et T-025 en **BLOQUE** (attente GO COORD1, rénumérotation 0022→0033 déjà faite) : la file A_FAIRE ci-dessus est l'instruction COORD1, l'état réel du tableau diffère — trancher puis resynchroniser une seule fois.
+  - Locks T-025/T-026/T-027 : **libérés sur le disque** (nettoyage orphelin + libération COORD1 18:09:30) alors que la consigne les dit « en réaffectation » ; locks T-031/T-032/T-033 : **libérés** (auto-clean 15:06:42, owners hdz4/agent4 sans heartbeat).
+  - Locks réellement actifs à cet instant : **6** — T-024, T-035, 4b17-billetterie, c411-pages-gardes, efje-rapprochement-bancaire, v0hf-chatter-mentions-lu (détail section « Locks actifs »).
+  - T-023 et T-030 : locks libérés (clôturés COORD1 16:17:36) malgré statut EN_COURS/FAIT divergent.
+
 ## Répartition (éviter collisions)
 - **COORD1 (actif)**: consolide/commit les docs lots et poursuit audits routes non lockées; a produit lots jusqu'à 35 (voir git log / docs).
 - **COORD2 (à lancer/reprendre)**: doit lancer des vagues de **10 agents** sur routes non lockées uniquement, 1 fichier/agent, puis consolider+commit+push.
 - Règle: ne jamais travailler sur le même fichier en même temps. Git: un seul commit/push à la fois (séquentiel).
 
-## Locks actifs (ne pas toucher)
-- `docs/lock-lot22-communaute-auth-contributions.md`
-- `docs/lock-lot23-configuration-initiale-connecteurs.md`
-- `docs/lock-lot25-finance-budget-cotisations-echeances-financements-paiements.md`
-- `docs/lock-lot30-prospection-support-webhooks-vitrine-recherche.md`
+## Locks actifs (ne pas toucher) — inventaire réel du disque (scan `2026-12-30T18:12:18+01:00`)
+
+Les 4 locks de lot précédemment listés (`lock-lot22-communaute-auth-contributions`, `lock-lot23-configuration-initiale-connecteurs`, `lock-lot25-finance-budget-cotisations-echeances-financements-paiements`, `lock-lot30-prospection-support-webhooks-vitrine-recherche`) **n'existent plus sur le disque** : `glob docs/lock-*.md` ne renvoie **aucun fichier `lock-lot*.md`**. L'inventaire ci-dessous est celui des `docs/lock-*.md` réellement en statut `locké` au scan (≈ 100 fichiers examinés, **6 verrouillés**, tous les autres en `libéré` ou `disponible`) :
+
+| Fichier lock | Owner / id | Périmètre |
+|---|---|---|
+| `docs/lock-t024-limiteur-multi-instance.md` | `coord-20261230-125747-k3m9` | T-024 — `src/lib/limiteur.ts` (limiteur multi-instance Postgres ; reprise après libération auto 16:06, implémentation en attente GO COORD1) |
+| `docs/lock-t035-modules-client.md` | `coord-20261230-015321-2983` | T-035 — `src/lib/modules-client.ts` (durcissement slug zod + bornes `moduleSouscritSchema`) |
+| `docs/lock-audit-4b17-billetterie-anti-surreservation.md` | `coord-20261230-160429-4b17` | audit P1 lecture seule, 2e passe — `src/lib/billetterie-anti-surreservation.ts` |
+| `docs/lock-audit-c411-pages-gardes.md` | `coord-20261230-160431-c411` | audit lecture seule des gardes d'authentification — `src/app/**/page.tsx` (excl. contacts, documents, prospection, support, webhooks, vitrine, finance/lot25, `src/lib/auth.ts`, panier) |
+| `docs/lock-audit-efje-rapprochement-bancaire.md` | `coord-20261230-144137-efje` | audit P1 lecture seule — `src/lib/rapprochement-bancaire.ts` |
+| `docs/lock-audit-v0hf-chatter-mentions-lu.md` | `coord-20261230-015455-v0hf` | audit sécurité lecture seule — `src/app/api/chatter/mentions/[id]/lu/route.ts` (+ lecture comparative `src/lib/`) |
+
+- **Zones lot couvertes malgré l'absence de fichier lock** : les périmètres **lot22** (communauté/auth/contributions), **lot23** (configuration initiale / connecteurs), **lot25** (finance : budget, cotisations, échéances, financements, paiements) et **lot30** (prospection, support, webhooks, vitrine, recherche) **restent interdits** et couverts par les règles de périmètre (exclusions listées dans les locks et dans `docs/conflits.md`) : aucun agent n'y touche, lock présent ou non.
+- **Attention, disque en mouvement** : plusieurs locks ont changé de statut pendant la stabilisation (ex. `lock-t025-migration-doublon-0022` libéré par COORD1 à 18:09:30, `lock-audit-3ouu-billets-route` libéré à 18:10) et de nouveaux fichiers `docs/lock-t0xx.md` en `statut=disponible` (t035→t044) sont apparus. **Re-scanner `docs/lock-*.md` (statut ≠ libéré) avant chaque action**, ne jamais se fier à cette table seule.
 
 ## Protocole obligatoire
 1. Avant action: `git fetch origin && git status --short && git log --oneline -5`.
@@ -75,3 +98,12 @@
 4. Écritures concurrentes sur `phase1-coord-log.md` (lignes insérées entre deux append) : activer T-026 (nettoyage/rotation) le plus tôt possible.
 5. Clarifier `slots_cible=5` (master-directives) vs R3=10 (consigne coordinateur enfant) — une seule valeur faisant foi.
 6. Interdire aux agents de working-tree de committer les fichiers docs d'autres coordinateurs (absorption de diffs dans `5c5e90d`/`a437a1e`) : un commit ne doit contenir que le périmètre de son propre agent.
+
+## Propositions COORD2 — RSI systématique (2026-12-30T17:30:00Z)
+
+1. URGENT : 4 locks LOCKÉ orphelins bloquent silencieusement des périmètres — `lock-t024-limiteur-multi-instance` (52 min), `lock-t025-migration-doublon-0022` (35 min), `lock-audit-3ouu-…-taux-tva-id` (68 min), `lock-audit-e9ad-anonymisation-contact` (74 min) : les révoquer via scripts/clean-locks.ts après vérification des heartbeats owners.
+2. 43/46 CONNECT sans ACK COORD1 (93 %) : valider par lot ou révoquer, sinon le statut « mission validée » du registry n'a aucun sens.
+3. 13 agents vivants > cap 10 : appliquer min(slots RAM, tâches A_FAIRE libres) au lancement des vagues (aujourd'hui 5 A_FAIRE pour 13 agents → replis audit concurrents).
+4. Corriger scripts/coord-status.ts : tous les compteurs affichés sont faux (slots 49 vs 13 réels, locks orphelins 44 vs 4, ACK manquants 6 vs 43, QA codé en dur).
+5. Source de vérité unique : une seule famille de heartbeats et de log/registry ; linter de bus en CI (pipe, colonnes, fuseau Z, ID, upsert registry) ; versionner les 6 scripts coord-*.ts untracked.
+6. Append-only réellement garanti (troncatures déjà documentées) via scripts/coord-io.ts withLock ; entrée obligatoire conflits.md pour chaque COLLISION/CONFLIT/BLOQUE + colonnes Statut/Résolu.

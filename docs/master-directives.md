@@ -1,8 +1,12 @@
 # Directives maître (COORD1) — Phase 1
 
-Dernière mise à jour: 2026-12-29T06:30:00+01:00 — interdiction question utilisateur renforcée (section 10).
+Dernière mise à jour: 2026-12-30T18:13:32.9989653+01:00 — interdiction question utilisateur renforcée (section 10).
+
+**Vague 2 = stabilisation coordination (COORD1, 8 threads docs) — ACK COORD1 émis, registre fusionné, file resynchronisée, locks orphelins T-025/026/027 en réaffectation.**
 
 **Vague 1 lancée 2026-12-30T15:30:00Z — 10 agents sur T-022→T-025, T-029→T-034** (modèle obligatoire `opencode-go/mimo-v2.6-flash` ; QA `lint + test + tsc + build` exigé par agent avant chaque commit ; 1 fichier/agent ; T-022 puis T-024 séquentielles — même `src/lib/limiteur.ts`).
+
+**Vague 2 close 2026-12-30 — QA verte, 4 commits (09719d3, ff75eb0, 9b7e729, 10d9f45), prochaine vague = T-045, T-046a/b, T-047, T-048a..** (IDs T-035→T-038 demandés déjà pris dans `coord-tasks.md`/locks → renumérotés T-045→T-048 ; GO sécurité accordé sur `csv.ts`/`openreplay.ts` (fait : 09719d3, ff75eb0) ; arbitrage utilisateur sur `store/panier/rembourser` = **« corriger »** (vrai appel `stripe.refunds` + désactivation abonnement + RBAC) ; aucun push).
 
 ## Autorité
 - COORD1 est maître/orchestrateur. COORD2..N exécutent ces directives.
@@ -13,12 +17,15 @@ Dernière mise à jour: 2026-12-29T06:30:00+01:00 — interdiction question util
 - Tout nouveau coordinateur utilise le prompt universel, s'auto-attribue un ID libre (COORD2..N), crée son rapport `docs/coordN-report.md` et son lock, et lit les directives avant toute action.
 - COORD1 publie les directives et arbitre.
 
-## Priorités actuelles (2026-12-30)
-1. Corriger les 7 P1 sécurité urgents (T-028→T-034) : licence/verifier, brevo/reserver-envoi, registre-cache, modules-client, brevo-quota, erreurs, annuaire-quota — AVANT toute mise en production.
-2. Résoudre blocages T-004 (coord3/RGPD), T-005 (lot30), T-007 (auth.ts GO), T-010 (panier/commander).
-3. Continuer audits lecture seule routes restantes non lockées en parallèle si slots libres.
-4. Consolider docs lots + commits atomiques + push.
-5. Normaliser infra coordination : registry JSON UTF-8, log rotation, heartbeat cleanup auto.
+## Priorités actuelles (2026-12-30T18:13+01:00)
+1. Finaliser QA + commit des P1 encore EN_COURS : T-024 (limiteur multi-instance Postgres, lock actif `lock-t024`), T-035 (durcissement modules-client, lock actif `lock-t035`), T-023 (révocation jetons — correctif sous GO COORD1, lock libéré) ; puis lancer les tâches A_FAIRE restantes (T-038→T-044, vague 2).
+2. Réaffecter les locks orphelins T-025 / T-026 / T-027 (T-025 = BLOQUE en attente GO COORD1 sur doublon migration 0022 ; T-026/T-027 = FAIT, locks libérés — clôture file à confirmer).
+3. Stabiliser l'infra coordination : registry JSON UTF-8, log rotation, heartbeat cleanup auto.
+4. T-028→T-034 = largement traités : **T-028 FAIT** (audit P1 livré, correction code sous GO), **T-029 FAIT** (commit `6cba7bb`), **T-034 FAIT** (commit `cf7f511`) ; **T-030 / T-031 / T-032 / T-033 FAIT** (commit `5c5e90d`, locks libérés) ; **T-023 / T-024 EN_COURS** (seuls locks concernés encore ouverts : `lock-t024` actif, `lock-t023` libéré par COORD1 — correctif en attente de GO + design).
+5. P1 sécurité restant sous GO COORD1 avant mise en production : licence/verifier (T-028 correction), brevo/reserver-envoi (P1-2 injection secret), registre-cache, modules-client, brevo-quota, erreurs, annuaire-quota.
+6. Anciens blocages : T-004 FAIT (audit RGPD/GED livré), T-005 ANNULE (lot30 abandonné), T-007 FAIT (audit livré, correction code sous GO), T-010 FAIT (audit livré, lock libéré) — clôturés, ne plus prioriser.
+7. Continuer audits lecture seule routes restantes non lockées en parallèle si slots libres.
+8. Consolider docs lots + commits atomiques + push.
 
 ## GO métier (référence)
 - Voir `docs/business-go-matrix.md` (GO explicite utilisateur, 4 zones, garde-fous).
@@ -36,11 +43,15 @@ Dernière mise à jour: 2026-12-29T06:30:00+01:00 — interdiction question util
 - Si QA échoue: pas de commit, rollback du patch, documenter.
 
 ## Locks à respecter
-- `docs/lock-lot22-communaute-auth-contributions.md`
-- `docs/lock-lot23-configuration-initiale-connecteurs.md`
-- `docs/lock-lot25-finance-budget-cotisations-echeances-financements-paiements.md`
-- `docs/lock-lot30-prospection-support-webhooks-vitrine-recherche.md`
+- **Inventaire réel des locks actifs au 2026-12-30T18:13+01:00** (scan `docs/lock-*.md`, statut `locké` — re-scan obligatoire avant chaque nouvelle attribution, l'inventaire évolue en continu) :
+  - `docs/lock-t024-limiteur-multi-instance.md` (T-024 — `src/lib/limiteur.ts`)
+  - `docs/lock-t035-modules-client.md` (T-035 — `src/lib/modules-client.ts`)
+  - `docs/lock-audit-4b17-billetterie-anti-surreservation.md`
+  - `docs/lock-audit-c411-pages-gardes.md`
+  - `docs/lock-audit-v0hf-chatter-mentions-lu.md`
+- Anciens locks `docs/lock-lot22-*.md`, `docs/lock-lot23-*.md`, `docs/lock-lot25-*.md`, `docs/lock-lot30-*.md` : **absents du disque (levés/supprimés)** — ne plus les citer ni en créer de nouveaux sous ces noms. Leurs zones (communauté/auth/contributions ; configuration/initiale/connecteurs ; finance/budget/cotisations/échéances/financements/paiements ; prospection/support/webhooks/vitrine/recherche) restent couvertes par les règles de périmètre des audits : 1 fichier/agent, pas de chevauchement, re-scan `docs/lock-*.md` avant toute cible.
 - Tout lock `coord2..N` actif.
+- **Règle de vérité : les locks sont la source de vérité sur la colonne Owner/Statut de `coord-tasks.md` ; en cas de désaccord, le fichier lock fait foi.**
 
 ## Règles de contrôle
 - 10 agents max/vague si RAM > 2 500 000 KB; 6 si 1.3-2.5M; 1 si <1.3M (+ `ollama stop qwen2.5-coder:14b-instruct-q3_K_M`).
@@ -86,3 +97,11 @@ Format minimal: timestamp ISO, action, fichiers, résultat, commit/push, blocage
 - **Décision** : COORD1 tranche seul. Si un arbitrage utilisateur est indispensable, **COORD1 seul** pose **une seule question QCM à la fois** à l'utilisateur, tranche, puis retransmet la consigne explicite à l'enfant (master-directives / handoff / prompt / mise à jour du rapport).
 - **Exécution enfants** : COORD2..N exécutent uniquement les consignes reçues de COORD1. Sans réponse : appliquer le défaut sûr documenté et continuer sans bloquer.
 - **Contrôle de lancement** : tout prompt de lancement d'un coord enfant DOIT inclure cette interdiction en tête. Tout coord sans ACK des directives récentes est considéré non aligné (à stopper/réaligner avant exécution).
+
+## Ordre de mission COORD2-RSI — 2026-12-30T18:00:00Z
+1. Terminer Vague 1 (10 agents sur T-022→T-025, T-030→T-034, T-028)
+2. Exécuter RSI Vague 1 (métriques, irritants, corrections bus)
+3. Lancer Vague 2 (10 agents sur T-035→T-044, 10 nouveaux locks)
+4. RSI Vague 2
+5. Continuer jusqu'à épuisement file A_FAIRE
+6. Reporter métriques : commits, tests, durées QA, locks levés, ACK émis

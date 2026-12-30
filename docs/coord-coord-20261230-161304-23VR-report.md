@@ -322,3 +322,55 @@
 19. Faut-il documenter `db:promouvoir-moderateur-communaute` (et `db:creer-editeur`) dans README/AGENTS.md, et prévoir une procédure de révocation du rôle modérateur (SQL documenté ou script miroir) ?
 20. STOP attendu ? La file ne propose toujours que des tâches lockées/réservées COORD1 ; je continue les audits sûrs en l'absence d'arbitrage.
 21. Résultat de la vérification d'ACK en fin de tour 6 : ACK ABSENT — aucune ligne `ACK COORD1` ciblant `coord-20261230-161304-23VR` dans `docs/coord-log.md` ni `docs/phase1-coord-log.md` (vérifié à l'étape 0 du présent tour).
+
+---
+
+# Tour 7 — prise de tâche T-048b (config) + analyse préalable → BLOQUÉ
+
+## Tâche / périmètre
+- Tâche prise : **T-048b** (P1) — « injection du secret `BREVO_QUOTA_CLE_INTERNE` (absent des compose/provisioning → 500 ou silence en déploiement réel) ; revérification du commit `6cba7bb` ».
+- Justification du choix : 11 des 12 tâches `A_FAIRE` exigent une modification de code → GO COORD1 requis (et ACK toujours absent) ; T-048b est la SEULE tâche 100 % config, non lockée, hors zones interdites.
+- Lock : `docs/lock-t048b-brevo-quota-cle-interne.md` (posé 16:20:00Z, maintenu — statut « locké, BLOQUÉ en attente arbitrage »).
+- Contrôle mémoire avant vague : `wmic` → 4703648 kB (> 2500000).
+- **Aucun fichier de déploiement modifié, aucun commit.**
+
+## Analyse préalable (lecture seule) — faits et preuves
+1. **Lecture de la variable** : uniquement `src/app/api/brevo/reserver-envoi/route.ts:88` (`process.env.BREVO_QUOTA_CLE_INTERNE` via `cleInterneUtilisable()` : refuse vide, < 32 caractères, placeholders) + déclaration `src/lib/env.ts:94` (type `secret`, optionnel → jamais fatal). **Fail-closed** : 500 `{ error: "Configuration serveur incomplète" }` (`route.ts:89-97`), aucun fallback.
+2. **La route tourne sur le REGISTRE CENTRAL** : en-tête `route.ts:8-12` (« appelé par chaque conteneur client », arbitre un quota commun), `README.md:86-92`, `src/proxy.ts:55-57`, `docs/lacunes-secrets.md:15`, `docs/runbook-deploiement-prod.md:73` (« registre uniquement »). Aucun relais client (grep `reserver-envoi` → 0 `fetch`).
+3. **État des manifestes** : grep `BREVO` sur tous les `*.yml` → **0 correspondance**. `docker-compose.yml` (dev) : bloc `environment:` l.67-84, aucun `env_file` → le `.env` n'est pas injecté. `docker-compose.prod.yml` : l.15-49, `BREVO_*` absent. `scripts/provisionner-client.sh` : `BREVO_*` absent (conforme). `infra/docker-compose.registre.yml` : pas de `BREVO_*` en `environment:` MAIS `env_file: .env.registre` (l.128-129) → le secret y arrive si le runbook §2.2 est suivi (`runbook:132,163` écrit `BREVO_QUOTA_CLE_INTERNE` dans `infra/.env.registre`). `.env.example:7-10,23-24` : déclaré avec la mention « uniquement sur le registre central ».
+4. **Autres secrets central-only** : `API_PUBLIQUE_CLE_PRIVEE` absent de tous les compose (conforme, `lacunes-secrets:49-53` dit explicitement « ne pas ajouter ») ; `STRIPE_WEBHOOK_SECRET` PRÉSENT dans `docker-compose.prod.yml:28` + `provisionner-client.sh:32,69` → **`README.md:498-503` est faux** (« aucun docker-compose »).
+5. **Revérification `6cba7bb`** : HMAC-SHA256 + `timingSafeEqual` présents (`route.ts:53-72,137-141`) et rate-limit présent (`route.ts:76-86`) — MAIS **fail-open** : `BREVO_QUOTA_SECRET_CLIENT` absente de `env.ts`, `.env.example`, tous compose et provisioning → `return true` permanent (`route.ts:57-62`), et **0 émetteur** de `x-signature-client` dans `src/` → la liaison identité↔clientId est **opérationnellement neutre**.
+6. **Tests** : aucun test de route pour `src/app/api/brevo/` (patron disponible : `src/app/api/cles-api/route.test.ts`).
+7. **Docs obsolètes détectées** : `docs/lacunes-secrets.md:18` (« aucun manifeste registre n'existe ») désuet depuis `8876379` (ajout de `infra/docker-compose.registre.yml`) ; `README.md:498-503` faux sur `STRIPE_WEBHOOK_SECRET`.
+
+## Constats
+
+### P1
+- Aucun nouveau P1 côté code. **P1 de coordination** : le critère de preuve de T-048b (« variable présente dans `.env.example` + compose + provisioning ») est **inexécutable sans faute d'étanchéité** : injecter `BREVO_QUOTA_CLE_INTERNE` dans `docker-compose.yml` / `docker-compose.prod.yml` / `provisionner-client.sh` propagerait un secret central-only vers les conteneurs clients, en violation de `AGENTS.md:24`, `docs/lacunes-secrets.md:23-24,73-76`, `docs/env-matrix.md:6`, `docs/runbook-deploiement-prod.md:73`.
+
+### P2
+- P2-A : la « 500 en déploiement réel » annoncée par la tâche **n'existe pas** sur le chemin registre prod conforme au runbook (`env_file` l.128-129) ; elle subsiste en dev (`docker-compose.yml` sans `env_file`) et pour tout déploiement hors runbook. La tâche est peut-être à requalifier en « contrôle explicite + documentation ».
+- P2-B : ajout de `${BREVO_QUOTA_CLE_INTERNE:-}` dans `docker-compose.yml` (dev) ne résoudrait rien (le placeholder `changez-moi…` est refusé par `cleInterneUtilisable` → 500 identique) ET serait propagé aux clients via `provisionner-client.sh:87-88`.
+
+### P3
+- P3-C : 0 émetteur de `x-signature-client` dans `src/` → même avec le secret, la liaison HMAC reste muet (hors périmètre T-048b mais bloque l'objectif).
+- P3-D : 500 vs 503 (`route.ts:95` vs patron `src/lib/cle-interne.ts`) ; comparaison timing-safe dupliquée à factoriser.
+- P3-E : aucun test de route brevo (à écrire sur le patron `cles-api/route.test.ts`).
+
+### Info
+- La cible d'insertion techniquement cohérente serait `infra/docker-compose.registre.yml` (ligne `BREVO_QUOTA_CLE_INTERNE: ${BREVO_QUOTA_CLE_INTERNE:-}` dans `environment:`, l.130-131) + mise à jour de `README.md:498-506` et `docs/lacunes-secrets.md:18` — **non effectuée, en attente d'arbitrage**.
+- Séquence déjà recommandée ailleurs (`docs/coord-audit-brevo-20261230.md:72`) : déclarer `BREVO_QUOTA_SECRET_CLIENT` (env.ts + .env.example + injection registre) → passage en fail-closed → émetteur `x-signature-client`.
+
+## QA
+- Aucun fichier modifié → QA code non requis. Re-QA du tree avant commit 7 : lint OK, tests OK (502/502), `tsc --noEmit` OK, `npm.cmd run build` OK (Next 16.5.3, 115/115 pages) ; échecs transitoires observés pendant la passe appartenaient à d'autres agents (universign-webhook.test, licence/verifier/route.test, previsionnel-tresorerie) et ont été corrigés par leurs propriétaires ; mémoire 4603676 kB.
+
+## Commit
+- Commits 1 à 6 : `8679baf`, `1b7a0fb`, `979fd32`+`6ebddb1`, `2dcef7d`+`cd514bd`, `1afd709`+`ee17886`, `7829643`+`173042d`.
+- Commit 7 : à renseigner — `docs(coord): T-048b analyse + cloture tour 7 (23VR).`
+
+## Questions pour COORD1 (suite)
+22. **Arbitrage T-048b** : le critère « variable dans compose + `provisionner-client.sh` » contredit la règle central-only. Options : (a) restreindre l'injection à `infra/docker-compose.registre.yml` + `.env.example` et corriger le critère de preuve de la tâche ; (b) maintenir le critère tel quel (ce qui impose une faute d'étanchéité — déconseillé) ; (c) requalifier T-048b en « contrôle explicite + mise à jour README/lacunes-secrets ». Laquelle ?
+23. Faut-il corriger au passage `README.md:498-503` (faux sur `STRIPE_WEBHOOK_SECRET`) et `docs/lacunes-secrets.md:18` (désuet depuis `8876379`) ?
+24. Faut-il activer la liaison HMAC en déclarant `BREVO_QUOTA_SECRET_CLIENT` (env.ts + .env.example + injection registre), puis passer le contrôle en **fail-closed** et ajouter l'émetteur `x-signature-client` côté conteneur client ? (séquence : `docs/coord-audit-brevo-20261230.md:72`)
+25. Le lock T-048b reste-t-il le mien en attendant, ou le rétrogradez-vous / le transférez-vous ?
+26. Les 11 autres tâches `A_FAIRE` (T-042, T-045, T-046a/b, T-047, T-048a/d/e/g/h) exigent toutes du code → GO COORD1 attendu ; sans GO je reste en audits lecture seule. Un STOP est-il attendu ?

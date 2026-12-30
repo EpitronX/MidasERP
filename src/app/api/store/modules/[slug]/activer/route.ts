@@ -89,9 +89,17 @@ export async function POST(
     );
   }
 
-  // Vérification de cohérence : le clientId du corps doit aussi correspondre
-  // (défense en profondeur, au cas où l'en-tête serait contourné).
-  if (deploiement.clientId !== validation.donnees.clientId) {
+  // Vérification de cohérence : si le corps précise un clientId, il doit
+  // aussi correspondre au déploiement (défense en profondeur, au cas où
+  // l'en-tête serait contourné). Champ lu dans le corps brut car il n'est
+  // pas déclaré par activationModuleGratuitSchema : zod le retirerait de
+  // validation.donnees et une comparaison avec undefined renverrait un
+  // 403 sur tout appel légitime.
+  const clientIdCorps = (corps as { clientId?: unknown } | null)?.clientId;
+  if (
+    typeof clientIdCorps === "string" &&
+    clientIdCorps !== deploiement.clientId
+  ) {
     return NextResponse.json(
       { error: "Accès refusé : clientId ne correspond pas au sous-domaine" },
       { status: 403 },

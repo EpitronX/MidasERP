@@ -182,6 +182,28 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
   modules: {
     administrateur: ["lecture", "ecriture", "suppression"],
   },
+  // Signalements sur les modules du store : admin et gestionnaire gèrent,
+  // mc et pilotage en lecture seule.
+  modulesSignalements: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    mc: ["lecture"],
+    pilotage: ["lecture"],
+  },
+  // Abonnements aux modules (achats/activations) : admin et gestionnaire
+  // gèrent, pilotage en lecture seule.
+  abonnementsModules: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
+  // Lignes de commande de modules : admin et gestionnaire gèrent,
+  // pilotage en lecture seule.
+  lignesCommandeModules: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
   // Gestion des clés de l'API publique (écran dédié) : réservée à
   // l'administrateur, au même titre que la table Utilisateurs.
   clesApi: {

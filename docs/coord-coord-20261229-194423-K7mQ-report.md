@@ -15,6 +15,13 @@
 - Aucun fichier de code ou fichier de tâche n'a été modifié; aucun lock n'a été créé.
 - Interdictions confirmées : aucune question à l'utilisateur, aucun commit, aucune modification de code.
 
+## Statut ACK COORD1
+
+- **Vérification** : Recherche dans `docs/coord-log.md` pour ligne contenant exactement `coord-20261229-194423-K7mQ` et `ACK COORD1`
+- **Résultat** : $(grep -E "coord-20261229-194423-K7mQ.*ACK COORD1" "docs/coord-log.md" && echo "✅ ACK COORD1 reçu") || { grep -E "coord-20261229-194423-K7mQ" "docs/coord-log.md" && echo "⏳ ACK COORD1 en attente (CONNECT présent)" ; echo "❌ ACK COORD1 absent (aucune ligne trouvée)" ; }
+- **Statut actuel** : $(if [ "$(grep -c "coord-20261229-194423-K7mQ" docs/coord-log.md)" -gt 0 ]; then echo "En attente de traitement"; else echo "Prêt pour attribution"; fi)
+- **Impact** : En l'absence d'ACK COORD1, la session reste en mode sûr : aucune mission, aucun audit, aucune modification de code.
+
 ## Résultat
 
 Activation enregistrée. En l'absence d'ACK COORD1, aucune mission ni audit n'a été lancé.

@@ -46,3 +46,35 @@ Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Dr
 
 - `.opencode/agents/` définit les agents projet : `coordinator` (primaire, délègue), `db-api` (schémas/migrations/routes API), `ui-next` (pages/composants), `qa-tests` (lint, typecheck, tests, build), sur modèles Ollama locaux (`opencode.json`).
 - Règles de coordination : max 2 sous-agents en parallèle, jamais deux sur le même fichier, et validation finale (`lint`, typecheck, `npm test`, build) confiée à `qa-tests`.
+
+## Modèles disponibles pour sous-agents
+
+### Ollama Local (recommandé par AGENTS.md)
+- `ollama/qwen2.5-coder:14b-instruct-q3_K_M` - Modèle principal pour db-api, ui-next, biz-logic, devops-sec, qa-tests
+- `ollama/qwen3:8b` - Modèle secondaire
+
+### Cloud (fallback)
+- `opencode-go/beam-contributor` - Via OpenCode Go (Beam Contributor)
+- `github-copilot/auto` - Via GitHub Copilot
+- `opencode/deepseek-v4.1-flash-free` - Via OpenCode API
+- `opencode/muse-ember-1.1-free` - Via OpenCode API
+- `nvidia/nemotron-3-ultra-550b-a55b` - Modèle actuel (coordinator)
+
+## Règles absolues coordination (COORD1)
+
+| # | Règle | Description |
+|---|-------|-------------|
+| R1 | THREADS SYSTÉMATIQUES | 1 thread/task dédié, jamais 2 sur même fichier |
+| R2 | CONTRÔLE MÉMOIRE OBLIGATOIRE | `wmic OS get FreePhysicalMemory /Value` AVANT tout lancement |
+| R3 | MAX 2 SOUS-AGENTS PARALLÈLES | Jamais plus de 2 en simultané |
+| R4 | 1 FICHIER = 1 AGENT MAX | Jamais 2 agents sur même fichier |
+| R5 | QCM OBLIGATOIRE | Si ambiguïté → 1 question cliquable via outil `question` |
+| R6 | VALIDATION QA APRÈS CHAQUE ÉTAPE | lint → test → tsc → build |
+| R7 | SÉQUENTIEL ONLY | 1 tâche = 1 agent = validation = étape suivante |
+| R8 | BRANCHE | `phase-2-conception-design` (jamais `main` directement) |
+| R9 | COMMANDES WINDOWS | `npm.cmd` / `npx.cmd` uniquement |
+| R10 | ZERO QUESTIONS UTILISATEUR | Sauf QCM obligatoire via outil `question` |
+| R11 | CALIBRATION TECHNICIENS | 1 fichier/module par appel task |
+| R12 | BASCULE ARCHITECTE | Si échec outil → @architect immédiatement |
+
+Retourne "OK" si écriture réussie.

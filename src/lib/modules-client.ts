@@ -7,8 +7,7 @@
 // à afficher ("module indisponible pour l'instant"), jamais par une
 // erreur bloquante pour le reste de l'application cliente.
 export type ResultatExecutionModuleClient =
-  | { disponible: true; sortie: unknown }
-  | { disponible: false; raison: string };
+  { disponible: true; sortie: unknown } | { disponible: false; raison: string };
 
 export type ModuleSouscrit = {
   slug: string;
@@ -57,7 +56,8 @@ export async function executerModuleDistant(
 ): Promise<ResultatExecutionModuleClient> {
   const urlRegistre = process.env.REGISTRE_URL;
   const clientId = process.env.CLIENT_ID;
-  if (!urlRegistre || !clientId) {
+  const registreSecret = process.env.REGISTRE_SECRET;
+  if (!urlRegistre || !clientId || !registreSecret) {
     return { disponible: false, raison: "non_configure" };
   }
 
@@ -66,7 +66,11 @@ export async function executerModuleDistant(
       `${urlRegistre}/api/store/modules/${encodeURIComponent(moduleSlug)}/executer`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-CLIENT-ID": clientId,
+          "X-REGISTRE-SECRET": registreSecret,
+        },
         body: JSON.stringify({ clientId, fonctionExportee, entree }),
         signal: AbortSignal.timeout(5000),
       },

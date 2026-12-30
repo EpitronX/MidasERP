@@ -132,3 +132,28 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 4 : 3 P1 / 8 P2 / 11 P3 / 13 Info.**
 **Total cumulé (10 audits) : 9 P1 / 22 P2 / 32 P3 / 46 Info.**
+
+## Constats — vague 5 (audits lecture seule)
+
+### Audit 11 — `src/lib/api-publique-scopes.ts` : 0 P1 / 3 P2 / 4 P3 / 6 Info
+- Liste fermée stricte (6 scopes), déni par défaut, 0 orpheline, cohérent avec la MATRICE — convergence avec 6 audits antérieurs (0 P1 fonctionnel).
+- P2-1 — la liste n'est consultée qu'à la création de clé ; `estAutoriseParScope` (`autorisation.ts:312-318`) ne filtre pas et l'émission du jeton signe `trouvee.scopes` brut (`cles-api/jeton/route.ts:40`) → un scope hors liste en DB devient actif.
+- P2-2 — `demandesAmelioration` exposé en écriture à toute clé valide sans figurer dans la liste (divergence r3x9 P1 vs autres P2 → arbitrage COORD1).
+- P2-3 — 3 tests seulement, aucun contrôle du contenu exact de la liste.
+- P3 : logique dupliquée dans 2 routes, `validation.ts:423` sans `z.enum`, type `ScopeApiPublique` non consommé, écho de la saisie dans le message d'erreur.
+
+### Audit 12 — `src/app/api/artistes/[id]/route.ts` : 0 P1 / 2 P2 / 3 P3 / 4 Info
+- P2-1 — `[id]` jamais validé en uuid (route.ts:13,47) → 22P02 → 500 au lieu de 400/404.
+- P2-2 — aucun test de route (modèle réutilisable : `questionnaires/[id]/route.test.ts`).
+- P3 — DELETE sans `conditionAcces` (latente, inexploitable : `suppression` = administrateur seul, non filtré), `responsableId` FK non contrôlée → 500, `request.json()` sans garde → 500.
+- Info : GET unitaire absent (405), `verifierDroit` bien présent sur les 2 verbes, verrou optimiste/audit conformes, clés inconnues strippées.
+
+### Audit 13 — `src/app/api/evenements/[id]/route.ts` : 1 P1 / 2 P2 / 3 P3 / 5 Info
+- **P1-1** — `route.ts:53` : `lieuId: d.lieuId ?? null` convertit un champ absent en `null` explicite → **chaque PATCH du formulaire officiel (qui n'envoie jamais `lieuId`) efface `lieu_id`** → perte de données silencieuse, la vitrine perd son affichage. Correction : `lieuId: d.lieuId` (comme `responsableId` à la ligne 58).
+- P2-1 — DELETE sans condition RLS (structurellement confirmé, inexploitable aujourd'hui : `suppression` = administrateur non filtré + double filet RBAC) → dette transverse sur `supprimerParId` (24 routes).
+- P2-2 — 0 test de route.
+- P3 — `[id]` non uuid → 500, `evenementMajSchema` non partiel (`nom`/`date` requis en PATCH), `request.json()` sans garde.
+- Info : asymétrie GET (lecture avant `accesAutorise`) vs PATCH (filtre dans WHERE), `editeur` absent de `MATRICE.evenements` (à confirmer), racine structurelle = `supprimerAvecAudit` sans `conditionAcces`, codes HTTP conformes.
+
+**Total vague 5 : 1 P1 / 7 P2 / 10 P3 / 15 Info.**
+**Total cumulé (13 audits) : 10 P1 / 29 P2 / 42 P3 / 61 Info.**

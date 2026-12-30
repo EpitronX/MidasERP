@@ -226,15 +226,12 @@ export async function obtenirPrevisionnelTresorerie(): Promise<RapportPrevisionn
   // saisi il y a deux ans) : on ne filtre donc en base que par la borne
   // haute, et on filtre la borne basse occurrence par occurrence dans
   // projeterOccurrences.
-  // LIMITATION CONNUE (T-041, hors périmètre de ce fichier) : la lecture
-  // ci-dessous est correcte (sens/recurrence/actif sont sélectionnés), mais
-  // ces champs ne sont jamais persistés à l'écriture — echeanceSchema
-  // (src/lib/validation.ts) les strip au validation et les routes
-  // /api/echeances ne les repassent pas aux insert/update. Tant que ce
-  // correctif n'est pas fait côté validation + routes, les échéances
-  // conservent les valeurs par défaut du schéma (sens="sortie",
-  // recurrence=NULL, actif=true) et le prévisionnel ne projette donc ni
-  // entrées ni charges récurrentes saisies via le formulaire.
+  // T-041 (Bug B, corrigé) : les champs sens/recurrence/actif
+  // ci-dessous sont non seulement sélectionnés mais désormais persistés à
+  // l'écriture — echeanceSchema (src/lib/validation.ts) les valide et les
+  // routes /api/echeances (POST + PATCH) les repassent aux insert/update.
+  // Le prévisionnel projette donc bien les entrées et les charges
+  // récurrentes saisies via le formulaire.
   const [listeMouvements, listeEcheances, [parametres]] = await Promise.all([
     db
       .select({ sens: mouvements.sens, montant: mouvements.montant })

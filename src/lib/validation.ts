@@ -163,11 +163,24 @@ export const mouvementSchema = z.object({
   ecritureLib: z.string().trim().max(200).nullable().optional(),
 });
 
+// T-041 : sens/recurrence/actif sont envoyés par le formulaire
+// /echeances (echeance-form.tsx) et consommés par le prévisionnel de
+// trésorerie — sans ces champs le schema les strip à la validation et les
+// routes ne les persistent jamais (défauts sens="sortie",
+// recurrence=NULL, actif=true), ce qui masque entrées et charges
+// récurrentes. Ils restent facultatifs pour ne pas casser les clients
+// API qui n'envoient que les champs historiques.
 export const echeanceSchema = z.object({
   libelle: z.string().trim().min(1, "Le libellé est requis").max(200),
   dateEcheance: dateSchema,
   montant: z.number().nullable().optional(),
   alerte: z.boolean().optional(),
+  sens: z.enum(["sortie", "entree"]).optional(),
+  recurrence: z
+    .enum(["mensuelle", "trimestrielle", "annuelle"])
+    .nullable()
+    .optional(),
+  actif: z.boolean().optional(),
 });
 
 export const financementSchema = z.object({

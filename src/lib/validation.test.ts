@@ -8,6 +8,7 @@ import {
   soumissionModuleSchema,
   commandeModuleSchema,
   executionModuleClientSchema,
+  echeanceSchema,
   validerCorps,
 } from "./validation";
 
@@ -109,5 +110,67 @@ describe("validerCorps", () => {
       fonctionExportee: "transformer",
     });
     expect(resultat.succes).toBe(true);
+  });
+});
+
+// T-041 : les champs du prévisionnel de trésorerie envoyés par le
+// formulaire /echeances ne doivent pas être stripés à la validation,
+// sinon les routes ne les persistent jamais.
+describe("echeanceSchema (T-041, champs du prévisionnel)", () => {
+  it("conserve sens, recurrence et actif (non stripés)", () => {
+    const resultat = validerCorps(echeanceSchema, {
+      libelle: "Cotisation trimestrielle",
+      dateEcheance: "2027-03-15",
+      montant: 120,
+      alerte: true,
+      sens: "entree",
+      recurrence: "trimestrielle",
+      actif: false,
+    });
+    expect(resultat.succes).toBe(true);
+    if (!resultat.succes) return;
+    expect(resultat.donnees.sens).toBe("entree");
+    expect(resultat.donnees.recurrence).toBe("trimestrielle");
+    expect(resultat.donnees.actif).toBe(false);
+  });
+
+  it("accepte un corps historique sans ces champs (compatibilité API)", () => {
+    const resultat = validerCorps(echeanceSchema, {
+      libelle: "Loyer",
+      dateEcheance: "2027-01-05",
+      montant: 800,
+    });
+    expect(resultat.succes).toBe(true);
+    if (!resultat.succes) return;
+    expect(resultat.donnees.sens).toBeUndefined();
+    expect(resultat.donnees.recurrence).toBeUndefined();
+    expect(resultat.donnees.actif).toBeUndefined();
+  });
+
+  it("accepte recurrence null explicite (échéance ponctuelle)", () => {
+    const resultat = validerCorps(echeanceSchema, {
+      libelle: "Loyer",
+      dateEcheance: "2027-01-05",
+      recurrence: null,
+    });
+    expect(resultat.succes).toBe(true);
+  });
+
+  it("rejette un sens inconnu", () => {
+    const resultat = validerCorps(echeanceSchema, {
+      libelle: "Loyer",
+      dateEcheance: "2027-01-05",
+      sens: "contrepied",
+    });
+    expect(resultat.succes).toBe(false);
+  });
+
+  it("rejette une récurrence inconnue", () => {
+    const resultat = validerCorps(echeanceSchema, {
+      libelle: "Loyer",
+      dateEcheance: "2027-01-05",
+      recurrence: "hebdomadaire",
+    });
+    expect(resultat.succes).toBe(false);
   });
 });

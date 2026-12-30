@@ -30,6 +30,11 @@ export async function POST(request: NextRequest) {
     dateEcheance: d.dateEcheance,
     montant: d.montant?.toString() ?? null,
     alerte: d.alerte ?? false,
+    // T-041 : champs du prévisionnel, alignés sur les défauts du schema
+    // (schema-metier.ts) si le client ne les envoie pas.
+    sens: d.sens ?? "sortie",
+    recurrence: d.recurrence ?? null,
+    actif: d.actif ?? true,
   });
 
   if (cree.alerte) {

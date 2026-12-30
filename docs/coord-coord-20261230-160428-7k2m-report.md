@@ -183,3 +183,29 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 6 : 5 P1 / 9 P2 / 14 P3 / 17 Info.**
 **Total cumulé (16 audits) : 15 P1 / 38 P2 / 56 P3 / 78 Info.**
+
+## Constats — vague 7 (audits lecture seule)
+
+### Audit 17 — `src/lib/billetterie-anti-surreservation.ts` : 3 P1 / 5 P2 / 3 P3 / 3 Info
+- **P1-1** — `:165-176` TOCTOU : le billet est lu AVANT le verrou `FOR UPDATE` sur l'événement → deux annulations concurrentes promeuvent un 2e billet → `confirmés = capacité + 1`. Correction : verrou avant lecture + condition `UPDATE ... WHERE statut <> 'annule'`.
+- **P1-2** — `:71-74` : `reserverBilletAvecGestionCapacite` n'a AUCUN appelant (grep = 1 occurrence) alors que le doc-comment affirme « utilisée par les deux points d'entrée » → inserts réels contournent (`api/billets/route.ts:29-34`, `api/public/billets/route.ts:27-35`, `api/public/v1/billets/route.ts:97`) → **surréservation garantie, liste d'attente/promotion mortes**.
+- **P1-3** — `:178-182`, `:194-198`, `:102-112` : annulation/promotion/insert sans `version` ni `consignerAudit` (contexte confirmé) → transitions intracifiables.
+- P2 : `notifier()` hors try/catch après commit (`:127-144, :206-213`) → 500 sur action commitée → rejeu = billet en double ; rang `count+1` non unique → FIFO cassé (`:95-100`) ; 22P02/23503 non gérés (`:78, :165`) ; colonne `capacite` lue en SQL brut mais absente du schéma Drizzle (`schema-metier.ts:127-148`) → 42703 possible sur base neuve ; 0 test des fonctions transactionnelles (11 tests seulement sur la logique pure).
+- P3 : doc-comment fantôme `statutBilletEnum` (:156), pas de contrôle d'ouverture de l'événement à la réservation (:77-91), annulation d'un billet déjà scanné libère une place fictive (:164-201).
+- Info : atomicité réservation conforme (verrou avant comptage), alerte 85 % sérialisée, dégradation `capacite=null` documentée.
+
+### Audit 18 — `src/lib/cle-interne.ts` : 0 P1 / 1 P2 / 4 P3 / 4 Info
+- P2-1 — `:13-19` : seul rejet de la chaîne vide → le **placeholder public** `changez-moi-avec-une-valeur-aleatoire-longue` (`.env.example:17`) ou une clé de 4 caractères sont acceptés ; `CLES_API_CLE_INTERNE` jamais validée au démarrage (`env.ts:226-229` n'a que DATABASE_URL/SESSION_SECRET) → auth S2S devinable si secret faible. Correction : rejeter `trim().length < 32` ou le placeholder + contrôle au boot.
+- P3 : branche `timingSafeEqual` jamais exercée par les tests (longueurs égales), `nomVariable` figé (copie Brevo en 500 vs 503), pas de validation au démarrage, corps 401 non asserté identique.
+- Info : timing-safe ✓, fail-closed 503 ✓, aucun secret en message/log ✓, stubs `vi.stubEnv` non nettoyés.
+
+### Audit 19 — `src/lib/limiteur.ts` : ARRÊTÉ — verrou `lock-t024-limiteur-multi-instance.md` `Statut: locké` (coord-20261230-125747-k3m9). Aucun audit réalisé.
+
+**Total vague 7 : 3 P1 / 6 P2 / 7 P3 / 7 Info (2 audits livrés, 1 arrêté sur lock).**
+**Total cumulé (18 audits livrés) : 18 P1 / 44 P2 / 63 P3 / 85 Info.**
+
+## RSI — passe après vague 7
+- ANALYSE : 18 audits livrés, 6 commits docs (`7495f7b`, `f182e4e`, `972b3db`, `4e5d27f`, `1e3b274`, `7dcaa9a`, `b9b3ebd`), 0 lock pris par moi, QA CI vert à la vague 1, ACK COORD1 toujours absent.
+- IRRITANTS : (1) pré-vérification de lock désormais systématique — 1 lock rencontré (T-024) correctement respecté ; (2) index git partagé : risque d'embarquer des fichiers d'autres agents (géré par add nominatif + vérification `diff --cached`) ; (3) recouvrements d'audits avec d'autres coordonnés (hdz4, 3ouu, 9swh) : signaler le recoupement plutôt que de compter deux fois ; (4) zones interdites non ouvertes : aucun incident ; (5) ACK toujours absent.
+- PROPOSITIONS (bus) : imposer le contrôle de lock étape 0 pour tous les enfants ; documenter la racine transverse « erreurs DrizzleQueryError / 22P02 / transitions d'état sans version+audit » comme tâche unique (voir Questions) ; conserver l'add nominatif comme pratique git standard.
+- DOCUMENTÉ : faits et preuves ci-dessus ; prochaine action sûre = poursuite des audits P1 lecture seule, aucune édition hors docs/ et rapport.

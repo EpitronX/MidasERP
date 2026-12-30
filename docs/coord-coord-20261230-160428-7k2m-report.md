@@ -665,3 +665,27 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 25 : 2 P1 / 13 P2 / 14 P3 / 13 Info.**
 **Total cumulé (68 audits livrés) : 64 P1 / 191 P2 / 269 P3 / 319 Info.**
+
+## Constats — vague 26 (audits lecture seule)
+
+### Audit 74 — `src/app/api/communaute/moderation/route.ts` : 0 P1 / 3 P2 / 3 P3 / 6 Info
+
+- P2-1 — décisions de modération non auditées (les 2 PATCH écrivent `statut`/`motifDecision` sans historique ; aucune table d'audit dans le projet) → impossible de prouver/contester. P2-2 — route dupliquée et **non consommée** (la page lit la DB directement, 0 `fetch`) → divergence silencieuse future. P2-3 — 0 test (0 handler de décision testé).
+- P3 — listes non bornées, rôle modérateur figé 12 h dans le jeton (révocation effective seulement à expiration), aucun rate-limit sur le GET.
+- Info : `verifierModerateur` en tête (401/403 JSON) ✓, PII `signaleParEmail` exclue de la liste ✓, **file globale multi-clients** (choix d'architecture à confirmer), codes 401/403 seulement, concordance avec l'audit existant (E1/E2) + nouveau P2-2.
+
+### Audit 75 — `src/app/evenements/page.tsx` : 1 P1 / 1 P2 / 0 P3 / 3 Info
+
+- **P1-1 CONFIRMÉ** — `page.tsx:13-18,25-29` : session **jamais lue** (0 import cookies/`verifierJetonSession`) et requête DB sans aucun `clauseResponsable`/`accesAutorise` alors que l'API (`api/evenements/route.ts:20`) filtre → un `gestionnaire`/`mc` voit **tout le portefeuille** dans l'UI (y compris archives), un `artiste` voit la liste complète alors que l'API lui renverrait 403 → divergence UI/API + fuite inter-équipes. Correction : lire le cookie session + composer `and(archive=false, clauseResponsable(...))`.
+- P2-1 — requête non bornée (archives = tout l'historique) + filtre « retard » appliqué en mémoire après coup.
+- Info : échappement JSX conforme (aucun `dangerouslySetInnerHTML`, liens uuid, filtres via `URLSearchParams`), 0 test = normal pour une page, params non validés mais sûrs.
+
+### Audit 76 — `src/app/api/pages-publiques/route.ts` : 0 P1 / 4 P2 / 5 P3 / 7 Info
+
+- Auth/RBAC **conforme** (verifierDroit en 1re instruction, MATRICE admin+gestionnaire, filet RBAC présent, hors `CHEMINS_PUBLICS`, droits avant parse) — aucun P1.
+- P2 (tous **déjà tracés et ouverts** chez 9swh/az2a/k9t4/ff3b → passer en correction, ne pas re-auditer) : insert non audité (`creerAvecAudit` absent), TOCTOU quota pages (count→insert hors transaction = plafond contournable en rafale), `date` sans `dateSchema` (→ 500 `22007`), `urlPhotoValide` contournable par octets de contrôle (correction à porter dans `texte-riche.ts`).
+- P3 — `request.json()` → 500, GET non paginé, `Number()` sans garde sur les plafonds env (`NaN` = fail-open dev), `contenu`/`photoUrls` sans `.max()`, 0 test de route.
+- Info : codes 401/403/400/409/201 ✓, quota helper + 6 tests ✓, upload = route sœur distincte (déjà auditée), contenu échappé au rendu par `rendreTexteRiche` ✓, `joursValiditePages` dupliqué 3× (fail-closed amorti).
+
+**Total vague 26 : 1 P1 / 8 P2 / 8 P3 / 16 Info.**
+**Total cumulé (71 audits livrés) : 65 P1 / 199 P2 / 277 P3 / 335 Info.**

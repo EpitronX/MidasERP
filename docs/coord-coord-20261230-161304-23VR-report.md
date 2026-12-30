@@ -728,3 +728,63 @@
 40. GO pour corriger P2-1 à P2-3 sur `nouvelle-cle-form.tsx` (try/catch, garde sur le secret affichable une seule fois, état anti-double-clic) ? P2-2 est le plus critique : perte définitive d'un secret de clé API.
 41. La PAGE `parametres-api/nouvelle` ne filtre aucun rôle alors que l'API refuse (Info-2) : faut-il un garde-fou serveur en Server Component (redirection 403) pour aligner l'UI sur la MATRICE ?
 42. STOP toujours non émis (questions 20/26/29/36/39 sans réponse) — je poursuis les audits lecture seule.
+
+---
+
+# Tour 13 — audit P1 de repli : `src/app/parametres-api/bouton-revocation-cle.tsx`
+
+## Tâche / périmètre
+
+- Repli lecture seule : `src/app/parametres-api/bouton-revocation-cle.tsx` (27 lignes, bouton de révocation de clé API).
+- Éligibilité prouvée : 5 occurrences dans `docs/`, toutes contextuelles (jamais « audit P1 livré ») ; 0 lock ne le cite (lock frère `nouvelle-cle-form` libéré au tour 12) ; hors zones interdites ; fichier propre vs HEAD ; 1 seul commit `df64692`.
+- Lock d'audit : `docs/lock-audit-23vr-bouton-revocation-cle.md`, libéré en fin de tour.
+- Candidats écartés avec preuve : `src/instrumentation.ts` (co-cible du constat P1 SE3 de `c411-report:650` → double-audit), `src/scripts/purger-donnees-temporaires.ts` (déjà écarté : purge orphelins `documents` → proximité zone interdite). Le vivier `src/lib/` est déclaré épuisé par inventaire par différence (`9hol:209` = 66/68 libs ; `eaa3` audit #12 « 0 cible éligible »).
+- Contrôle mémoire : 8706756 kB (> 2500000).
+- Aucun fichier `src/` modifié, aucun commit code.
+
+## Constats
+
+### P1
+
+- Aucun. Serveur verrouillé : `verifierDroit(request, "clesApi", "suppression")` dans le proxy + `PREFIXES_RBAC` `clesApi` (`rbac-middleware.ts:38`) ; action confirmée avant exécution ; aucun XSS ni fuite d'information (message identique quel que soit l'échec).
+
+### P2
+
+- P2-1 (L8-20) — `fetch` sans `try/catch` : coupure réseau/timeout = rejet non géré, **aucun retour** pour une action de sécurité irréversible → l'utilisateur peut croire la clé révoquée à tort (pas de `router.refresh()` sur ce chemin). Recommandation : `try/catch` + `<p role="alert">` (pattern `bouton-suppression.tsx:26-40`, `nouvelle-cle-form.tsx:45-48`).
+- P2-2 (L9-13) — Aucun état `enCours`/`disabled` : le `confirm()` ne bloque que le temps de la boîte, pas le `fetch` → double-clic = second `PATCH` ; le registre réécrit `revoqueeLe` **sans condition** (`cles-api/[id]/route.ts:44-50`, pas de `isNull(revoqueeLe)`) → écrasement silencieux du premier horodatage, valeur d'audit faussée. Recommandation : `useState` + `disabled` + libellé « Révocation… » (pattern `module-actif.tsx:32,106-107`).
+- P2-3 (L22-26 + `page.tsx:50`) — Bouton rendu sans vérification de rôle côté UI : ni le bouton ni la page hôte ne testent `estAutorise(role, "clesApi", …)` ; la barre de navigation ne fait que masquer le lien (`barre-navigation.tsx:107-111`), `proxy.ts` ne protège que par session → un rôle non-admin qui saisit `/parametres-api` voit la **liste des clés (nom, scopes, dernière utilisation)** et le bouton. Le clic échoue proprement en 403 (contrôle serveur correct) : c'est la couche UI qui expose des métadonnées. Recommandation : filtrer/REDIRIGER dans `page.tsx` via `estAutorise(role, "clesApi", "lecture")`, contrôle serveur inchangé.
+
+### P3
+
+- P3-1 (L14-17) — Corps `{ error }` jamais lu : le 503 proxy fournit « Révocation impossible (registre injoignable ou clé introuvable). » et un 401 devrait rediriger `/login` — tout est fusionné en un message unique. Recommandation : `response.json().catch(() => null)` + message dérivé.
+- P3-2 (L15) — `window.alert`/`window.confirm` natifs : l'`alert` perd le message à la fermeture, non stylable ; le `confirm()` est en revanche cohérent avec les 5 autres actions destructrices du projet. Recommandation : `<p role="alert">` local.
+- P3-3 (L23-25) — Accessibilité : nom accessible « Révoquer » sans contexte alors que plusieurs lignes exposent un bouton identique ; pas d'annonce du résultat. Recommandation : `aria-label={`Révoquer la clé ${nom}`}` + `aria-live`.
+
+### Info
+
+- Info-1 (contrat) : il n'existe **aucune route DELETE** — la cible appelle `PATCH /api/parametres-api/cles/{id}` (proxy) qui relaie en `PATCH` vers le registre ; aucun corps envoyé = conforme (le proxy injecte `{ clientId }` exigé par `revocationSchema`) ; 204 bien géré. **Contrat respecté.**
+- Info-2 (incohérence de droit, sans effet pratique) : `PATCH → "ecriture"` dans `rbac-middleware.ts:82-84` vs `"suppression"` dans le proxy (`api/parametres-api/cles/[id]/route.ts:9`) vs `"ecriture"` côté registre (`cles-api/[id]/route.ts:25`). La MATRICE `clesApi` n'accordant qu'à `administrateur` (`autorisation.ts:209-211`), pas de brèche — mais les 3 points devraient s'aligner sur `suppression` pour éviter un futur rôle `ecriture`-sans-`suppression`.
+- Info-3 : aucune donnée injectée dans le JSX depuis cette page ; `id` interpolée dans l'URL sans `encodeURIComponent` (risque nul en pratique, à encoder par réflexe).
+- Info-4 : bon point — message identique quel que soit l'échec (403/404/503 fusionnés) : aucune confirmation d'existence de clé.
+- Info-5 (CSRF) : cookie `sameSite: "lax"` (`login/route.ts:81`) → un `PATCH` cross-site ne transmet pas le cookie ; pas de jeton CSRF mais risque contenu.
+- Info-6 (optimisme) : pas d'update optimiste, état modifié après `router.refresh()` → pas de désynchronisation en cas d'échec ; risque résiduel si la réponse est perdue après traitement serveur.
+- Info-7 (idempotence registre) : le PATCH ne filtre pas `isNull(revoqueeLe)` → révoquer deux fois renvoie 204 et réécrit la date ; envisager 409 ou no-op.
+- Info-8 : faute de frappe dans le commentaire `cles-api/[id]/route.ts:17` (« une clé revoqueeLe »).
+- Info-9 : aucun test pour ce composant (conforme : pas de tests React) ni pour `/api/parametres-api/cles/[id]` ; route registre couverte par `cles-api/[id]/route.test.ts`.
+- Git : arbre propre, 1 seul commit `df64692`.
+
+## QA
+
+- Aucun fichier `src/` modifié → QA code non requis. Re-QA du tree : **QA VERTE** — lint OK, tests OK (79 fichiers / 667 tests), `tsc --noEmit` OK, `npm.cmd run build` OK (Next 16.5.3, 115/115 pages, 3 warnings préexistants) ; mémoire 8575680 kB.
+
+## Commit
+
+- Commits 1 à 12 : `8679baf`, `1b7a0fb`, `979fd32`+`6ebddb1`, `2dcef7d`+`cd514bd`, `1afd709`+`ee17886`, `7829643`+`173042d`, `5ee87e6`+`7c3015a`, `23f7a53`+`bfc9558`, `169d6b2`+`acdc09f`, `9a45705`+`6d7c516`, `00f1827`+`cc14cce`, `41048e4`+`6a147bb`+`b492223`.
+- Commit 13 : à renseigner — `docs(coord): audit P1 bouton-revocation-cle + cloture tour 13 (23VR).`
+
+## Questions pour COORD1 (suite)
+
+43. GO pour corriger P2-1 à P2-3 sur `bouton-revocation-cle.tsx` + `parametres-api/page.tsx` (try/catch, état anti-double-clic, filtre de rôle en Server Component) ?
+44. Info-2 : aligner `PATCH` sur le droit `suppression` aux 3 niveaux (middleware, proxy, registre) — tâche à créer ?
+45. Info-7 : le PATCH registre devrait-il refuser (409) ou no-op sur une clé déjà révoquée, pour protéger l'horodatage d'audit ?
+46. STOP toujours non émis (questions 20/26/29/36/39/42 sans réponse) — je poursuis les audits lecture seule.

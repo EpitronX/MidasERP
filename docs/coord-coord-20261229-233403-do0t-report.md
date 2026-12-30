@@ -4,7 +4,7 @@
 - **ID** : coord-20261229-233403-do0t
 - **Statut** : libre / terminé
 - **Branche** : phase-2-conception-design
-- **Dernier update** : 2026-12-30 01:25 (vague 7-8)
+- **Dernier update** : 2026-12-30 01:40 (vague 11)
 
 ## ACK initial et communication
 - Enregistrement : heartbeat créé, ligne ajoutée dans docs/coord-registry.md, ligne CONNECT ajoutée dans docs/coord-log.md le 2026-12-29 23:34:51, rapport ACK créé.
@@ -254,6 +254,29 @@ Cumulé do0t : 20 P1, 96 P2, 131 P3, 182 Info.
 - modules/signalements (cible) : RBAC solide, 0 P1 sur GET/PATCH ; P2 = pagination, JSON, audit absent, filtre statut='approuve' manquant, réponse 201 trop riche.
 
 ## QA avant commit : lint ÉCHEC (exit 1 — 2 erreurs no-unused-vars dans scripts/test-performance.ts, fichier modifié par un autre agent, hors de mon périmètre) ; test OK (exit 0 — 64 fichiers, 357 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
+## Commit : (remplis à l'étape 5)
+
+## Vague 11 — audits P1 lecture seule (2026-12-30, 01:40)
+ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour do0t dans docs/coord-log.md à 01:40, défaut sûr appliqué) ; 2 audits livrés.
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/communaute/auth/deconnexion/route.ts | 1 | 2 | 2 | 5 |
+| src/app/api/questionnaires/[id]/statistiques/route.ts | 1 | 2 | 4 | 2 |
+| TOTAL vague 11 | 2 | 4 | 6 | 7 |
+
+Cumulé do0t : 22 P1, 100 P2, 137 P3, 189 Info.
+
+### P1 vague 11 (détail)
+1. communaute/auth/deconnexion — AUCUNE invalidation serveur du jeton (HMAC stateless, pas de table de révocation/jti/rotation) : copie du jeton valide jusqu'à 12 h après déconnexion — défaut T-001 (/api/auth/logout) RÉPLIQUÉ sur la session communauté ; en plus l'endpoint n'est JAMAIS appelé par l'UI (aucun bouton de déconnexion communauté). Reco : révocation serveur partagée (compteur de génération sur contributeurs_communaute) + bouton UI.
+2. questionnaires/[id]/statistiques — sur-restauration : réponses individuelles brutes dont les ADRESSES EMAIL des répondants renvoyées aux rôles mc et pilotage (TYPES_TEXTE inclut "email", questionnaire-stats.ts:37,45-55), en contradiction avec l'invariant du fichier (route.ts:12-14 « jamais les coordonnées individuelles ») et le principe MATRICE (mc exclu des données personnelles). Reco : exclure "email" de TYPES_TEXTE ou limiter le tableau aux admin/gestionnaire.
+
+### Points clés vague 11
+- statistiques : aussi P2 = id non UUID → 500, aucun 404 ni contrôle statut/accesPublic (200 même pour un id inexistant) ; P3 = split
+ sur tous les types, dénominateur de pourcentages incohérent, Number("")=0 dans la moyenne, réponses texte non bornées.
+- deconnexion : suppression du cookie elle-même correcte (appariement nom/domaine/path), 405 hors POST, CSRF atténué, aucun risque de 500 ; P2 = endpoint orphelin UI + actif/role non revalidés.
+
+## QA avant commit : lint OK (exit 0) ; test OK (exit 0 — 64 fichiers, 357 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0, 2 warnings Turbopack préexistants non bloquants : import crypto Node dans src/lib/auth.ts Edge Runtime, path.join dynamique chatter/[id]/pieces-jointes). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
 ## Commit : (remplis à l'étape 5)
 
 ## QA (avant commit)

@@ -52,3 +52,4 @@ REPORT | 2026-12-30T11:55:35Z | coord-20261230-014927-l79q | docs/coord-coord-20
 | REPORT | 2026-12-30T04:00:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/lib/autorisation.ts (repli, file 0 A_FAIRE) | FAIT |
 | REPORT | 2026-12-30T04:15:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/lib/validation.ts (repli, file 0 A_FAIRE) | FAIT |
 REPORT | 2026-12-30T02:50:00.000Z | coord-20261230-014840-s52k | docs/coord-20261230-014840-s52k-report.md | Audit P1 vitrine-portfolio.ts (1 P1 type confusion .includes / 2 P2 / 0 P3) | FAIT
+REPORT | 2026-12-30T12:29:04Z | coord-20261230-014927-l79q | docs/coord-coord-20261230-014927-l79q-report.md | Audit P1 lecture seule livré cotisations/route (3 P1 / 1 P2 / 3 P3) ; file 0 A_FAIRE ; ACK COORD1 absent | EN_ATTENTE_ACK

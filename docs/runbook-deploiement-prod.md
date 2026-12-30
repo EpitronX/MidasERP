@@ -155,7 +155,7 @@ openssl pkey -in /root/cle-api-privee.pem -pubout -out /root/cle-api-publique.pe
   printf 'POSTGRES_USER=midaserp\n'
   printf 'POSTGRES_PASSWORD=%s\n'      "$DB_PASSWORD"
   printf 'POSTGRES_DB=registre\n'
-  printf 'DATABASE_URL=postgres://midaserp:%s@127.0.0.1:5432/midaserp\n' "$DB_PASSWORD"
+  printf 'DATABASE_URL=postgres://midaserp:%s@db:5432/registre\n' "$DB_PASSWORD"
   printf 'SESSION_SECRET=%s\n'        "$SESSION_SECRET"
   printf '\n# Clés internes du registre\n'
   printf 'BREVO_QUOTA_CLE_INTERNE=%s\n' "$BREVO_QUOTA_CLE_INTERNE"
@@ -171,14 +171,30 @@ chmod 600 infra/.env.registre
 rm -f /root/cle-api-privee.pem /root/cle-api-publique.pem   # clé privée : coffre only
 ```
 
-Vérification : `docker compose --env-file infra/.env.registre -f infra/docker-compose.yml -f infra/docker-compose.registre.yml config >/dev/null && echo OK`.
+Vérification (projet dédié `registre`, cf. encadré ci-dessous) :
+
+```bash
+docker compose -p registre --env-file infra/.env.registre \
+  -f infra/docker-compose.registre.yml config >/dev/null && echo OK
+```
+
+> **Pourquoi un projet dédié (`-p registre`) et non une fusion avec le
+> fichier de base ?** Combiner `-f infra/docker-compose.yml -f
+> infra/docker-compose.registre.yml` ferait échouer l'interpolation sur
+> `MINIO_ROOT_PASSWORD` (`:?` du service `minio` du fichier de base),
+> démarrerait aussi `minio`/`cron`/`sauvegarde` pour le registre et
+> ferait prévaloir l'environnement du fichier de base : la base serait
+> nommée `midaserp` au lieu de `registre`, alors que `env_file` et tous
+> les commandes de ce runbook (`psql -d registre`, `DATABASE_URL`)
+> visent `registre`. Le projet isolé respecte le modèle de `infra/.env.registre`
+> tel quel.
 
 ### 2.3 Application registre (surcouche `infra/docker-compose.registre.yml`)
 
 ```bash
 cd /opt/midaserp
-docker compose --env-file infra/.env.registre \
-  -f infra/docker-compose.yml -f infra/docker-compose.registre.yml \
+docker compose -p registre --env-file infra/.env.registre \
+  -f infra/docker-compose.registre.yml \
   up -d --build
 ```
 
@@ -189,11 +205,11 @@ Ordre assuré par les dépendances : `db` (healthy) → `redis` (healthy) → `m
 Vérifications :
 
 ```bash
-docker compose --env-file infra/.env.registre \
-  -f infra/docker-compose.yml -f infra/docker-compose.registre.yml ps
+docker compose -p registre --env-file infra/.env.registre \
+  -f infra/docker-compose.registre.yml ps
 curl -fsS https://registre.midaserp.com/api/health          # {"statut":"ok"}
-docker compose --env-file infra/.env.registre \
-  -f infra/docker-compose.yml -f infra/docker-compose.registre.yml logs --tail=50 migrate
+docker compose -p registre --env-file infra/.env.registre \
+  -f infra/docker-compose.registre.yml logs --tail=50 migrate
 ```
 
 - `migrate` doit être `exited (0)` ; une erreur de migration = **stop**, ne pas continuer
@@ -241,7 +257,7 @@ npm run db:seed                          # grille paliers_tarifs + compte Brevo 
    set -a; . infra/.env.registre; set +a
    docker compose --env-file infra/.env.registre \
      -f infra/docker-compose.yml -f infra/docker-compose.registre.yml \
-     exec -T db psql -U midaserp -d midaserp <<'SQL'
+     exec -T db psql -U midaserp -d registre <<'SQL'
    INSERT INTO clients (nom, type_structure, email)
    VALUES ('Association X', 'association', 'contact@association-x.fr')
    RETURNING id;
@@ -395,9 +411,9 @@ docker tag registre-migrate:latest registre-migrate:rollback
 
 # ── Déclenchement ──────────────────────────────────────────────
 # 1. Couper le trafic (mode maintenance Traefik / page statique)        [~1 min]
-# 2. Revenir à l'image précédente, SANS rebuild                        [~1 min]
-docker tag midaserp-registre:v<version>-rollback midaserp-registre:latest
-cd /opt/midaserp && docker compose --env-file infra/.env.registre \
+# 2. Revenir aux images précédentes, SANS rebuild (REGISTRE_TAG=rollback)
+cd /opt/midaserp && REGISTRE_TAG=rollback docker compose \
+  --env-file infra/.env.registre \
   -f infra/docker-compose.yml -f infra/docker-compose.registre.yml \
   up -d --no-build
 # 3. Health checks + smoke tests                                       [~2 min]
@@ -427,11 +443,13 @@ $CF exec -T db pg_dump -U midaserp -Fc registre \
 
 # 2. Arrêt application + restauration (décision COORD1 + DBA)           [~10 min]
 $CF stop app
-$CF exec -T db pg_restore -U midaserp -d midaserp --clean --if-exists \
+$CF exec -T db pg_restore -U midaserp -d registre --clean --if-exists \
   < /var/backups/midaserp/registre-pre-go-live-<timestamp>.dump
 
-# 3. Redémarrage version précédente (§ 7.2, étapes 2 à 4)              [~5 min]
-$CF up -d --no-build
+# 3. Redémarrage version précédente : REGISTRE_TAG=rollback restaure AUSSI
+#    l'image « migrate » — sans elle, une image « migrate » neuve ré-appliquerait
+#    les migrations sur la base restaurée (§ 7.2, étapes 2 à 4)          [~5 min]
+REGISTRE_TAG=rollback $CF up -d --no-build
 curl -fsS https://registre.midaserp.com/api/health
 ./scripts/smoke-tests.sh https://registre.midaserp.com --registre
 ```

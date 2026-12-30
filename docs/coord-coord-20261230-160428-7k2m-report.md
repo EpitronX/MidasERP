@@ -818,3 +818,29 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 31 : 3 P1 / 9 P2 / 15 P3 / 18 Info.**
 **Total cumulé (86 audits livrés) : 79 P1 / 234 P2 / 326 P3 / 417 Info.**
+
+## Constats — vague 32 (audits lecture seule)
+
+### Audit 92 — `src/app/api/consentements/route.ts` : 2 P1 / 3 P2 / 3 P3 / 6 Info
+
+- **P1-A** — GET `route.ts:13` sans aucun `where` → un gestionnaire lit le statut RGPD de TOUS les contacts (contacts, lui, est filtré) — jointure `contacts.responsable_id` impossible sans colonne périmètre → arbitrage Q-C1. **P1-B** — POST `route.ts:26` accepte n'importe quel `contactId` → création d'une preuve rattachée à un contact hors portefeuille puis relisible (même arbitrage). Déjà tracés P1-A09, non corrigés.
+- P2 — `request.json()` → 500 (le PATCH sœur a le garde), FK `contactId` → 500, GET non borné (table append-only).
+- P3 — doublons de preuves possibles (helper anti-doublon non appelé, « doublon 409 » ouvert), pas de `Cache-Control: no-store`, 0 test.
+- Info : `verifierDroit` par verbe + double filet ✓, append-only côté POST (`date` = `defaultNow()`, pas de rétro-dating) ✓, zod strip ✓, pas d'entrée API publique, `pilotage` sans `consentements` (Q-C5), **UI rappel** : `consentements/page.tsx` sans garde de rôle + `consentement-form.tsx` sans `version` (PATCH 400 systématique) — non corrigés.
+
+### Audit 93 — retours utilisateurs / `demandes-amelioration` : 0 P1 / 2 P2 / 8 P3 / 10 Info
+
+- Chemin réel : `api/public/demandes-amelioration` (+ jumeau v1) + page RSC ; `api/retours-utilisateurs` n'existe pas ; **`api/erreurs/route.ts` est verrouillée (T-055, c411) → non auditée**.
+- P2-1 — jumeau v1 sans aucun test (v0 en a 11). P2-2 — page : littéral `role !== "editeur"` au lieu de `estAutorise(..., "demandesAmelioration", "lecture")`.
+- P3 (8) — GET duplique le corps de `verifierDroit`, droit `suppression` orphelin (aucun DELETE), tests v0 sans 413 ni 403-session, OpenAPI sans 429/413, ordre d'auth hétérogène v0/v1 (400 vs 401 d'abord), pas de contrôle `origin`/CSRF sur le POST cookie, `utilisateurEmail` lu inutilement, création non audité.
+- Info : `lireCorpsJson` 64 Ko ✓, MATRICE/session/jeton corrects ✓, codes 201/400/401/403/413/429 + RFC7807 v1 ✓, notification Brevo best-effort ✓, T-048h corrigé au HEAD (ne pas rouvrir), `statut` enum sans endpoint PATCH (écart produit).
+
+### Audit 94 — `src/app/api/artistes/route.ts` : 0 P1 / 1 P2 / 6 P3 / 4 Info
+
+- Saine sur les 7 critères P1 (conforme c411/ff3b) : `verifierDroit` par verbe, MATRICE admin+gestionnaire, **`clauseResponsable` présente sur le GET**, POST audité transactionnellement, zod strip, double filet RBAC, 405 sur PATCH/DELETE de collection.
+- P2-1 (nouveau) — 0 test de route + `creerAvecAudit` jamais testé (0 test) + MATRICE `artistes` testée seulement en dénégation.
+- P3 — `request.json()` → 500, FK `responsableId` → 500, POST sans règle d'affectation du responsable (auto-dénégation/NULL possible), GET non borné/non trié, **nouveau** : colonne `artistes.langue` orpheline (jamais dans le schéma de validation → fonctionnalité multi-langues inopérante), **nouveau** : `artistes.email` sans unicité (doublons, seed dédup fragile).
+- Info : double lecture session, `select()` complet, conformité des 7 critères, `email: ""` stocké tel quel vs `NULL`.
+
+**Total vague 32 : 2 P1 / 6 P2 / 17 P3 / 20 Info.**
+**Total cumulé (89 audits livrés) : 81 P1 / 240 P2 / 343 P3 / 437 Info.**

@@ -8,6 +8,12 @@ export const dateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)");
 
+// Identifiant d'URL (segment [id]) : même forme que les uuid exigés dans
+// les schémas de corps (z.string().uuid(), cf. billetSchema, ticketSchema…),
+// avec un message français dédié. Vérification en safeParse côté route
+// (cf. /api/contacts/[id]/anonymiser) avant tout accès base.
+export const idSchema = z.string().uuid("Identifiant invalide");
+
 // Champ à ajouter (via .extend(champVersion)) au schéma de validation de
 // toute route PATCH protégée par verrouillage optimiste (voir
 // src/lib/ecriture-auditee.ts) : le client doit renvoyer le numéro de
@@ -761,4 +767,91 @@ export function validerCorps<T>(
     };
   }
   return { succes: true, donnees: resultat.data };
+}
+
+// --- Lecture de corps JSON bornée (T-063) -------------------------------
+// Borne appliquée AVANT parse (P1-C15/ReDoS) : même garde-fou que
+// lireCorpsJson (src/lib/limiteur-api-publique.ts, dédié à l'API publique),
+// mais formulé sur la `Request` web standard et sans dépendance à
+// next/server, pour rester utilisable dans n'importe quelle route (registre
+// ou conteneur client) et rester testable en environnement node pur.
+// Le format d'erreur { erreur } est choisi par la route à partir de `statut`.
+export const TAILLE_CORPS_JSON_MAX = 64 * 1024;
+
+export type LectureCorpsJson =
+  | { ok: true; corps: unknown }
+  | { ok: false; statut: 400 | 413; erreur: string };
+
+// Concaténation des morceaux lus (le tableau est déjà de la bonne taille).
+function concatener(morceaux: Uint8Array[], total: number): Uint8Array {
+  const resultat = new Uint8Array(total);
+  let offset = 0;
+  for (const morceau of morceaux) {
+    resultat.set(morceau, offset);
+    offset += morceau.byteLength;
+  }
+  return resultat;
+}
+
+// Lit le corps par tronçons en s'arrêtant dès le dépassement de la borne
+// (annulation du flux). Retourne null si la borne est dépassée (soit via
+// content-length annoncé, soit pendant la lecture d'un corps chunked).
+async function lireTexteBorne(
+  request: Request,
+  maxOctets: number,
+): Promise<string | null> {
+  const annonce = request.headers.get("content-length");
+  if (annonce !== null) {
+    const annoncee = Number.parseInt(annonce, 10);
+    if (!Number.isNaN(annoncee) && annoncee > maxOctets) return null;
+  }
+  const corps = request.body;
+  if (!corps) return "";
+  const lecteur = corps.getReader();
+  const morceaux: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await lecteur.read();
+    if (done) break;
+    if (!value) continue;
+    total += value.byteLength;
+    if (total > maxOctets) {
+      try {
+        await lecteur.cancel();
+      } catch {
+        // Flux déjà clos : rien à annuler.
+      }
+      return null;
+    }
+    morceaux.push(value);
+  }
+  return new TextDecoder().decode(concatener(morceaux, total));
+}
+
+/** Lecture d'un corps JSON avec taille bornée AVANT parse, sans jamais
+ *  propager d'exception :
+ *  - `content-length` annoncé > borne → 413 sans lire le corps ;
+ *  - corps chunked lu par tronçons, interrompu dès le dépassement → 413 ;
+ *  - corps absent ou JSON invalide (y compris flux en erreur) → 400. */
+export async function lireCorps(
+  request: Request,
+): Promise<LectureCorpsJson> {
+  let texte: string | null;
+  try {
+    texte = await lireTexteBorne(request, TAILLE_CORPS_JSON_MAX);
+  } catch {
+    // Flux interrompu ou illisible : traité comme un corps inexploitable,
+    // jamais propagé à la route.
+    return { ok: false, statut: 400, erreur: "Corps JSON invalide" };
+  }
+  if (texte === null) {
+    return { ok: false, statut: 413, erreur: "Corps trop volumineux" };
+  }
+  try {
+    return { ok: true, corps: JSON.parse(texte) };
+  } catch {
+    // JSON.parse lève sur une chaîne vide (corps absent) comme sur tout
+    // contenu non JSON : un seul et même 400.
+    return { ok: false, statut: 400, erreur: "Corps JSON invalide" };
+  }
 }

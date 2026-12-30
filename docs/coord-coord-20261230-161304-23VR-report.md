@@ -268,3 +268,57 @@
 15. GO pour corriger P1-1 des DEUX scripts de bootstrap (`creer-administrateur.ts` + `creer-editeur.ts`) : journal `audit_log` + confirmation avant promotion silencieuse + message rôle avant/après ? Extraction d'une fonction partagée `src/lib/comptes-bootstrap.ts` avec tests `vi.stubEnv` ?
 16. Faut-il documenter `ADMIN_*` et `EDITEUR_*` dans `.env.example` (règle « toute nouvelle variable ») en distinguant bien les homonymes `EDITEUR_RAISON_SOCIALE` etc. ?
 17. Reste-t-il une tâche A_FAIRE attribuable ou un STOP attendu ? Ma file ne propose plus que des tâches lockées/réservées COORD1 ; je continue les audits sûrs en attendant.
+
+---
+
+# Tour 6 — audit P1 de repli : `src/db/promouvoir-moderateur-communaute.ts`
+
+## Tâche / périmètre
+- Repli lecture seule : `src/db/promouvoir-moderateur-communaute.ts` (45 lignes, script `npm run db:promouvoir-moderateur-communaute`).
+- Éligibilité prouvée : aucun lock ne mentionne le fichier ; locks actifs au contrôle (3ouu-billets-route, c411-materiel-route, t024, t035) ne le couvrent pas ; hors zones interdites ; jamais audité (1 seul commit `ad0a048`, seule autre mention = inventaire de scripts dans un rapport tiers).
+- Lock d'audit : `docs/lock-audit-23vr-promouvoir-moderateur.md`, libéré en fin de tour.
+- Aucun fichier `src/` modifié, aucun commit code.
+
+## Constats
+
+### P1
+- P1-1 (L33-37) — Promotion de rôle non journalisée dans `audit_log` : `UPDATE contributeurs_communaute SET role = 'moderateur'` sans aucune trace (alors que `consignerAudit` est la convention « toute écriture critique »). 3e occurrence du même défaut que les tours 2 (`creer-administrateur.ts`) et 5 (`creer-editeur.ts`). Impact : élévation de privilège sur le registre central sans trace (qui/quand/avant-après) ; le journal append-only ne retracera jamais ces promotions. Recommandation : insert `audit_log` dans la MÊME transaction que l'UPDATE (`action: modification`, `table: contributeurs_communaute`, `entiteId`, `avant {role: contributeur}`, `apres {role: moderateur}`, `utilisateurRole: "script_bootstrap"`) ; `consignerAudit` exige un `NextRequest` → helper dédié `consignerAuditScript(tx, …)` ou insert direct.
+
+### P2
+- P2-2 (L33-37) — UPDATE sans `.returning()` ni lecture du rôle initial, et `console.log` annonce le succès inconditionnellement : 0 ligne affectée = message mensonger ; impossible de distinguer « déjà modérateur » (rejeu anodin) d'une promotion réelle ; aucun retour sur l'ancien rôle. Recommandation : `.returning()` + SELECT du rôle, branches explicites, `exit(1)` si 0 ligne.
+
+### P3
+- P3-3 (L13-18, `env.ts:150`) — `MODERATEUR_EMAIL` non validée (présence seule) : `eq()` sensible à la casse, inscription qui ne normalise pas → « aucun compte » trompeur ; recommandation `z.string().trim().email()` + minuscules avant SELECT.
+- P3-4 (L26-31) — Champ `actif` de la cible jamais contrôlé (aujourd'hui inerte : 0 écriture de `contributeurs_communaute.actif` dans le code, contrôle mort signalé T14) ; si l'activation est implémentée un jour, la promotion contournerait la désactivation.
+- P3-5 (L20-36) — SELECT puis UPDATE non atomiques, sans transaction ni verrou (TOCTOU négligeable en mono-opérateur).
+- P3-6 — Aucun test, logique monolithique non extraite (non conforme au pattern « fonctions pures + `vi.stubEnv` »).
+- P3-7 (L5-10) — Procédure de révocation absente de l'en-tête : aucun UI ni script inverse → rétrogradation par SQL brut seulement, et le rôle embarqué dans le JWT 12 h fait perdurer les droits jusqu'à expiration du jeton.
+
+### Info
+- Info-8 : `role: "moderateur"` est EN DUR — aucune promotion arbitraire possible (enum `role_communaute` = contributeur/moderateur uniquement, table hors `utilisateurs`) → réponse explicite : pas de risque de promotion vers un rôle ERP/admin.
+- Info-9 : SQL 100 % paramétré (Drizzle `eq`) — pas d'injection via l'email.
+- Info-10 : codes de sortie cohérents (`exit(1)` env absente / compte introuvable / exception) ; réserve `fermerDb()` non appelé.
+- Info-11 : aucun écrasement de données (seul `role` est écrit — contrairement aux tours 2/5 qui écrasaient mot de passe/nom/`actif`) ; l'ancien rôle n'est pas perdu (le modérateur reste auteur).
+- Info-12 : `contributeurs_communaute` est hors MATRICE ERP volontairement — autorisation binaire dédiée `verifierModerateur` (`src/lib/communaute-auth.ts:53`) + JWT dédié. Pouvoirs acquis : modération communauté (publier/rejeter/suspendre, SUPPRIMER n'importe quelle contribution, lecture des soumissions non publiées) — aucun droit sur les tables métier ERP.
+- Info-13 : effet différé — rôle dans le JWT 12 h → prise d'effet au prochain login ; une révocation SQL resterait ineffective jusqu'à expiration du jeton.
+- Info-14 : idempotence — rejeu sûr mais sans distinction visible (cf. P2-2).
+- Info-15 : `.env.example:219-221` + `env.ts:150` + `package.json:20` corrects ; README et AGENTS.md ne documentent pas ce script (seul `db:creer-admin` l'est).
+- Info-16 : lock `23vr-promouvoir-moderateur` présent pendant l'audit (posé par moi) — aucun conflit.
+- Git : arbre propre, 1 seul commit `ad0a048`, aucun test dédié.
+
+## QA
+- Aucun fichier `src/` modifié → QA code non requis. Re-QA du tree avant commit 6 : lint OK, tests OK (446/446), `tsc --noEmit` OK, `npm.cmd run build` OK (Next 16.5.3, 115/115 pages) — chaîne CI entièrement verte (l'erreur lint sur `scripts/coord-io.ts` a été corrigée par son propriétaire entre-temps) ; mémoire 5022984 kB.
+
+## Commit
+- Commit 1 : `8679baf` (tour 1, T-037).
+- Commit 2 : `1b7a0fb` (tour 2, creer-administrateur).
+- Commit 3 : `979fd32` + `6ebddb1` (tour 3, sentry.server.config.ts).
+- Commit 4 : `2dcef7d` + `cd514bd` (tour 4, instrumentation-client.ts).
+- Commit 5 : `1afd709` + `ee17886` (tour 5, creer-editeur.ts).
+- Commit 6 : à renseigner — `docs(coord): audit P1 src/db/promouvoir-moderateur-communaute.ts + cloture tour 6 (23VR).`
+
+## Questions pour COORD1 (suite)
+18. Le défaut « promotion non journalisée dans `audit_log » apparaît sur 3 scripts (`creer-administrateur`, `creer-editeur`, `promouvoir-moderateur-communaute`). GO pour un chantier transverse unique : helper `consignerAuditScript` + journalisation + confirmation avant promotion, avec tests `vi.stubEnv` ?
+19. Faut-il documenter `db:promouvoir-moderateur-communaute` (et `db:creer-editeur`) dans README/AGENTS.md, et prévoir une procédure de révocation du rôle modérateur (SQL documenté ou script miroir) ?
+20. STOP attendu ? La file ne propose toujours que des tâches lockées/réservées COORD1 ; je continue les audits sûrs en l'absence d'arbitrage.
+21. Résultat de la vérification d'ACK en fin de tour 6 : ACK ABSENT — aucune ligne `ACK COORD1` ciblant `coord-20261230-161304-23VR` dans `docs/coord-log.md` ni `docs/phase1-coord-log.md` (vérifié à l'étape 0 du présent tour).

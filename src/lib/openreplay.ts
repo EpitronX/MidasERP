@@ -40,9 +40,11 @@
 //
 //   4. Exclusion des pages sensibles (T-048g, complément /confidentialite) :
 //      `/login`, `/confidentialite`, `/mentions-legales`, `/repondre/*`,
-//      `/vitrine/*` et `/widget` ne sont JAMAIS suivies (`estPageSensible`,
-//      liste alignée sur les pages non authentifiées) : le tracker ne s'y
-//      démarre pas, s'y arrête (`stop`, purge d'identité comprise) et reprend
+//      `/vitrine/*` et `/widget` ne sont JAMAIS suivies (`estPageSensible`) :
+//      aucune donnée n'y doit être capturée, même avec consentement. Ce n'est
+//      pas la liste des pages non authentifiées d'AGENTS.md — `/store/proposer`,
+//      publique, y reste suivie avec consentement. Le tracker ne s'y démarre
+//      pas, s'y arrête (`stop`, purge d'identité comprise) et reprend
 //      automatiquement au retour dans l'application. L'exclusion suit les
 //      navigations internes (pushState/replaceState/popstate) et non seulement
 //      le montage des pages. Conséquence assumée : un événement qui ne se
@@ -132,11 +134,12 @@ function tenantDepuisHote(): string {
 // Exclusion des pages sensibles (T-048g, complément /confidentialite)
 // ---------------------------------------------------------------------------
 
-// Racines des pages jamais suivies : les pages publiques (connexion, mentions
-// légales, politiques, réponses anonymes de questionnaire, vitrine, widget)
-// n'apportent rien à l'analyse UX et peuvent recevoir des données sensibles
-// (identifiants de connexion, réponses, coordonnées). Liste alignée sur les
-// pages non authentifiées d'AGENTS.md.
+// Racines des pages jamais suivies : pages où AUCUNE donnée ne doit être
+// capturée, même avec consentement — auth (/login), pages légales
+// (/confidentialite, /mentions-legales), réponses anonymes (/repondre),
+// vitrine détaillée (/vitrine) et widget (/widget). Ce n'est pas la liste des
+// pages non authentifiées d'AGENTS.md : /store/proposer, publique, reste
+// suivie avec consentement et ne figure pas ici.
 const RACINES_PAGES_SENSIBLES = [
   "/login",
   "/confidentialite",

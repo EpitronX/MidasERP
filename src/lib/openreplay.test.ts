@@ -341,6 +341,8 @@ describe("openreplay — réinitialisation d'identité (P1-3)", () => {
     await vi.waitFor(() => expect(instance.identifiants).toHaveLength(2));
     expect(instance.identifiants[1]).toBe(instance.identifiants[0]);
     expect(instance.arrets).toBe(1);
+    // Reprise sur une session NEUVE (jamais de reconstruction d'identité).
+    expect(instance.demarrages).toContainEqual({ forceNew: true });
   });
 
   it("ne purge pas l'identité quand le suivi anonyme relance hors /login", async () => {
@@ -407,6 +409,14 @@ describe("openreplay — pages sensibles (T-048g)", () => {
     }
   });
 
+  it("normalise query string et hash avant de comparer", () => {
+    expect(estPageSensible("/login?q=1#h")).toBe(true);
+    expect(estPageSensible("/confidentialite#contact")).toBe(true);
+    expect(estPageSensible("/repondre/abc?session=1")).toBe(true);
+    expect(estPageSensible("/contacts?q=1#h")).toBe(false);
+    expect(estPageSensible("/store/proposer?src=banniere")).toBe(false);
+  });
+
   it("est fail-closed sans fenêtre et lit le chemin courant sinon", async () => {
     vi.unstubAllGlobals();
     expect(estPageSensible()).toBe(true); // SSR : on ne suit rien par défaut
@@ -469,8 +479,30 @@ describe("openreplay — pages sensibles (T-048g)", () => {
     api.demarrerSuiviUx({ userId: "user-a", role: "mc" });
     await vi.waitFor(() => expect(instance.identifiants).toHaveLength(2));
     expect(instance.arrets).toBe(1);
+    // Reprise sur une session NEUVE (forceNew) après le passage sensible.
+    expect(instance.demarrages).toContainEqual({ forceNew: true });
     api.suivreEvenementMetier("evenement_cree");
     expect(instance.evenements).toHaveLength(1);
+  });
+
+  it("conserve le souhait anonyme exprimé sur /login et reprend au retour", async () => {
+    const api = await charger({ consentement: true, chemin: "/login" });
+    // Page sensible : le souhait est enregistré, rien ne démarre.
+    api.demarrerSuiviAnonyme();
+    await attendre();
+    expect(api.instances).toHaveLength(0);
+
+    // Navigation interne vers une page suivie : le souhait conservé redémarre.
+    api.placerChemin("/");
+    window.history.pushState({}, "", "/");
+    await vi.waitFor(() => expect(api.instances).toHaveLength(1));
+
+    const instance = api.instances[0];
+    // Premier démarrage direct : rien n'avait été arrêté, donc aucune reprise
+    // forceNew (session neuve) n'est nécessaire.
+    expect(instance.arrets).toBe(0);
+    expect(instance.demarrages).toHaveLength(1);
+    expect(instance.demarrages).not.toContainEqual({ forceNew: true });
   });
 });
 
@@ -485,6 +517,9 @@ describe("openreplay — domSanitizer (T-048g)", () => {
     ).options;
     expect(options.privateMode).toBe(true);
     expect(typeof options.domSanitizer).toBe("function");
+    // Le filet d'escalade branché est exactement la fonction exportée (même
+    // référence), pas un wrapper improvisé.
+    expect(options.domSanitizer).toBe(api.niveauMasquageElement);
     expect(options.respectDoNotTrack).toBe(true);
   });
 
@@ -550,5 +585,12 @@ describe("openreplay — domSanitizer (T-048g)", () => {
         fauxElement({ texte: "jean.dupont@exemple.fr", enfants: 1 }),
       ),
     ).toBe(0);
+  });
+
+  it("ne scanne pas le texte au-delà de 200 caractères (borne de minimisation)", () => {
+    const long = `contenu ${"x".repeat(200)} jean.dupont@exemple.fr`;
+    expect(long.length).toBeGreaterThan(200);
+    // privateMode masque déjà l'élément entier : pas d'analyse, donc Plain.
+    expect(niveauMasquageElement(fauxElement({ texte: long }))).toBe(0);
   });
 });

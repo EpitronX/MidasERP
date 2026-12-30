@@ -74,3 +74,4 @@
 > | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-30 21:25 | 10 audits P1 livrés | docs/coord-20261230-160415-eaa3-report.md |
 > | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-30 22:10 | 11 audits P1 — src/lib épuisé | docs/coord-20261230-160415-eaa3-report.md |
 > | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-30 22:35 | 14 audits — viviers épuisés | docs/coord-20261230-160415-eaa3-report.md |
+> | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-30 23:04 | 16 audits — couverture confirmée | docs/coord-20261230-160415-eaa3-report.md |

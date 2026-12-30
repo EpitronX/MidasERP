@@ -231,6 +231,31 @@ Cumulé do0t : 17 P1, 82 P2, 116 P3, 154 Info.
 
 ## Commit vague 3 : (remplis à l'étape 5)
 
+## Vague 9-10 — audits P1 lecture seule (2026-12-30, 01:36)
+ACK COORD1 : ABSENT (aucune ligne ACK COORD1 pour do0t dans docs/coord-log.md à 01:34, défaut sûr appliqué) ; 4 audits livrés.
+
+| Fichier | P1 | P2 | P3 | Info |
+|---|---|---|---|---|
+| src/app/api/public/demandes-amelioration/route.ts | 0 | 3 | 6 | 5 |
+| src/app/api/modules/signalements/ (GET/PATCH + contexte POST store anonyme) | 1 | 5 | 5 | 10 |
+| src/app/api/communaute/auth/inscription/route.ts | 2 | 3 | 3 | 5 |
+| src/app/api/evenements/[id]/route.ts | 0 | 3 | 1 | 8 |
+| TOTAL vague 9-10 | 3 | 14 | 15 | 28 |
+
+Cumulé do0t : 20 P1, 96 P2, 131 P3, 182 Info.
+
+### P1 vague 9-10 (détail)
+1. modules/signalements (contexte POST) — POST public store/modules/[slug]/signalements sans session/limiteur/quota/dédup (/api/store en CHEMINS_PUBLICS) + file de modération non paginée → flood sans privilège. Même famille que le P1 communauté (vague 7-8).
+2. communaute/auth/inscription — (a) inscription ouverte sans limiteur/captcha/vérification email (la connexion EN A un) → comptes actifs illimités amplifiant tous les floods communauté ; (b) scryptSync bloquant non throttlé sur route sans limite → DoS CPU/event loop de tout le conteneur.
+
+### Points clés vague 9-10
+- public/demandes-amelioration : 0 P1 mais P2 frontière P1 — parse du corps AVANT authentification + aucun plafond → DoS mémoire non authentifié ; aucun rate limit avec amplification e-mail Brevo ; JSON non gardé. Auth Ed25519/session correcte, XSS absent.
+- evenements/[id] : 0 P1 — GET 404 anti-énumération OK, PATCH conditionAcces + verrou optimiste + audit transactionnel OK ; P2 = DELETE via supprimerParId SANS conditionAcces (latent : suppression admin seulement aujourd'hui ; gap partagé par ~15 routes sœurs), id non UUID → 500 ×3 verbes, PATCH lieuId écrasé en null si absent du corps (perte de donnée silencieuse).
+- modules/signalements (cible) : RBAC solide, 0 P1 sur GET/PATCH ; P2 = pagination, JSON, audit absent, filtre statut='approuve' manquant, réponse 201 trop riche.
+
+## QA avant commit : lint ÉCHEC (exit 1 — 2 erreurs no-unused-vars dans scripts/test-performance.ts, fichier modifié par un autre agent, hors de mon périmètre) ; test OK (exit 0 — 64 fichiers, 357 tests passés) ; tsc --noEmit OK (exit 0) ; build OK (exit 0). Commandes npm.cmd/npx.cmd avec PATH préfixé (Windows). Aucun fichier de code modifié (audits lecture seule + docs uniquement).
+## Commit : (remplis à l'étape 5)
+
 ## QA (avant commit)
 - lint : OK (exit 0)
 - test : OK (61 fichiers, 348 tests passés)

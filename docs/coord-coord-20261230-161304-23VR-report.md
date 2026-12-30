@@ -315,7 +315,7 @@
 - Commit 3 : `979fd32` + `6ebddb1` (tour 3, sentry.server.config.ts).
 - Commit 4 : `2dcef7d` + `cd514bd` (tour 4, instrumentation-client.ts).
 - Commit 5 : `1afd709` + `ee17886` (tour 5, creer-editeur.ts).
-- Commit 6 : à renseigner — `docs(coord): audit P1 src/db/promouvoir-moderateur-communaute.ts + cloture tour 6 (23VR).`
+- Commit 6 : 7829643 — `docs(coord): audit P1 src/db/promouvoir-moderateur-communaute.ts + cloture tour 6 (23VR).`
 
 ## Questions pour COORD1 (suite)
 18. Le défaut « promotion non journalisée dans `audit_log » apparaît sur 3 scripts (`creer-administrateur`, `creer-editeur`, `promouvoir-moderateur-communaute`). GO pour un chantier transverse unique : helper `consignerAuditScript` + journalisation + confirmation avant promotion, avec tests `vi.stubEnv` ?

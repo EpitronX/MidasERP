@@ -35,6 +35,9 @@ export default function BudgetForm({ ligne }: { ligne?: Budget }) {
         sens,
         montantPrevu: montantPrevu ? Number(montantPrevu) : undefined,
         alerte,
+        // Le PATCH exige la version lue (optimistic locking) : on renvoie celle
+        // de la ligne affichée pour que le serveur détecte une édition concurrente.
+        ...(ligne ? { version: ligne.version } : {}),
       }),
     });
 

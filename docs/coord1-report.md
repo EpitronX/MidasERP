@@ -239,3 +239,44 @@ Append strict en fin (relecture des 30 dernières lignes effectuée avant écrit
 - **Révocation session T-007 livrée** (`3314ef0`) — **2 chantiers GO démarrés par d'autres coords**.
 
 Couverture API complète : ~50/52 familles auditées ; reste : configuration-initiale (en cours) + familles hors API. Attente : GO COORD1 vague 1 de fixs.
+
+## Incident clean-locks — 2026-12-30T19:20:04Z
+
+Append strict en fin (relecture des dernières lignes effectuée avant écriture ; aucun contenu existant modifié, aucun code, aucun commit).
+
+### a. Constat
+
+- `scripts/clean-locks.ts` a été invoqué en mode « dry-run » alors que **le flag `--appliquer` n'existait pas dans le code exécuté à ce moment-là** : la condition de non-écriture était absente, l'invocation a donc effectué de **vraies écritures** — `fs.unlinkSync` sur les locks, archivage dans `docs/locks-archive/`, purge de heartbeats. (Le fichier actuel du dépôt contient désormais un dry-run par défaut + `--appliquer` et une réécriture contrôlée de la ligne `statut` uniquement ; la version destructrice exécutée lors de l'incident n'est plus en l'état.)
+- Effets constatés par le checkpoint RSI : **26 locks purgés** (`fs.unlinkSync`), **16 archivés** (`docs/locks-archive/`), **4 heartbeats purgés**.
+- **Cron concurrent** actif sur le même script : trace « purgé 2× » dans `docs/lock-t007-correction-auth.md` (purge double du même lock à des exécutions rapprochées).
+
+### b. Locks reposés (mission de remédiation, 6/6 créés — aucun fichier n'existait déjà)
+
+| # | Lock reposé | Tâche / session | Cible |
+|---|---|---|---|
+| 1 | `docs/lock-t047-documents-stockage-p2.md` | T-047 EN_COURS (k3m9) | `src/lib/documents-stockage.ts` + `src/app/api/documents/route.ts` |
+| 2 | `docs/lock-t048e-limiteur-api-publique.md` | T-048e EN_COURS (COORD1-vague3) | `src/lib/limiteur-api-publique.ts` + 11 routes `api/public/*` |
+| 3 | `docs/lock-t048g-openreplay.md` | T-048g EN_COURS (m3d7) | `src/lib/openreplay.ts` |
+| 4 | `docs/lock-audit-3ouu-adherents-route.md` | session 3ouu active | `src/app/api/adherents/route.ts` |
+| 5 | `docs/lock-audit-3ouu-billets-route.md` | session 3ouu active | `src/app/api/billets/route.ts` |
+| 6 | `docs/lock-t025-migration-doublon-0022.md` | T-025 BLOQUE dans la file | `drizzle/0022_*.sql` + `drizzle/meta/_journal.json` |
+
+- Chacun porte : `id`, `owner`, tâche, fichier(s) cible(s), `horodatage: 2026-12-30T19:20:04Z`, `statut: locké`, et la note « reposé par COORD1 après incident clean-locks (purge involontaire, script sans dry-run) ».
+- **6 créés / 0 déjà présents** (les 6 cibles étaient absentes du disque au moment de la remédiation).
+
+### c. Reste à traiter
+
+- **13 locks lésés restants absents** (hors les 6 reposés ci-dessus) : non répertoriés dans ce rapport — inventaire à refaire par scan `docs/lock-*.md` vs liste de référence, puis reposés une à une par leur owner/session (jeu de données non fourni à ce sous-agent, aucune supposition inventée ici).
+- **Triplication R4 webhooks/universign — 3 locks sur le même périmètre, à arbitrer par COORD1** :
+  - `docs/lock-t048f-universign-webhook.md` — owner `coord-20261230-015321-2983`, statut **libéré** (T-048f réattribuée à l79q par arbitrage) ;
+  - `docs/lock-t048f-webhooks-universign.md` — owner **`COORD1-vague3`**, statut **locké** (19:04) ;
+  - `docs/lock-t048f-webhooks-universign-route.md` — owner **`coord-20261230-014927-l79q`** (`?` initialement non identifié dans la trace RSI), statut **locké** (18:37).
+  - Conflit connu entre les deux statuts `locké` sur `src/app/webhooks/universign/route.ts` + `src/lib/universign-webhook.ts` → trancher le lock retenu et libérer/l'autre (ou formaliser périmètres distincts lib/route déjà évoqués).
+
+### d. Recommandation (sous GO)
+
+Corriger `scripts/clean-locks.ts` sous **GO** :
+1. **dry-run réel** : mode lecture seule par défaut, écriture explicitement conditionnée à `--appliquer` (jamais d'`unlinkSync`, jamais d'archivage silencieux — réécriture de la ligne `statut` uniquement, conforme à la doc T-026) ;
+2. **garde `mtime < 5 min`** : ne jamais toucher un lock modifié depuis moins de 5 minutes (protection contre les sessions en écriture active et contre les purges rapprochées du cron) ;
+3. **format de statut tolérant** : parser `statut`/`Statut`, `locké`/`locke`, clés `- pris :` / horodatages sans secondes (cf. purges doubles « purgé 2× » de `lock-t007` et purge de l'horodatage sans secondes de `lock-t048f`) ;
+4. **sérialisation cron** : verrou d'exécution du script pour éviter deux purges concurrentes sur la même exécution.

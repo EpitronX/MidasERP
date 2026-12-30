@@ -255,31 +255,34 @@ npm run db:seed                          # grille paliers_tarifs + compte Brevo 
 1. **DNS d'abord** : `<sous-domaine>.<domaine-racine>` → IP du VPS (§ 1.2), sinon
    Let's Encrypt refuse de délivrer le certificat.
 2. **Fiche client dans le registre** (tables `clients` + `abonnements`, aucune UI
-   dédiée à ce jour → SQL depuis l'hôte) :
+   dédiée à ce jour → SQL depuis l'hôte ; le `CLIENT_ID` créé ici est repris à
+   l'étape 3) :
    ```bash
    set -a; . infra/.env.registre; set +a
-   docker compose -p registre --env-file infra/.env.registre \
-     -f infra/docker-compose.registre.yml \
-     exec -T db psql -U midaserp -d midaserp <<'SQL'
-   INSERT INTO clients (nom, type_structure, email)
-   VALUES ('Association X', 'association', 'contact@association-x.fr')
-   RETURNING id;
-   INSERT INTO abonnements (client_id, palier, statut, date_fin)
-   VALUES ('<id renvoyé ci-dessus>', 'essentiel', 'actif', now() + interval '1 year');
-   SQL
+   CF="docker compose -p registre --env-file infra/.env.registre -f infra/docker-compose.registre.yml"
+   CLIENT_ID=$($CF exec -T db psql -U midaserp -d midaserp -tA -c \
+     "INSERT INTO clients (nom, type_structure, email) VALUES ('Association X', 'association', 'contact@association-x.fr') RETURNING id;")
+   $CF exec -T db psql -U midaserp -d midaserp -c \
+     "INSERT INTO abonnements (client_id, palier, statut, date_fin) VALUES ('$CLIENT_ID', 'essentiel', 'actif', now() + interval '1 year');"
+   echo "CLIENT_ID=$CLIENT_ID"
    ```
+   (`-tA` : UUID seul, sans en-tête — la variable `CLIENT_ID` reste dans la
+   session ; la noter si le shell est relancé entre les étapes 2 et 3.)
    Sans abonnement, `/api/licence/verifier` renvoie 404 → le conteneur reste en repli
    non bloquant (D13), mais les options payantes ne suivent pas la souscription.
 3. **Lancer le provisionnement** (conteneur + base dédiés, projet `client-<sous-domaine>`) :
    ```bash
    REGISTRE_URL="https://registre.midaserp.com" \
-   CLIENT_ID='<uuid du client>' \
+   CLIENT_ID="$CLIENT_ID" \
    CLES_API_CLE_INTERNE="$CLES_API_CLE_INTERNE" \
    API_PUBLIQUE_CLE_PUBLIQUE="$API_PUBLIQUE_CLE_PUBLIQUE" \
    REGISTRE_SECRET="$REGISTRE_SECRET" \
    PLAFOND_CONTACTS_EMAIL=150 PLAFOND_PAGES_PUBLIQUES=3 \
    scripts/provisionner-client.sh association-x '<db-password>' '<session-secret>' midaserp.com
    ```
+   Variables de la session : `set -a; . infra/.env.registre` (étape 2) fournit les
+   secrets, l'INSERT `RETURNING id` fournit `CLIENT_ID` (vérifier par
+   `echo "$CLIENT_ID"` avant de lancer, le noter si le shell a été relancé).
    Le script exécute `docker compose -p client-association-x -f docker-compose.yml -f
    docker-compose.prod.yml up -d --build` et rappelle les deux dernières étapes.
 4. **Admin du client** : contrairement au registre (§ 2.4), la base client n'est
@@ -289,7 +292,7 @@ npm run db:seed                          # grille paliers_tarifs + compte Brevo 
    cd /opt/midaserp
    docker run --rm --network "client-association-x_default" \
      -v "$PWD:/depot" -w /depot \
-     -e DATABASE_URL="postgres://midaserp:'<db-password>'@db:5432/midaserp" \
+     -e DATABASE_URL='postgres://midaserp:<db-password>@db:5432/midaserp' \
      -e ADMIN_EMAIL="admin@association-x.fr" \
      -e ADMIN_MOT_DE_PASSE='<≥ 12 caractères, au coffre>' \
      node:22-alpine sh -c "npm ci --no-audit --no-fund && npm run db:creer-admin"

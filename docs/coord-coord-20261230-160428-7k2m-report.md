@@ -104,3 +104,31 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 3 : 5 P1 / 6 P2 / 9 P3 / 17 Info.**
 **Total cumulé (7 audits) : 6 P1 / 14 P2 / 21 P3 / 33 Info.**
+
+## Constats — vague 4 (audits lecture seule)
+
+### Audit 8 — `src/lib/rbac-middleware.ts` : 1 P1 / 3 P2 / 4 P3 / 6 Info
+- **P1-1** — `rbac-middleware.ts:40` vs `src/app/api/sav/quota/route.ts:6-14` : préfixe `/api/sav` absent du filet et route sans `verifierDroit` → tout rôle authentifié lit le quota SAV de n'importe quel `clientId` (fuite multi-tenant). **Déjà remonté par hdz4 → à consolider, pas compter deux fois.**
+- P2-1 — ~11 familles de préfixes manquantes dans `PREFIXES_RBAC` (`rbac-middleware.ts:17-46`) : `/api/admin`, `/api/configuration-initiale`, `/api/parametres-financiers`, `/api/dons`, `/api/releves-bancaires`, `/api/diffusion`, `/api/diffusion-plateformes`, `/api/recherche-entreprises`, `/api/prospection`, `/api/chatter`, `/api/store` → filet inopérant sur ~40 routes à contrôle unique (famille déjà remontée hdz4).
+- P2-2 — piège de correction : `/api/store/*` sorti du filet par `proxy.ts:46-47` (chemins publics) AVANT l'appel RBAC → tout ajout de préfixe store serait silencieusement inopérant.
+- P2-3 — aucun test de non-régression sur la liste `PREFIXES_RBAC` (`rbac-middleware.test.ts:9-56` teste le mécanisme, jamais la couverture).
+- P3 : fail-open partiel `HEAD` (:77-90), `ROLES_CONNUS` duplique le type `Role` (:60-71), divergence méthode→droit vs exigences de routes (:77-90), branche D13 `?clientId=` inatteignable (`sav/tickets/[id]:20-29`).
+- Info : 0 faux mapping sur 28 préfixes, fail-closed rôle → 403, aucun oracle d'existence, `estAutorise` réutilisé (source unique), chatter à traiter au niveau route, 7/7 tests OK.
+
+### Audit 9 — `src/lib/erreurs-postgres.ts` : 1 P1 / 2 P2 / 2 P3 / 2 Info
+- **P1-1 CONFIRMÉ** — `erreurs-postgres.ts:6` : `!("code" in erreur)` → `DrizzleQueryError` (drizzle 0.45.4) n'a pas de `code`, SQLSTATE sur `.cause` → `estViolationContrainteFk`/`estViolationUniciteEmail` toujours `false` → rethrow → **500 au lieu de 409** sur ~25 sites : 21 routes `supprimerParId` + `utilisateurs/route.ts:64` + `utilisateurs/[id]/route.ts:96` + `communaute/auth/inscription/route.ts:41` (unicité email). Preuve : `"code" in e = false`, `e.cause.code = "23503"` (vérifié en runtime node).
+- P2-1 — 22P02 (uuid invalide) non géré (0 occurrence dans `src/`) → `PATCH/DELETE /api/<table>/pas-un-uuid` = 500 au lieu de 400/404.
+- P2-2 — fixtures plates `{code:"23503"}` dans `erreurs-postgres.test.ts:6-20` et `api.test.ts:6-16` → faux vert (la suite passe pendant que les helpers sont morts).
+- P3 : `estViolationUniciteEmail` détecte tout 23505 (vrai nom de contrainte `utilisateurs_email_unique` dispo sur `cause.constraint`), correction à venir doit être robuste aux cycles `.cause` et aux codes non-SQLSTATE (`connect`…).
+- Info : 100 % des erreurs SQL passent par Drizzle (aucun `client.unsafe`) → aucun chemin chanceux.
+
+### Audit 10 — `src/lib/jeton-api-publique.ts` : 1 P1 / 3 P2 / 5 P3 / 5 Info
+- **P1-1** — `jeton-api-publique.ts:72` : `revoquerJetonApiPublique` n'a aucun appelant hors tests ; `PATCH /api/cles-api/[id]/route.ts:41-51` ne pose que `revoqueeLe` en base → la liste de révocation reste vide, la révocation d'une clé n'invalide aucun jeton en circulation (T-023 « sous GO COORD1 »).
+- P2-1 — `clientId === CLIENT_ID` contrôlé uniquement dans `autorisation.ts:327`, pas dans `verifierJetonApiPublique` (:127-169) → tout futur appelant direct contourne l'isolation inter-clients.
+- P2-2 — store de révocation en mémoire/Map (:41-51), réinitialisé au redémarrage, non partagé entre instances.
+- P2-3 — tests manquants : clé absente (dégradation propre), contrôle `clientId`, `dureeMs` hors bornes.
+- P3 : payload non validé après `JSON.parse` (`expiresAt` absent = jeton sans expiration, `:146-153`), segmentation `split(".")` tolérante (:130), `dureeMs` non borné (:110), pas d'anti-replay (`jti` non consommé, :164), balayage O(5000) du Map par vérification (:56-66).
+- Info : Ed25519 sans champ `alg` (pas de confusion), `jti=randomUUID()`, expiration vérifiée après signature, dégradation propre D13 (clé absente → 401), `API_PUBLIQUE_CLE_PRIVEE` absente des `docker-compose*.yml` (lacune connue).
+
+**Total vague 4 : 3 P1 / 8 P2 / 11 P3 / 13 Info.**
+**Total cumulé (10 audits) : 9 P1 / 22 P2 / 32 P3 / 46 Info.**

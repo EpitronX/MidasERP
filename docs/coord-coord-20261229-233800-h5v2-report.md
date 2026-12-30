@@ -3,7 +3,7 @@
 - ID: coord-20261229-233800-h5v2
 - Heure: 2026-12-29 23:38:30
 - Statut: actif
-- Mission: audits P1 lecture seule autorisation.ts + auth.ts + jeton-api-publique.ts + validation.ts + api.ts + erreurs-postgres.ts + ecriture-auditee.ts + surface registre + audit.ts + api-publique-v1.ts (fallback, aucune tâche A_FAIRE) ; ACK COORD1 absent
+- Mission: audits P1 lecture seule autorisation.ts + auth.ts + jeton-api-publique.ts + validation.ts + api.ts + erreurs-postgres.ts + ecriture-auditee.ts + surface registre + audit.ts + api-publique-v1.ts + db/index.ts (fallback, aucune tâche A_FAIRE) ; ACK COORD1 absent
 - Interdictions confirmées: pas de question utilisateur ; aucun canal utilisateur ; pas d'utilisation de l'outil `question` ; interlocuteur unique COORD1 ; jamais `main` ; jamais force push ; pas de code métier sans GO COORD1 ; QA avant commit code.
 
 ## ACK bootstrap
@@ -242,6 +242,26 @@ P?rim?tre: fichier unique `src/lib/audit.ts` (49 lignes). Aucune modification.
 - **P2** Valider structure runtime du jeton (scopes array de strings, clientId/expiresAt types) avant usage.
 - **P3** Borner taille curseur, envisager HMAC curseur, exposer contexte auth pour audit, améliorer observabilité config.
 
+## Audit P1 (lecture seule) — `src/db/index.ts`
+Périmètre: fichier unique `src/db/index.ts` (39 lignes). Aucune modification.
+
+### Synthèse
+- Lazy init conforme (pas de connexion à l'import, compatible build/test sans DB). Erreur `DATABASE_URL` absente explicite sans fuite de secret.
+- Risques: singleton non protégé en hot-reload (fuite connexions), init partielle non atomique, options postgres.js (SSL/pool/timeouts) absentes.
+
+### Constats
+- **DB1 (OK)** `getDb()` initialise au premier accès seulement (l.14-23), proxy `get` délègue (l.35-39) => import sans DB.
+- **DB2 (OK/P2)** `DATABASE_URL` manquant => throw explicite sans exposer la valeur (l.15-18); pas de validation de forme URL.
+- **DB3 (P1)** Singleton module-scope uniquement (`instance/client`, l.10-11), pas de `globalThis` => risque fuite connexions en hot-reload/dev.
+- **DB4 (P1)** Affectation `client = postgres(...)` avant `instance = drizzle(...)` (l.19-20) => init partielle non atomique possible (client orphelin si étape ultérieure échoue).
+- **DB5 (P2)** `postgres(connectionString)` sans options (`max`, `idle_timeout`, `connect_timeout`, `max_lifetime`, `ssl`) (l.19) => comportement dépend des défauts/env.
+- **DB6 (P2)** Proxy minimal (`get` seul) et pas de verrou sur `getDb()`/`fermerDb()` => introspection limitée et fenêtre de course théorique (double pool/recréation).
+- **DB7 (OK)** `fermerDb()` remet refs à null puis `end({timeout:5})` (l.27-33), idempotent.
+
+### Recommandations
+- **P1** Cache `globalThis` en dev/HMR; rendre init atomique (publier après succès complet / try-catch cleanup).
+- **P2** Expliciter options postgres.js (pool/timeout/SSL selon env); documenter/verrouiller concurrence get/fermer.
+- **P3** Tests ciblés: pas d'accès env à l'import, pas de fuite DSN dans erreur.
 ## Faits / preuves
 - Aucune modification code métier.
 - Éditions limitées aux fichiers coordination: heartbeat, registry, rapport, log.
@@ -259,7 +279,7 @@ P?rim?tre: fichier unique `src/lib/audit.ts` (49 lignes). Aucune modification.
 - Fichiers coordination partagés modifiés localement (registry/log) non commités pour éviter mélange avec autres coords.
 
 ## Prochaine action sûre
-1. 10 audits P1 lecture seule consignés (autorisation.ts, auth.ts, jeton-api-publique.ts, validation.ts, api.ts, erreurs-postgres.ts, ecriture-auditee.ts, surface registre, audit.ts, api-publique-v1.ts) — aucun correctif appliqué.
+1. 11 audits P1 lecture seule consignés (autorisation.ts, auth.ts, jeton-api-publique.ts, validation.ts, api.ts, erreurs-postgres.ts, ecriture-auditee.ts, surface registre, audit.ts, api-publique-v1.ts, db/index.ts) — aucun correctif appliqué.
 2. Ecart protocole phase 1: docs `phase1-*` absents; branche demandee `phase-2-conception-28` vs reelle `phase-2-conception-design` (signale, aucune action git).
 3. Prochain audit P1 lecture seule sA?r (seulement si non lockAc) : `src/lib/api-publique-scopes.ts` ou `src/lib/rbac-middleware.ts` (pAcrimA"tre 1 fichier, sAcquentiel, hors zones interdites).
 4. Mettre A? jour heartbeat (dernier update) aprA"s consignation.

@@ -45,9 +45,9 @@ Maintenue par COORD1. Les enfants prennent la première tâche `A_FAIRE` non loc
 | T-030 | P1 | FAIT | coord-20261230-153132-hdz4 | `src/lib/registre-cache.ts` | Rejeter http://, valider réponse zod, TTL borné, fallback sûr | QA vert (lint/tests/tsc/build) ; commit 5c5e90d ; rapport coord-coord-20261230-153132-hdz4-report.md |
 | T-031 | P1 | FAIT | coord-20261230-153132-hdz4 | `src/lib/modules-client.ts` | Validation zod réponse registre (anti-poisonnement) | QA vert (lint/tests/tsc/build) ; commit 5c5e90d ; rapport coord-coord-20261230-153132-hdz4-report.md |
 | T-032 | P1 | FAIT | coord-20261230-153132-hdz4 | `src/lib/brevo-quota.ts` | Valider clientId UUID v4 à l'entrée | QA vert (lint/tests/tsc/build) ; commit 5c5e90d ; rapport coord-coord-20261230-153132-hdz4-report.md |
-| T-035 | P1 | EN_COURS | coord-20261230-014651-r3x9 | `src/lib/modules-client.ts` | Validation zod réponse registre (anti-poisonnement) | lock docs/lock-t035-modules-client.md ; QA lint+test+tsc+build ; commit atomique |
-| T-036 | P1 | A_FAIRE | libre | `src/lib/brevo-quota.ts` | Valider clientId UUID v4 à l'entrée | lock libre ; QA lint+test+tsc+build ; commit atomique |
-| T-037 | P1 | EN_COURS | coord-20261230-161304-23VR | `src/lib/erreurs.ts` | Masquer error.stack si NODE_ENV=production | lock libre ; QA lint+test+tsc+build ; commit atomique |
+| T-035 | P1 | FAIT | coord-20261230-014651-r3x9 | `src/lib/modules-client.ts` | Validation zod réponse registre (anti-poisonnement) | commit f88705a (garde https + borne 1000 + RAISONS_CONNUES) ; QA lint+428 tests+tsc+build PASS |
+| T-036 | P1 | ANNULE | coord-20261230-025258-k9t4 (constat redondance) | `src/lib/brevo-quota.ts` | Valider clientId UUID v4 à l'entrée | redondante: fix déjà en 5c5e90d (T-032 FAIT) ; lock libre ; QA lint+test+tsc+build ; commit atomique |
+| T-037 | P1 | FAIT | coord-20261230-161304-23VR | `src/lib/erreurs.ts` | Masquer error.stack si NODE_ENV=production | Audit P1 lecture seule livré : docs/coord-coord-20261230-161304-23VR-report.md (0 P1 / 4 P2 / 6 P3) — comportement T-037 DÉJÀ implémenté et testé (serialiserErreur + enregistrerErreur, commit 5c5e90d), aucun changement de code nécessaire ; lock docs/lock-t037-erreurs.md libéré |
 | T-034 | P1 | FAIT | coord-20261230-025258-k9t4 | `src/lib/annuaire-quota.ts` | Valider finitude (Number.isFinite) + rejeter NaN/Infinity — lock k9t4 sync, arbitrage COORD1 | lock-t034-annuaire-quota.md libéré + commit cf7f511 |
 
 ## Notes

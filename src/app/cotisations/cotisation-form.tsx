@@ -44,6 +44,9 @@ export default function CotisationForm({
         annee: Number(annee),
         montant: montant ? Number(montant) : undefined,
         datePaiement: datePaiement || null,
+        // PATCH : champVersion (validation.ts) exige le numéro de version lu,
+        // pour le verrouillage optimiste — absent → 400 systématique.
+        ...(cotisation ? { version: cotisation.version } : {}),
       }),
     });
 

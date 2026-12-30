@@ -3,7 +3,7 @@
 - ID: coord-20261229-233800-h5v2
 - Heure: 2026-12-29 23:38:30
 - Statut: actif
-- Mission: audits P1 lecture seule autorisation.ts + auth.ts + jeton-api-publique.ts + validation.ts + api.ts + erreurs-postgres.ts + ecriture-auditee.ts + surface registre + audit.ts + api-publique-v1.ts + db/index.ts (fallback, aucune tâche A_FAIRE) ; ACK COORD1 absent
+- Mission: audits P1 lecture seule autorisation.ts + auth.ts + jeton-api-publique.ts + validation.ts + api.ts + erreurs-postgres.ts + ecriture-auditee.ts + surface registre + audit.ts + api-publique-v1.ts + db/index.ts + db/schema-audit.ts (fallback, aucune tâche A_FAIRE) ; ACK COORD1 absent
 - Interdictions confirmées: pas de question utilisateur ; aucun canal utilisateur ; pas d'utilisation de l'outil `question` ; interlocuteur unique COORD1 ; jamais `main` ; jamais force push ; pas de code métier sans GO COORD1 ; QA avant commit code.
 
 ## ACK bootstrap
@@ -262,6 +262,23 @@ Périmètre: fichier unique `src/db/index.ts` (39 lignes). Aucune modification.
 - **P1** Cache `globalThis` en dev/HMR; rendre init atomique (publier après succès complet / try-catch cleanup).
 - **P2** Expliciter options postgres.js (pool/timeout/SSL selon env); documenter/verrouiller concurrence get/fermer.
 - **P3** Tests ciblés: pas d'accès env à l'import, pas de fuite DSN dans erreur.
+## Audit P1 (lecture seule) ? `src/db/schema-audit.ts`
+P?rim?tre: fichier unique `src/db/schema-audit.ts` (coh?rence v?rifi?e avec `src/lib/audit.ts` et `drizzle/0031_ajoute_audit_log_et_versions.sql`). Aucune modification.
+### Synth?se
+- Socle bon: enum action, index entit?/horodatage, ?criture transactionnelle via helpers, trigger DB BEFORE UPDATE/DELETE sur audit_log.
+- ?carts: `cleApiId` pr?vu mais jamais renseign?, snapshots JSONB complets sans minimisation/redaction, r?tention/purge absente en tension avec immuabilit?, durcissement privil?ges/TRUNCATE incomplet.
+### Constats
+- **SA1 (OK)** Sch?ma coh?rent avec migration 0031 (champs/types/nullabilit?/index `entite`, `horodatage`).
+- **SA2 (OK/P2)** Immuabilit? par trigger row-level (`BEFORE UPDATE OR DELETE`) mais ne couvre pas TRUNCATE/DDL/admin; pas de REVOKE privil?ges visible.
+- **SA3 (P1)** `cle_api_id` existe (schema/migration) mais `consignerAudit` ne le remplit jamais => tra?abilit? acteur API incompl?te.
+- **SA4 (P1)** `avant/apres` JSONB snapshots complets sans redaction/minimisation (PII/secrets possibles), `unknown` c?t? API.
+- **SA5 (P1/P2)** Aucune r?tention/purge/partitionnement; FK `utilisateur_id` NO ACTION peut bloquer anonymisation; `timestamp` sans timezone.
+- **SA6 (P3)** `table_metier` texte libre, pas d'index acteur/action, contexte minimal (pathname seul).
+### Recommandations
+- **P1** Renseigner `cleApiId`; minimiser/redacter snapshots; d?finir r?tention compatible immuabilit? (partitionnement/purge encadr?e).
+- **P2** Durcir privil?ges/TRUNCATE, passer en `timestamptz`, clarifier FK utilisateur.
+- **P3** Contraindre `table_metier`, index cibl?s, enrichir contexte (m?thode/correlation id).
+
 ## Faits / preuves
 - Aucune modification code métier.
 - Éditions limitées aux fichiers coordination: heartbeat, registry, rapport, log.
@@ -279,7 +296,7 @@ Périmètre: fichier unique `src/db/index.ts` (39 lignes). Aucune modification.
 - Fichiers coordination partagés modifiés localement (registry/log) non commités pour éviter mélange avec autres coords.
 
 ## Prochaine action sûre
-1. 11 audits P1 lecture seule consignés (autorisation.ts, auth.ts, jeton-api-publique.ts, validation.ts, api.ts, erreurs-postgres.ts, ecriture-auditee.ts, surface registre, audit.ts, api-publique-v1.ts, db/index.ts) — aucun correctif appliqué.
+1. 12 audits P1 lecture seule consign�s (autorisation.ts, auth.ts, jeton-api-publique.ts, validation.ts, api.ts, erreurs-postgres.ts, ecriture-auditee.ts, surface registre, audit.ts, api-publique-v1.ts, db/index.ts, db/schema-audit.ts) - aucun correctif appliqu�.
 2. Ecart protocole phase 1: docs `phase1-*` absents; branche demandee `phase-2-conception-28` vs reelle `phase-2-conception-design` (signale, aucune action git).
 3. Prochain audit P1 lecture seule sA?r (seulement si non lockAc) : `src/lib/api-publique-scopes.ts` ou `src/lib/rbac-middleware.ts` (pAcrimA"tre 1 fichier, sAcquentiel, hors zones interdites).
 4. Mettre A? jour heartbeat (dernier update) aprA"s consignation.

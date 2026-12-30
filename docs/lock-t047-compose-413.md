@@ -3,7 +3,8 @@
 - id : COORD1-vague3
 - tâche : T-047 (P2) — (P2-01) injection `PLAFOND_DOCUMENTS_MO` / `PLAFOND_DOCUMENTS_NOMBRE` dans `docker-compose.yml`, `docker-compose.prod.yml`, `scripts/provisionner-client.sh` + correction du commentaire `src/lib/documents-stockage.ts:121` ; (P2-02) pré-vérification `content-length` → 413 avant `formData()` + rate-limit upload dans `src/app/api/documents/route.ts` — cf. `docs/coord-audit-documents-stockage-20261230.md`
 - pris : 2026-12-30T18:45:00Z
-- statut : libéré
+- statut : libéré (T-047 livrée, commit cc33dd3)
+- libéré : 2026-12-30T19:14:47Z
 - GO : COORD1 (vague 3), consigne explicite de prise de lock
 - fichiers cibles : `docker-compose.yml`, `docker-compose.prod.yml`, `scripts/provisionner-client.sh`, `src/lib/documents-stockage.ts` (commentaire seul), `src/app/api/documents/route.ts`
 

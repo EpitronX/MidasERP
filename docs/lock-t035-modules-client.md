@@ -6,7 +6,8 @@
 - date : 2026-12-30T16:10:00+01:00
 - mission : T-035 fix P1 anti-poisonnement
 - rapport : docs/coord-coord-20261230-015321-2983-report.md
-- statut : locké
+- statut : libéré (tâche FAIT prouvée — clôture COORD1 à 2026-12-30T19:19:20.8543768+01:00)
+- Libéré par : COORD1 — vague 3 (contrôle file vs locks)
 
 ## Contexte (écriture concurrente constatée)
 

@@ -5,7 +5,8 @@
 - fichiers cibles: src/lib/auth.ts (+ src/lib/auth.test.ts pour les tests dédiés)
 - audit de référence: docs/coord-coord-20261230-130003-4035-report.md — 0 P1 / 3 P2 / 3 P3 / 3 INFO
 - horodatage: 2026-12-30T19:05:00Z
-- statut: locké
+- statut: libéré (tâche FAIT prouvée — clôture COORD1 à 2026-12-30T19:19:20.8543768+01:00)
+- Libéré par: COORD1 — vague 3 (contrôle file vs locks)
 - provenance: créé 2026-12-30T17:50:28Z avant édition ; purgé 2× par le cron `clean-locks` (1re purge = TTL 30 min car `- pris :` non reconnu par `lireDateDuChamp`, 2e = même motif) puis recréé ici au champ `horodatage` reconnu
 - etat: correction livrée (commit `3314ef0`, QA lint/test/tsc/build verte) — lock maintenu `locké` en attente de clôture COORD1
 

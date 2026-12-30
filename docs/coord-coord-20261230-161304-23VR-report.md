@@ -1,6 +1,7 @@
 # Rapport — coord-20261230-161304-23VR
 
 ## ACK
+
 - ID : coord-20261230-161304-23VR
 - Heure : 2026-12-30T15:13:04Z (connexion) / clôture 2026-12-30T15:16:00Z
 - Statut : actif
@@ -10,6 +11,7 @@
 - ACK COORD1 : ABSENT dans docs/coord-log.md et docs/phase1-coord-log.md pour cet ID (dernier bloc ACK COORD1 reeel = 2026-12-30T15:00:00Z, 7 destinataires, je n'en suis pas). Conformement au bootstrap : poursuite de la tache sure effectuee, pas de blocage.
 
 ## Tache / perimetre
+
 - T-037 (P1) — `src/lib/erreurs.ts` (+ `src/lib/erreurs.test.ts`) : « Masquer error.stack si NODE_ENV=production ».
 - Prise en A_FAIRE non lockee (T-036 etait deja lockee par coord-20261230-160429-4b17 via docs/lock-t036-brevo-quota.md ; T-025/026/027 lockees ou reservees COORD1).
 - Lock pose : `docs/lock-t037-erreurs.md`, libere en fin de tour.
@@ -18,6 +20,7 @@
 ## Constats
 
 ### P1
+
 - Aucun. Le mecanisme de masquage de la pile est deja en place et teste :
   - `serialiserErreur` = point unique de decision : en `NODE_ENV=production` retourne `{ error }` SANS `pile` (ligne ~61).
   - `enregistrerErreur` force `pile: null` en production meme si la pile est fournie par un client (defense en profondeur), test explicite dans `erreurs.test.ts`.
@@ -27,12 +30,14 @@
 - Verification : `git status --short -- src/lib/erreurs.ts src/lib/erreurs.test.ts` → propre (aucun diff).
 
 ### P2
+
 - P2-1 (l.130) : `enregistrerErreurServeur` n'a pas de try/catch alors que `extraireJetonSession` peut lever `URIError` via `decodeURIComponent` sur un cookie malforme (`session=%ZZ`) → la ligne d'erreur serveur n'est jamais enregistree (perte d'observabilite), appelee dans un `Promise.allSettled` d'instrumentation.ts.
 - P2-2 (l.61 / l.96) : test `NODE_ENV` fail-open (`=== "production"` / `!== "production"`) → si la variable est absente ou mal orthographiee, la pile est exposee/persistee. Defaut « sur » recommande (masquer sauf development/test explicites).
 - P2-3 (l.62-64) : `masquerSecrets` est heuristique — jetons nus sans cle=valeur (ex. `sk-…`), cles PEM `-----BEGIN PRIVATE KEY-----`, en-tete `cookie:` non couverts.
 - P2-4 (l.63) : `instanceof Error` non robuste cross-realm (VM/worker/DOMException) → `String(erreur)` = `"[object Object]"`, perte du message.
 
 ### P3
+
 - P3-1 (l.57-58) : `String(erreur ?? "Erreur")` sur un objet type-Error sans classe → `"[object Object]"`.
 - P3-2 (l.137-144) : aucun plafond de debit sur l'insertion `erreursApplication` → gonflement de table possible (DoS lent).
 - P3-3 (l.111-114) : `console.error(erreurInsertion)` sans `masquerSecrets` (incoherence avec la regle « tout message est masque »).
@@ -41,21 +46,25 @@
 - P3-6 (l.61 vs l.104) : pile non tronquee en dev/test dans `serialiserErreur` (troncature 10000 uniquement a l'insertion).
 
 ### Info
+
 - Aucun ReDoS : les 4 motifs regex sont lineaires (pas d'alternance emboitee).
 - Ordre des motifs (Bearer avant cle=valeur) correct et teste.
 - `verifierJetonSession` fait `JSON.parse as Session` sans validation zod (hors fichier) → cascade possible P2-1, probabilite tres faible (signature HMAC).
 - Deux commits historiques sur le fichier : `5c5e90d`, `52e9745`.
 
 ## QA
+
 - Code : AUCUN changement → QA code non requis (aucune modification de `src/`).
 - Verification lecture seule : `git status --short -- src/lib/erreurs.ts src/lib/erreurs.test.ts` → propre.
 - QA docs avant commit : lint → test → tsc → build executes, resultats consignes ci-dessous.
 
 ## Commit
+
 - Aucun commit code (aucune modification de `src/`).
 - Commit docs atomique sur `phase-2-conception-design` : (a completer apres execution).
 
 ## Questions pour COORD1
+
 1. GO pour corriger P2-1 (try/catch dans `enregistrerErreurServeur` + garde `decodeURIComponent`) et P2-2 (defaut fail-closed sur `NODE_ENV`) ? Comportement de T-037 deja conforme : je n'ai rien modifie sans ce GO.
 2. ACK COORD1 absent pour cet ID : mission a valider ?
 3. Anomalie git a nettoyer : entree parasite `D 0` dans `git status --short` (fichier nomme `0` supprime).
@@ -67,6 +76,7 @@
 # Tour 2 — audit P1 de repli (aucune tâche A_FAIRE non lockée au moment du tour)
 
 ## Tâche / périmètre
+
 - Repli lecture seule : `src/db/creer-administrateur.ts` (62 lignes, script bootstrap `npm run db:creer-admin`).
 - Éligibilité prouvée : aucun lock actif ne couvre `src/db/*` ; hors zones interdites (contacts, documents, prospection, support, webhooks, vitrine, lot25 finance, T-007 auth.ts, T-010 panier) ; aucune mention dans les 245 rapports/docs → jamais audité.
 - Lock d'audit : `docs/lock-audit-23vr-creer-admin.md`, libéré en fin de tour.
@@ -76,20 +86,24 @@
 ## Constats
 
 ### P1
+
 - P1-1 (l.39-46) — Promotion de privilèges non contrôlée et non journalisée : si `ADMIN_EMAIL` correspond à un compte existant (n'importe quel rôle, y compris compte désactivé), le script écrase le mot de passe, force `role: "administrateur"` et `actif: true`, remplace le `nom`, sans confirmation, sans contrôle du rôle actuel, sans trace en base (seul un `console.log`). Impact : faute de frappe sur l'email = prise de contrôle d'un compte tiers + promotion admin, non auditable et non réversible (l'ancien hash est perdu). Nuance : comportement documenté (AGENTS.md, runbook) et nécessite déjà shell + `DATABASE_URL` (pouvoir équivalent SQL direct) → défaillance humaine sur un outil à fort pouvoir. Recommandation : journaliser l'opération avec l'ancien rôle/statut avant écrasement, avertissement console explicite, et confirmation (`--confirmer`) si le compte existe avec un rôle ≠ `administrateur`.
 
 ### P2
+
 - P2-1 (l.13-15, 48) — Aucune validation ni normalisation de `ADMIN_EMAIL` (pas de `emailSchema`, pas de lowercase) alors que le login compare par égalité stricte → compte fantôme/inutilisable (401 silencieux).
 - P2-2 (l.44, 54) — Aucune trace d'audit en base pour création/promotion d'un administrateur (uniquement `console.log`, perdu à la rotation/conteneur éphémère). Recommandation : entrée via `src/lib/audit.ts` (action `creation_admin`/`promotion_admin`, jamais le mot de passe ni son hash).
 - P2-3 (l.33-53) — SELECT puis UPDATE/INSERT hors transaction, sans verrou : exécution concurrente → échec sur contrainte `unique` (fail-closed, message technique peu parlant).
 
 ### P3
+
 - P3-1 (l.24) — Longueur ≥ 12 seule, aucune contrôle de complexité/entropie.
 - P3-2 (l.15) — `ADMIN_NOM` non validé (longueur, caractères de contrôle).
 - P3-3 (l.21, 28, 58, 61) — `process.exit()` immédiat : risque de troncature stdout/stderr non flushées ; préférer `process.exitCode`.
 - P3-4 — Aucun test unitaire ; logique inline non extraite en fonction pure testable (non conforme au pattern AGENTS.md).
 
 ### Info
+
 - Fail-closed confirmé : env manquant ou mot de passe < 12 → `exit(1)`, aucun repli silencieux.
 - Hash : `hasherMotDePasse` = scrypt (sel 16 octets, 64 octets, format `sel:hash`), vérification `timingSafeEqual` — KDF solide.
 - Aucune fuite de secret : le mot de passe en clair n'apparaît dans aucun log.
@@ -99,14 +113,17 @@
 - Git : 1 seul commit sur le fichier (`036a326`), arbre `src/db/` propre, aucun test dédié.
 
 ## QA
+
 - Aucun fichier `src/` modifié → QA code non requis.
 - QA docs avant commit : lint → test → tsc → build, résultats consignés dans le rapport du tour 1 (4/4 OK : ESLint propre, 428/428 tests, tsc 0 erreur, build Next 16.5.3 OK — 2 warnings préexistants : `crypto` Edge Runtime dans `src/lib/auth.ts:1`, accès disque dynamique dans `src/app/api/chatter/[id]/pieces-jointes/route.ts:67`).
 
 ## Commit
+
 - Commit 1 : `8679baf` — `docs(coord): T-037 audit P1 erreurs.ts + enregistrement coord-20261230-161304-23VR` (5 fichiers, +82/−3), branche `phase-2-conception-design`.
 - Commit 2 (tour 2) : à renseigner après exécution.
 
 ## Questions pour COORD1 (suite)
+
 6. GO pour corriger P1-1 (journal d'audit + avertissement + confirmation avant promotion silencieuse) sur `src/db/creer-administrateur.ts` ET `src/db/creer-editeur.ts` (même défaut) ?
 7. Souhaitez-vous que j'étende l'audit à `src/db/creer-editeur.ts` ou à `src/sentry.server.config.ts` / `src/scripts/initialiser-plateformes-diffusion.ts` (candidats suivants déjà vérifiés éligibles) ?
 
@@ -115,6 +132,7 @@
 # Tour 3 — audit P1 de repli : `src/sentry.server.config.ts`
 
 ## Tâche / périmètre
+
 - Repli lecture seule : `src/sentry.server.config.ts` (18 lignes, `Sentry.init` GlitchTip auto-hébergé).
 - Éligibilité prouvée : 0 lock actif ne couvre ce fichier (seuls locks actifs au lancement : `lock-t035-modules-client.md`, `lock-t024-limiteur-multi-instance.md`) ; hors zones interdites ; jamais audité (1 seul commit `0256f3a`).
 - Lock d'audit : `docs/lock-audit-23vr-sentry-config.md`, libéré en fin de tour.
@@ -123,22 +141,26 @@
 ## Constats
 
 ### P1
+
 - P1-1 (L10-18) — Aucun `beforeSend` / `beforeSendTransaction` : Sentry est « une nouvelle exposition d'erreur » qui ne passe ni par `masquerSecrets()` ni par la règle T-033 de `src/lib/erreurs.ts` (« toute nouvelle exposition d'erreur doit passer par cette fonction », et pas de pile en production). Impact : secrets (URL Postgres `user:pass@`, `Authorization`, jetons Stripe/Brevo/WhatsApp, JWT), PII (emails, query string) et piles d'appel partent vers GlitchTip ; destination = instance centrale UNIQUE partagée par tous les clients MIDAS (README), hors rétention de `erreursApplication`. Atténuant : GlitchTip auto-hébergé, pas un tiers commercial. Recommandation : `beforeSend` réutilisant `masquerSecrets` (déjà exporté/testé), suppression de `request.headers`/`cookies`, troncature des messages/breadcrumbs, + `beforeSendTransaction` filtrant `/_next/*`, `/api/health`, `/api/public/*`.
 - P1-2 (L15-17) — La garantie RGPD affirmée en commentaire (« ni IP, ni en-têtes, ni cookies », reprise dans README) n'est portée par aucun code : `sendDefaultPii` jamais positionné explicitement (défaut SDK non verrouillé) et aucune neutralisation des métadonnées de requête jointes par défaut. Recommandation : `sendDefaultPii: false` explicite, intégration `requestData` sans headers/cookies, et/ou filtre `beforeSend` ; aligner README.
 
 ### P2
+
 - P2-3 (L14) — `Number(process.env.SENTRY_TRACES_SAMPLE_RATE ?? "1.0")` : `""` → `Number("") === 0` → 0 % de traces silencieusement ; `"abc"` → `NaN` → 0 trace. En décalage avec `src/lib/env.ts` qui traite `""` comme absent. Recommandation : normalisation + `console.warn` + fonction pure testée.
 - P2-4 (L11-13) — Lecture brute de `process.env` hors `schemaEnv` : `SENTRY_DSN` typé `texte` et jamais validé URL ; `SENTRY_ENVIRONMENT=""` / `SENTRY_RELEASE=""` écrasent silencieusement `NODE_ENV` respectivement `undefined`.
 - P2-5 (L10 + `src/instrumentation.ts:26`) — `Sentry.init()` sans `try/catch` et import sans `.catch()` → une exception d'init fait échouer `register()` = démarrage Next compromis, contraire à la règle « dégradation silencieuse » (contrairement à `openreplay.ts`, best-effort partout). Recommandation : `try/catch` sur l'init + `.catch(() => {})` sur l'import.
 - P2-6 (L14) — Sampling 100 % par défaut sans exemption de routes à haut débit, et `SENTRY_TRACES_SAMPLE_RATE` / `SENTRY_ENVIRONMENT` / `SENTRY_RELEASE` ne sont injectés dans AUCUN compose → le levier documenté pour réduire la charge est mort en déploiement conteneurisé.
 
 ### P3
+
 - P3-7 (L13) — `SENTRY_RELEASE` jamais injecté → `release: undefined` en prod, grouping inter-déploiements impossible alors que `.env.example` le promet.
 - P3-8 — Pas de `withSentryConfig` dans `next.config.ts` (0 occurrence) : piles client minifiées — mais assumé au README (plan documenté) → P3.
 - P3-9 (L14) — Pas de `tracesSampler`, `ignoreErrors`, `denyUrls` : healthcheck sondé en continu, routes `/api/public/*` au même taux.
 - P3-10 — Aucune logique extraite ni testée (inline dans `Sentry.init`), non conforme au pattern « fonctions pures de `src/lib/` + `vi.stubEnv` ».
 
 ### Info
+
 - Info-11 : fail-open sur `SENTRY_DSN` absent = **conforme** (no-op documenté, dégradation silencieuse exigée) ; réserve : aucun log « Sentry inactif » → impossible de distinguer désactivé volontairement de DSN oublié.
 - Info-12 : isolation correcte — `Promise.allSettled` entre suivi maison et `captureRequestError` ; mais `await import("@sentry/nextjs")` est hors `allSettled`.
 - Info-13 : asymétrie avec `src/lib/openreplay.ts` — OpenReplay exige un consentement et filtre la PII à la source ; Sentry (côté serveur ET client `instrumentation-client.ts`) non, sans filtre. Différence de principe à trancher/documenter.
@@ -148,15 +170,18 @@
 - Fichiers satellites (hors cible, non audités) : `src/instrumentation-client.ts` (init symétrique avec les mêmes P1/P2), `src/app/global-error.tsx:19` (`captureException` sans filtre).
 
 ## QA
+
 - Aucun fichier `src/` modifié → QA code non requis. Re-QA du tree avant commit 3 : tests OK (446/446), `tsc --noEmit` OK, `npm.cmd run build` OK (Next 16.5.3, 115/115 pages) ; `npm.cmd run lint` ÉCHEC sur `scripts/coord-io.ts:15` (`dirname` importé et inutilisé) — fichier UNTRACKED d'un autre agent, hors périmètre 23VR, signalé à COORD1 ; mémoire 4446832 kB. Aucune régression imputable à ce coordinateur.
 
 ## Commit
+
 - Commit 1 : `8679baf` (tour 1, T-037).
 - Commit 2 : `1b7a0fb` (tour 2, creer-administrateur).
 - Commit 3 (tour 3) : à renseigner après exécution.
 - Commit 3 : `979fd32` — `docs(coord): audit P1 src/sentry.server.config.ts + clôture tour 3 (23VR)`.
 
 ## Questions pour COORD1 (suite)
+
 8. GO pour ajouter `beforeSend`/`beforeSendTransaction` (réutilisant `masquerSecrets`) + `sendDefaultPii: false` explicite sur `src/sentry.server.config.ts` ? Même correctif à porter sur `src/instrumentation-client.ts` et `src/app/global-error.tsx` (hors périmètre de ce tour).
 9. GO pour protéger l'init (`try/catch`) et l'import (`instrumentation.ts:26`, `.catch()`) afin de garantir la dégradation silencieuse ?
 10. Faut-il injecter `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE` dans `docker-compose.prod.yml` + `scripts/provisionner-client.sh` (règle « variables optionnelles » d'AGENTS.md) ?
@@ -166,6 +191,7 @@
 # Tour 4 — audit P1 de repli : `src/instrumentation-client.ts`
 
 ## Tâche / périmètre
+
 - Repli lecture seule : `src/instrumentation-client.ts` (48 lignes, `Sentry.init` côté navigateur, corrélation OpenReplay).
 - Éligibilité prouvée : 0 lock ne mentionne le fichier ; locks actifs au contrôle (`lock-audit-r3x9-communaute-auth`, `lock-audit-r3x9-audit-lib`, `lock-t035`, `lock-t024`) ne le couvrent pas ; hors zones interdites ; jamais audité (1 seul commit `0256f3a` ; seules mentions = contexte dans mon propre rapport).
 - Lock d'audit : `docs/lock-audit-23vr-instrumentation-client.md`, libéré en fin de tour.
@@ -175,16 +201,19 @@
 ## Constats
 
 ### P1
+
 - P1-1 (L13-20, L41-45 + `src/app/global-error.tsx:19`) — Aucun `beforeSend` / `beforeSendTransaction` : contournement de T-033 et de `masquerSecrets` (`src/lib/erreurs.ts` : « toute nouvelle exposition d'erreur doit passer par cette fonction », pas de pile en production). Vérifié dans le SDK : `httpContextIntegration` ajoute `request.url` avec query string (denylist générique : `clientId`, `email`, `q`, `id`, `code`, `montant` passent) + en-têtes `Referer`/`User-Agent` ; `consoleIntegration`/`breadcrumbsIntegration` journalisent les arguments complets des `console.*` et les URLs fetch/xhr ; `globalHandlersIntegration` capture `onerror`/`unhandledrejection` sans filtre (doublon avec `suivi-erreurs-client.tsx` qui, lui, passe par `masquerSecrets`) ; `global-error.tsx:19` envoie message + pile bruts. Destination : instance GlitchTip unique partagée par tous les clients (README), hors rétention `erreursApplication`, non conforme D12. Recommandation : `beforeSend` réutilisant `masquerSecrets` + nettoyage de `request`/`breadcrumbs`/`tags` + `beforeSendTransaction` filtrant `/_next/*`, `/api/health`, `/api/public/*`.
 - P1-2 (L13-20, L35-47) — Démarrage SANS consentement, en asymétrie avec `src/lib/openreplay.ts` qui pose « Aucune initialisation sans consentement » (`assurerTracker()` refuse sans `consentementSuiviAccorde()`, plus `respectDoNotTrack: true`). Ici Sentry démarre pour tout visiteur dès que le DSN est figé au build, DNT/GPC compris, et continue d'envoyer erreurs + traces. Risque : deux trackers du même produit sous deux régimes RGPD. Atténuants : GlitchTip auto-hébergé, DSN absent = no-op. Recommandation : gate sur `consentementSuiviAccorde()` + écoute d'événement d'accord, OU délibération formelle « supervision d'erreurs = strictement nécessaire » archivée (D12) + respect DNT/GPC.
 - P1-3 (L18-19, écho `sentry.server.config.ts:15-17`, `README.md:565-568`) — La garantie RGPD annoncée n'est pas portée par le code : l'option citée `sendDefaultPii` **n'existe plus** dans la version installée (grep `node_modules/@sentry` : jamais dans `core`/`browser`/`nextjs`), remplacée par `dataCollection` dont les défauts sont `userInfo/cookies/httpHeaders/urlQueryParams: true`. Constats : pas d'IP en navigateur (vrai), pas de cookie (vrai), mais **`Referer` et `User-Agent` joints à chaque événement** (faux) et query string jointe. Recommandation : `dataCollection: { userInfo: false, cookies: false, httpHeaders: false, urlQueryParams: false }` + corriger le commentaire, `README.md:565-568` et `sentry.server.config.ts:15-17` + test du helper.
 
 ### P2
+
 - P2-1 (L17) — `tracesSampleRate: Number(... ?? "1.0")` : `Dockerfile:22-25` déclare `ARG` sans défaut puis `ENV` → un build sans argument injecte `""` → `Number("") === 0` = 0 % de traces silencieusement ; `"abc"` → `NaN` → 0 dans les faits ; la garde `env.ts:118` valide la valeur RUNTIME alors que le fichier lit une valeur FIGÉE AU BUILD (environnements distincts en Docker) ; `env.ts` traite `""` comme absent → le cas `""` passe la validation. Défaut 1.0 = 100 % vers l'instance mutualisée. Recommandation : helper pur borné + repli explicite + `console.warn`, défaut 0.1-0.2 en prod, validation aussi au build.
 - P2-2 (L35-47) — Corrélation `openReplaySession.id` / `openReplaySessionURL` : réintroduit le lien de réidentification que `openreplay.ts` pseudonymise volontairement ; AUCUNE purge (`removeTag` absent) → le retrait de consentement (`retirerConsentementSuivi`) n'est pas effectif sur l'identifiant dans Sentry ; les tags posés sur le scope global survivent au changement d'utilisateur dans le même onglet → erreurs de l'utilisateur 2 étiquetées session replay de l'utilisateur 1.
 - P2-3 — Divergence de traitement : la voie maison applique T-033 (`masquerSecrets`, pile supprimée en prod, `pathname` seul) alors que la voie Sentry reçoit le même message + la même pile sans filtre → deux vérités pour une même erreur ; un contrôle sur `erreurs.ts` conclut à tort que tout est masqué.
 
 ### P3
+
 - P3-1 — Pas de `try/catch` autour de `Sentry.init` ni dans le handler (contraire à la « dégradation silencieuse » d'AGENTS.md ; `openreplay.ts` enveloppe tout) ; `onRouterTransitionStart` référencé sans test d'existence. Probabilité basse, sévérité haute (page blanche client).
 - P3-2 (L35-47) — `(evenement as CustomEvent).detail` = cast TS sans validation runtime : un dispatch tiers peut poser un tag corrompu ; pas de contrôle `typeof detail?.sessionId === "string"`.
 - P3-3 — `docker-compose.prod.yml:49` déclare `NEXT_PUBLIC_SENTRY_DSN` en `environment:` alors qu'elle est figée au build (`Dockerfile:17-21`) : ça ne marche « que par accident de la composition » ; changer le DSN sans `--build` ne change rien.
@@ -192,6 +221,7 @@
 - P3-5 — Aucun test unitaire, logique inline non extraite (non conforme au pattern « fonctions pures de `src/lib/` + `vi.stubEnv` »).
 
 ### Info
+
 - I-1 : DSN absent = no-op documenté (conforme) ; `Dockerfile:26` force `""` → message « Invalid DSN » possible en console.
 - I-2 : pas d'IP ni de cookie en navigateur confirmé dans le SDK installé (la moitié « innocente » du commentaire est exacte).
 - I-3 : pas de Session Replay (`replaysSessionSampleRate`/`replaysOnErrorSampleRate` non renseignés → 0) : bonne décision, évite le double enregistrement.
@@ -206,15 +236,18 @@
 - Git : arbre propre sur la cible, 1 seul commit `0256f3a`, aucune route n'importe ce fichier (chargement auto Next), seul point d'appel client = `src/app/global-error.tsx:19`.
 
 ## QA
+
 - Aucun fichier `src/` modifié → QA code non requis. Re-QA du tree avant commit 4 : tests OK (446/446), `tsc --noEmit` OK, `npm.cmd run build` OK (Next 16.5.3, 115/115 pages) ; `npm.cmd run lint` ÉCHEC sur `scripts/coord-io.ts:15` (import `dirname` inutilisé) — fichier UNTRACKED d'un autre agent, hors périmètre 23VR, signalé à COORD1 (bloquant CI tant que non corrigé) ; mémoire 4881064 kB.
 
 ## Commit
+
 - Commit 1 : `8679baf` (tour 1, T-037).
 - Commit 2 : `1b7a0fb` (tour 2, creer-administrateur).
 - Commit 3 : `979fd32` + `6ebddb1` (tour 3, sentry.server.config.ts).
 - Commit 4 : 2dcef7d — `docs(coord): audit P1 src/instrumentation-client.ts + clôture tour 4 (23VR)` (renseigné après exécution, cf. commit final du rapport).
 
 ## Questions pour COORD1 (suite)
+
 11. GO pour appliquer T-033 côté client : `beforeSend`/`beforeSendTransaction` réutilisant `masquerSecrets` sur `src/instrumentation-client.ts` + `src/sentry.server.config.ts` + `src/app/global-error.tsx` ?
 12. Arbitrage RGPD : gate de consentement sur Sentry (cohérent avec OpenReplay) OU délibération « supervision d'erreurs strictement nécessaire » archivée dans D12/README ? À trancher avant tout code.
 13. GO pour `dataCollection: { userInfo/cookies/httpHeaders/urlQueryParams: false }` + correction du commentaire faux, de `README.md:565-568` et de `sentry.server.config.ts:15-17` ?
@@ -225,6 +258,7 @@
 # Tour 5 — audit P1 de repli : `src/db/creer-editeur.ts`
 
 ## Tâche / périmètre
+
 - Repli lecture seule : `src/db/creer-editeur.ts` (64 lignes, script `npm run db:creer-editeur` / `tsx`).
 - Éligibilité prouvée : `grep -il "creer-editeur" docs/lock-*.md` vide ; aucun lock actif ne couvre `src/db/*` (lock `23vr-creer-admin` cible un fichier différent) ; hors zones interdites ; jamais audité (1 seul commit `52e9745`, seules mentions = contexte dans mon rapport).
 - Lock d'audit : `docs/lock-audit-23vr-creer-editeur.md`, libéré en fin de tour.
@@ -233,18 +267,22 @@
 ## Constats
 
 ### P1
+
 - P1-1 (L41-48) — Promotion/écrasement silencieux d'un compte existant, non journalisé (IDENTIQUE au P1-1 du tour 2 sur `creer-administrateur.ts`, quasi copie conforme) : si `EDITEUR_EMAIL` correspond à un compte existant (quel que soit son rôle, y compris compte désactivé), le script force `role: "editeur"`, `actif: true`, écrase `nom` et `motDePasseHash`, avec pour seul feedback `console.log("Mot de passe mis à jour…")`. Aucune écriture dans `audit_log` alors que `consignerAudit` existe « pour toute écriture critique ». L'ancien hash est définitivement perdu. Impact : `EDITEUR_EMAIL=<adresse d'un client>` promeut silencieusement un compte client en rôle MIDAS (lecture/écriture/suppression sur `erreursApplication` + `demandesAmelioration`, MATRICE `autorisation.ts`), sans trace. Recommandation : insert direct `db.insert(auditLog)` (utilisateurId null, chemin `script:db:creer-editeur`), confirmation explicite si rôle ≠ `editeur` (ex. `EDITEUR_CONFIRMER_PROMOTION=OUI`) ou refus code 1 avec ancien rôle affiché, message console rôle avant/après, `nom`/`actif` modifiés uniquement à la création.
 
 ### P2
+
 - P2-2 (L15, 38, 52) — Email non validé ni normalisé : ni `.trim()`, ni `.toLowerCase()`, ni validation de format (le projet n'exporte pas `emailSchema` ; motif maison `z.string().trim().email()` de `utilisateurSchema`). `utilisateurs.email` est `unique` et la contrainte est sensible à la casse → `Admin@X.fr` vs `admin@x.fr` = compte fantôme inatteignable au login, ou échec unique non tracé. Recommandation : normaliser + valider avant `select`/`insert`, `exit(1)` sur échec ; idéalement extraire un `emailSchema` partagé (utilisable aussi par `creer-administrateur.ts` et le login).
 - P2-3 (L33 vs 44) — Aucun contrôle ni trace sur la cible : ce script est le SEUL chemin d'attribution du rôle `editeur` (exclu de l'UI : `utilisateurSchema.role` enum sans `editeur` ; MATRICE `utilisateurs` : écriture réservée à `administrateur`), donc toute personne avec shell + `DATABASE_URL` peut promouvoir n'importe qui sans barrière ni trace. Couplé à P1-1 : exiger domaine d'email explicite ou compte déjà `editeur` avant mise à jour.
 
 ### P3
+
 - P3-4 (L35-55) — SELECT puis UPDATE/INSERT sans transaction ni verrou (TOCTOU ; échec propre sur contrainte `unique` en cas de concurrence ; probabilité faible pour un script one-shot).
 - P3-5 (L26-31) — Longueur ≥ 12 OK mais aucune complexité/entropie ; mot de passe transmis par variable d'env (visible dans `/proc`, `docker inspect`, historique shell).
 - P3-6 (L59-64) — `process.exit()` immédiat après opérations async : `exit(0)` peut tronquer le `console.log` en pipe/CI (opérateur ne voit pas « compte créé ») et coupe postgres.js sans fermeture gracieuse. Recommandation : `process.exitCode`.
 
 ### Info
+
 - Info-7 : SQL 100 % paramétré (Drizzle `eq`/`.values`), aucun `sql` brut — conforme.
 - Info-8 : comparaison avec `creer-administrateur.ts` (tour 2) = structure identique ; le P1 s'applique tel quel aux DEUX scripts ; corrections à faire dans les deux, idéalement en extrayant une fonction partagée (`src/lib/comptes-bootstrap.ts`).
 - Info-9 : rôle `editeur` exclu de l'UI et de la MATRICE (design voulu) ; seul garde-fou réel = discrétion de l'opérateur → d'où l'importance de P1-1. Blast radius : `erreursApplication` + `demandesAmelioration` (lecture/écriture/suppression).
@@ -255,9 +293,11 @@
 - Git : arbre propre sur la cible, 1 seul commit `52e9745`, exécution via `tsx` (`package.json:22`).
 
 ## QA
+
 - Aucun fichier `src/` modifié → QA code non requis. Re-QA du tree avant commit 5 : tests OK (446/446), `tsc --noEmit` OK, `npm.cmd run build` OK (Next 16.5.3, 115/115 pages) ; `npm.cmd run lint` ÉCHEC sur `scripts/coord-io.ts:15` (import `dirname` inutilisé) — fichier UNTRACKED d'un autre agent, hors périmètre 23VR, toujours en défaut, signalé à COORD1 (bloquant CI) ; mémoire 5238236 kB.
 
 ## Commit
+
 - Commit 1 : `8679baf` (tour 1, T-037).
 - Commit 2 : `1b7a0fb` (tour 2, creer-administrateur).
 - Commit 3 : `979fd32` + `6ebddb1` (tour 3, sentry.server.config.ts).
@@ -265,6 +305,7 @@
 - Commit 5 : 1afd709 — `docs(coord): audit P1 src/db/creer-editeur.ts + clôture tour 5 (23VR)`.
 
 ## Questions pour COORD1 (suite)
+
 15. GO pour corriger P1-1 des DEUX scripts de bootstrap (`creer-administrateur.ts` + `creer-editeur.ts`) : journal `audit_log` + confirmation avant promotion silencieuse + message rôle avant/après ? Extraction d'une fonction partagée `src/lib/comptes-bootstrap.ts` avec tests `vi.stubEnv` ?
 16. Faut-il documenter `ADMIN_*` et `EDITEUR_*` dans `.env.example` (règle « toute nouvelle variable ») en distinguant bien les homonymes `EDITEUR_RAISON_SOCIALE` etc. ?
 17. Reste-t-il une tâche A_FAIRE attribuable ou un STOP attendu ? Ma file ne propose plus que des tâches lockées/réservées COORD1 ; je continue les audits sûrs en attendant.
@@ -274,6 +315,7 @@
 # Tour 6 — audit P1 de repli : `src/db/promouvoir-moderateur-communaute.ts`
 
 ## Tâche / périmètre
+
 - Repli lecture seule : `src/db/promouvoir-moderateur-communaute.ts` (45 lignes, script `npm run db:promouvoir-moderateur-communaute`).
 - Éligibilité prouvée : aucun lock ne mentionne le fichier ; locks actifs au contrôle (3ouu-billets-route, c411-materiel-route, t024, t035) ne le couvrent pas ; hors zones interdites ; jamais audité (1 seul commit `ad0a048`, seule autre mention = inventaire de scripts dans un rapport tiers).
 - Lock d'audit : `docs/lock-audit-23vr-promouvoir-moderateur.md`, libéré en fin de tour.
@@ -282,12 +324,15 @@
 ## Constats
 
 ### P1
+
 - P1-1 (L33-37) — Promotion de rôle non journalisée dans `audit_log` : `UPDATE contributeurs_communaute SET role = 'moderateur'` sans aucune trace (alors que `consignerAudit` est la convention « toute écriture critique »). 3e occurrence du même défaut que les tours 2 (`creer-administrateur.ts`) et 5 (`creer-editeur.ts`). Impact : élévation de privilège sur le registre central sans trace (qui/quand/avant-après) ; le journal append-only ne retracera jamais ces promotions. Recommandation : insert `audit_log` dans la MÊME transaction que l'UPDATE (`action: modification`, `table: contributeurs_communaute`, `entiteId`, `avant {role: contributeur}`, `apres {role: moderateur}`, `utilisateurRole: "script_bootstrap"`) ; `consignerAudit` exige un `NextRequest` → helper dédié `consignerAuditScript(tx, …)` ou insert direct.
 
 ### P2
+
 - P2-2 (L33-37) — UPDATE sans `.returning()` ni lecture du rôle initial, et `console.log` annonce le succès inconditionnellement : 0 ligne affectée = message mensonger ; impossible de distinguer « déjà modérateur » (rejeu anodin) d'une promotion réelle ; aucun retour sur l'ancien rôle. Recommandation : `.returning()` + SELECT du rôle, branches explicites, `exit(1)` si 0 ligne.
 
 ### P3
+
 - P3-3 (L13-18, `env.ts:150`) — `MODERATEUR_EMAIL` non validée (présence seule) : `eq()` sensible à la casse, inscription qui ne normalise pas → « aucun compte » trompeur ; recommandation `z.string().trim().email()` + minuscules avant SELECT.
 - P3-4 (L26-31) — Champ `actif` de la cible jamais contrôlé (aujourd'hui inerte : 0 écriture de `contributeurs_communaute.actif` dans le code, contrôle mort signalé T14) ; si l'activation est implémentée un jour, la promotion contournerait la désactivation.
 - P3-5 (L20-36) — SELECT puis UPDATE non atomiques, sans transaction ni verrou (TOCTOU négligeable en mono-opérateur).
@@ -295,6 +340,7 @@
 - P3-7 (L5-10) — Procédure de révocation absente de l'en-tête : aucun UI ni script inverse → rétrogradation par SQL brut seulement, et le rôle embarqué dans le JWT 12 h fait perdurer les droits jusqu'à expiration du jeton.
 
 ### Info
+
 - Info-8 : `role: "moderateur"` est EN DUR — aucune promotion arbitraire possible (enum `role_communaute` = contributeur/moderateur uniquement, table hors `utilisateurs`) → réponse explicite : pas de risque de promotion vers un rôle ERP/admin.
 - Info-9 : SQL 100 % paramétré (Drizzle `eq`) — pas d'injection via l'email.
 - Info-10 : codes de sortie cohérents (`exit(1)` env absente / compte introuvable / exception) ; réserve `fermerDb()` non appelé.
@@ -307,9 +353,11 @@
 - Git : arbre propre, 1 seul commit `ad0a048`, aucun test dédié.
 
 ## QA
+
 - Aucun fichier `src/` modifié → QA code non requis. Re-QA du tree avant commit 6 : lint OK, tests OK (446/446), `tsc --noEmit` OK, `npm.cmd run build` OK (Next 16.5.3, 115/115 pages) — chaîne CI entièrement verte (l'erreur lint sur `scripts/coord-io.ts` a été corrigée par son propriétaire entre-temps) ; mémoire 5022984 kB.
 
 ## Commit
+
 - Commit 1 : `8679baf` (tour 1, T-037).
 - Commit 2 : `1b7a0fb` (tour 2, creer-administrateur).
 - Commit 3 : `979fd32` + `6ebddb1` (tour 3, sentry.server.config.ts).
@@ -318,7 +366,8 @@
 - Commit 6 : 7829643 — `docs(coord): audit P1 src/db/promouvoir-moderateur-communaute.ts + cloture tour 6 (23VR).`
 
 ## Questions pour COORD1 (suite)
-18. Le défaut « promotion non journalisée dans `audit_log » apparaît sur 3 scripts (`creer-administrateur`, `creer-editeur`, `promouvoir-moderateur-communaute`). GO pour un chantier transverse unique : helper `consignerAuditScript` + journalisation + confirmation avant promotion, avec tests `vi.stubEnv` ?
+
+18. Le défaut « promotion non journalisée dans `audit_log » apparaît sur 3 scripts (`creer-administrateur`, `creer-editeur`, `promouvoir-moderateur-communaute`). GO pour un chantier transverse unique : helper `consignerAuditScript`+ journalisation + confirmation avant promotion, avec tests`vi.stubEnv` ?
 19. Faut-il documenter `db:promouvoir-moderateur-communaute` (et `db:creer-editeur`) dans README/AGENTS.md, et prévoir une procédure de révocation du rôle modérateur (SQL documenté ou script miroir) ?
 20. STOP attendu ? La file ne propose toujours que des tâches lockées/réservées COORD1 ; je continue les audits sûrs en l'absence d'arbitrage.
 21. Résultat de la vérification d'ACK en fin de tour 6 : ACK ABSENT — aucune ligne `ACK COORD1` ciblant `coord-20261230-161304-23VR` dans `docs/coord-log.md` ni `docs/phase1-coord-log.md` (vérifié à l'étape 0 du présent tour).
@@ -328,6 +377,7 @@
 # Tour 7 — prise de tâche T-048b (config) + analyse préalable → BLOQUÉ
 
 ## Tâche / périmètre
+
 - Tâche prise : **T-048b** (P1) — « injection du secret `BREVO_QUOTA_CLE_INTERNE` (absent des compose/provisioning → 500 ou silence en déploiement réel) ; revérification du commit `6cba7bb` ».
 - Justification du choix : 11 des 12 tâches `A_FAIRE` exigent une modification de code → GO COORD1 requis (et ACK toujours absent) ; T-048b est la SEULE tâche 100 % config, non lockée, hors zones interdites.
 - Lock : `docs/lock-t048b-brevo-quota-cle-interne.md` (posé 16:20:00Z, maintenu — statut « locké, BLOQUÉ en attente arbitrage »).
@@ -335,6 +385,7 @@
 - **Aucun fichier de déploiement modifié, aucun commit.**
 
 ## Analyse préalable (lecture seule) — faits et preuves
+
 1. **Lecture de la variable** : uniquement `src/app/api/brevo/reserver-envoi/route.ts:88` (`process.env.BREVO_QUOTA_CLE_INTERNE` via `cleInterneUtilisable()` : refuse vide, < 32 caractères, placeholders) + déclaration `src/lib/env.ts:94` (type `secret`, optionnel → jamais fatal). **Fail-closed** : 500 `{ error: "Configuration serveur incomplète" }` (`route.ts:89-97`), aucun fallback.
 2. **La route tourne sur le REGISTRE CENTRAL** : en-tête `route.ts:8-12` (« appelé par chaque conteneur client », arbitre un quota commun), `README.md:86-92`, `src/proxy.ts:55-57`, `docs/lacunes-secrets.md:15`, `docs/runbook-deploiement-prod.md:73` (« registre uniquement »). Aucun relais client (grep `reserver-envoi` → 0 `fetch`).
 3. **État des manifestes** : grep `BREVO` sur tous les `*.yml` → **0 correspondance**. `docker-compose.yml` (dev) : bloc `environment:` l.67-84, aucun `env_file` → le `.env` n'est pas injecté. `docker-compose.prod.yml` : l.15-49, `BREVO_*` absent. `scripts/provisionner-client.sh` : `BREVO_*` absent (conforme). `infra/docker-compose.registre.yml` : pas de `BREVO_*` en `environment:` MAIS `env_file: .env.registre` (l.128-129) → le secret y arrive si le runbook §2.2 est suivi (`runbook:132,163` écrit `BREVO_QUOTA_CLE_INTERNE` dans `infra/.env.registre`). `.env.example:7-10,23-24` : déclaré avec la mention « uniquement sur le registre central ».
@@ -346,31 +397,97 @@
 ## Constats
 
 ### P1
+
 - Aucun nouveau P1 côté code. **P1 de coordination** : le critère de preuve de T-048b (« variable présente dans `.env.example` + compose + provisioning ») est **inexécutable sans faute d'étanchéité** : injecter `BREVO_QUOTA_CLE_INTERNE` dans `docker-compose.yml` / `docker-compose.prod.yml` / `provisionner-client.sh` propagerait un secret central-only vers les conteneurs clients, en violation de `AGENTS.md:24`, `docs/lacunes-secrets.md:23-24,73-76`, `docs/env-matrix.md:6`, `docs/runbook-deploiement-prod.md:73`.
 
 ### P2
+
 - P2-A : la « 500 en déploiement réel » annoncée par la tâche **n'existe pas** sur le chemin registre prod conforme au runbook (`env_file` l.128-129) ; elle subsiste en dev (`docker-compose.yml` sans `env_file`) et pour tout déploiement hors runbook. La tâche est peut-être à requalifier en « contrôle explicite + documentation ».
 - P2-B : ajout de `${BREVO_QUOTA_CLE_INTERNE:-}` dans `docker-compose.yml` (dev) ne résoudrait rien (le placeholder `changez-moi…` est refusé par `cleInterneUtilisable` → 500 identique) ET serait propagé aux clients via `provisionner-client.sh:87-88`.
 
 ### P3
+
 - P3-C : 0 émetteur de `x-signature-client` dans `src/` → même avec le secret, la liaison HMAC reste muet (hors périmètre T-048b mais bloque l'objectif).
 - P3-D : 500 vs 503 (`route.ts:95` vs patron `src/lib/cle-interne.ts`) ; comparaison timing-safe dupliquée à factoriser.
 - P3-E : aucun test de route brevo (à écrire sur le patron `cles-api/route.test.ts`).
 
 ### Info
+
 - La cible d'insertion techniquement cohérente serait `infra/docker-compose.registre.yml` (ligne `BREVO_QUOTA_CLE_INTERNE: ${BREVO_QUOTA_CLE_INTERNE:-}` dans `environment:`, l.130-131) + mise à jour de `README.md:498-506` et `docs/lacunes-secrets.md:18` — **non effectuée, en attente d'arbitrage**.
 - Séquence déjà recommandée ailleurs (`docs/coord-audit-brevo-20261230.md:72`) : déclarer `BREVO_QUOTA_SECRET_CLIENT` (env.ts + .env.example + injection registre) → passage en fail-closed → émetteur `x-signature-client`.
 
 ## QA
+
 - Aucun fichier modifié → QA code non requis. Re-QA du tree avant commit 7 : lint OK, tests OK (502/502), `tsc --noEmit` OK, `npm.cmd run build` OK (Next 16.5.3, 115/115 pages) ; échecs transitoires observés pendant la passe appartenaient à d'autres agents (universign-webhook.test, licence/verifier/route.test, previsionnel-tresorerie) et ont été corrigés par leurs propriétaires ; mémoire 4603676 kB.
 
 ## Commit
+
 - Commits 1 à 6 : `8679baf`, `1b7a0fb`, `979fd32`+`6ebddb1`, `2dcef7d`+`cd514bd`, `1afd709`+`ee17886`, `7829643`+`173042d`.
 - Commit 7 : 5ee87e6 — `docs(coord): T-048b analyse + cloture tour 7 (23VR).`
 
 ## Questions pour COORD1 (suite)
+
 22. **Arbitrage T-048b** : le critère « variable dans compose + `provisionner-client.sh` » contredit la règle central-only. Options : (a) restreindre l'injection à `infra/docker-compose.registre.yml` + `.env.example` et corriger le critère de preuve de la tâche ; (b) maintenir le critère tel quel (ce qui impose une faute d'étanchéité — déconseillé) ; (c) requalifier T-048b en « contrôle explicite + mise à jour README/lacunes-secrets ». Laquelle ?
 23. Faut-il corriger au passage `README.md:498-503` (faux sur `STRIPE_WEBHOOK_SECRET`) et `docs/lacunes-secrets.md:18` (désuet depuis `8876379`) ?
 24. Faut-il activer la liaison HMAC en déclarant `BREVO_QUOTA_SECRET_CLIENT` (env.ts + .env.example + injection registre), puis passer le contrôle en **fail-closed** et ajouter l'émetteur `x-signature-client` côté conteneur client ? (séquence : `docs/coord-audit-brevo-20261230.md:72`)
 25. Le lock T-048b reste-t-il le mien en attendant, ou le rétrogradez-vous / le transférez-vous ?
 26. Les 11 autres tâches `A_FAIRE` (T-042, T-045, T-046a/b, T-047, T-048a/d/e/g/h) exigent toutes du code → GO COORD1 attendu ; sans GO je reste en audits lecture seule. Un STOP est-il attendu ?
+
+---
+
+# Tour 8 — audit P1 de repli : `src/scripts/initialiser-plateformes-diffusion.ts`
+
+## Tâche / périmètre
+
+- Repli lecture seule : `src/scripts/initialiser-plateformes-diffusion.ts` (68 lignes, script `npm run db:init-diffusion`).
+- Éligibilité prouvée : aucun lock ne mentionne le fichier (`src/scripts/*` non couvert, seul `lock-audit-c411-scripts-coord` libéré porte sur `scripts/coord-*`) ; hors zones interdites ; jamais audité (0 section « Audit P1 » dans `docs/`, seules mentions = mon rapport + une question ouverte de `conflits.md:18`).
+- Lock d'audit : `docs/lock-audit-23vr-init-diffusion.md`, libéré en fin de tour.
+- Candidats écartés avec preuve : `src/db/seed.ts` (déjà audité : « seed non idempotent » P2-6), `src/db/seed-demo.ts` (lock actif `lock-audit-c411-seed-demo`), `src/scripts/traduire-interface.ts` (partiellement couvert par l'audit i18n), `src/scripts/ack-monitor.ts` (dette CI connue).
+- Contrôle mémoire : 4035448 kB (> 2500000).
+- Aucun fichier `src/` modifié, aucun commit code.
+
+## Constats
+
+### P1
+
+- Aucun. Script strictement additif (INSERT uniquement, `onConflictDoNothing` côté lignes), SQL 100 % paramétré, aucun secret ni valeur codée dangereuse, aucune écriture destructive.
+
+### P2
+
+- P2-1 (L43-59) — Backfill incomplet : le test `limit(1)` n'appelle `creerLignesDiffusionPourEvenement` que si l'événement a ZÉRO ligne → un événement partiellement couvert (plateforme ajoutée ensuite via l'UI) reste avec un dénominateur d'avancement faux, alors que l'en-tête et `README.md:41-43` promettent « crée les lignes manquantes ». Recommandation : appel inconditionnel (la fonction est déjà idempotente, `diffusion.ts:63-76`, `onConflictDoNothing` sur l'unique `(evenementId, plateformeId)`), ce qui supprime aussi le SELECT préalable.
+- P2-2 (L29-40) — Résurrection de plateformes supprimées par un client (multi-tenant) : l'idempotence repose sur l'égalité EXACTE du nom ; un administrateur client peut retirer/renommer une plateforme (D1, `schema-metier.ts:150-155`, `DELETE`/`PATCH /api/diffusion-plateformes/[id]`) → tout re-lancement réinsère la ligne par défaut avec `obligatoire: true, ordre: 4, actif: true`, contredisant la config volontaire du client et modifiant le dénominateur d'avancement + `doitMarquerCommunicationLancee` (`diffusion.ts:99-114`) des futurs événements. Recommandation : documenter « ne pas relancer après customisation », ou drapeau `--forcer-defauts` désactivé par défaut, ou ne réinsérer que si la table est vide. (Unicité préservée : `actif=false` est correctement ignoré, seule la suppression pose problème.)
+
+### P3
+
+- P3-3 (L29-40) — select-then-insert hors transaction (TOCTOU) : deux exécutions simultanées → violation 23505 → `exit(1)` en milieu de parcours (état partiel). Recommandation : `db.transaction()` ou `.onConflictDoNothing()` sur l'insert plateformes.
+- P3-4 (L29-59) — Motif N+1 (~2N requêtes) : 1 SELECT par plateforme + 1 SELECT par événement ; une seule requête `where nom in (...)` + diff en mémoire suffirait après correction de P2-1.
+- P3-5 (L63-68) — `process.exit()` sans `fermerDb()` alors que le helper existe (`src/db/index.ts:27-33`) : coupure nette du pool postgres.js.
+- P3-6 — Non-conformité au pattern « fonctions pures + tests » : `initialiser()` non exportée, aucun `src/scripts/*.test.ts`, logique et jeu de plateformes non vérifiés par CI.
+- (comptabilisé avec P3-3) Aucun filtre `archive` (Info-10) et catch global sans étape en cours (Info-12) sont notés en Info ci-dessous.
+
+### Info
+
+- Info-7 : SQL 100 % paramétré (Drizzle `eq`/`.values`), aucun `sql.raw`.
+- Info-8 : les 9 valeurs par défaut sont des libellés métier (fiche technique 27/12/2026), pas de tokens/identifiants/URL ; nuance : la donnée métier vit dans un script plutôt que dans `db:seed`/migration.
+- Info-9 : aucune variable d'env lue directement ; `DATABASE_URL` lue paresseusement par `src/db/index.ts:15` (erreur claire → `exit(1)`), documentée `.env.example:4`.
+- Info-10 : aucun filtre `archive` — tous les événements balayés (cohérent avec un backfill additif, à noter si le volume grandit).
+- Info-11 : **pas de `client_id`, conforme** (isolation par base dédiée) ; la cible est définie par `DATABASE_URL`. Aucune écriture possible sur le registre central (tables `schema-metier` absentes → erreur → `exit(1)`).
+- Info-12 : codes de sortie `0`/`1` corrects, catch global présent, log en français ; le catch affiche l'erreur brute sans l'étape en cours (plateformes vs lignes).
+- Info-13 : idempotence globale largement respectée (sous réserve P2-1/P3-3) ; `db:init-diffusion` déjà déclaré « réexécutable sans effet de bord » dans l'UAT (`docs/coord-coord-20261230-013937-LxHq-t018-uat.md:77`).
+- Git : arbre propre, 1 seul commit `9868eb6`, script déclaré `package.json:23`, aucun test dédié.
+
+## QA
+
+- Aucun fichier `src/` modifié → QA code non requis. Re-QA du tree (2 passes, dont une après attente 90 s) : lint OK, `tsc --noEmit` OK, `npm.cmd run build` OK (Next 16.5.3) ; `npm.cmd test` = 24 échecs sur 571 — TOUS sur 3 fichiers de test NON TRACKÉS d'autres agents (`store/commandes/[id]/rembourser/route.test.ts`, `store/commandes/[id]/paiement/route.test.ts`, `brevo/reserver-envoi/route.test.ts` : les routes renvoient 403 vs statuts attendus, tests et code bougent en parallèle) ; AUCUNE imputable à 23VR (aucun fichier hors `docs/` modifié par ce coordinateur) ; mémoire 4006508 kB.
+
+## Commit
+
+- Commits 1 à 7 : `8679baf`, `1b7a0fb`, `979fd32`+`6ebddb1`, `2dcef7d`+`cd514bd`, `1afd709`+`ee17886`, `7829643`+`173042d`, `5ee87e6`+`7c3015a`.
+- Commit 8 : à renseigner — `docs(coord): audit P1 initialiser-plateformes-diffusion + cloture tour 8 (23VR).`
+
+## Questions pour COORD1 (suite)
+
+27. GO pour corriger P2-1 (appel inconditionnel de `creerLignesDiffusionPourEvenement`, idempotence déjà prouvée) et P2-2 (documenter l'interdiction de relancer après customisation client, ou drapeau `--forcer-defauts`) sur `src/scripts/initialiser-plateformes-diffusion.ts` ?
+28. Le script est-il encore censé être relancé en production après customisation client ? (si non, la question 27 se limite à P2-1)
+29. Un STOP est-il attendu ? Mes 7 tours sont consignés ; les 11 tâches restantes exigent un GO que je n'ai pas (ACK COORD1 toujours absent).
+30. La QA n'est pas totalement verte : 24 tests en échec sur 3 fichiers de test non trackés d'autres agents (routes renvoyant 403). Faut-il que je m'abstienne de commiter tant que la suite n'est pas verte, ou le commit docs est-il autorisé sur la base lint/tsc/build verts ? Réponse appliquée : commit docs effectué sur la base lint/tsc/build verts, cause externe documentée.

@@ -4,7 +4,8 @@
 - tâche/slug : T-037 — fix P1 masquage stack
 - fichier cible : src/lib/erreurs.ts
 - horodatage : 2026-12-30T17:15:00+01:00
-- statut : locké
+- statut : libéré (tâche FAIT prouvée — clôture COORD1 à 2026-12-30T19:19:20.8543768+01:00)
+- Libéré par : COORD1 — vague 3 (contrôle file vs locks)
 - rapport : docs/coord-coord-20261230-015321-2983-report.md
 
 ## Historique

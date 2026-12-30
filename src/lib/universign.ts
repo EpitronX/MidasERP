@@ -13,6 +13,34 @@
 // place le champ, plutôt que des coordonnées x/y fixes qui dépendraient
 // de la mise en page de chaque document.
 
+// --- Bornes et constantes (T-050) -----------------------------------------
+
+// Délai maximal par appel sortant vers Universign, constant et documenté :
+// 10 s, en cohérence avec le standard du repo (3-10 s, cf. AbortSignal.timeout
+// de src/lib/webhooks.ts, registre-cache.ts, cles-api-registre.ts,
+// modules-client.ts, sav-registre.ts). Le signal couvre aussi la lecture du
+// corps de réponse (text/json/arrayBuffer), donc l'ensemble des échanges du
+// fichier : pas de socket maintenue ouverte au-delà du délai (les timeouts
+// par défaut d'undici iraient jusqu'à ~300 s).
+const DELAI_APPEL_UNIVERSIGN_MS = 10_000;
+
+// Bornes d'entrée : les identifiants sont interpolés dans l'URL appelée
+// (injection de chemin/paramètre à écarter), les autres champs sont envoyés
+// tels quels au prestataire. Aucun schéma zod n'est importé ici (le fichier
+// est autonome, zéro dépendance) : bornes locales.
+const LONGUEUR_MAX_ID = 128;
+const ID_RE = /^[A-Za-z0-9_-]+$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const LONGUEUR_MAX_EMAIL = 254;
+const LONGUEUR_MAX_TEXTE = 200; // nom de document/transaction, nom complet
+const LONGUEUR_MAX_ANCRE = 500; // ancre textuelle du gabarit PDF
+const LONGUEUR_MAX_CHEMIN = 500;
+const LONGUEUR_MAX_URL_BASE = 300;
+const LANGUE_RE = /^[a-zA-Z]{2}([_-][a-zA-Z]{2,4})?$/; // fr, en, fr-FR…
+const TAILLE_MAX_FICHIER_OCTETS = 20 * 1024 * 1024; // 20 Mo (PDF contractuel)
+const LONGUEUR_MAX_CORPS_ERREUR = 300; // corps d'erreur du prestataire tronqué
+const NBR_MAX_SIGNATAIRES = 10;
+
 export interface SignataireUniversign {
   email: string;
   nomComplet?: string;
@@ -44,30 +72,110 @@ export function universignConfigure(): boolean {
 // UNIVERSIGN_API_URL=https://api.alpha.universign.com/v1 (environnement
 // alpha / bac à sable d'Universign).
 function universignBase(): string {
-  return process.env.UNIVERSIGN_API_URL || "https://api.universign.com/v1";
+  const base = process.env.UNIVERSIGN_API_URL || "https://api.universign.com/v1";
+  // L'URL est validée par src/lib/env.ts (urlHttp) si le module est chargé,
+  // mais ce fichier lit process.env directement : garde locale fail-closed
+  // (longueur bornée, schéma http(s) uniquement — aucun `javascript:`, etc.).
+  if (base.length > LONGUEUR_MAX_URL_BASE || !/^https?:\/\//.test(base)) {
+    throw new Error(
+      "UNIVERSIGN_API_URL invalide : un http(s):// de 300 caractères maximum est attendu",
+    );
+  }
+  return base;
 }
 
 function universignCle(): string {
   const cle = process.env.UNIVERSIGN_API_KEY;
+  // Dégradation silencieuse documentée (règle D13) : si la variable est
+  // absente, universignConfigure() renvoie false et l'appelant saute
+  // l'étape de signature électronique sans bloquer le flux principal
+  // (cf. src/app/api/documents/[id]/signature/route.ts qui renvoie un 500
+  // JSON explicite). Ce throw n'intervient que si un appel est lancé
+  // malgré l'absence de clé (erreur de programmation) : message homogène
+  // en français, sans valeur d'environnement ni URL.
   if (!cle) {
     throw new Error("UNIVERSIGN_API_KEY n'est pas défini");
   }
   return cle;
 }
 
+// Aucune URL complète ne doit fuiter dans les messages d'erreur : le corps
+// renvoyé par le prestataire peut contenir des liens internes. Tronqué à
+// LONGUEUR_MAX_CORPS_ERREUR pour éviter de faire grossir l'erreur sans borne.
+function formaterCorpsErreur(corps: string): string {
+  return corps
+    .replace(/https?:\/\/\S+/g, "[URL masquée]")
+    .slice(0, LONGUEUR_MAX_CORPS_ERREUR);
+}
+
+function verifierIdUniversign(valeur: string, libelle: string): string {
+  if (valeur.length === 0 || valeur.length > LONGUEUR_MAX_ID || !ID_RE.test(valeur)) {
+    throw new Error(
+      `${libelle} est invalide : 1 à ${LONGUEUR_MAX_ID} caractères (lettres, chiffres, - et _) attendus`,
+    );
+  }
+  return valeur;
+}
+
+function verifierTexteUniversign(valeur: string, libelle: string, maximum: number): string {
+  const texte = valeur.trim();
+  if (texte.length === 0 || texte.length > maximum) {
+    throw new Error(`${libelle} est invalide : 1 à ${maximum} caractères attendus`);
+  }
+  return texte;
+}
+
+function verifierEmailUniversign(valeur: string): string {
+  const email = valeur.trim();
+  if (email.length > LONGUEUR_MAX_EMAIL || !EMAIL_RE.test(email)) {
+    throw new Error(`L'adresse e-mail du signataire est invalide (${LONGUEUR_MAX_EMAIL} caractères maximum)`);
+  }
+  return email;
+}
+
+function verifierLangueUniversign(valeur: string): string {
+  if (!LANGUE_RE.test(valeur)) {
+    throw new Error("La langue est invalide : un code ISO court est attendu (ex. fr, en, fr-FR)");
+  }
+  return valeur;
+}
+
 async function appelUniversign(chemin: string, options: RequestInit = {}): Promise<Response> {
-  const reponse = await fetch(`${universignBase()}${chemin}`, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${universignCle()}`,
-      "Content-Type": "application/json",
-      ...(options.headers ?? {}),
-    },
-  });
+  // Garde défensive : le chemin est construit internelement à partir
+  // d'identifiants déjà validés, mais il ne doit jamais contenir d'espace
+  // ni échapper du préfixe de base.
+  if (!chemin.startsWith("/") || chemin.length > LONGUEUR_MAX_CHEMIN || /\s/.test(chemin)) {
+    throw new Error("Chemin d'appel Universign invalide");
+  }
+
+  const base = universignBase();
+  const cle = universignCle();
+
+  let reponse: Response;
+  try {
+    reponse = await fetch(`${base}${chemin}`, {
+      ...options,
+      // Timeout constant documenté (voir DELAI_APPEL_UNIVERSIGN_MS) : le
+      // signal est propagé à la lecture du corps, donc l'échange complet est
+      // borné à 10 s.
+      signal: AbortSignal.timeout(DELAI_APPEL_UNIVERSIGN_MS),
+      headers: {
+        Authorization: `Bearer ${cle}`,
+        "Content-Type": "application/json",
+        ...(options.headers ?? {}),
+      },
+    });
+  } catch {
+    // Message homogène en français, sans cause ni URL complète : la cause
+    // undici (TimeoutError/DNS) contiendrait l'URL complète du prestataire.
+    throw new Error(
+      `Universign ${chemin} injoignable : délai de ${DELAI_APPEL_UNIVERSIGN_MS} ms dépassé ou erreur réseau`,
+    );
+  }
 
   if (!reponse.ok) {
     const corps = await reponse.text();
-    throw new Error(`Universign ${chemin} a échoué (${reponse.status}) : ${corps}`);
+    throw new Error(`Universign ${chemin} a échoué (${reponse.status}) : ${formaterCorpsErreur(corps)}`);
   }
 
   return reponse;
@@ -98,19 +206,45 @@ export async function creerDemandeSignature(
   if (demande.signataires.length === 0) {
     throw new Error("Au moins un signataire est requis");
   }
+  if (demande.signataires.length > NBR_MAX_SIGNATAIRES) {
+    throw new Error(`Trop de signataires : ${NBR_MAX_SIGNATAIRES} au maximum`);
+  }
 
-  const champs = demande.signataires.map((signataire, index) => ({
+  // Bornes d'entrée (T-050) : champs métier envoyés au prestataire.
+  const nomDocument = verifierTexteUniversign(demande.nomDocument, "Le nom du document", LONGUEUR_MAX_TEXTE);
+  if (demande.fichier.length === 0) {
+    throw new Error("Le fichier à faire signer est vide");
+  }
+  if (demande.fichier.length > TAILLE_MAX_FICHIER_OCTETS) {
+    throw new Error("Le fichier à faire signer dépasse la taille maximale de 20 Mo");
+  }
+  const langue = demande.langue !== undefined ? verifierLangueUniversign(demande.langue) : "fr";
+  const nomTransaction =
+    demande.nomTransaction !== undefined
+      ? verifierTexteUniversign(demande.nomTransaction, "Le nom de la transaction", LONGUEUR_MAX_TEXTE)
+      : undefined;
+
+  const signataires = demande.signataires.map((signataire) => ({
+    email: verifierEmailUniversign(signataire.email),
+    nomComplet:
+      signataire.nomComplet !== undefined
+        ? verifierTexteUniversign(signataire.nomComplet, "Le nom complet du signataire", LONGUEUR_MAX_TEXTE)
+        : undefined,
+    ancreChamp: verifierTexteUniversign(signataire.ancreChamp, "L'ancre de signature", LONGUEUR_MAX_ANCRE),
+  }));
+
+  const champs = signataires.map((signataire, index) => ({
     id: `champ_${index}`,
     type: "signature",
     anchor: signataire.ancreChamp,
   }));
 
-  const signatures = demande.signataires.map((_signataire, index) => ({
+  const signatures = signataires.map((signataire, index) => ({
     field: `champ_${index}`,
-    signer: demande.signataires[index].email,
+    signer: signataire.email,
   }));
 
-  const participants = demande.signataires.map((signataire) => ({
+  const participants = signataires.map((signataire) => ({
     email: signataire.email,
     schedule: [0],
     ...(signataire.nomComplet ? { full_name: signataire.nomComplet } : {}),
@@ -118,11 +252,11 @@ export async function creerDemandeSignature(
 
   const corps = {
     autostart: true,
-    name: demande.nomTransaction ?? demande.nomDocument,
-    language: demande.langue ?? "fr",
+    name: nomTransaction ?? nomDocument,
+    language: langue,
     documents: [
       {
-        name: demande.nomDocument,
+        name: nomDocument,
         content: demande.fichier.toString("base64"),
         fields: champs,
       },
@@ -142,12 +276,15 @@ export async function creerDemandeSignature(
 export async function obtenirStatutTransaction(
   transactionId: string,
 ): Promise<TransactionUniversign> {
-  const reponse = await appelUniversign(`/transactions/${transactionId}`);
+  // Identifiant interpolé dans l'URL : format strict (anti-injection).
+  const id = verifierIdUniversign(transactionId, "L'identifiant de transaction");
+  const reponse = await appelUniversign(`/transactions/${id}`);
   return versTransaction((await reponse.json()) as ReponseTransactionUniversign);
 }
 
 export async function annulerTransaction(transactionId: string): Promise<void> {
-  await appelUniversign(`/transactions/${transactionId}/cancel`, { method: "POST" });
+  const id = verifierIdUniversign(transactionId, "L'identifiant de transaction");
+  await appelUniversign(`/transactions/${id}/cancel`, { method: "POST" });
 }
 
 // Télécharge le document signé. Par défaut via /archives (recommandé par
@@ -160,9 +297,11 @@ export async function telechargerDocumentSigne(
   documentId: string,
   options: { immediat?: boolean } = {},
 ): Promise<Buffer> {
+  const idTransaction = verifierIdUniversign(transactionId, "L'identifiant de transaction");
+  const idDocument = verifierIdUniversign(documentId, "L'identifiant de document");
   const chemin = options.immediat
-    ? `/transactions/${transactionId}/archive/documents/${documentId}/download`
-    : `/archives/${transactionId}/documents/${documentId}/download`;
+    ? `/transactions/${idTransaction}/archive/documents/${idDocument}/download`
+    : `/archives/${idTransaction}/documents/${idDocument}/download`;
   const reponse = await appelUniversign(chemin);
   return Buffer.from(await reponse.arrayBuffer());
 }
@@ -173,10 +312,11 @@ export async function telechargerAttestation(
   transactionId: string,
   options: { langue?: string; annuleeOuExpiree?: boolean } = {},
 ): Promise<Buffer> {
-  const langue = options.langue ?? "fr";
+  const idTransaction = verifierIdUniversign(transactionId, "L'identifiant de transaction");
+  const langue = options.langue !== undefined ? verifierLangueUniversign(options.langue) : "fr";
   const chemin = options.annuleeOuExpiree
-    ? `/transactions/${transactionId}/requester-attestation?lang=${langue}`
-    : `/archives/${transactionId}/requester-attestation?lang=${langue}`;
+    ? `/transactions/${idTransaction}/requester-attestation?lang=${langue}`
+    : `/archives/${idTransaction}/requester-attestation?lang=${langue}`;
   const reponse = await appelUniversign(chemin);
   return Buffer.from(await reponse.arrayBuffer());
 }

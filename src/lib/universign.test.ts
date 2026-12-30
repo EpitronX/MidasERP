@@ -194,3 +194,73 @@ describe("telechargerAttestation", () => {
     );
   });
 });
+
+// Garanties T-050 : timeout sur l'appel sortant, bornes d'entrée et
+// normalisation des erreurs (aucune URL complète ni secret fuités).
+describe("T-050 — timeout, bornes et erreurs", () => {
+  it("transmet un AbortSignal.timeout au fetch", async () => {
+    vi.stubEnv("UNIVERSIGN_API_KEY", "abc123");
+    const fetchSimule = vi
+      .fn()
+      .mockResolvedValue({ ok: true, json: async () => ({ id: "tx_1", state: "completed" }) });
+    vi.stubGlobal("fetch", fetchSimule);
+
+    await obtenirStatutTransaction("tx_1");
+
+    const signal = fetchSimule.mock.calls[0][1].signal as AbortSignal;
+    expect(signal).toBeInstanceOf(AbortSignal);
+    expect(signal.aborted).toBe(false);
+  });
+
+  it("rejette un identifiant hors format avant tout appel réseau", async () => {
+    vi.stubEnv("UNIVERSIGN_API_KEY", "abc123");
+    const fetchSimule = vi.fn();
+    vi.stubGlobal("fetch", fetchSimule);
+
+    await expect(obtenirStatutTransaction("../admin/secret")).rejects.toThrow(
+      "L'identifiant de transaction est invalide",
+    );
+    expect(fetchSimule).not.toHaveBeenCalled();
+  });
+
+  it("refuse un e-mail de signataire malformé sans appel réseau", async () => {
+    vi.stubEnv("UNIVERSIGN_API_KEY", "abc123");
+    const fetchSimule = vi.fn();
+    vi.stubGlobal("fetch", fetchSimule);
+
+    await expect(
+      creerDemandeSignature({
+        nomDocument: "Contrat",
+        fichier: Buffer.from("pdf"),
+        signataires: [{ email: "pas-un-email", ancreChamp: "Signature :" }],
+      }),
+    ).rejects.toThrow("L'adresse e-mail du signataire est invalide");
+    expect(fetchSimule).not.toHaveBeenCalled();
+  });
+
+  it("masque les URL complètes du corps d'erreur du prestataire", async () => {
+    vi.stubEnv("UNIVERSIGN_API_KEY", "abc123");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 500,
+        text: async () => "erreur interne sur https://intranet.universign.corp/detail",
+      }),
+    );
+
+    await expect(obtenirStatutTransaction("tx_1")).rejects.toThrow("[URL masquée]");
+  });
+
+  it("normalise l'erreur réseau en français sans URL ni cause", async () => {
+    vi.stubEnv("UNIVERSIGN_API_KEY", "abc123");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockRejectedValue(new Error("connect ECONNREFUSED 1.2.3.4:443 sur https://api.universign.com/v1")),
+    );
+
+    await expect(obtenirStatutTransaction("tx_1")).rejects.toThrow(
+      "Universign /transactions/tx_1 injoignable : délai de 10000 ms dépassé ou erreur réseau",
+    );
+  });
+});

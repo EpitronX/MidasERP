@@ -36,6 +36,7 @@ stdout.txt
 null
 scripts/*.diff
 
-# Surcouche générée par scripts/deploy-registre.sh (régénérée à chaque
-# déploiement, cf. commentaire en tête du script)
-infra/docker-compose.registre.yml
+# infra/docker-compose.registre.yml est versionné : c'est la surcouche
+# applicative du registre central (app/db/redis/migrate + labels Traefik),
+# lue par docs/runbook-deploiement-prod.md. Seul infra/.env.registre
+# (secrets, couvert par « .env* » ci-dessus) reste local.

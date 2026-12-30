@@ -61,3 +61,51 @@
 3. Anomalie git a nettoyer : entree parasite `D 0` dans `git status --short` (fichier nomme `0` supprime).
 4. Doublon de locks signale : `docs/lock-t033-erreurs.md` (libere) et `docs/lock-t037-erreurs.md` coexistent pour la meme cible apres renumérotation T-033 → T-037.
 5. Registre eclate : `docs/coord-registry.md` (courant) et `docs/phase1-coord-registry.md` (historique, 58 lignes) coexistent — fusion souhaitee ?
+
+---
+
+# Tour 2 — audit P1 de repli (aucune tâche A_FAIRE non lockée au moment du tour)
+
+## Tâche / périmètre
+- Repli lecture seule : `src/db/creer-administrateur.ts` (62 lignes, script bootstrap `npm run db:creer-admin`).
+- Éligibilité prouvée : aucun lock actif ne couvre `src/db/*` ; hors zones interdites (contacts, documents, prospection, support, webhooks, vitrine, lot25 finance, T-007 auth.ts, T-010 panier) ; aucune mention dans les 245 rapports/docs → jamais audité.
+- Lock d'audit : `docs/lock-audit-23vr-creer-admin.md`, libéré en fin de tour.
+- Contrôle mémoire avant vague : `wmic` → 4097824 kB (> 2500000) → vague parallèle autorisée.
+- Aucun fichier `src/` modifié, aucun commit code.
+
+## Constats
+
+### P1
+- P1-1 (l.39-46) — Promotion de privilèges non contrôlée et non journalisée : si `ADMIN_EMAIL` correspond à un compte existant (n'importe quel rôle, y compris compte désactivé), le script écrase le mot de passe, force `role: "administrateur"` et `actif: true`, remplace le `nom`, sans confirmation, sans contrôle du rôle actuel, sans trace en base (seul un `console.log`). Impact : faute de frappe sur l'email = prise de contrôle d'un compte tiers + promotion admin, non auditable et non réversible (l'ancien hash est perdu). Nuance : comportement documenté (AGENTS.md, runbook) et nécessite déjà shell + `DATABASE_URL` (pouvoir équivalent SQL direct) → défaillance humaine sur un outil à fort pouvoir. Recommandation : journaliser l'opération avec l'ancien rôle/statut avant écrasement, avertissement console explicite, et confirmation (`--confirmer`) si le compte existe avec un rôle ≠ `administrateur`.
+
+### P2
+- P2-1 (l.13-15, 48) — Aucune validation ni normalisation de `ADMIN_EMAIL` (pas de `emailSchema`, pas de lowercase) alors que le login compare par égalité stricte → compte fantôme/inutilisable (401 silencieux).
+- P2-2 (l.44, 54) — Aucune trace d'audit en base pour création/promotion d'un administrateur (uniquement `console.log`, perdu à la rotation/conteneur éphémère). Recommandation : entrée via `src/lib/audit.ts` (action `creation_admin`/`promotion_admin`, jamais le mot de passe ni son hash).
+- P2-3 (l.33-53) — SELECT puis UPDATE/INSERT hors transaction, sans verrou : exécution concurrente → échec sur contrainte `unique` (fail-closed, message technique peu parlant).
+
+### P3
+- P3-1 (l.24) — Longueur ≥ 12 seule, aucune contrôle de complexité/entropie.
+- P3-2 (l.15) — `ADMIN_NOM` non validé (longueur, caractères de contrôle).
+- P3-3 (l.21, 28, 58, 61) — `process.exit()` immédiat : risque de troncature stdout/stderr non flushées ; préférer `process.exitCode`.
+- P3-4 — Aucun test unitaire ; logique inline non extraite en fonction pure testable (non conforme au pattern AGENTS.md).
+
+### Info
+- Fail-closed confirmé : env manquant ou mot de passe < 12 → `exit(1)`, aucun repli silencieux.
+- Hash : `hasherMotDePasse` = scrypt (sel 16 octets, 64 octets, format `sel:hash`), vérification `timingSafeEqual` — KDF solide.
+- Aucune fuite de secret : le mot de passe en clair n'apparaît dans aucun log.
+- Aucune injection SQL : 100 % paramétré via Drizzle (`eq`, `.values`).
+- Écritures atomiques (instruction unique), codes de sortie cohérents (0/1).
+- Jumeau structurel : `src/db/creer-editeur.ts` — même P1-1 applicable, hors périmètre (signalé, non audité).
+- Git : 1 seul commit sur le fichier (`036a326`), arbre `src/db/` propre, aucun test dédié.
+
+## QA
+- Aucun fichier `src/` modifié → QA code non requis.
+- QA docs avant commit : lint → test → tsc → build, résultats consignés dans le rapport du tour 1 (4/4 OK : ESLint propre, 428/428 tests, tsc 0 erreur, build Next 16.5.3 OK — 2 warnings préexistants : `crypto` Edge Runtime dans `src/lib/auth.ts:1`, accès disque dynamique dans `src/app/api/chatter/[id]/pieces-jointes/route.ts:67`).
+
+## Commit
+- Commit 1 : `8679baf` — `docs(coord): T-037 audit P1 erreurs.ts + enregistrement coord-20261230-161304-23VR` (5 fichiers, +82/−3), branche `phase-2-conception-design`.
+- Commit 2 (tour 2) : à renseigner après exécution.
+
+## Questions pour COORD1 (suite)
+6. GO pour corriger P1-1 (journal d'audit + avertissement + confirmation avant promotion silencieuse) sur `src/db/creer-administrateur.ts` ET `src/db/creer-editeur.ts` (même défaut) ?
+7. Souhaitez-vous que j'étende l'audit à `src/db/creer-editeur.ts` ou à `src/sentry.server.config.ts` / `src/scripts/initialiser-plateformes-diffusion.ts` (candidats suivants déjà vérifiés éligibles) ?

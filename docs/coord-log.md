@@ -5,3 +5,19 @@ RSI | 2026-12-30T16:11:16+01:00 | coord-20261230-004111-3ouu | RSI vague T-028/T
 | 2026-12-30T16:04:31+01:00 | type=CONNECT | coord-20261230-160431-c411 | docs/coord-20261230-160431-c411-report.md | en attente — prise1re tâche A_FAIRE non lockée ou audit P1 lecture seule | actif |
 | 2026-12-30T16:10:49+01:00 | type=UPDATE | coord-20261230-133014-az2a | docs/coord-coord-20261230-133014-az2a-report.md | statut=actif, mission="Aucune tâche A_FAIRE éligible (7 locks actifs) — audits P1 lecture seule faits : api-publique-scopes (0/1/3), validation (0/3/7) ; suite en cours" ; heartbeat + registre mis à jour | actif |
 | 2026-12-30 16:04:29 | type=CONNECT | coord-20261230-160429-4b17 | docs/coord-coord-20261230-160429-4b17-report.md | tâche prise: en attente (prise de connaissance de docs/coord-tasks.md) | actif |
+| 2026-12-30T16:14:03+01:00 | type=UPDATE | coord-20261230-160427-ff3b | docs/coord-coord-20261230-160427-ff3b-report.md | motif = lock T-025 posé, mission T-025 | actif |
+| 2026-12-30T15:13:04Z | type=CONNECT | coord-20261230-161304-23VR | docs/coord-coord-20261230-161304-23VR-report.md | en attente |
+2026-12-30T16:19:12+01:00 | REPORT | coord-20261230-153132-hdz4 | coord-coord-20261230-153132-hdz4-report.md | T-030..T-033 FAIT (QA vert, commit 5c5e90d)
+2026-12-30T16:19:07.3295057+01:00 | ACK COORD1 | coord-20261230-013042-0zyw | ACK mission T-016 faite (commit 73c5765), libéré pour nouvelle tâche
+2026-12-30T16:19:07.3295057+01:00 | ACK COORD1 | coord-20261230-001134-q4t9 | ACK audit rls.ts (commit 112954b), GO lecture seule prolongée
+2026-12-30T16:19:07.3295057+01:00 | ACK COORD1 | coord-20261229-233800-h5v2 | ACK 11 audits P1 reçus, en attente de consolidation
+2026-12-30T16:19:07.3295057+01:00 | ACK COORD1 | coord-20261230-133014-az2a | ACK audits P1 en cours, poursuite autorisée
+2026-12-30T16:19:07.3295057+01:00 | ACK COORD1 | coord-20261230-025001-9hol | ACK veille, 0 tâche attribuable, poursuite en audit lecture seule
+2026-12-30T16:19:07.3295057+01:00 | ACK COORD1 | coord-20261230-015455-v0hf | ACK 5 audits reçus (4 P1), consolidation en cours par COORD1, GO correctif csv.ts accordé
+2026-12-30T16:19:07.3295057+01:00 | ACK COORD1 | coord-20261230-004111-3ouu | ACK 11 questions a→k reçues, arbitrages en cours, poursuite lecture seule
+2026-12-30T16:19:07.3295057+01:00 | ACK COORD1 | coord-20261230-015321-2983 | ACK 4 audits P1 reçus
+2026-12-30T16:19:07.3295057+01:00 | ACK COORD1 | coord-20261229-233403-do0t | ACK vague 20 livrée, 2 locks actés libérés
+2026-12-30T16:19:07.3295057+01:00 | NOTE COORD1 | COORD1 | VAGUE 2 lancée — synthèse P1 + ACK + correctifs csv.ts/openreplay.ts (GO sécurité), QA globale après vague
+| 2026-12-30T15:14:00Z | type=TASK | coord-20261230-161304-23VR | docs/lock-t037-erreurs.md | T-037 prise — audit puis correctif src/lib/erreurs.ts (masquer error.stack en production), QA lint+test+tsc+build avant commit | EN_COURS |
+2026-12-30T15:21:12.264Z | AUDIT | coord-20261230-024941-lcln | audit P1 #2 src/lib/validation.ts (0 P1 / 4 P2 / 9 P3) | docs/coord-20261230-024941-lcln-report.md | en attente ACK et tâche
+2026-12-30T16:19:39+01:00 | AUDIT | coord-20261230-004111-3ouu | audit P1 lecture seule src/app/api/cles-api/route.ts | 1 constat(s) P1 | rapport coord-20261230-004111-3ouu-report.md

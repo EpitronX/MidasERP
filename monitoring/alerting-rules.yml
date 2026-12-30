@@ -32,7 +32,7 @@ groups:
           summary: "Health check KO : {{ $labels.instance }}"
           description: >-
             /api/health ne répond pas ou renvoie 503 depuis 2 min.
-            Diagnostic : docs/alerting-runbook.md §3.1 ; rollback : docs/runbooks/rollback.md §2.
+            Diagnostic : docs/alerting-runbook.md §3.1 ; rollback : docs/runbooks/rollback.md §1.
           runbook_url: "docs/alerting-runbook.md"
 
       - alert: ConteneurAppRedemarre
@@ -55,7 +55,7 @@ groups:
         annotations:
           summary: "Taux 5xx > 1 % sur {{ $labels.instance }}"
           description: >-
-            Seuil de rollback (docs/runbooks/rollback.md §1). Vérifier le
+            Seuil de rollback (docs/runbooks/rollback.md §0). Vérifier le
             taux sur la fenêtre glissante de 5 min avant de déclencher.
 
       - alert: TauxErreur5xxEleve
@@ -70,7 +70,7 @@ groups:
           variante: seuil-aggrave
         annotations:
           summary: "Taux 5xx > 3 % (dégradation franche) : {{ $labels.instance }}"
-          description: "Rollback immédiat candidat : docs/runbooks/rollback.md §1."
+          description: "Rollback immédiat candidat : docs/runbooks/rollback.md §0."
 
   # ------------------------------------------------------------------
   # 2. Latence (P2)
@@ -89,9 +89,9 @@ groups:
         annotations:
           summary: "P95 > 200 ms sur {{ $labels.service }}"
           description: >-
-            Seuil de rollback (docs/runbooks/rollback.md §1) si soutenu
+            Seuil de rollback (docs/runbooks/rollback.md §0) si soutenu
             5 min après un déploiement. Sinon : requêtes lentes (dashboard
-            Grafana « DB »), cache chassé ou RAM saturée (scaling.md §3).
+            Grafana « DB »), cache chassé ou RAM saturée (scaling.md §2).
 
       - alert: LatenceP95Elevee
         expr: |
@@ -121,7 +121,7 @@ groups:
         annotations:
           summary: "Disque > 80 % sur {{ $labels.instance }} ({{ $labels.mountpoint }})"
           description: >-
-            Nettoyage : dumps locaux, uploads, logs. scaling.md §5
+            Nettoyage : dumps locaux, uploads, logs. scaling.md §2.3
             (docker system df, hygiene:purger, cycle de vie S3).
           runbook_url: "docs/runbooks/scaling.md"
 
@@ -144,7 +144,7 @@ groups:
           severity: p2
         annotations:
           summary: "RAM > 85 % sur {{ $labels.instance }}"
-          description: "Cache PG chassé = dégradation globale de tous les clients. scaling.md §3.2 (ordre d'agrandissement)."
+          description: "Cache PG chassé = dégradation globale de tous les clients. scaling.md §2.2 (ordre d'agrandissement)."
           runbook_url: "docs/runbooks/scaling.md"
 
       - alert: CpuSature
@@ -170,7 +170,7 @@ groups:
           severity: p2
         annotations:
           summary: "Connexions Postgres > 80 % ({{ $labels.datname }})"
-          description: "scaling.md §3 : pooler ou monter max_connections ; suspecter un fuite de pool côté app."
+          description: "scaling.md §2.1 : pooler ou monter max_connections ; suspecter un fuite de pool côté app."
           runbook_url: "docs/runbooks/scaling.md"
 
       - alert: ConnexionsDbBloquees

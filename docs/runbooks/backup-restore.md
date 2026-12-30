@@ -156,6 +156,6 @@ hébergeur S3, puis `docs/postmortem-template.md` < 48 h.
 - `scripts/sauvegarde-chiffree.sh` — script nightly (age + S3)
 - `docker-compose.yml` (service `sauvegarde`) — planification 02:00
 - `.env.example` § Sauvegarde chiffrée — variables et génération `age-keygen`
-- `docs/runbooks/rollback.md` §3 — restauration d'urgence < 20 min
+- `docs/runbooks/rollback.md` §2 — restauration d'urgence < 20 min
 - `docs/runbooks/secret-rotation.md` — recréation des secrets non sauvegardés
 - `docs/alerting-runbook.md` — sévérité des pannes de backup

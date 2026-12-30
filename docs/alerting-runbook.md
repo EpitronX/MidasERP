@@ -83,19 +83,19 @@ du -sh /var/lib/docker/volumes/* | sort -h | tail
 npm run hygiene:purger        # exports temporaires, orphelins, logs expirés
 ```
 Ordre d'agrandissement si besoin : disque → RAM → CPU
-(`docs/runbooks/scaling.md` §3.2).
+(`docs/runbooks/scaling.md` §2.2).
 
 ### 3.5 Cron / sauvegarde
 
 ```sh
 docker compose logs --since 48h cron        # traduction 3h, purge dim. 4h, webhooks
 docker compose logs --since 48h sauvegarde  # backup 2h
-docker compose run --rm sauvegarde          # déclenchement manuel (backup-restore.md §7)
+docker compose run --rm sauvegarde          # déclenchement manuel (backup-restore.md §2)
 ```
 
 - Intégration optionnelle absente (clé Brevo/DeepL manquante) = dégradation
   **silencieuse normalisée**, ne pas ouvrir d'incident pour ça.
-- Sauvegarde en échec > 36 h = **P1** (`docs/runbooks/backup-restore.md` §4).
+- Sauvegarde en échec > 36 h = **P1** (`docs/runbooks/backup-restore.md` §7).
 
 ### 3.6 Perte de métriques (`up == 0` partout)
 
@@ -137,7 +137,7 @@ cause. Rédaction en français, ton factuel.
 - [ ] Statut à jour (statuspage + canal interne)
 - [ ] Si P1/P2 : **post-mortem < 48 h** (`docs/postmortem-template.md`)
 - [ ] Si rollback : snapshot frais pris sur l'état stable
-      (`docs/runbooks/rollback.md` §6)
+      (`docs/runbooks/rollback.md` §3)
 - [ ] Seuils d'alerte revus si l'alerte était un faux positif
       (`monitoring/alerting-rules.yml` — règle : seuils d'abord, runbooks ensuite)
 

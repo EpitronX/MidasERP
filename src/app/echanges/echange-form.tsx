@@ -36,6 +36,11 @@ export default function EchangeForm({
         contactId: contactId || null,
         canal: canal || null,
         resume: resume || null,
+        // PATCH : champVersion (validation.ts) exige le numéro de version lu,
+        // pour le verrouillage optimiste — absent → 400 systématique.
+        // Le POST (`echangeSchema` seul) n'exige pas `version` : on ne l'ajoute
+        // que si un échange existant est en édition.
+        ...(echange ? { version: echange.version } : {}),
       }),
     });
 

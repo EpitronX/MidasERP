@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // src/db : le proxy paresseux est simulé — `insert` renvoie une ligne
 // créée, `select` une liste vide (le chemin session cherche l'auteur puis
-// le GET renvoie la liste).
+// le GET renvoie la liste). La chaîne select est "thenable" : from/where/
+// orderBy/limit s'enchaînent dans n'importe quel ordre (le GET enchaîne
+// orderBy().limit()) et un `await` de la chaîne renvoie la liste.
 vi.mock("@/db", () => {
   const chaineInsert = {
     values: vi.fn().mockReturnThis(),
@@ -16,8 +18,12 @@ vi.mock("@/db", () => {
   const chaineSelect = {
     from: vi.fn().mockReturnThis(),
     where: vi.fn().mockReturnThis(),
-    limit: vi.fn().mockResolvedValue([]),
-    orderBy: vi.fn().mockResolvedValue([]),
+    orderBy: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockReturnThis(),
+    then: (
+      onFulfilled?: (v: unknown[]) => unknown,
+      onRejected?: (reason: unknown) => unknown,
+    ) => Promise.resolve<unknown[]>([]).then(onFulfilled, onRejected),
   };
   return {
     db: {
@@ -46,6 +52,7 @@ import {
   nombreClesDebit,
   reinitialiserDebit,
 } from "@/lib/limiteur-api-publique";
+import { db } from "@/db";
 import { GET, POST } from "./route";
 
 // Le vrai Bearer Ed25519 n'est pas nécessaire : le jeton est simulé par
@@ -220,5 +227,49 @@ describe("GET /api/public/demandes-amelioration", () => {
     await expect(refus.json()).resolves.toEqual({
       error: "Trop de requêtes, réessayez plus tard",
     });
+  });
+
+  it("refuse 401 { error } quand aucune session n'existe (non authentifié)", async () => {
+    // obtenirSession est mocké null dans beforeEach : pas de cookie du tout.
+    const reponse = await GET(requeteGet("198.51.100.9"));
+    expect(reponse.status).toBe(401);
+    await expect(reponse.json()).resolves.toEqual({
+      error: "Non authentifié",
+    });
+    // La MATRICE n'est pas interrogée : on ne sait pas encore qui c'est
+    // (convention verifierDroit, src/lib/autorisation.ts :293-294).
+    expect(estAutorise).not.toHaveBeenCalled();
+  });
+
+  it("refuse 403 { error } avec session mais rôle refusé par la MATRICE", async () => {
+    vi.mocked(obtenirSession).mockReturnValue({
+      userId: "u-test",
+      role: "gestionnaire",
+      expiresAt: Date.now() + 3_600_000,
+    });
+    vi.mocked(estAutorise).mockReturnValue(false);
+    const reponse = await GET(requeteGet("198.51.100.10"));
+    expect(reponse.status).toBe(403);
+    await expect(reponse.json()).resolves.toEqual({ error: "Non autorisé" });
+    expect(estAutorise).toHaveBeenCalledWith(
+      "gestionnaire",
+      "demandesAmelioration",
+      "lecture",
+    );
+  });
+
+  it("borne la liste au plafond LIMITE_LISTE (100) après le tri", async () => {
+    vi.mocked(obtenirSession).mockReturnValue(SESSION_EDITEUR);
+    // Même instance de chaîne que celle consommée par la route : on vérifie
+    // que .limit(100) est bien appelé (liste non bornée = P3-1 d'audit).
+    const chaine = db.select() as unknown as {
+      limit: ReturnType<typeof vi.fn>;
+      orderBy: ReturnType<typeof vi.fn>;
+    };
+    const reponse = await GET(requeteGet("198.51.100.11"));
+    expect(reponse.status).toBe(200);
+    expect(chaine.orderBy).toHaveBeenCalled();
+    expect(chaine.limit).toHaveBeenCalledWith(100);
+    await expect(reponse.json()).resolves.toEqual([]);
   });
 });

@@ -16,6 +16,12 @@ import {
 import { notifierNouveauFeedback } from "@/lib/notification-feedback";
 import { demandeAmeliorationSchema, validerCorps } from "@/lib/validation";
 
+// Bornage de la liste de triage (P3-1) : on ne renvoie que les N demandes
+// les plus récentes, plafond fixe comme /api/erreurs (LIMITE_LISTE) — pas
+// de paramètre ?limit, le nombre d'appelants est déjà réduit au rôle
+// "editeur" par la MATRICE.
+const LIMITE_LISTE = 100;
+
 // Canal de demandes de mise à jour / amélioration (D5) : même logique
 // d'ouverture que /api/erreurs, mais accessible aussi à toute clé API
 // publique valide, quel que soit son scope (une demande n'est pas liée à
@@ -28,18 +34,22 @@ export async function GET(request: NextRequest) {
   });
   if (debit) return debit;
 
+  // 401/403 distincts, convention verifierDroit (src/lib/autorisation.ts) :
+  // aucune session = non authentifié (401), session présente mais rôle
+  // refusé par la MATRICE = non autorisé (403). Le contrat reste { error }.
   const session = obtenirSession(request);
-  if (
-    !session ||
-    !estAutorise(session.role as Role, "demandesAmelioration", "lecture")
-  ) {
+  if (!session) {
+    return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+  }
+  if (!estAutorise(session.role as Role, "demandesAmelioration", "lecture")) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 403 });
   }
 
   const liste = await db
     .select()
     .from(demandesAmelioration)
-    .orderBy(desc(demandesAmelioration.horodatage));
+    .orderBy(desc(demandesAmelioration.horodatage))
+    .limit(LIMITE_LISTE);
 
   return NextResponse.json(liste);
 }

@@ -140,15 +140,11 @@ class LogMonitor {
 
 // Registry Monitor
 class RegistryMonitor {
-  // winreg exporte le constructeur lui-même (module.exports = Registry) :
-  // avec un import namespace, la valeur runtime est portée par `.default`.
-  private readonly constructeur = winreg.default;
-
   private lireValeurs(
     hive: string,
     keyPath: string,
   ): Promise<Winreg.RegistryItem[]> {
-    const cle = new this.constructeur({ hive, key: keyPath });
+    const cle = new winreg.default({ hive, key: keyPath });
     return new Promise((resolve, reject) => {
       cle.values((err, items) => (err ? reject(err) : resolve(items)));
     });

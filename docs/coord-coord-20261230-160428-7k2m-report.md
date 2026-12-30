@@ -892,3 +892,29 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 34 : 5 P1 / 1 P2 / 9 P3 / 15 Info.**
 **Total cumulé (95 audits livrés) : 89 P1 / 247 P2 / 361 P3 / 464 Info.**
+
+## Constats — vague 35 (audits lecture seule)
+
+### Audit 101 — `src/app/api/chatter/mentions/non-lues/route.ts` : 1 P1* / 0 P2 / 2 P3 / 3 Info
+
+- _*P1* (compté P1, texte soutenant P2 — divergence Q74/Q154 à arbitrer)_* — lock c411 **libéré** → audit mené. `route.ts:10-13` : session seule, **aucun `verifierDroit`** alors que la MATRICE `chatterMentions` refuse `artiste`/`editeur` → ces rôles reçoivent `200 {nombre}` là où la liste sœur renvoie 403 (le client avale le 403 → badge). Donnée exposée = **uniquement le propre compteur scopé `session.userId`** (aucun IDOR) → COORD1 tranche P1 (c411 MEN1) vs P2 (r9en BM1). Correction : 1 ligne `verifierDroit(request, "chatterMentions", "lecture")`.
+- P3 — DB sans try/catch (500 brut), 0 test de route.
+- Info : `/api/chatter` hors `PREFIXES_RBAC` (le correctif DOIT être dans la route), badge rendu pour tous les rôles mais 403 avalé silencieusement = **correctif sans régression UX**, scoping strict conforme.
+
+### Audit 102 — `src/app/api/public/evenements/route.ts` (v0) : 0 P1 / 3 P2 / 4 P3 / 4 Info
+
+- Locks T-048e/T-052 **libérés** → audit mené. Saine : ordre débit → auth → DB, scope exact (`evenements:lecture/écriture`), 431/429/401/403, corps borné 64 Ko.
+- P2 — GET non paginé (table entière, v1 a le curseur), 0 test de route, erreurs DB non capturées (FK/`dateSchema` sans calendrier → 500 non JSON).
+- P3 — `select()` complet expose `version`/`capacite`/`responsableId`/`communicationForcee` (POST renvoie la ligne complète en 201), `responsableId` validé puis silencieusement ignoré à l'insert (v0 vs v1), tri sans tie-breaker, `declencherWebhook` après insert sans garde (500 post-création possible).
+- Info : cumul quotas v0/v1 inégal GET (2×120/min) vs POST (cumul 30/min voulu), GET inclut archivés/annulés (choix produit), doc OpenAPI.
+
+### Audit 103 — `src/app/api/public/billets/route.ts` : 1 P1 / 3 P2 / 2 P3 / 3 Info
+
+- Locks libérés → audit mené. Conforme : débit → auth → DB, scope `billets`, quotas 120/30 min, corps borné 64 Ko.
+- **P1-1** — POST `route.ts:53-61` : insertion nue, **capacité jamais appliquée** (`reserverBilletAvecGestionCapacite` toujours sans appelant) → **surréservation côté public**, aucun billet `liste_attente` → promotion à l'annulation inopérante. **Router vers l'agent qui détient le correctif anti-surréservation (R4 : 1 fichier = 1 agent)**.
+- P2 — GET legacy : dump complet 12 colonnes (`contactId`, `prix`, `scanneLe/Par`, `version`…) — arbitrage RGPD ff3b en cours (pas de code sans GO), 0 test de route, POST sans pré-vérification événement/tarif (prix libre, FK possible).
+- P3 — insert hors try/catch, tri sans tie-breaker.
+- Info : push `notifier` absent côté public (parité à arbitrer), tableau brut non enveloppé (legacy assumé), OpenAPI `Billet` = schéma de requête (mismatch documenté).
+
+**Total vague 35 : 2 P1 / 6 P2 / 8 P3 / 10 Info.**
+**Total cumulé (98 audits livrés) : 91 P1 / 253 P2 / 369 P3 / 474 Info.**

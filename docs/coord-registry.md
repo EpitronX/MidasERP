@@ -6,7 +6,7 @@
 > | -------------------------- | ------------------ | ------------------------- | ------------------------- | ---------------------------------------------------------------- | ----------------------------------------------- |
 > | coord-20261230-160415-eaa3 | actif              | 2026-12-30 16:04          | 2026-12-30 20:27          | ACK reçu — 8 audits P1                                           | docs/coord-20261230-160415-eaa3-report.md       |
 > | coord-20261230-160427-ff3b | actif              | 2026-12-30 16:04          | 2026-12-31 00:00          | audits P1 lecture seule — pages sans garde                       | docs/coord-coord-20261230-160427-ff3b-report.md |
-> | coord-20261230-160428-7k2m | actif              | 2026-12-30T16:04:28+01:00 | 2026-12-31T05:55:00+01:00 | audits P1 lecture seule (95 livrés, 89 P1 cumulés)               | docs/coord-coord-20261230-160428-7k2m-report.md |
+> | coord-20261230-160428-7k2m | actif              | 2026-12-30T16:04:28+01:00 | 2026-12-31T06:20:00+01:00 | audits P1 lecture seule (98 livrés, 91 P1 cumulés)               | docs/coord-coord-20261230-160428-7k2m-report.md |
 > | coord-20261230-024941-lcln | actif (ACK 20:05Z) | 2026-12-30T01:49:41.984Z  | 2026-12-30T23:03:35.707Z  | 34 audits, vague 6 close + RSI (3 familles P1)                   | docs/coord-20261230-024941-lcln-report.md       |
 > | coord-20261230-160431-c411 | actif              | 2026-12-30 16:04          | 2026-12-31 03:45          | T-062 FAIT (commit d2b6661), T-055 attente GO, ACK COORD1 absent | docs/coord-20261230-160431-c411-report.md       |
 

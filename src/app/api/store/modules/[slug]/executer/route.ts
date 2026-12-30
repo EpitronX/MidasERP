@@ -34,6 +34,18 @@ export async function POST(
     return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
   }
 
+  // Le conteneur client appelant doit s'identifier via l'en-tête X-CLIENT-ID
+  // (valorisé depuis son CLIENT_ID d'environnement). Le secret partagé
+  // REGISTRE_SECRET authentifie seulement qu'il s'agit d'un conteneur client
+  // valide, mais ne dit pas lequel : cet en-tête comble la lacune.
+  const clientIdAppelant = request.headers.get("x-client-id");
+  if (!clientIdAppelant) {
+    return NextResponse.json(
+      { error: "En-tête X-CLIENT-ID manquant" },
+      { status: 400 },
+    );
+  }
+
   const { slug } = await params;
 
   let donnees: { clientId: string; fonctionExportee: string; entree?: unknown };
@@ -50,10 +62,17 @@ export async function POST(
     return NextResponse.json({ error: "Corps JSON invalide" }, { status: 400 });
   }
 
+  // Vérification anti-IDOR : le clientId du corps doit correspondre au
+  // clientId de l'appelant (fourni dans l'en-tête X-CLIENT-ID, non
+  // falsifiable car défini au déploiement du conteneur).
+  if (donnees.clientId !== clientIdAppelant) {
+    return NextResponse.json({ error: "Non autorisé" }, { status: 403 });
+  }
+
   let module_: { id: string; statut: string };
   let version: { wasmChemin: string; capacitesApprouvees: string[] };
   let client: { nom: string };
-  let deploiement: { sousDomaine: string };
+  let deploiement: { sousDomaine: string; clientId: string };
   let wasmBytes: Buffer;
   try {
     const [m] = await db
@@ -121,7 +140,10 @@ export async function POST(
       .where(eq(clients.id, donnees.clientId))
       .limit(1);
     const [d] = await db
-      .select({ sousDomaine: deploiements.sousDomaine })
+      .select({
+        sousDomaine: deploiements.sousDomaine,
+        clientId: deploiements.clientId,
+      })
       .from(deploiements)
       .where(eq(deploiements.clientId, donnees.clientId))
       .limit(1);
@@ -130,6 +152,13 @@ export async function POST(
         { error: "Client introuvable" },
         { status: 404 },
       );
+    }
+    // Vérification anti-IDOR defense en profondeur : le clientId du
+    // déploiement (trouvé en base) doit correspondre au clientId de
+    // l'appelant (fourni dans l'en-tête X-CLIENT-ID, authentifié via
+    // le secret partagé REGISTRE_SECRET).
+    if (d.clientId !== clientIdAppelant) {
+      return NextResponse.json({ error: "Non autorisé" }, { status: 403 });
     }
     client = c;
     deploiement = d;

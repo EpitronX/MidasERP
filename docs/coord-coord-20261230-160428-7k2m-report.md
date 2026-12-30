@@ -157,3 +157,29 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 5 : 1 P1 / 7 P2 / 10 P3 / 15 Info.**
 **Total cumulé (13 audits) : 10 P1 / 29 P2 / 42 P3 / 61 Info.**
+
+## Constats — vague 6 (audits lecture seule)
+
+### Audit 14 — `src/app/api/cles-api/route.ts` : 1 P1 / 3 P2 / 4 P3 / 7 Info
+- **P1-1** — `route.ts:24-28` (GET) et `:66-70` (POST) : double garde contradictoire `refuserSiCleInterneInvalide` (S2S, appelant = conteneur client sans cookie) + `verifierDroit` (exige cookie session) → **401 systématique → 503 « Registre central injoignable » : création/liste/révocation des clés API 100 % morte en prod**, fail-closed. Décision non réconciliée (docs/phase-3-architecture-decision.md vs rapport m7q9) → arbitrage COORD1 requis.
+- P2-1 — POST émet un secret sans audit (`creerAvecAudit` absent). P2-2 — `clientId` auto-déclaré (query/corps), non lié à l'identité d'appelant → risque trans-locataire. P2-3 — tests sans assertion anti-fuite `secretHash`, sans 400 scopes/404 client/503.
+- P3 : aucune expiration/rotation de clé (colonne `expireLe` absente), `catch` muets, pas d'unique `(client_id, nom)`, pas de rate-limit sur POST.
+- Info : secret `randomBytes(32)` hashé en base et affiché 1 seul fois ✓, scopes liste fermée validée 2 fois ✓, garde interne `timingSafeEqual` ✓, codes `{error}` conformes.
+
+### Audit 15 — `src/app/api/utilisateurs/[id]/route.ts` : 3 P1 / 4 P2 / 6 P3 / 6 Info
+- **P1-1** — `route.ts:96-102` : 409 « e-mail déjà utilisé » jamais renvoyé → `DrizzleQueryError` enveloppe l'erreur (drizzle 0.45.4, `code` sur `.cause`) → rethrow → 500 (confirmé aussi sur `utilisateurs/route.ts:64` et `communaute/auth/inscription/route.ts:41`).
+- **P1-2** — `route.ts:151-154` : `delete` hors `try` alors que 15+ FK `ON DELETE no action` référencent `utilisateurs.id` → tout compte ayant « vécu » est indeletable → 500 au lieu de 409.
+- **P1-3** — `route.ts:74-88` et `:151-154` : UPDATE/DELETE bruts sans `consignerAudit` ni `modifierAvecAudit` → promotions de rôle/mots de passe/suppressions sans aucune trace (table `utilisateurs` sans colonne `version`).
+- P2 : `[id]` non uuid → 500 (:46, :117), FK `artisteId` non gérée → 500 (:82-88), 0 test de route, pas de verrou optimiste (pas de `version`).
+- P3 : PATCH destructeur si champ omis (`actif ?? true` réactive un compte désactivé, `artisteId || null` dissocie), TOCTOU « dernier admin » hors transaction, `estViolationUniciteEmail` sur tout 23505, e-mail non normalisé en casse (`validation.ts:278`), `.returning()` complet sur DELETE, `request.json()` sans garde.
+- Info : `verifierDroit` par verbe conforme, cible `editeur` en 404 ✓, `motDePasseHash` masqué ✓, `editeur` exclu du schéma ✓.
+
+### Audit 16 — `src/app/api/billets/[id]/entree/route.ts` : 1 P1 / 2 P2 / 4 P3 / 4 Info
+- **P1-1** — `route.ts:25-36` : contrôle d'état absent — la condition ne teste que `isNull(scanneLe)`, jamais `billets.statut` → un billet `annule` (remboursé) ou `liste_attente` **se scanne comme valide** → contournement du contrôle d'entrée et de la jauge. Correction : exiger `statut = "confirme"` + 409.
+- P2-1 — écriture directe sans bump `version` ni audit (contourne le verrou optimiste ; même trou sur `annulerBilletEtPromouvoir` et `chatter/mentions/.../lu`) → angle mort systémique des transitions d'état.
+- P2-2 — 0 test de route (modèle : `chatter/mentions/[id]/lu/route.test.ts`).
+- P3 : re-écriture manuelle de `verifierDroit` au lieu de l'appel standard (:13-20), `[id]` non uuid → 500, horodatage de réponse non fidèle (:34), `catch` muet.
+- Info : double scan idempotent et atomique ✓, codes 401/403/404/200 corrects, IDOR sans effet (rôles `billets:ecriture` = admin/gestionnaire), pas de fuite publique.
+
+**Total vague 6 : 5 P1 / 9 P2 / 14 P3 / 17 Info.**
+**Total cumulé (16 audits) : 15 P1 / 38 P2 / 56 P3 / 78 Info.**

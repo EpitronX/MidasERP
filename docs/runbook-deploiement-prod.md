@@ -1,463 +1,431 @@
 # Runbook — Déploiement production (registre central + premier client)
 
-## Objectif
+> **Phase 6** — Document opérationnel d'exécution. S'appuie sur le plan de
+> go-live (`docs/phase-5-go-live-plan.md`), la checklist pré-déploiement
+> (`docs/phase-5-deployment-checklist.md`), les scripts `scripts/deploy-registre.sh`,
+> `scripts/provisionner-client.sh`, `scripts/smoke-tests.sh` et la surcouche
+> `infra/docker-compose.registre.yml`.
+>
+> **Public** : DevOps / Tech Lead / COORD1. **Fenêtre standard** :
+> 02:00–04:00 UTC (durée max 2 h — au-delà, déclenchement du rollback).
+> Code, commentaires et UI en français (cf. `AGENTS.md`).
 
-Déployer sur le VPS de production, dans l'ordre, l'infrastructure partagée
-(Traefik + Unleash), l'application du **registre central**, puis le
-**premier conteneur client**, vérifier l'ensemble par smoke tests, basculer
-le trafic et surveiller 30 minutes — avec des critères Go/No-Go, un plan de
-rollback chronométré et une communication prédéfinies.
+## 0. Ordre des opérations (résumé)
 
-> **Porte d'entrée obligatoire** : checklist pré-déploiement
-> (`docs/phase-5-deployment-checklist.md`) validée à **100 %** + sign-offs
-> (section 5 ci-dessous). Fenêtre standard : **02:00–04:00 UTC**, durée
-> max 2 h (au-delà → rollback automatique).
+| Étape | Action | Script / commande | Critère de sortie |
+|-------|--------|-------------------|-------------------|
+| **Pré-requis** | VPS, DNS, SSL, secrets, fichiers d'env | §1 | Checklist §1 cochée à 100 % |
+| **Étape 1a** | Déploiement infra registre (Traefik + Unleash) | `scripts/deploy-registre.sh` | Exit 0, health checks OK |
+| **Étape 1b** | Déploiement app registre (db, redis, migrate, app) | `docker compose -f infra/docker-compose.yml -f infra/docker-compose.registre.yml up -d --build` | `/api/health` 200, migrations au journal |
+| **Étape 2** | Provisionnement premier client | `scripts/provisionner-client.sh` | `https://<client>.<racine>` joignable |
+| **Étape 3** | Smoke tests registre puis client | `scripts/smoke-tests.sh --registre` puis `--client` | Exit 0 (0 échec) pour les deux |
+| **Étape 4** | Bascule DNS + monitoring 30 min | §4 | 0 erreur 5xx, P95 < 200 ms |
+| **Go/No-Go** | Décision consignée | §6 | Checklist 100 % + sign-offs |
+| **Rollback** | Si critère R-1…R-7 déclenché | §7 | < 5 min (infra) / < 20 min (avec DB) |
 
-**Références de timing et de rôles** : `docs/phase-5-go-live-plan.md`
-(planning J-7 à J+7, rôles, communication).
+> **Prérequis de phase** : `docs/phase-5-deployment-checklist.md` validée à
+> **100 %**, sign-offs complets, gel de code (`v<version>-release` taggé J-1),
+> image de rollback `v<version-1>-rollback` déjà taggée (cf. phase 5, J-1).
 
 ---
 
-## 0. Pré-requis VPS
+## 1. Pré-requis VPS
 
-### 0.1 Serveur & outils
+### 1.1 Système, Docker, accès
 
-| # | Pré-requis | Vérification |
-|---|-----------|--------------|
-| P-1 | Linux x86_64, ≥ 2 vCPU / 4 Go RAM, disque ≥ 40 Go (marges pour images Docker + volumes) | `df -h`, `free -m` |
-| P-2 | Docker Engine + plugin **Compose v2** | `docker compose version` |
-| P-3 | `curl`, `jq` (smoke tests), `openssl` (génération secrets), `git` | `command -v curl jq openssl git` |
-| P-4 | Dépôt cloné sur le VPS, branche taggée `v<version>-release` (gel de code J-1) | `git describe --tags` |
-| P-5 | Ports **80/443** ouverts vers l'hôte (redirections Traefik + défi HTTP-01 ACME) | `ss -lntp | grep -E ':80|:443'` |
-| P-6 | Horloge synchronisée (NTP) — certificats TLS et sessions HMAC | `timedatectl` |
+- [ ] Ubuntu 24.04 LTS (ou équivalent) sur VPS dédié/VM : **2 vCPU / 4 Go RAM min (8 Go recommandés)**, 40 Go de disque, **IP publique fixe**.
+- [ ] Swap de 2 Go si RAM < 4 Go (build Docker `npm ci` + `next build` gourmands).
+- [ ] Docker Engine + plugin **Compose v2** (`docker compose version`), `curl`, `jq` (requis par les smoke tests), `openssl`, `git`.
+- [ ] Pare-feu : **80/tcp et 443/tcp ouverts** (défi HTTP-01 Let's Encrypt + trafic) ; 22/tcp restreint à des IP de confiance.
+- [ ] Dépôt cloné sur le VPS (`/opt/midaserp` ou équivalent), branche/tag `v<version>-release`, `npm ci` non requis sur l'hôte (tout passe par Docker).
+- [ ] Espace disque sauvegardes : `/var/backups/midaserp` (snapshots `pg_dump` pré-go-live) + sauvegarde chiffrée quotidienne configurée (`scripts/sauvegarde-chiffree.sh`, variables `SAUVEGARDE_*`, cf. README « Sauvegardes »).
+- [ ] Monitoring actif (Prometheus/Grafana ou équivalent) : alertes `5xx > 1 %`, `P95 > 500 ms`, `CPU/RAM > 80 %`, health check en échec ; page de statut publique (`status.<racine>`).
 
-### 0.2 DNS (à créer **avant** tout déploiement, cf. `infra/README.md`)
+### 1.2 DNS — enregistrements à créer **avant** tout déploiement (sinon l'ACME échoue, cf. `infra/README.md`)
 
-| Enregistrement | Type | Cible | Usage |
+| Sous-domaine | Type | Cible | Usage |
 |---|---|---|---|
-| `@` (apex) | A/AAAA | IP du VPS | Site racine |
-| `registre.<domaine-racine>` | A/AAAA | IP du VPS | Registre central (`REGISTRE_DOMAINE`) |
-| `unleash.<domaine-racine>` (ou `flags.`) | A/AAAA | IP du VPS | Admin Unleash (`UNLEASH_DOMAINE`) |
-| `*.<domaine-racine>` | A/AAAA | IP du VPS | Sous-domaines clients (`<sub>.<domaine-racine>`) |
-| `status.<domaine-racine>` | A/AAAA | page de statut | Statuspage |
+| `<racine>` (ex. `midaserp.com`) | A/AAAA | IP du VPS | Racine, redirection HTTPS |
+| `registre.<racine>` | A/AAAA | IP du VPS | **App registre central** (label Traefik `Host()`) |
+| `<UNLEASH_DOMAINE>` (ex. `flags.<racine>`) | A/AAAA | IP du VPS | Interface d'administration Unleash |
+| `<sous-domaine>.<racine>` (1er client) | A/AAAA | IP du VPS | Conteneur client |
+| `status.<racine>` (optionnel) | A/AAAA | hébergeur statuspage | Page de statut |
 
-> Sans résolution DNS correcte, Let's Encrypt refuse de délivrer le
-> certificat (défi HTTP-01) : le déploiement échoue au health check TLS.
+- [ ] TTL abaissé à **300 s** sur ces enregistrements (J-7) pour faciliter la bascule.
+- [ ] Résolution vérifiée : `dig +short registre.<racine>` → IP du VPS.
 
-### 0.3 SSL/TLS
+### 1.3 SSL/TLS
 
-- Géré par **Traefik** (`infra/docker-compose.yml`) : resolver ACME
-  `midaserp`, redirection :80 → :443, renouvellement automatique.
-- Vérifier après déploiement : `curl -sI https://<domaine> | head -1` →
-  `HTTP/2 200` (ou 301), et `echo | openssl s_client -connect <domaine>:443`
-  → `Verify return code: 0`.
+- [ ] Traefik gère Let's Encrypt via le resolver `midaserp` (défi HTTP-01 sur l'entrypoint `web` :80, stockage `letsencrypt/acme.json`, cf. `infra/docker-compose.yml`) : **aucune gestion manuelle de certificats**, mais elle exige DNS résolu + :80 joignable.
+- [ ] Redirection 80 → 443 active ; `acme.json` en 600.
+- [ ] Vérification après déploiement : `curl -I https://registre.<racine>/` → 200/301/302 + certificat valide (A+ TLS).
 
-### 0.4 Secrets (jamais commités — `infra/.env*` et `.env*` ignorés par git)
+### 1.4 Secrets — jamais dans le code, ni dans les images, ni dans git (`.env*` ignoré)
 
-| Variable | Portée | Génération |
+| Secret | Portée | Génération / source |
 |---|---|---|
-| `ACME_EMAIL` | Traefik (registre) | adresse de contact Let's Encrypt |
-| `DB_PASSWORD` | base du registre (et `DATABASE_URL`) | `openssl rand -hex 24` |
-| `SESSION_SECRET` | session HMAC du registre | `openssl rand -hex 32` |
-| `BREVO_QUOTA_CLE_INTERNE` | **central-only** | `openssl rand -hex 24` |
-| `API_PUBLIQUE_CLE_PRIVEE` | **central-only** (paire Ed25519 PEM) | `openssl genpkey -algorithm ed25519` |
-| `STRIPE_WEBHOOK_SECRET` | **central-only** | fourni par Stripe |
-| `CLES_API_CLE_INTERNE` | registre **et** chaque client (mêmes valeurs) | `openssl rand -hex 24` |
-| `API_PUBLIQUE_CLE_PUBLIQUE` | registre **et** chaque client (mêmes valeurs) | dérivée de la paire Ed25519 |
-| `REGISTRE_SECRET` | partagé registre ↔ clients (store modules) | `openssl rand -hex 24` |
-| `UNLEASH_DB_PASSWORD`, `UNLEASH_API_TOKEN`, `UNLEASH_DOMAINE` | Unleash (registre) | générés par `scripts/deploy-registre.sh` si `-` passé |
-| `DB_PASSWORD`, `SESSION_SECRET` **client** | propres à chaque client, **distinctes** du registre | `openssl rand -hex 24` / `-hex 32` |
+| `ACME_EMAIL` | VPS (infra) | Email contact Let's Encrypt |
+| `UNLEASH_DB_PASSWORD`, `UNLEASH_API_TOKEN` | VPS | Générés par `scripts/deploy-registre.sh` si `-` passé |
+| `POSTGRES_PASSWORD` (registre) | registre | `openssl rand -hex 24` |
+| `SESSION_SECRET` (registre) | registre | `openssl rand -base64 48` |
+| `BREVO_QUOTA_CLE_INTERNE` | **central uniquement** | Clé interne de quota Brevo |
+| `CLES_API_CLE_INTERNE` | central **et** chaque client | `openssl rand -hex 24`, même valeur partout |
+| `API_PUBLIQUE_CLE_PRIVEE` | **central uniquement** | `openssl genpkey -algorithm ed25519` (PEM) |
+| `API_PUBLIQUE_CLE_PUBLIQUE` | central **et** chaque client | `openssl pkey -in <privée> -pubout` (PEM public) |
+| `REGISTRE_SECRET` | central + clients | Secret partagé store/licence |
+| `STRIPE_WEBHOOK_SECRET` | central (réception webhooks) | Dashboard Stripe (endpoint webhook) |
+| Mot de passe DB + `SESSION_SECRET` du client | par client | Générés à la provision |
 
-- Chaque fichier `.env` : `chmod 600`, propriétaire = utilisateur qui lance
-  Docker, jamais dans le dépôt (`.gitignore`).
-- Les secrets **central-only** ne doivent **jamais** être injectés dans un
-  conteneur client (cf. `AGENTS.md`, checklist item I-06).
+- [ ] Tous les fichiers d'env en `chmod 600` ; secrets transmis uniquement en variables d'environnement (jamais en argument de process visible : `ps`).
+- [ ] `NEXT_PUBLIC_*` : **jamais** de secret (valeur publique embarquée dans le bundle).
 
-### 0.5 Monitoring, logs, sauvegardes
+### 1.5 Fichiers d'environnement
 
-- Scraping `/api/health` (registre + client), alertes actives : CPU > 80 %
-  5 min, RAM > 85 %, disque > 80 %, 5xx > 1 % (checklist I-10 à I-12).
-- Logs conteneurs collectés (`docker logs` + collecteur centralisé), rotation OK.
-- Sauvegarde DB quotidienne chiffrée configurée et **test de restauration
-  < 30 jours** (B-05) ; snapshot manuel pré-go-live réalisé en Étape 4.
-
-### 0.6 Sign-offs
-
-Checklist `docs/phase-5-deployment-checklist.md` à **100 %** (items « Oui »
-ou « N/A justifié »), signée Tech Lead, Sécurité, Ops/Infra, PO, COORD1.
-Tout « Non » bloquant = **NO-GO** (section 5).
-
----
-
-## 1. Étape 1 — Déploiement du registre central
-
-### 1.1 Infrastructure partagée (Traefik + Unleash)
+- [ ] **`infra/.env`** — généré/alimenté par `scripts/deploy-registre.sh` (ACME_EMAIL, UNLEASH_*). Ajouter si besoin `REGISTRE_DOMAINE=registre.<racine>` et `DOMAINE_RACINE=<racine>` (valeurs lues par l'interpolation des labels Traefik de la surcouche ; défauts : `registre.midaserp.com` / `midaserp.com`).
+- [ ] **`infra/.env.registre`** — variables d'exécution de l'app registre (lu par `env_file` de `infra/docker-compose.registre.yml`, **ignoré par git**). Modèle (créer une fois, à l'aide du script §1.4) :
 
 ```bash
-# Depuis la racine du dépôt, sur le VPS.
-# "-" = génération openssl automatique des secrets Unleash (affichés une fois).
-scripts/deploy-registre.sh <domaine-racine> <email-acme> - - unleash.<domaine-racine>
+# infra/.env.registre — modèle (valeurs générées une fois, jamais commitées)
+POSTGRES_USER=midaserp
+POSTGRES_DB=midaserp
+POSTGRES_PASSWORD=<openssl rand -hex 24>
+# Cohérent avec POSTGRES_USER/PASSWORD/DB ci-dessus :
+DATABASE_URL=postgres://midaserp:<même password>@db:5432/midaserp
+SESSION_SECRET=<openssl rand -base64 48>
 
-# Exemple :
+# Secrets centraux (cf. tableau §1.4)
+BREVO_QUOTA_CLE_INTERNE=...
+CLES_API_CLE_INTERNE=...
+REGISTRE_SECRET=...
+STRIPE_WEBHOOK_SECRET=...
+# PEM multi-lignes : entourer de guillemets doubles (env_file compose)
+API_PUBLIQUE_CLE_PRIVEE="-----BEGIN PRIVATE KEY-----
+...
+-----END PRIVATE KEY-----"
+
+# Feature flags du registre : même jeton que infra/.env (déjà persisté par
+# deploy-registre.sh ; le service unleash est joignable par son nom Docker)
+UNLEASH_URL=http://unleash:4242/api/
+UNLEASH_API_TOKEN=<valeur de UNLEASH_API_TOKEN dans infra/.env>
+
+# Optionnel (dégradation silencieuse si absent, cf. AGENTS.md)
+BREVO_CLE_API_TRANSACTIONNEL=
+DEEPL_API_KEY=
+SENTRY_DSN=
+```
+
+> **Note** : `scripts/deploy-registre.sh` génère `infra/.env` (infra +
+> Unleash) ; `infra/.env.registre` (app registre) se crée manuellement une
+> fois à partir du modèle ci-dessus, en reportant `UNLEASH_API_TOKEN`.
+
+### 1.6 Prérequis de process (phase 5)
+
+- [ ] `docs/phase-5-deployment-checklist.md` = **100 %** (sign-offs COORD1, Tech Lead, DBA, Sécurité).
+- [ ] 3 cycles de migration à blanc réussis sur clone (`scripts/test-migration.ts`), tests d'intégration et de performance verts, UAT signée (G-1…G-5, cf. §6).
+- [ ] Rollback chronométré < 5 min sur staging (G-7) ; image `v<version-1>-rollback` taggée.
+- [ ] Équipe on-call briefée, runbooks accessibles (G-9) ; communication J-7 et J-1 envoyée (G-10, cf. §9).
+
+---
+
+## 2. Étape 1 — Déploiement du registre central
+
+### 2a. Infra partagée (Traefik + Unleash) — `scripts/deploy-registre.sh`
+
+```bash
+cd /opt/midaserp
+# 5 args : domaine-racine, email-acme, unleash-db-pwd, unleash-api-token,
+# unleash-domaine ; "-" = secret généré via openssl (affiché une fois)
 scripts/deploy-registre.sh midaserp.com admin@midaserp.com - - unleash.midaserp.com
 ```
 
-- Le script lance `docker compose -f infra/docker-compose.yml up -d --build`
-  puis health-checke Traefik :80/:443 et
-  `https://<unleash>/api/admin/health` (3 essais max).
-- Codes de sortie : **0** OK · **1** échec docker/santé · **2** usage ou
-  prérequis invalide. En 1/2 : corriger (DNS, ports, `ACME_EMAIL`) puis
-  relancer — le script est idempotent (conserve les clés existantes de
-  `infra/.env`).
-- **Reporter immédiatement** les secrets générés (affichés en clair une
-  seule fois) dans le coffre, puis dans `infra/.env.registre` (1.2).
-- Après déploiement : changer le mot de passe admin par défaut d'Unleash.
+- Le script valide les entrées, génère les secrets, écrit `infra/.env`,
+  lance `docker compose -f infra/docker-compose.yml up -d --build` puis
+  vérifie la santé : Traefik :80/:443, puis
+  `https://<unleash-domaine>/api/admin/health`.
+- Codes de sortie : `0` OK · `1` échec docker/santé · `2` usage/prérequis.
+- **Exit 0 obligatoire** avant de continuer. Déjà à cette étape, le réseau
+  `midaserp_web` est créé (requis par la surcouche, cf. avertissement
+  réseau dans `infra/docker-compose.registre.yml`).
+- [ ] Ouvrir `https://<unleash-domaine>` et **changer immédiatement le mot de passe admin par défaut** d'Unleash.
 
-### 1.2 Fichier `infra/.env.registre`
-
-Compléter à partir de `infra/.env` (écrit par le script) + `.env.example`
-(section registre). Modèle :
+### 2b. App registre (db + redis + migrations + app) — surcouche `infra/docker-compose.registre.yml`
 
 ```bash
-# --- Report de infra/.env (généré par scripts/deploy-registre.sh) ---
-ACME_EMAIL=admin@midaserp.com
-UNLEASH_DB_PASSWORD=<valeur openssl affichée>
-UNLEASH_API_TOKEN=default:production.<valeur openssl affichée>
-UNLEASH_DOMAINE=unleash.midaserp.com
+cd /opt/midaserp
+# Vérifier d'abord le rendu (interpolation, labels) :
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.registre.yml config
 
-# --- Base & session du registre ---
-DB_PASSWORD=<openssl rand -hex 24>
-SESSION_SECRET=<openssl rand -hex 32>
+# Déploiement (build image standalone + migrations + démarrage) :
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.registre.yml up -d --build
 
-# --- Routage Traefik ---
-REGISTRE_DOMAINE=registre.midaserp.com
-
-# --- Central-only (jamais sur un conteneur client) ---
-BREVO_QUOTA_CLE_INTERNE=<openssl rand -hex 24>
-API_PUBLIQUE_CLE_PRIVEE=<PEM ed25519 complet>
-STRIPE_WEBHOOK_SECRET=<secret Stripe>
-
-# --- Partagé registre ↔ clients (mêmes valeurs partout) ---
-CLES_API_CLE_INTERNE=<openssl rand -hex 24>
-API_PUBLIQUE_CLE_PUBLIQUE=<clé publique ed25519>
-REGISTRE_SECRET=<openssl rand -hex 24>
-
-# --- Optionnels (dégradation silencieuse si absents, D13) ---
-UNLEASH_URL=http://unleash:4242/api/
-BREVO_CLE_API_TRANSACTIONNEL=
-FEEDBACK_EMAIL_DESTINATAIRE=
-SENTRY_DSN=
-NEXT_PUBLIC_SENTRY_DSN=
+# Suivi de l'ordre : db (healthy) → migrate (completed) → app (healthy)
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.registre.yml ps
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.registre.yml logs -f migrate app
 ```
+
+- Dépendances imposées : `migrate → db` (service healthy), `app → db + redis + migrate`.
+- [ ] `migrate` se termine en code 0 ; journal `__drizzle_migrations` à jour (une migration appliquée ne se modifie jamais — uniquement des évolutions additives).
+- [ ] Santé applicative : `curl -fsS https://registre.<racine>/api/health` → `200` + `{"statut":"ok"}`.
+- [ ] Volumes présents : `registre_db_data`, `registre_redis_data` (`docker volume ls`).
+
+### 2c. Premier administrateur du registre (si pas déjà créé)
 
 ```bash
-chmod 600 infra/.env.registre
+ADMIN_EMAIL=admin@midaserp.com ADMIN_MOT_DE_PASSE='<≥12 caractères>' \
+  DATABASE_URL='<DATABASE_URL de infra/.env.registre>' \
+  npm run db:creer-admin   # rejouable : met à jour le mot de passe
 ```
-
-### 1.3 Application du registre (surcouche `infra/docker-compose.registre.yml`)
-
-```bash
-# 1) Build de l'image applicative (contexte = racine du dépôt, Dockerfile racine)
-docker compose --env-file infra/.env.registre \
-  -f infra/docker-compose.yml -f infra/docker-compose.registre.yml \
-  build app
-
-# 2) Démarrage : db (healthcheck) → migrate (`npm run db:migrate`) → app
-docker compose --env-file infra/.env.registre \
-  -f infra/docker-compose.yml -f infra/docker-compose.registre.yml \
-  up -d
-```
-
-- **Vérifier la migration** (le service `migrate` tourne une fois puis
-  s'arrête ; `app` ne démarre que si elle réussit) :
-
-  ```bash
-  docker compose --env-file infra/.env.registre \
-    -f infra/docker-compose.yml -f infra/docker-compose.registre.yml \
-    logs migrate
-  ```
-
-  0 erreur, `__drizzle_migrations` à jour. *Point de vigilance : si
-  `drizzle-kit` est absent de l'image standalone, basculer le service
-  `migrate` sur la cible `migrator` du Dockerfile racine (voir commentaire
-  dans `infra/docker-compose.registre.yml`).*
-- **Health checks** :
-
-  ```bash
-  curl -fsS https://registre.<domaine-racine>/api/health
-  curl -s -o /dev/null -w '%{http_code}\n' https://registre.<domaine-racine>/api/licence/verifier   # 400 attendu
-  docker compose --env-file infra/.env.registre \
-    -f infra/docker-compose.yml -f infra/docker-compose.registre.yml ps   # tous "Up" / "healthy"
-  ```
-- **Seed + premier administrateur** (une fois après les migrations,
-  cf. README « Premier compte administrateur ») :
-
-  ```bash
-  npm run db:seed   # grille paliers_tarifs (registre uniquement)
-
-  ADMIN_EMAIL=... ADMIN_MOT_DE_PASSE="mot de passe long (>= 12 car.)" \
-  DATABASE_URL=postgres://midaserp:<DB_PASSWORD>@db:5432/midaserp \
-    docker compose --env-file infra/.env.registre \
-      -f infra/docker-compose.yml -f infra/docker-compose.registre.yml \
-      run --rm app npm run db:creer-admin
-  ```
-
-  Rejouer la commande avec le même email met à jour le mot de passe.
-  Aucune inscription publique n'existe : sans ce compte, personne ne peut
-  se connecter.
 
 ---
 
-## 2. Étape 2 — Provisionnement du premier client
+## 3. Étape 2 — Provisionnement du premier client
 
-### 2.1 DNS **avant** le script
-
-Créer `<sous-domaine>.<domaine-racine>` (A/AAAA → IP du VPS) : sans lui,
-Let's Encrypt échoue pour ce client (`infra/README.md`).
-
-### 2.2 Provisionnement
+1. [ ] **DNS d'abord** : enregistrement `<client>.<racine>` → IP du VPS (Let's Encrypt refuse HTTP-01 sans résolution, cf. `infra/README.md`).
+2. [ ] Préparer les variables (cf. `.env.example` et le script) : `REGISTRE_URL=https://registre.<racine>`, `CLIENT_ID` (ligne du client dans la table `clients` du registre), `CLES_API_CLE_INTERNE`, `API_PUBLIQUE_CLE_PUBLIQUE`, plafonds du palier, DSN GlitchTip éventuels.
 
 ```bash
-# Exemple : client "association-x", palier Essentiel (plafonds 150/3/1/1).
+cd /opt/midaserp
+# 3 args : sous-domaine, mot de passe DB, session secret ; 4e = domaine racine
+# Optionnel : plafonds du palier (Essentiel : 150 contacts, 3 pages…)
+REGISTRE_URL=https://registre.<racine> \
+CLIENT_ID='<uuid client>' \
+CLES_API_CLE_INTERNE='...' \
+API_PUBLIQUE_CLE_PUBLIQUE='...' \
 PLAFOND_CONTACTS_EMAIL=150 PLAFOND_PAGES_PUBLIQUES=3 \
-PAGES_PUBLIQUES_MAX_PHOTOS=1 PAGES_PUBLIQUES_MAX_MO=1 \
-REGISTRE_URL=https://registre.<domaine-racine> \
-CLIENT_ID=<id du client dans la table clients> \
-CLES_API_CLE_INTERNE=<valeur partagée> \
-API_PUBLIQUE_CLE_PUBLIQUE=<valeur partagée> \
-scripts/provisionner-client.sh association-x \
-  <db-password-client> <session-secret-client> <domaine-racine>
+  scripts/provisionner-client.sh asso-x '<db-password>' '<session-secret>' midaserp.com
 ```
 
-- `DB_PASSWORD` / `SESSION_SECRET` du client : **distincts** de ceux du
-  registre (isolation par infrastructure — ne jamais partager).
-- Autres variables optionnelles passées de la même façon (Stripe, DeepL,
-  SENTRY_DSN, quotas, …) : voir l'en-tête de
-  `scripts/provisionner-client.sh` et `.env.example`.
-- Le script lance `docker compose -p client-<sous-domaine> -f
-  docker-compose.yml -f docker-compose.prod.yml up -d --build` : base
-  dédiée, volumes dédiés, routage Traefik par labels, réseau `midaserp_web`.
-- Créer ensuite le **premier administrateur** du client
-  (`npm run db:creer-admin`, cf. README) et `CLIENT_ID` cohérent avec la
-  table `clients` du registre.
+- Le script lance `docker compose -p client-asso-x -f docker-compose.yml -f docker-compose.prod.yml up -d --build`
+  (conteneur + Postgres dédiés, routage Traefik par labels sur `midaserp_web`).
+- [ ] `https://asso-x.<racine>` répond (health check applicatif).
+- [ ] Premier admin client : `ADMIN_EMAIL=… ADMIN_MOT_DE_PASSE=… DATABASE_URL=… npm run db:creer-admin`.
+- [ ] Relevé des valeurs à transmettre au client (identifiants, clés API publiques) via canal sécurisé.
 
 ---
 
-## 3. Étape 3 — Smoke tests
+## 4. Étape 3 — Smoke tests (registre puis client)
 
-Prérequis : `curl` + `jq` (sinon exit 3). Timeout 10 s, 3 tentatives.
-Codes : **0** tous OK · **1** ≥ 1 échec · **2** usage · **3** prérequis ou
-URL injoignable.
+Prérequis : `curl` + `jq` (sinon exit 3). Codes : `0` tout vert · `1` échec · `2` usage · `3` prérequis/URL injoignable.
 
 ```bash
-# 3.1 Registre central (traefik, unleash, licence/verifier, RBAC, store public)
-./scripts/smoke-tests.sh https://registre.<domaine-racine> --registre \
-  --junit smoke-registre.xml
+cd /opt/midaserp
+# 1) Registre central (traefik, unleash, licence/verifier, RBAC, store public)
+./scripts/smoke-tests.sh https://registre.<racine> --registre
+# Rapport archivé pour la preuve Go/No-Go :
+./scripts/smoke-tests.sh https://registre.<racine> --registre --junit smoke-registre.xml
 
-# 3.2 Premier conteneur client (health, auth 401, RBAC, API publique, store,
-#     webhook Stripe, push VAPID)
-./scripts/smoke-tests.sh https://<sous-domaine>.<domaine-racine> \
-  --client <sous-domaine> --api-key "<jeton API public de test>" \
-  --junit smoke-client-<sous-domaine>.xml
+# 2) Premier conteneur client (health, auth, RBAC, API publique, store,
+#    webhook Stripe, push VAPID) — avec la clé publique si dispo :
+./scripts/smoke-tests.sh https://<racine> --client asso-x \
+  --api-key "pub_…" --junit smoke-asso-x.xml
 ```
 
-- **Seuil d'entrée en production : exit 0 sur les deux runs** (les tests
-  « skipped » — ex. clé VAPID absente — sont acceptés et documentés).
-- Un exit 3 = URL injoignable → corriger DNS/TLS/Traefik avant tout ;
-  un exit 1 = réparer le test en échec puis **relancer la suite complète**.
-- Rapports JUnit conservés comme preuve (critère G du go-live).
+- **Critère** : les deux commandes sortent **0 échec** (les tests `skipped`
+  sont explicites : endpoint protégé ou variable non configurée).
+- Chaque requête : timeout 10 s, 3 tentatives (backoff 1 s / 2 s).
+- Rejouer les deux suites **après** la bascule DNS (§5) : même critère.
 
 ---
 
-## 4. Étape 4 — Basculement DNS + monitoring 30 min
+## 5. Étape 4 — Basculement DNS + monitoring 30 min
 
-1. **Snapshot DB** juste avant l'ouverture (registre + client) :
+### Bascule
 
-   ```bash
-   docker compose --env-file infra/.env.registre \
-     -f infra/docker-compose.yml -f infra/docker-compose.registre.yml \
-     exec db pg_dump -U midaserp -Fc midaserp > /backups/pre-go-live-$(date +%Y%m%d-%H%M).dump
-   ```
-2. **Bascule DNS** (si l'IP ou l'instance a changé ; sinon les enregistrements
-   de 0.2 suffisent) : réduire le TTL à la veille, puis repointer l'apex et
-   le wildcard vers le VPS ; valider la propagation
-   (`dig +short <domaine>` = IP du VPS).
-3. **Ouverture du trafic / fin du mode maintenance** + communication
-   (Slack `#go-live-<version>` + Statuspage).
-4. **Monitoring intensif 30 min** :
+1. [ ] J 02:00 — mode maintenance activé, snapshot DB (§7.3) déjà pris.
+2. [ ] Ajuster les enregistrements A/AAAA (`<racine>`, `registre.<racine>`, `<client>.<racine>`) vers l'IP de la nouvelle instance si blue/green, ou confirmer l'IP si redéploiement sur place.
+3. [ ] Propagation vérifiée depuis plusieurs résolveurs : `dig +short @1.1.1.1 registre.<racine>` et `@8.8.8.8` → IP attendue ; TTL 300 s = propagation ~5 min.
+4. [ ] Rejouer les smoke tests §4 sur les deux cibles (exit 0).
 
-| Contrôle | Seuil attendu | Détection |
+### Monitoring intensif — 30 min
+
+| Contrôle | Seuil / attendu | Outil |
 |---|---|---|
-| Erreurs 5xx | **0** (alerte si > 1 % sur 5 min) | logs Traefik / Grafana |
-| Latence P95 | **< 200 ms** (alerte > 500 ms) | metrics |
-| `/api/health` registre + client | 200 permanent | uptime check |
-| CPU / RAM / disque | CPU < 80 %, RAM < 85 %, disque < 80 % | `docker stats`, Node Exporter |
-| Alertes | toutes silencieuses | Grafana / Statuspage |
-| Smoke tests (bonus relance) | exit 0 | `scripts/smoke-tests.sh` |
+| Erreurs 5xx | **0** (déclencheur rollback : > 1 % sur 5 min) | Monitoring / logs |
+| Latence P95 | **< 200 ms** (rollback si > 500 ms sur 5 min) | Monitoring |
+| `/api/health` | 200 en continu (3 échecs consécutifs = rollback) | Health check / LB |
+| CPU / RAM / disque | < 80 %, pas de swap actif | `docker stats`, `htop` |
+| Conteneurs | `migrate` exit 0, `app`/`db`/`redis` healthy, 0 restart en boucle | `docker compose … ps` |
+| Logs | 0 stacktrace, 0 erreur de migration, 0 `ECONNREFUSED` DB | `docker compose … logs --since 30m` |
+| Alertes | silencieuses (aucune alerte active) | Prometheus/Grafana |
 
-- **Tout critère de rollback (section 6) déclenché pendant les 30 min →
-  décision COORD1 + Tech Lead en < 5 min.**
-- Fin de fenêtre (04:00) : communication « go-live validé » ou « rollback
-  effectué » (email + Slack + Statuspage).
+- [ ] À J 03:45 : **0 écart** → communication d'ouverture/fin (§9), passage en hypercare J+1.
+- [ ] Tout écart → §7 (rollback), décision COORD1 + Tech Lead en **< 5 min**.
 
 ---
 
-## 5. Critères Go / No-Go — checklist 100 %
+## 6. Critères Go / No-Go — checklist 100 %
 
-### GO (tous obligatoires, résumé de `docs/phase-5-go-live-plan.md` §3)
+### GO — tous obligatoires (preuve exigée)
 
 | # | Critère | Preuve |
 |---|---------|--------|
-| G-1 | Checklist pré-déploiement **100 %** + sign-offs | `docs/phase-5-deployment-checklist.md` |
-| G-2 | 3 cycles de migration à blanc OK sur clone | `scripts/test-migration.ts` |
+| G-1 | `docs/phase-5-deployment-checklist.md` **100 %** validée | Sign-offs complets |
+| G-2 | 3 cycles de migration à blanc réussis sur clone | Rapports `scripts/test-migration.ts` |
 | G-3 | Tests d'intégration verts sur staging | `scripts/test-integration.ts` |
-| G-4 | Perf cibles atteintes (P95 < 200 ms) | `scripts/test-performance.ts` |
+| G-4 | Tests de performance cibles atteintes (P95 < 200 ms) | `scripts/test-performance.ts` |
 | G-5 | UAT finale signée | `docs/phase-4-uat-checklist.md` |
-| G-6 | Image `v<version>-release` buildée, scannée, < 500 Mo | CI |
-| G-7 | Rollback testé **< 5 min** sur staging | chronomètre |
-| G-8 | Secrets injectés, TLS valides, DNS propagé | vérif manuelle |
-| G-9 | Équipe on-call briefée, runbooks accessibles | briefing |
-| G-10 | Communication clients J-1 envoyée | copie email |
+| G-6 | Image `v<version>-release` buildée, scannée, pushée | Artefacts CI (lint, test, build, audit) |
+| G-7 | Rollback testé **< 5 min** sur staging | Chronomètre, documenté |
+| G-8 | Secrets injectés, SSL valide, DNS propagé | Vérification §1.2–1.4 |
+| G-9 | On-call briefé, runbooks accessibles | Checklist de briefing |
+| G-10 | Communication J-7 et J-1 envoyée | Copie email/notification |
 
-### NO-GO (un seul suffit)
+### NO-GO — un seul suffit
 
-NG-1 item checklist bloquant · NG-2 échec migration clone · NG-3 test
-intégration/perf rouge · NG-4 anomalie UAT bloquante · NG-5 image non
-conforme (CVE high, build fail) · NG-6 rollback > 5 min ou échoue ·
-NG-7 secrets manquants / TLS invalide / DNS non propagé · NG-8 acteur
-critique indisponible · NG-9 incident majeur en cours sur la prod existante.
+| # | Critère | Action |
+|---|---------|--------|
+| NG-1 | Item bloquant de la checklist non résolu | Corriger, reprogrammer |
+| NG-2 | 1 des 3 cycles de migration échoue sur clone | Analyser/corriger, recommencer |
+| NG-3 | Intégration/performance rouge sur staging | Fix + re-validation complète |
+| NG-4 | Anomalie bloquante UAT non corrigée | Retour dev, nouveau cycle UAT |
+| NG-5 | Image non conforme (CVE high, taille, build) | Rebuild + re-scan |
+| NG-6 | Rollback > 5 min ou échec sur staging | Revoir procédure/infra |
+| NG-7 | Secrets manquants, SSL invalide, DNS non propagé | Résoudre infra |
+| NG-8 | Membre critique indisponible | Reprogrammer |
+| NG-9 | Incident majeur en cours sur prod | Résoudre d'abord |
 
 **Décision** : consignée par écrit (canal `#go-live-<version>` + email),
-signée **COORD1 + Tech Lead**. Exécuter ce runbook uniquement sur **GO**.
+signée **COORD1 + Tech Lead**. Hors critères : smoke tests §4 en exit 0 sur
+**les deux** cibles = condition non négociable d'ouverture du trafic.
 
 ---
 
-## 6. Procédure de rollback
+## 7. Procédure de rollback
 
-### 6.1 Critères de déclenchement (R-1 à R-7)
+### 7.1 Déclenchement (décision < 5 min, COORD1 + Tech Lead conjointement)
 
-5xx > 1 % sur 5 min · P95 > 500 ms sur 5 min · `/api/health` en échec
-3 fois consécutives · migration échouée ou partielle · fonctionnalité
-critique cassée (connexion, catalogue, commande, API publique) · perte ou
-corruption de données · incident sécurité (secret exposé, CVE critique).
+| # | Critère | Seuil |
+|---|---------|-------|
+| R-1 | Taux d'erreur 5xx | > 1 % sur 5 min |
+| R-2 | Latence P95 | > 500 ms sur 5 min |
+| R-3 | `/api/health` | 3 échecs consécutifs (30 s) |
+| R-4 | Migration échouée/partielle | `__drizzle_migrations` ≠ journal |
+| R-5 | Fonctionnalité critique cassée | connexion, catalogue, commande, API publique |
+| R-6 | Perte/corruption de données | toute anomalie DB |
+| R-7 | Sécurité | brèche, secret exposé, CVE critique |
 
-→ Décision **COORD1 + Tech Lead conjointement, < 5 min** après détection.
-
-### 6.2 Rollback infra — cible **< 5 min** (aucune migration ni donnée touchées)
+### 7.2 Rollback infra **< 5 min** (sans migration appliquée ni perte de données)
 
 ```bash
-# 1) Arrêt des conteneurs de la version défaillante (< 1 min)
-docker compose --env-file infra/.env.registre \
-  -f infra/docker-compose.yml -f infra/docker-compose.registre.yml \
-  down
+cd /opt/midaserp
+# 1) Revenir au code/image précédente (taguée J-1)
+git checkout v<version-1>-release        # ou v<version-1>-rollback
 
-# 2) Retour à l'image précédente taggée v<version-1>-rollback (J-1) (< 2 min)
-docker tag midaserp-registre:v<version-1>-rollback midaserp-registre:latest
-docker compose --env-file infra/.env.registre \
-  -f infra/docker-compose.yml -f infra/docker-compose.registre.yml \
-  up -d
+# 2) Registre : redémarrer l'app sur l'image précédente
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.registre.yml up -d --build
+#    (si blue/green : bascule Traefik/DNS vers l'instance verte précédente à
+#     la place — « docker compose down » des nouveaux conteneurs uniquement)
 
-# 3) Bascule DNS/Traefik vers l'instance précédente si blue/green (< 1 min)
+# 3) Client concerné : idem sur son propre projet
+docker compose -p client-<sub> -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#    (ou scripts/arreter-client.sh si la cible doit être simplement arrêtée)
 
-# 4) Vérification (< 1 min)
-curl -f https://registre.<domaine-racine>/api/health
-./scripts/smoke-tests.sh https://registre.<domaine-racine> --registre
+# 4) Vérifications (chronomètre : budget total 5 min)
+curl -fsS https://registre.<racine>/api/health
+./scripts/smoke-tests.sh https://registre.<racine> --registre
+./scripts/smoke-tests.sh https://<racine> --client <sub>
+
+# 5) Communication : canal #go-live + statuspage + email clients (§9)
 ```
 
-**Total cible < 5 min** (détecter → décider < 5 min en plus → global
-< 10 min sans rollback DB). Puis communication rollback (section 8).
-
-### 6.3 Rollback avec DB — cible **< 20 min** (uniquement si une migration
-a été appliquée, R-4/R-6)
+### 7.3 Rollback avec DB **< 20 min** (migration appliquée — perte possible de données)
 
 ```bash
-# 1) Stopper l'écriture : mode maintenance / down de l'app (< 2 min)
-# 2) Restaurer le snapshot pré-go-live (10 min max)
-docker compose --env-file infra/.env.registre \
-  -f infra/docker-compose.yml -f infra/docker-compose.registre.yml \
+cd /opt/midaserp
+# 1) Snapshot pré-go-live déjà pris au début de fenêtre (J 02:02) :
+#    docker compose -f infra/docker-compose.yml -f infra/docker-compose.registre.yml \
+#      exec -T db pg_dump -U midaserp -Fc midaserp > /var/backups/midaserp/pre-go-live-<timestamp>.dump
+#    (pareil pour le projet client : -p client-<sub> … pg_dump -U midaserp -d midaserp)
+
+# 2) Arrêt de l'app (ne PAS toucher aux volumes) :
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.registre.yml stop app migrate
+
+# 3) Restauration (ATTENTION : données depuis le snapshot perdues —
+#    décision COORD1 + DBA uniquement) :
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.registre.yml \
   exec -T db pg_restore -U midaserp -d midaserp --clean --if-exists \
-  < /backups/pre-go-live-<timestamp>.dump
+  < /var/backups/midaserp/pre-go-live-<timestamp>.dump
 
-# 3) Image précédente (étape 2 ci-dessus) puis health + smoke tests
-# 4) Communication obligatoire :
-#    « Maintenance prolongée, retour version précédente,
-#      données restaurées depuis <heure du snapshot>. »
+# 4) Redémarrage image précédente + vérification intégrité :
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.registre.yml up -d
+#    __drizzle_migrations doit correspondre au journal de la version restaurée
+
+# 5) Health check + smoke tests (§7.2 étapes 4–5)
+# 6) Communication spécifique : « Maintenance prolongée, retour version
+#    précédente, données depuis 02:00 restaurées. »
 ```
 
-> **ATTENTION** : restauration DB = **perte de toutes les écritures depuis
-> le snapshot**. Décision **COORD1 + DBA uniquement**, jamais automatique.
+### 7.4 Temps maximum autorisés
 
-### 6.4 Après rollback
+| Phase | Budget |
+|---|---|
+| Détection → décision | 5 min |
+| Exécution rollback infra (Docker/DNS) | 3 min |
+| Rollback DB (si nécessaire) | 10 min (snapshot) |
+| **Total** | **< 5 min cible (infra pure)** · **< 20 min avec rollback DB** |
 
-1. RCA (cause racine) **dans les 24 h**, blameless.
-2. Correction + re-validation complète (checklist, tests, UAT si régression).
-3. Reprogrammation du go-live (minimum **J+2** après correction sur staging).
-4. Communication clients : nouvelle date, excuses, transparence.
+### 7.5 Après un rollback
+
+1. **RCA (cause racine) sous 24 h** — post-mortem blameless (§10).
+2. Correction + cycle de validation complet (checklist, tests, UAT si régression métier).
+3. Replanification go-live : **minimum J+2** après correction déployée sur staging.
+4. Communication clients : nouvel créneau, excuse, transparence.
 
 ---
 
-## 7. Contacts d'urgence
+## 8. Contacts d'urgence
 
 | Rôle | Nom | Téléphone | Email | Disponibilité go-live |
 |------|-----|-----------|-------|----------------------|
-| COORD1 (pilotage) | | | | J-1 à J+1 H24 |
+| COORD1 (décision Go/No-Go, rollback) | | | | J-1 à J+1 H24 |
 | Tech Lead / Architecte | | | | J 01:30–04:30 |
-| DevOps / Infra | | | | J 01:30–04:30 |
-| DBA | | | | J 01:30–04:30 |
-| QA / Tests | | | | J 01:30–04:30 |
-| Support L1 | | | | J+1 08:00–20:00 |
-| Direction | | | | Sur escalade |
+| DevOps / Infra (Docker, DNS/SSL) | | | | J 01:30–04:30 |
+| DBA (migrations, snapshot) | | | | J 01:30–04:30 |
+| QA (smoke tests) | | | | J 01:30–04:30 |
+| Support L1 (incidents utilisateurs) | | | | J+1 08:00–20:00 |
+| Direction (escalade) | | | | Sur escalade |
+| Hébergeur VPS (support) | | | | H24 (contrat) |
+| Stripe / Brevo (intégrations) | | | | Jour ouvré |
 
-- **Canal permanent pendant la fenêtre** : Slack/Teams
-  `#go-live-<version>` + appel vidéo.
-- **Escalade** : incident non résolu en 10 min → Tech Lead ; 20 min →
-  COORD1 + Direction ; tout incident sécurité → Responsable Sécurité
-  immédiatement (R-7).
-
----
-
-## 8. Communication
-
-| Moment | Canal | Destinataires | Message |
-|--------|-------|---------------|---------|
-| J-7 | Email + Slack | Clients, support, direction | Planning maintenance J 02:00–04:00 UTC, impact ~2 h, contacts urgence |
-| J-1 | Email + Slack | Clients, support | Rappel + confirmation fenêtre + lien statuspage |
-| J 02:00 | Slack + Statuspage | Interne | **DÉBUT** fenêtre, mode maintenance activé |
-| J 02:30 | Slack | Interne | Migrations OK, app démarrée, smoke tests en cours |
-| J 03:00 | Slack + Statuspage | Interne + clients | **OUVERTURE** trafic (ou rollback déclenché) |
-| J 04:00 | Email + Slack + Statuspage | Clients, support, direction | **FIN** go-live : résumé, prochaines étapes, support |
-| J+1 | Slack | Interne | Bilan hypercare : incidents, métriques |
-| J+3 | Email + réunion | Stakeholders | Rex post-go-live, actions, planning vNext |
-
-Statuspage publique (ex. `status.<domaine-racine>`) mise à jour en temps
-réel à chaque message clé.
+**Escalade** : L1 (Support) → L2 (Tech Lead + DevOps) → L3 (COORD1 + Direction).
+**Canal pendant la fenêtre** : Slack/Teams `#go-live-<version>` + appel vidéo permanent.
 
 ---
 
-## 9. Hypercare & post-mortem
+## 9. Communication
 
-- **J+1 (hypercare)** : surveillance accrue (relances smoke tests matin +
-  soir), traitement prioritaire des incidents, rétroaction utilisateurs.
-- **J+3 (rex)** : bilan chiffré (métriques 30 min de monitoring, incidents,
-  MTTR), actions d'amélioration, clôture des anomalies non bloquantes.
-- **J+7** : clôture officielle — runbooks mis à jour (y compris ce
-  document), documentation à jour, prochaine release planifiée.
-- **Post-mortem** : template blameless prêt, publié **< 48 h** après tout
-  incident majeur (B-10) : chronologie, cause racine, impact, actions avec
-  responsables et échéances.
+| Moment | Canal | Destinataires | Contenu | Resp. |
+|--------|-------|---------------|---------|-------|
+| J-7 | Email + Slack | Clients, support, direction | Planning maintenance 02:00–04:00 UTC, impact (~2 h), contacts urgence | COORD1 |
+| J-1 | Email + Slack | Clients, support | Rappel, confirmation fenêtre, lien statuspage | COORD1 |
+| J 02:00 | `#go-live` + Statuspage | Interne | **DÉBUT** fenêtre, mode maintenance activé | DevOps |
+| J 02:30 | `#go-live` | Interne | Migrations OK, app démarrée, smoke tests en cours | Tech Lead |
+| J 03:00 | `#go-live` + Statuspage | Interne + clients | **OUVERTURE** trafic, go-live validé (ou rollback déclenché) | COORD1 |
+| J 04:00 | Email + Slack + Statuspage | Clients, support, direction | **FIN** : résumé, prochaines étapes, contact support | COORD1 |
+| J+1 | `#go-live` | Interne | Bilan hypercare, incidents, métriques | Tech Lead |
+| J+3 | Email + réunion | Tous stakeholders | Rex post-go-live, actions, planning vNext | COORD1 |
+
+En cas de rollback : message dédié immédiat (statut + cause + prochaine
+étape), puis nouvel créneau au plus tard à J+1.
 
 ---
 
-## Références
+## 10. Post-mortem (après go-live **ou** rollback)
 
-- `docs/phase-5-go-live-plan.md` — planning J-7 à J+7, rôles, communication, rollback
-- `docs/phase-5-deployment-checklist.md` — checklist pré-déploiement (100 % obligatoire)
-- `docs/phase-5-formation-go-live.md` — formation des utilisateurs
-- `scripts/deploy-registre.sh` — déploiement infra partagée (Traefik + Unleash)
-- `scripts/provisionner-client.sh` — provisionnement d'un conteneur client
-- `scripts/smoke-tests.sh` — smoke tests registre / client (exit 0/1/2/3)
-- `infra/docker-compose.yml` + `infra/docker-compose.registre.yml` — topologie registre
-- `docker-compose.yml` + `docker-compose.prod.yml` — topologie client
-- `infra/README.md` — installation une fois par VPS, DNS avant provisioning
-- `README.md` — décisions D12–D25, quotas par palier, bootstrap admin
-- `AGENTS.md` — conventions, commandes, architecture
+- [ ] **RCA sous 24 h**, blameless (« qu'est-ce qui a permis la défaillance », jamais « qui ») : chronologie minute par minute (détection → décision → exécution), impact mesuré (durée, requêtes en erreur, données).
+- [ ] Réunion **rex à J+3** (COORD1 + tous responsables) : ce qui a marché, ce qui a échoué, actions datées avec responsable.
+- [ ] Corrections prioritaires : re-cycle complet (checklist → tests → UAT si régression métier) avant toute reprise de go-live (§7.5).
+- [ ] Mise à jour de **ce runbook** et des checklists si la procédure réelle a dévié (runbook = source de vérité opérationnelle).
+- [ ] Clôture officielle **J+7** (COORD1) : doc à jour, runbooks validés, prochaine release planifiée.
+
+---
+
+## 11. Références
+
+- `docs/phase-5-go-live-plan.md` — planning J-7→J+7, rôles, Go/No-Go, rollback détaillés
+- `docs/phase-5-deployment-checklist.md` — checklist pré-déploiement (porte d'entrée go-live)
+- `docs/phase-6-deploiement-production.md` — livrables et garde-fous de phase
+- `infra/README.md` — installation infra VPS, ordre DNS/provisionnement
+- `infra/docker-compose.yml` / `infra/docker-compose.registre.yml` — infra partagée + app registre
+- `scripts/deploy-registre.sh`, `scripts/provisionner-client.sh`, `scripts/smoke-tests.sh`, `scripts/arreter-client.sh`, `scripts/sauvegarde-chiffree.sh`
+- `README.md` (décisions D12–D25, quotas) · `AGENTS.md` (conventions, commandes)

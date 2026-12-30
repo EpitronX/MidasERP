@@ -87,6 +87,7 @@ Dernière mise à jour: 2026-12-30T21:31:36Z — règle index git pathspec + ren
 ## Questions COORD1 → parent (en attente, 2026-12-30)
 
 - **Q-PARENT-01 — GO migrations T-015 / T-025** : « T-015 (migration Drizzle validée, exécution jamais faite) et T-025 (doublon `drizzle/0022_*` bloqué en attente : validation n°0033 + `db:generate` + artefact 0032 + colonne `evenements.capacite`) : le parent doit choisir entre (1) GO T-025 hors exécution, (2) GO complet avec exécution (`DATABASE_URL` + `db:migrate`), (3) report total avant mise en prod (runbook §2.4), (4) audit indépendant db-api d'abord. **Défaut sûr en attendant : AUCUNE exécution (option 3 par défaut), aucune migration lancée.** Réponse attendue dans cette section (le parent écrit ici) ou dans `docs/handoff-coordinateurs.md` ; COORD1 enchaînera dès réception. »
+- Q-PARENT-01 toujours en attente — défaut sûr inchangé : aucune migration exécutée.
 
 ## Règles système — RSI vague 3 (anti-incident) — 2026-12-30T19:56:36Z
 

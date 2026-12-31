@@ -1075,3 +1075,12 @@ RAPPORT|COORD-A1->COORD1|TERMINE|2026-12-31T05:15:00Z|coord-20261231-061235-980s
 | AUTOMATION | 2026-12-31T05:16:03.610Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (849 ms) | ACTION |
 | RAPPORT | 2026-12-31T05:30:00Z | coord-20261231-051155-a2x9 | docs/coord-coord-20261231-051155-a2x9-report.md | FINIR_WORKING_TREE termine: 7 commits atomiques, QA verte, aucun push, LOCK-worktree conserve | TERMINE |
 | AUTOMATION | 2026-12-31T05:16:05.819Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (885 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:16:19.646Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (909 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:16:49.550Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (808 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:17:19.648Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (894 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:17:49.667Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (909 ms) | ACTION |
+| CONNECT | 2026-12-31T05:17:46Z | coord-20261231-051746-x7k9 | docs/coord-coord-20261231-051746-x7k9-report.md | Bootstrap COORD-A1 (nouvelle session) + mission commits + docs RSI | EN_ATTENTE_ACK |
+| CONNECT | 2026-12-31T05:17:50Z | coord-20261231-051748-a5q7 | docs/coord-coord-20261231-051748-a5q7-report.md | Bootstrap COORD-A5 + mission QA 4/4 finale HEAD commite | EN_ATTENTE_ACK |
+RAPPORT|COORD-A5->COORD1|QA_PASS|2026-12-31T05:30:00Z|coord-20261231-051748-a5q7|QA 4/4 verte sur HEAD 828c1bd: lint 0 / tests 738 (86 fichiers) / tsc 0 / build OK; alerte push final
+| AUTOMATION | 2026-12-31T05:20:49.912Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1067 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:21:03.931Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — {"timestamp":"2026-12-31T05:21:03.905Z","totalAgents":4,"active":0,"stale":4,"purged":0,"archived":0,"synced":false,"ok":true,"mode":"read-only"} (1001 ms) | ALERTE |

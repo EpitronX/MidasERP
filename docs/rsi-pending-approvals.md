@@ -1,6 +1,6 @@
 # RSI Pending Human Approval
 
-Last updated: 2026-12-31T07:41:34.803Z
+Last updated: 2026-12-31T07:45:23.763Z
 
 1. **[architecture]** Normalisation métriques coord-status vs scan réel
    - Reason: coord-status.md annonce 48 locks actifs / 123 orphelins (total 171) mais scan réel antérieur = 175 fichiers lock. Source unique de vérité à définir.

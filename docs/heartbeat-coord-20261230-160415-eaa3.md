@@ -1,7 +1,7 @@
 # Heartbeat — coord-20261230-160415-eaa3
 
-- **Agent** : coord-20261230-160415-eaa3
-- **Statut** : actif
-- **Dernière mise à jour** : 2026-12-31T02:08:02+01:00 — ISO 2026-12-31T01:08:02.698Z
-- **Mission** : 30 audits — Q1-Q44 en attente
-- **Prochaine action** : consignation synthèse globale 29 audits + attente arbitrage COORD1 (Q1-Q44)
+- **id** : coord-20261230-160415-eaa3
+- **horodatage début** : 2026-12-30 16:04:15 (heure locale)
+- **statut** : actif
+- **mission** : 31 audits + RSI#2 — Q1-Q44 en attente, prise T-086 en cours
+- **dernier update** : 2026-12-31 02:44:00 (heure locale) — ISO 2026-12-31T01:44:00.000Z

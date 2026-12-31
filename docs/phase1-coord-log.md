@@ -912,3 +912,26 @@ HEARTBEAT | 2026-12-30T21:53:34Z | coord-20261230-135708-9swh | docs/coord-coord
 | AUTOMATION | 2026-12-31T01:26:15.480Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (782 ms) | ACTION |
 | AUTOMATION | 2026-12-31T01:27:15.523Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 47, Purged: 0 (814 ms) | ACTION |
 | AUTOMATION | 2026-12-31T01:28:15.640Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (872 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:30:14.842Z | nettoyer-locks | aucun lock « locké » parmi 232 fichier(s) — nettoyage inutile (17 ms) | INFO |
+| AUTOMATION | 2026-12-31T01:30:14.846Z | synchroniser-registry | registre déjà normalisé (49 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T01:30:15.634Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (786 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:30:16.374Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 47, Purged: 0 (738 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:32:15.653Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (778 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:33:15.742Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 47, Purged: 0 (844 ms) | ACTION |
+| AUDIT | 2026-12-31T01:32:33.894Z | coord-20261230-154130-2783 | src/app/api/questionnaires/** (hors reponses detail) + modeles-questionnaires + questionnaire-stats | audit lecture seule questionnaires : 0 P1 (P1 POST reponses attenue mais present : corps 64Ko + cles filtres, MAIS z.record sans .max toujours la + 0 rate-limit), 5 P2 (PATCH silencieuse depublication statut??brouillon + accesPublic??false, PII individuelles a mc/pilotage : repondantNom/Email en clair via GET reponses + emails dans statistiques malgre le commentaire, transitions statut libres sans audit, createdBy jamais filtre, suppr cascade silencieuse des reponses), 3 P3 (nb questions illimite + FK 500, modele string libre, 404 incoherents) ; RBAC 8/8 + filet present, publication gate OK | LIVRE |
+| AUDIT | 2026-12-31T01:32:33.894Z | coord-20261230-154130-2783 | src/app/api/prospection/** + connecteurs-prospection/** + src/lib/prospection.ts + email-prospection.ts | audit lecture seule prospection : 0 P1 / 5 P2 (0 rate-limit envois SMTP, idempotence relances 3 failles : pas de verrou de run + envoi avant update + retry infini sans compteur/backoff, AUCUNE desinscription/STOP ni List-Unsubscribe ni opt-out, RLS absent tables sans responsableId, contactId arbitraire accepte), 7 P3 (filet RBAC absent 2 familles, request.json() nu vs lireCorps 64Ko, erreurs 500 non-JSON, uuid non valide 500, GET non limite, PATCH sans 404/machine a etats, 0 test route) + 3 INFO (statut campagne jamais lu, pilotage recoit PII, aucun webhook IG/WA) ; secrets AES-256-GCM masqués conformes, contrôles 8/8 | LIVRE |
+| AUTOMATION | 2026-12-31T01:34:15.832Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (887 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:35:14.982Z | nettoyer-locks | aucun lock « locké » parmi 233 fichier(s) — nettoyage inutile (19 ms) | INFO |
+| AUTOMATION | 2026-12-31T01:36:15.892Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (901 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:36:16.657Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 47, Purged: 0 (763 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:38:00.849Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (798 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:39:00.821Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 47, Purged: 0 (738 ms) | ACTION |
+| REPORT | 2026-12-31T02:38:00+01:00 | coord-20261230-160415-eaa3 | docs/coord-20261230-160415-eaa3-report.md | audit run-qa + RSI checkpoint 2 | 0 P1 / 1 P2 / 2 P3 / 3 Info + derives bus | EN_ATTENTE_ARBITRAGE |
+| AUTOMATION | 2026-12-31T01:40:00.128Z | nettoyer-locks | aucun lock « locké » parmi 233 fichier(s) — nettoyage inutile (17 ms) | INFO |
+| AUTOMATION | 2026-12-31T01:40:00.133Z | synchroniser-registry | registre déjà normalisé (49 entrées, 7 colonnes, UTC) (2 ms) | INFO |
+| AUTOMATION | 2026-12-31T01:40:01.004Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (869 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:42:01.038Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (861 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:42:01.888Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — 📊 Active: 1, Stale: 47, Purged: 1 (848 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T01:44:01.058Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (809 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:45:00.287Z | nettoyer-locks | aucun lock « locké » parmi 233 fichier(s) — nettoyage inutile (16 ms) | INFO |
+| AUTOMATION | 2026-12-31T01:45:01.106Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 47, Purged: 0 (816 ms) | ACTION |

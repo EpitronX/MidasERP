@@ -366,6 +366,7 @@ Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maint
 - (b) Attendre (comme les autres correctifs code).
 - (c) Commit partiel (déconseillé : journal sans fichier).
 - Preuve : `docs/coord-controle-drizzle-0033.md`
+- **A3 : 3 commits drizzle passés sans GO (`66d5a7a`, `f4c48c0`, `71aaddf`) — audit de cohérence lancé par COORD1 ; exécution `db:migrate` TOUJOURS interdite (Q-PARENT-01 en attente).**
 
 **A4 — GO VAGUE B global** (9 paliers de corrections + tâches T-051/T-052/T-053) : **EN ATTENTE**, dont au minimum :
 
@@ -373,6 +374,8 @@ Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maint
 - Correctifs P2/P3 : `erreurs/route.ts` (T-051/052), `export-fec.ts` (3 P2), `universign-webhook.ts` (2 P1 anti-rejeu + source), harmonisation 204→201 (T-053).
 
 **Défaut sûr en vigueur** : audits lecture seule AUTORISÉS (vague A) · code métier INTERDIT sans GO individuel documenté · push des 114 commits interdit avant QA verte.
+
+> **Bloqueurs RSI final réévalués 2026-031 04:01** : (1) drizzle partiellement résolu, audit en cours ; (2) working tree = 99 entrées / 1 commit non poussé (chiffre 200/17 périmé) ; (3) T-048d FAIT, vrai P1 restant = P1-B09 Brevo (T-100).
 
 ## RELAIS RÈGLES — RSI vague 2 (COORD1 → COORD2..N) — 2026-12-31T00:54:27Z
 

@@ -1164,3 +1164,29 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 45 : 3 P1 / 6 P2 / 10 P3 / 20 Info.**
 **Total cumulé (126 audits livrés) : 119 P1 / 310 P2 / 483 P3 / 620 Info.**
+
+## Constats — vague 46 (audits lecture suite)
+
+### Audit 134 — `src/app/utilisateurs/nouveau/page.tsx` : 0 P1 / 1 P2 / 4 P3 / 4 Info
+
+- 0 P1 (page sans donnée au montage, API admin-only) — **contexte corrigé** : T-083E vient de livrer les gardes sur la liste et le détail `utilisateurs` → `nouveau` = dernier maillon du dossier.
+- P2-1 — aucune garde session/rôle (page `"use client"` → correctif via `layout.tsx` server, droit `ecriture`).
+- P3 — double-clic (sans risque doublon grâce à l'unicité email, mais faux 409), `artisteId` résiduel envoyé pour un rôle non-artiste, FK `artisteId` inexistant → 500, email non normalisé en casse (unicité cassée).
+- Info : enums sans `editeur` ✓, mot de passe `type=password` + hash jamais renvoyé ✓, échappement ✓, API `verifierDroit` ✓.
+
+### Audit 135 — `src/app/retours-utilisateurs/page.tsx` : 0 P1 / 1 P2 / 2 P3 / 4 Info
+
+- 0 P1 — garde présente et fonctionnellement équivalente.
+- P2 — littéral `role !== "editeur"` au lieu de `estAutorise(..., "demandesAmelioration", "lecture")` (écart de convention deny-by-default ; route sœur utilise `estAutorise`).
+- P3 — `utilisateurEmail` sélectionné jamais rendu (PII inutile), commentaire qui perpétue la dérive.
+- Info : échappement ✓, requête bornée (500), PII = nom+role sur page editeur ✓, fail-safe ✓.
+
+### Audit 136 — `src/app/communaute/connexion/page.tsx` + `inscription/page.tsx` : 0 P1 / 4 P2 / 5 P3 / 9 Info
+
+- 0 P1 : message unique anti-énumération + `HASH_FACTICE` anti-timing ✓, rate-limit connexion 5/15min propagé à l'écran ✓, échappement ✓, auto-connexion après inscription ✓.
+- P2 (×2 pages) — aucun état de soumission (double-clic = 2 POST / faux 409 après succès), fetch sans try/catch.
+- P3 — `maxLength`/`autoComplete` absents, email non normalisé côté client (unicité case-sensitive), `corps?.error` non typé (crash React si objet).
+- Info — **transverse** : `api/communaute/auth/inscription` sans aucun rate-limit (spam + énumération 409 automatisable) → à réaffecter en tâche API avec contrôle de lock ; clé limiteur sur XFF brut ; `request.json()` non borné côté API ; `limiteur` mémoire = lock T-024.
+
+**Total vague 46 : 0 P1 / 7 P2 / 14 P3 / 18 Info.**
+**Total cumulé (129 audits livrés) : 119 P1 / 317 P2 / 497 P3 / 638 Info.**

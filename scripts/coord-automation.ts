@@ -69,7 +69,7 @@
 //
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { spawnSync } from "node:child_process";
+import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { withLock } from "./coord-io";
 
@@ -90,6 +90,8 @@ const CHEMINS = {
 const COLONNES_REGISTRE = 7;
 /** Une entrée `libre` est purgée au-delà de cette ancienneté (1 h). */
 const SEUIL_PURGE_LIBRE_MS = 60 * 60 * 1000;
+/** Une entrée `ARCHIVÉ` est purgée au-delà de cette ancienneté (24 h). */
+const SEUIL_PURGE_ARCHIVE_MS = 24 * 60 * 60 * 1000;
 
 /* ------------------------------------------------------------------ */
 /* Configuration (variables d'environnement)                           */
@@ -521,13 +523,24 @@ export function synchroniserLignes(lignes: string[], maintenant: number): Result
   // 2. Purge des entrées `libre` dont le dernier update a > 1 h.
   let purges = 0;
   for (const [index, cells] of garder) {
-    const statut = (cells[2] ?? "").trim().toLowerCase();
-    if (!statut.startsWith("libre")) continue;
+    const statutBrut = (cells[2] ?? "").trim().toLowerCase();
+    const statut = statutBrut.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     const ts = horodatageMs(cells[6] ?? "") ?? horodatageMs(cells[1] ?? "");
-    if (ts !== null && maintenant - ts > SEUIL_PURGE_LIBRE_MS) {
-      suppression.add(index);
-      garder.delete(index);
-      purges++;
+    if (statut.startsWith("libre")) {
+      if (ts !== null && maintenant - ts > SEUIL_PURGE_LIBRE_MS) {
+        suppression.add(index);
+        garder.delete(index);
+        purges++;
+      }
+      continue;
+    }
+    if (statut.startsWith("archive")) {
+      if (ts !== null && maintenant - ts > SEUIL_PURGE_ARCHIVE_MS) {
+        suppression.add(index);
+        garder.delete(index);
+        purges++;
+      }
+      continue;
     }
   }
 
@@ -629,6 +642,8 @@ export class CoordAutomation {
   private tour: Promise<void> = Promise.resolve();
   private arretDemande = false;
   private timer: NodeJS.Timeout | null = null;
+  private heavyTimer: NodeJS.Timeout | null = null;
+  private statusTimer: NodeJS.Timeout | null = null;
 
   constructor(private readonly config: ConfigAutomation) {
     this.taches = this.construireTaches();
@@ -689,28 +704,46 @@ export class CoordAutomation {
   /** Démarre le scheduler (tick immédiat puis boucle `tickSec`). */
   public async demarrer(): Promise<void> {
     if (!this.config.active) {
-      console.log("[coord-automation] AUTOMATION_ENABLED=false — moteur désactivé, rien à planifier.");
-      return;
-    }
-    if (this.config.tz.toUpperCase() !== "UTC") {
       console.log(
-        `[coord-automation] AVERTISSEMENT : CRON_TZ=${this.config.tz} non supporté — évaluation cron en UTC.`,
+        JSON.stringify({
+          timestamp: new Date().toISOString(),
+          level: "INFO",
+          task: "scheduler",
+          message: "AUTOMATION_ENABLED=false — moteur désactivé, rien à planifier",
+        }),
       );
+      return;
     }
     await this.journaliser(
       "INFO",
       "scheduler",
-      `démarrage — ${this.taches.length} tâches, tick ${this.config.tickSec}s, TZ UTC, ` +
-        `verrou TTL ${this.config.verrouTtlMs} ms`,
+      `démarrage — ${this.taches.length} tâches, heavy 300000 ms, status 30000 ms, TZ UTC`,
     );
-    this.timer = setInterval(() => {
-      void this.tick().catch((e) => {
-        void this.journaliser("ERREUR", "scheduler", `tick en échec : ${String(e)}`);
-      });
-    }, this.config.tickSec * 1000);
-    // Premier tick immédiat : les tâches dont le cron correspond à la minute
-    // courante s'exécutent dès le démarrage (les autres attendent leur cron).
-    await this.tick();
+    const tachesLourdes = ["nettoyer-locks", "synchroniser-registry", "sante-agents", "nettoyer-horodatages-non-utc"];
+    const executerLourdes = async (): Promise<void> => {
+      for (const nom of tachesLourdes) {
+        try {
+          await this.executerTache(nom);
+        } catch (e) {
+          await this.journaliser("ERREUR", nom, `exception non interceptée : ${String(e)}`);
+        }
+      }
+    };
+    const executerStatus = async (): Promise<void> => {
+      try {
+        await this.executerTache("generer-status");
+      } catch (e) {
+        await this.journaliser("ERREUR", "generer-status", `exception non interceptée : ${String(e)}`);
+      }
+    };
+    this.heavyTimer = setInterval(() => {
+      void executerLourdes();
+    }, 300000);
+    this.statusTimer = setInterval(() => {
+      void executerStatus();
+    }, 30000);
+    void executerLourdes();
+    void executerStatus();
   }
 
   /**
@@ -722,6 +755,14 @@ export class CoordAutomation {
     if (this.timer) {
       clearInterval(this.timer);
       this.timer = null;
+    }
+    if (this.heavyTimer) {
+      clearInterval(this.heavyTimer);
+      this.heavyTimer = null;
+    }
+    if (this.statusTimer) {
+      clearInterval(this.statusTimer);
+      this.statusTimer = null;
     }
     await this.tour; // la tâche en cours va à son terme
     this.ecrireEtat();
@@ -856,7 +897,7 @@ export class CoordAutomation {
   ): Promise<void> {
     const horodatage = new Date().toISOString();
     const detail = dureeMs !== undefined ? `${message} (${dureeMs} ms)` : message;
-    console.log(`[coord-automation] ${horodatage} [${niveau}] [${tache}] ${detail}`);
+    console.log(JSON.stringify({ timestamp: horodatage, level: niveau, task: tache, message: detail }));
     if (!this.config.journalBus) return;
     try {
       const cellule = detail.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
@@ -929,6 +970,12 @@ export class CoordAutomation {
         description: "Health check heartbeats (stale > 15 min) via scripts/coord-health.ts",
         executer: () => this.tacheSanteAgents(),
       },
+      {
+        nom: "nettoyer-horodatages-non-utc",
+        cron: "*/15 * * * *",
+        description: "Normalise les horodatages non-UTC du bus via scripts/nettoyer-horodatages-non-utc.ts",
+        executer: () => this.tacheNettoyerHorodatagesNonUtc(),
+      },
     ];
   }
 
@@ -936,28 +983,6 @@ export class CoordAutomation {
 
   // `*/5 * * * *` → `scripts/clean-locks.ts` (+ `--appliquer`).
   private async tacheNettoyerLocks(): Promise<ResultatTache> {
-    let locks: string[] = [];
-    try {
-      locks = fs.readdirSync(DOCS_DIR).filter((f) => /^lock-.*\.md$/.test(f));
-    } catch (e) {
-      return { ok: false, ignore: false, detail: `impossible de lister docs/ : ${String(e)}` };
-    }
-    if (locks.length === 0) {
-      return { ok: true, ignore: true, detail: "aucun lock-*.md — rien à nettoyer" };
-    }
-    // Précondition : au moins un lock réellement `locké` (sinon inutile).
-    // Lecture bornée : fenêtre `tail` de 20 lignes par lock (RSI 2026-12-30).
-    const verrouilles = locks.filter((f) => {
-      const contenu = readBusFile(f).join("\n");
-      return /^\s*[-*]\s*\*{0,2}statut\*{0,2}\s*[:=]\s*lock/i.test(contenu);
-    });
-    if (verrouilles.length === 0) {
-      return {
-        ok: true,
-        ignore: true,
-        detail: `aucun lock « locké » parmi ${locks.length} fichier(s) — nettoyage inutile`,
-      };
-    }
     const args = this.config.appliquerLocks ? ["--appliquer"] : [];
     const r = this.executerScript("clean-locks.ts", args);
     const resume = derniereLigne(r.sortie);
@@ -970,7 +995,6 @@ export class CoordAutomation {
     };
   }
 
-  /** `0 * * * *` → archive du bus sous verrou `withLock` (`coord-io.ts`). */
   private async tacheRotationLog(): Promise<ResultatTache> {
     if (!fs.existsSync(CHEMINS.log)) {
       return { ok: true, ignore: true, detail: "bus absent — rien à archiver" };
@@ -1052,7 +1076,7 @@ export class CoordAutomation {
     if (!fs.existsSync(CHEMINS.registre)) {
       return { ok: true, ignore: true, detail: "registre absent — health check impossible" };
     }
-    const r = this.executerScript("coord-health.ts");
+    const r = this.executerScript("coord-health.ts", ["--archive-stale"]);
     const stales = (r.sortie.match(/stale/g) ?? []).length;
     const resume = derniereLigne(r.sortie);
     if (!r.ok) {
@@ -1069,31 +1093,33 @@ export class CoordAutomation {
     };
   }
 
+  private async tacheNettoyerHorodatagesNonUtc(): Promise<ResultatTache> {
+    const r = this.executerScript("clean-timestamps.ts", ["--fix"]);
+    const resume = derniereLigne(r.sortie);
+    return {
+      ok: r.ok,
+      ignore: false,
+      detail: r.ok
+        ? "nettoyer-horodatages-non-utc.ts execute - " + resume
+        : "nettoyer-horodatages-non-utc.ts en echec - " + resume,
+    };
+  }
+
   /* ---------------- Scripts enfant (Windows : npx.cmd) ---------------- */
 
   private executerScript(script: string, args: string[] = []): { ok: boolean; sortie: string } {
     const chemin = path.join(SCRIPTS_DIR, script);
     if (!fs.existsSync(chemin)) return { ok: false, sortie: `script absent : ${script}` };
-    const argv = ["tsx", chemin, ...args];
+    const commande = `npx.cmd tsx scripts/${script}${args.length ? " " + args.join(" ") : ""}`;
     try {
       // Windows : `npx.cmd` exige un shell, mais un tableau d'args + `shell`
       // déclenche DEP0190 → on passe une ligne de commande unique échappée.
-      const res =
-        process.platform === "win32"
-          ? spawnSync(
-              ["npx.cmd", ...argv]
-                .map((a) => (/\s/.test(a) ? `"${a}"` : a))
-                .join(" "),
-              { cwd: ROOT, encoding: "utf-8", timeout: this.config.scriptTimeoutMs, shell: true },
-            )
-          : spawnSync("npx", argv, {
-              cwd: ROOT,
-              encoding: "utf-8",
-              timeout: this.config.scriptTimeoutMs,
-            });
-      const sortie = `${res.stdout ?? ""}${res.stderr ?? ""}`.trim();
-      if (res.error) return { ok: false, sortie: `${sortie} — ${String(res.error)}`.trim() };
-      return { ok: res.status === 0, sortie };
+      const sortie = execSync(commande, {
+        cwd: ROOT,
+        encoding: "utf-8",
+        timeout: this.config.scriptTimeoutMs,
+      });
+      return { ok: true, sortie: String(sortie).trim() };
     } catch (e) {
       return { ok: false, sortie: String(e) };
     }
@@ -1117,7 +1143,12 @@ function installerArretGraceux(automation: CoordAutomation): void {
     if (enCours) return;
     enCours = true;
     console.log(
-      `[coord-automation] ${signal} reçu — tâche en cours terminée, verrou libéré, arrêt…`,
+      JSON.stringify({
+        timestamp: new Date().toISOString(),
+        level: "INFO",
+        task: "scheduler",
+        message: `${signal} reçu — tâche en cours terminée, verrou libéré, arrêt…`,
+      }),
     );
     void automation
       .arreter()

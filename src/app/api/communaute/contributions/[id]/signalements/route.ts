@@ -5,7 +5,12 @@ import {
   contributionsCommunaute,
   contributionsCommunauteSignalements,
 } from "@/db/schema";
-import { signalementCommunauteSchema, validerCorps } from "@/lib/validation";
+import {
+  idSchema,
+  lireCorps,
+  signalementCommunauteSchema,
+  validerCorps,
+} from "@/lib/validation";
 
 // Signaler ne requiert aucun compte : n'importe qui ayant vu une
 // contribution publiée (son lien est public) doit pouvoir la signaler.
@@ -14,6 +19,10 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
 
   const [contribution] = await db
     .select({ id: contributionsCommunaute.id })
@@ -24,10 +33,11 @@ export async function POST(
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });
   }
 
-  const validation = validerCorps(
-    signalementCommunauteSchema,
-    await request.json(),
-  );
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+  const validation = validerCorps(signalementCommunauteSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

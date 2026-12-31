@@ -3,7 +3,12 @@ import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { modulesSignalements } from "@/db/schema";
 import { obtenirSession, verifierDroit } from "@/lib/autorisation";
-import { traitementSignalementSchema, validerCorps } from "@/lib/validation";
+import {
+  idSchema,
+  lireCorps,
+  traitementSignalementSchema,
+  validerCorps,
+} from "@/lib/validation";
 
 // Traiter un signalement de module : changement de statut
 // (en_cours / resolu / rejete) par un gestionnaire du store.
@@ -16,9 +21,28 @@ export async function PATCH(
 
   const { signalementId } = await params;
 
+  // signalementId = uuid en base (modules_signalements.id, cf. schema.ts) :
+  // validé après le contrôle d'autorisation. `slug` est un identifiant
+  // textuel (pas un uuid) et n'intervient pas dans la requête : non validé.
+  const idValide = idSchema.safeParse(signalementId);
+  if (!idValide.success) {
+    return NextResponse.json(
+      { error: "Identifiant invalide" },
+      { status: 400 },
+    );
+  }
+
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json(
+      { error: lecture.erreur },
+      { status: lecture.statut },
+    );
+  }
+
   const validation = validerCorps(
     traitementSignalementSchema,
-    await request.json(),
+    lecture.corps,
   );
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });

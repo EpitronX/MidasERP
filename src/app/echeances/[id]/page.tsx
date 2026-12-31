@@ -1,7 +1,11 @@
 import { eq } from "drizzle-orm";
-import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
+import { notFound, redirect } from "next/navigation";
 import { db } from "@/db";
 import { echeances } from "@/db/schema-metier";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
+import { idSchema } from "@/lib/validation";
 import EcheanceForm from "../echeance-form";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +16,21 @@ export default async function EcheanceDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+
+  // Garde de rôle (défense en profondeur, même principe que /pilotage) :
+  // la MATRICE est deny-by-default. Placée AVANT toute requête DB.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+
+  if (!session || !estAutorise(session.role as Role, "echeances", "lecture")) {
+    redirect("/");
+  }
+
+  if (!idSchema.safeParse(id).success) {
+    notFound();
+  }
 
   const [echeance] = await db
     .select()

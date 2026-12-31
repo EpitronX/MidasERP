@@ -1,6 +1,6 @@
 # Lock — T-083B garde de rôle RSC pages paiements (vague 6A)
 
-- statut : `locké`
+- statut : `libéré` — 2026-12-31 : correctifs livrés et commités (`3a40e60`, 4 fichiers : 3 pages + lock), QA complète verte (lint 0, 708/708 tests, tsc 0, build 0 ; 2 warnings build préexistants hors périmètre). Staging area vérifiée : aucun WIP staged d'autrui, ajout explicite fichier par fichier, aucun `git add -A`.
 - owner : `COORD1-vague6`
 - slug : `t083b-paiements-garde`
 - tâche : T-083B (vague 6A, famille paiements)

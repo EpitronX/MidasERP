@@ -2,8 +2,17 @@
 
 - id : `lock-t083g-secrets-garde`
 - owner : `COORD1-vague6`
-- statut : `locké`
+- statut : `libéré`
 - horodatage : 2026-12-31T01:55:00+01:00 (création)
+- Libéré : 2026-12-31T01:58:00+01:00 — commit `17e1b38`
+  `fix(secrets): T-083G garde de role RSC parametres/whatsapp/sav (GO COORD1)`
+  (7 fichiers : 6 pages + ce lock, ajout explicite fichier par fichier,
+  aucune capture de WIP d'autrui).
+  QA : lint ✓, 708 tests ✓, `tsc --noEmit` ✓, `build` ✓.
+  Les 4 tables (`connecteursProspection`, `clesApi`, `whatsappGroupes`,
+  `tickets`) existent dans la MATRICE → garde `estAutorise` standard sur
+  les 6 pages, aucun fallback admin nécessaire. `idSchema.safeParse` →
+  `notFound()` ajouté sur `whatsapp-groupes/[id]` et `sav/[id]` avant select.
 - Branche : `phase-2-conception-design`
 - Tâche : T-083 vague 6A — garde de rôle RSC en tête de handler (AVANT toute requête)
   sur 6 pages exposant secrets/PII : `cookies()` → `verifierJetonSession(...)` →

@@ -514,3 +514,39 @@ Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maint
 
 - **Synchronisation révocation registre→client** (évolution D13 : propagation `jetons_revokes` du registre vers conteneurs clients)
 - **Normalisation `check:migrations` snapshots** (suggestion RSI : snapshot 0036 auto-généré si schéma évolue)
+
+---
+
+## Décisions opérateur QCM #2 (2026-12-31) — Vagues G1/G2/G3a
+
+**Contexte** : Intégration git finale vagues G1 (SAV sécurité, brevo-quota), G2 (segments 5 cibles, cycle abonnements, sync révocation, rate-limit clés API, checkout Stripe), G3a (docs formation 13 + exploitation 3 + mapping). QA locale verte par chantier. Push autorisé explicitement sur main par l'opérateur.
+
+### Séries documentaires — **TOUTES APPROUVÉES**
+
+| Série | Fichiers | Décision |
+|-------|----------|----------|
+| Formation (13) | `docs/formation/` — 6 guides rôles (`administrateur`, `gestionnaire`, `mc`, `artiste`, `pilotage`, `editeur`) + 6 tutos métiers (`billetterie`, `adhesion-cotisation`, `evenements`, `modules`, `questionnaires`, `vitrine-portfolio`) + `faq.md` | **APPROUVÉE** — trackés, prêts livraison |
+| Exploitation (3) | `docs/guide-administration.md`, `docs/sav-modele-operatoire.md`, `docs/assistance-distance.md` | **APPROUVÉE** — références opérationnelles |
+| Mapping segments | `docs/mapping-segments.md` | **APPROUVÉE** — 5 segments × 4 paliers = 20 paliers |
+| Rapports métier | `docs/rapports-metier/RAPPORT_CARTOGRAPHIE_METIER.md`, `RAPPORT_CYCLE_ABONNEMENTS.md` | **APPROUVÉE** — archivés hors racine |
+| Rafraîchissement | 8 docs existants mis à jour (README, guide-livraison-demo, faq, 2 tutos, 3 guides exploitation) | **APPROUVÉE** — cohérence terminologique (20 paliers, segments) |
+
+### Décisions techniques — **VALIDÉES**
+
+| # | Sujet | Décision | Détail |
+|---|-------|----------|--------|
+| 1 | SAV sécurité | **APPROUVÉ** | Clé dédiée `SAV_S2S_CLE_INTERNE` (central-only, registre) + garde `editeur` sur table `abonnements` (fuite inter-clients P1-1 fermée) — AUCUNE injection client |
+| 2 | Segments 5 cibles | **APPROUVÉ** | Enums `SegmentCible` (5 valeurs : `association`, `entreprise`, `auto_entrepreneur`, `comedy_club`, `autre`) + migration 0037 + seed 20 paliers idempotent — complet ×3 (schéma, migration, seed) |
+| 3 | Cycle abonnements | **APPROUVÉ** | Cron renouvellement (5h, Dockerfile) + route réactivation + CRUD prorata — **PAS de refonte Stripe Subscription** (architecture existante respectée) |
+| 4 | Lot P1 (SAV, brevo, abonnements, révocation, rate-limit, checkout) | **APPROUVÉ** | Tous items livrés **SAUF** injection secrets compose (GO REFUSÉ maintenu sur `BREVO_QUOTA_CLE_INTERNE` central-only, fail-open documenté P1-B1) |
+| 5 | Checkout Stripe billets/dons | **APPROUVÉ** | Développé complet : 2 routes checkout + webhook étendu (idempotence `event.id`, anti-surréservation) — zéro migration |
+
+### **À VALIDER OPÉRATEUR** (traçabilité post-intégration)
+
+| # | Sujet | Proposition | Note |
+|---|-------|-------------|------|
+| 1 | Grilles provisoires 3 segments | Réplique association (paliers identiques) pour `auto_entrepreneur`, `comedy_club`, `autre` en attendant grilles définitives métier | Déjà en place dans seed (20 paliers = 5×4) — validation métier requise |
+| 2 | Plafonds SAV proposés | Quotas par palier (Essentiel/Pro/Entreprise) + bursts — cf. `docs/sav-modele-operatoire.md` §3 | À arbitrer selon capacité support |
+| 3 | Table `options_tarifs` inexistante | Évolution future : options à la carte (SMS, WhatsApp, modules avancés) — pas dans périmètre actuel | Traçé pour backlog post-démo |
+
+**Décision finale** : Intégration git autorisée (mission G3b). Push `origin/main` explicite. QA 5/5 sur HEAD committé obligatoire avant push (R14).

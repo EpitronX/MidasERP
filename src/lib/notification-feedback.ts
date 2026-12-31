@@ -12,6 +12,14 @@
 
 const BREVO_API_URL = "https://api.brevo.com/v3/smtp/email";
 
+// Délai maximal de l'appel sortant vers l'API Brevo, constant et documenté :
+// 10 s, en cohérence avec le standard du repo (cf. AbortSignal.timeout de
+// src/lib/universign.ts T-050, webhooks.ts, registre-cache.ts). Le signal
+// borne aussi la lecture du corps de réponse : pas de socket maintenue
+// ouverte au-delà du délai (les timeouts par défaut d'undici iraient
+// jusqu'à ~300 s), ce qui bloquerait inutilement la route appelante.
+const DELAI_APPEL_BREVO_MS = 10_000;
+
 export type ContenuFeedback = {
   titre: string;
   description: string | null;
@@ -71,6 +79,7 @@ export async function notifierNouveauFeedback(
         subject: sujet,
         textContent: corps,
       }),
+      signal: AbortSignal.timeout(DELAI_APPEL_BREVO_MS),
     });
   } catch (erreur) {
     console.error(

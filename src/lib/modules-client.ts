@@ -16,6 +16,14 @@ import { z } from "zod";
 // le repli documenté `erreur_inconnue` : aucune donnée non validée n'est
 // propagée vers l'UI et rien ne lève d'exception (D13 non bloquant).
 //
+// Compléments (T-031, durcissement) : les valeurs sont bornées, pas
+// seulement typées (nombre de modules, taille et profondeur de la sortie
+// de sandbox) ; toute raison propagée est filtrée contre les clés
+// d'Object.prototype (`raisonPropageable`) pour empêcher une confusion de
+// type chez le consommateur ; et les appels réseau refusent redirection
+// et cache HTTP, pour que clientId et X-REGISTRE-SECRET ne soient jamais
+// réexpédiés ailleurs que vers le registre attendu.
+//
 // Garde https (T-035, C1) : une REGISTRE_URL déclarée en `http://` (ou
 // malformée) est refusée avant tout appel réseau, pour que ni le clientId
 // ni le secret X-REGISTRE-SECRET ne transitent jamais en clair. Raison

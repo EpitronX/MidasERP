@@ -14,9 +14,10 @@ import { validerCorps } from "@/lib/validation";
 // conteneur connu, mais n'empêche pas un conteneur de déclarer le
 // `clientId` d'un autre. Le header `x-signature-client` porte une
 // signature HMAC-SHA256 du clientId (secret dédié, lecture paresseuse) : elle
-// lie le clientId déclaré à l'identité de l'appelant. Si le secret n'est pas
-// configuré, la liaison est ignorée (dégradation silencieuse documentée dans
-// le rapport T-029) plutôt que de bloquer l'envoi de tous les clients.
+// lie le clientId déclaré à l'identité de l'appelant. Fail-closed (audit 3ouu
+// B1) : si le secret n'est pas configuré (absent, placeholder ou trop court),
+// la route répond 503 avant tout traitement — jamais de fail-open qui
+// accepterait un clientId déclaratif sans preuve d'appartenance.
 const corpsSchema = z.object({
   clientId: z.string().uuid(),
 });
@@ -38,7 +39,9 @@ const LONGUEUR_CLE_MIN = 32;
 // P2-3 : refuse une clé absente, placeholder ou trop courte (et un secret
 // composé d'espaces, qui passerait un simple test de vérité). Renvoie la
 // valeur normalisée (trim) pour la comparaison en temps constant.
-function cleInterneUtilisable(cle: string | undefined): string | null {
+// Sert aux deux secrets de la route : la clé interne partagée ET le secret
+// HMAC client (fail-closed, audit 3ouu B1).
+function secretUtilisable(cle: string | undefined): string | null {
   if (!cle) return null;
   const valeur = cle.trim();
   if (valeur.length < LONGUEUR_CLE_MIN) return null;
@@ -50,16 +53,13 @@ function cleInterneUtilisable(cle: string | undefined): string | null {
 
 // Rejet si la signature absente/incorrecte, et compteur pour le rate-limit
 // (source : en-tête proxy, voir remarque dans src/lib/limiteur.ts).
+// Le secret est validé en amont par la route (fail-closed) : cette
+// fonction ne reçoit donc jamais un secret absent ou placeholder.
 function verifierSignature(
   clientId: string,
   signature: string | null,
+  secret: string,
 ): boolean {
-  const secret = process.env.BREVO_QUOTA_SECRET_CLIENT;
-  if (!secret) {
-    // Secret non configuré : dégradation silencieuse (aucune erreur au
-    // démarrage, aucun blocage d'envoi). À configurer — cf. rapport T-029.
-    return true;
-  }
   if (!signature) return false;
   const attendu = createHmac("sha256", secret).update(clientId).digest("hex");
   const tamponSignature = Buffer.from(signature);
@@ -72,6 +72,23 @@ function verifierSignature(
 }
 
 export async function POST(request: NextRequest) {
+  // Fail-closed (audit 3ouu B1) : sans les deux secrets exploitables
+  // (clé interne partagée + secret HMAC client), aucun traitement n'a
+  // lieu — réponse 503 avant même le rate-limit, le corps ou l'auth.
+  // Jamais de 500 : c'est un service non configuré, pas une erreur
+  // serveur. On ne renseigne jamais la valeur (ni même le nom d'une
+  // variable) dans la réponse pour éviter toute fuite.
+  const cle = secretUtilisable(process.env.BREVO_QUOTA_CLE_INTERNE);
+  const secretClient = secretUtilisable(
+    process.env.BREVO_QUOTA_SECRET_CLIENT,
+  );
+  if (!cle || !secretClient) {
+    return NextResponse.json(
+      { error: "Configuration serveur incomplète" },
+      { status: 503 },
+    );
+  }
+
   // Rate-limit : source = adresse réseau de l'appelant (conteneur client).
   const source =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
@@ -82,17 +99,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "Trop de tentatives, réessayez plus tard." },
       { status: 429 },
-    );
-  }
-
-  const cle = cleInterneUtilisable(process.env.BREVO_QUOTA_CLE_INTERNE);
-  if (!cle) {
-    // Variable absente ou valeur placeholder/trop courte : service non
-    // configuré. On ne renseigne jamais la valeur (ni même le nom de la
-    // variable) dans la réponse pour éviter toute fuite.
-    return NextResponse.json(
-      { error: "Configuration serveur incomplète" },
-      { status: 500 },
     );
   }
 
@@ -135,7 +141,9 @@ export async function POST(request: NextRequest) {
   // conteneur appelant (sinon, un conteneur connu pourrait consommer le
   // quota d'un autre client en déclarant son UUID).
   const signature = request.headers.get("x-signature-client");
-  if (!verifierSignature(validation.donnees.clientId, signature)) {
+  if (
+    !verifierSignature(validation.donnees.clientId, signature, secretClient)
+  ) {
     enregistrerEchec(cleLimiteur);
     return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
   }

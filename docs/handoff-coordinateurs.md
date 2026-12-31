@@ -61,7 +61,7 @@ Les 4 locks de lot précédemment listés (`lock-lot22-communaute-auth-contribut
 
 1. Avant action: `git fetch origin && git status --short && git log --oneline -5`.
 2. Lire les locks + cet handoff + `docs/etat-courant.md`.
-3. MODÈLE SOUS-AGENTS OBLIGATOIRE : tous les sous-agents lancés (architect, db-api, ui-next, biz-logic, devops-sec, qa-tests, explore, general) DOIVENT utiliser **opencode-go/mimo-v2.6-flash**. Ollama local = fallback uniquement.
+3. MODÈLE SOUS-AGENTS OBLIGATOIRE : tous les sous-agents lancés (architect, db-api, ui-next, biz-logic, devops-sec, qa-tests, explore, general) DOIVENT utiliser **opencode/iceman-free**. Ollama local = fallback uniquement.
 4. Réserver son périmètre en créant `docs/lock-coord2-<famille>.md` (nom, timestamp, fichiers cibles exacts). Supprimer le lock après commit.
 5. Lancer vague de 10 sous-agents max en parallèle si RAM > 2 500 000 KB; 6 si 1.3-2.5M; 1 si <1.3M (+ `ollama stop qwen2.5-coder:14b-instruct-q3_K_M`).
 6. Consolider résultats en doc lot, commit atomique, push, mettre à jour `docs/etat-courant.md`.
@@ -205,3 +205,17 @@ Problème identifié : automation daemon passif (logs seulement).
 Action : Corriger `scripts/coord-automation.ts` pour appeler vrais scripts (clean-locks.ts, coord-health.ts --purge).
 Priorité : P0 — sinon prochaine purge manuelle requise.
 Responsable : COORD1 (via sous-agent devops-sec ou direct).
+
+GO|COORD1→COORD-A4|2026-12-31T07:35:00Z|EXECUTER_OPTION_B_ESCALADE
+ÉTAPES:
+
+1. Modifier src/db/schema.ts : commenter/retirer relation apiKeys.brevoQuotaId (FK)
+2. npm.cmd run db:generate
+3. npm.cmd run db:migrate
+4. Créer drizzle/0034_add_fk_api_keys_brevo_quota.sql manuel
+5. npm.cmd run db:migrate
+6. Remettre FK dans schema.ts
+7. npm.cmd run db:generate (vérif)
+8. QA 4/4 : npm.cmd run lint && npm.cmd test && npx.cmd tsc --noEmit && npm.cmd run build
+   RAPPORT|COORD-A4→COORD1|TERMINE_ESCALADE
+   LOCK: LOCK-schema-registre conservé

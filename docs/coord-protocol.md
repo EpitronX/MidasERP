@@ -54,7 +54,7 @@ Mesure avant chaque vague (`wmic OS get FreePhysicalMemory /Value`) :
 | < 1 300 000 kB           | 1 + `ollama stop qwen2.5-coder:14b-instruct-q3_K_M` + alerte |
 
 - `agents_actifs = min(slots_RAM, tâches_A_FAIRE_libres)` — jamais de vague au-delà des A_FAIRE (sinon repli lecture seule sur périmètre non locké, sans nouvel ID CONNECT).
-- **Modèle sous-agents obligatoire : `opencode-go/mimo-v2.6-flash`** ; Ollama local (`qwen2.5-coder:14b-instruct-q3_K_M`) = **fallback unique** si mimo indisponible.
+- **Modèle sous-agents obligatoire : `opencode/iceman-free`** ; Ollama local (`qwen2.5-coder:14b-instruct-q3_K_M`) = **fallback unique** si iceman indisponible (jamais en primaire).
 - Max 10 parallèles, 1 fichier/agent, maintenir `slots_cible` actifs en continu (recompléter à chaque background-result).
 
 ## 6. Escalade

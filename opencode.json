@@ -28,12 +28,12 @@
   "agent": {
     "ui-next": {
       "description": "Technicien local UI Next.js",
-      "model": "ollama/qwen2.5-coder:14b-instruct-q3_K_M",
+      "model": "opencode/iceman-free",
       "mode": "subagent"
     },
     "architect": {
       "description": "Architecte cloud / secours",
-      "model": "opencode/big-pickle",
+      "model": "opencode/iceman-free",
       "mode": "subagent"
     },
     "coordinator": {
@@ -48,27 +48,27 @@
         "edit": false
       },
       "description": "Pur orchestrateur de MidasERP (delegation 100% via threads)",
-      "model": "opencode/hy4.1-flash-free",
+      "model": "opencode/iceman-free",
       "mode": "primary"
     },
     "db-api": {
       "description": "Technicien local DB/API",
-      "model": "ollama/qwen2.5-coder:14b-instruct-q3_K_M",
+      "model": "opencode/iceman-free",
       "mode": "subagent"
     },
     "qa-tests": {
       "description": "Technicien local tests Vitest",
-      "model": "ollama/qwen2.5-coder:14b-instruct-q3_K_M",
+      "model": "opencode/iceman-free",
       "mode": "subagent"
     },
     "devops-sec": {
       "description": "Technicien local DevOps/Sec",
-      "model": "ollama/qwen2.5-coder:14b-instruct-q3_K_M",
+      "model": "opencode/iceman-free",
       "mode": "subagent"
     },
     "biz-logic": {
       "description": "Technicien local logique metier",
-      "model": "ollama/qwen2.5-coder:14b-instruct-q3_K_M",
+      "model": "opencode/iceman-free",
       "mode": "subagent"
     }
   },

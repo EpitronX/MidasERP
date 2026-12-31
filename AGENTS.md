@@ -44,17 +44,17 @@ Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Dr
 
 ## Sous-agents OpenCode
 
-- `.opencode/agents/` définit les agents projet : `coordinator` (primaire), `architect`, `db-api`, `ui-next`, `biz-logic`, `devops-sec`, `qa-tests`, `explore`, `general` — tous sur `opencode-go/mimo-v2.6-flash` (Ollama fallback).
+- `.opencode/agents/` définit les agents projet : `coordinator` (primaire), `architect`, `db-api`, `ui-next`, `biz-logic`, `devops-sec`, `qa-tests`, `explore`, `general` — tous sur `opencode/iceman-free` (Ollama fallback).
 - Règles : max 10 parallèles, 1 fichier/agent, QA avant commit.
 
 ## Agent coord-enfant
 
-- `.opencode/agents/coord-enfant.md` — Coordinateur enfant (COORD2..N), session indépendante, modèle `opencode-go/mimo-v2.6-flash`, tool `task` pour 10 sous-agents max, RSI obligatoire après chaque vague.
+- `.opencode/agents/coord-enfant.md` — Coordinateur enfant (COORD2..N), session indépendante, modèle `opencode/iceman-free`, tool `task` pour 10 sous-agents max, RSI obligatoire après chaque vague.
 
 ## Modèles disponibles pour sous-agents
 
-- `opencode-go/mimo-v2.6-flash` — **OBLIGATOIRE** pour tous sous-agents (architect, db-api, ui-next, biz-logic, devops-sec, qa-tests, explore, general)
-- `ollama/qwen2.5-coder:14b-instruct-q3_K_M` — FALLBACK UNIQUEMENT si mimo indisponible
+- `opencode/iceman-free` — **OBLIGATOIRE** pour tous sous-agents (architect, db-api, ui-next, biz-logic, devops-sec, qa-tests, explore, general)
+- `ollama/qwen2.5-coder:14b-instruct-q3_K_M` — FALLBACK UNIQUEMENT si iceman indisponible
 
 ## Règles absolues coordination (COORD1)
 
@@ -62,7 +62,7 @@ Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Dr
 | --- | -------------------------------- | -------------------------------------------------------------------- |
 | R1  | THREADS SYSTÉMATIQUES            | 1 thread/task dédié, jamais 2 sur même fichier                       |
 | R2  | CONTRÔLE MÉMOIRE OBLIGATOIRE     | `wmic OS get FreePhysicalMemory /Value` AVANT tout lancement         |
-| R3  | MAX 10 SOUS-AGENTS PARALLÈLES    | Jamais plus de 10 en simultané (mimo-v2.6-flash)                     |
+| R3  | MAX 10 SOUS-AGENTS PARALLÈLES    | Jamais plus de 10 en simultané (iceman-free)                         |
 | R4  | 1 FICHIER = 1 AGENT MAX          | Jamais 2 agents sur même fichier                                     |
 | R5  | QCM OBLIGATOIRE                  | Si ambiguïté → 1 question cliquable via outil `question`             |
 | R6  | VALIDATION QA APRÈS CHAQUE ÉTAPE | lint → test → tsc → build                                            |

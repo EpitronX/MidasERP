@@ -33,6 +33,7 @@ Protocole file-based "DHCP-like" pour coordinateurs enfants interchangeables. Ch
 ## Règles
 
 - 1 agent = 1 fichier/module cible. Jamais 2 agents sur le même fichier.
+- Modèle sous-agents obligatoire : opencode/iceman-free (Ollama qwen = fallback uniquement si iceman indisponible).
 - RAM gate avant vague :
   - > 2.5M KB : 10 agents max
   - 1.3M - 2.5M KB : 6 agents max

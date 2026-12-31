@@ -2,7 +2,7 @@
   "updatedAt": "2026-12-28T14:53:00Z",
   "timeoutMs": 240000,
   "maxConcurrentAgents": 15,
-  "providerRule": "mimo-v2.6-flash obligatoire pour tous sous-agents ; Ollama qwen2.5-coder:14b-instruct-q3_K_M = fallback uniquement",
+  "providerRule": "opencode/iceman-free obligatoire pour tous sous-agents ; Ollama qwen2.5-coder:14b-instruct-q3_K_M = fallback uniquement",
   "cadenceCheck": "Avant batch: vérifier mémoire (node os.freemem) si local Ollama; pour cloud vérifier 429/quota. Relancer slots au retour background-result.",
   "status": "actif",
   "notes": "Build PASS. Lint/tests/typecheck PASS. Audits routes en cours par lots."

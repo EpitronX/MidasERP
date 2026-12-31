@@ -72,9 +72,12 @@ pour le détail.
 - D13 : vérification de licence non bloquante (le client applicatif doit
   tolérer une absence de réponse du registre central).
 - D16 : registre central à colonnes typées, compatible Postgres dès le départ.
-- D18/D21/D22 : trois paliers (Essentiel, Pro, Custom), tarification
-  différenciée association vs PME, avec un seuil de ~81 000 €/an de recettes
-  faisant basculer une association vers la tarification PME.
+- D18/D21/D22 : **5 segments** (`association`, `pme`, `tiers_lieu`,
+  `auto_entrepreneur`, `comedy_clubs` — migration 0037, enums alignés
+  registre↔conteneur, seed 20 paliers) × 4 paliers (Essentiel, Pro, Custom,
+  Découverte). Tarification association vs PME conservée ; **grilles provisoires
+  tiers_lieu/auto_entrepreneur/comedy_clubs (réplique association) + plafonds
+  SAV proposés — à valider opérateur** (voir `docs/mapping-segments.md`).
 - D19 : facturation mensuelle et annuelle (annuel réduit, ~10 mois facturés
   sur 12).
 - D24/D25 (mis à jour) : conteneur et base Postgres dédiés par client, y
@@ -372,11 +375,11 @@ consentements" (résolu le 26/12), complété ici pour l'adresse postale.
   l'autorisation, la validation et le limiteur de tentatives), faute de
   base Postgres de test disponible dans cet environnement de
   développement.
-- **Limiteur de tentatives de connexion en mémoire** (`src/lib/limiteur.ts`)
-  : efficace sur un serveur unique, mais se réinitialise à chaque
-  redémarrage et ne protège pas plusieurs instances derrière un répartiteur
-  de charge. À remplacer par un compteur partagé (Postgres/Redis) si
-  l'application tourne un jour sur plusieurs instances.
+- **Limiteur de tentatives de connexion = Postgres `rate_limit_counters`**
+  (migration 0035, API async, multi-instance, fail-open documenté si DB
+  indispo) : remplace l'ancien limiteur en mémoire. Efficace sur plusieurs
+  instances, persistant, dégradation silencieuse (fail-open) si la base est
+  injoignable.
 
 ## Développement local
 
@@ -425,6 +428,10 @@ Une fois connecté, cet administrateur gère tous les autres comptes
 "Utilisateurs" : création, rôle, mot de passe, activation/désactivation.
 Un garde-fou empêche de supprimer ou désactiver le dernier administrateur
 actif, pour ne jamais se retrouver bloqué hors de l'application.
+
+> **Note** : `npm run db:seed` est idempotent (upsert paliers + réutilisation
+> compte Brevo par nom, plus de doublon/UUID régénéré). À lancer une fois
+> par base neuve par précaution.
 
 ## Tests de non-régression (Playwright)
 
@@ -490,11 +497,12 @@ d'autres intégrations futures).
   toute clé API valide quel que soit son scope (table `demandesAmelioration`,
   même logique d'ouverture que le suivi d'erreurs). Lecture et traitement
   réservés au rôle "editeur".
-- **Non fait dans cette première version**, à ajouter avant un usage à
-  fort volume : limitation de débit par clé (prévoir de réutiliser le
-  principe de `src/lib/limiteur.ts`, paramétrée par palier ou par une
-  valeur fixe) et révocation immédiate des jetons déjà émis (aujourd'hui,
-  un jeton révoqué reste valide jusqu'à son expiration, au plus 1h).
+- **Rate limiting par clé API** : lecture 120 req/min, écriture 30 req/min
+  (Postgres `rate_limit_counters`, fail-open) + **quota licence 600 req/min
+  en DB** (table `abonnements.plafond_api_publique_par_minute`).
+- **Révocation jetons synchronisée** registre→conteneurs : sync delta TTL 5 min
+  + grâce 5 min → exposition résiduelle ~10 min (au lieu de 1 h), fail-closed
+  borné.
 - **Lacune préexistante constatée en marge de ce chantier** : les secrets
   réservés au registre central (`BREVO_QUOTA_CLE_INTERNE`,
   `STRIPE_WEBHOOK_SECRET`) ne sont déclarés dans aucun des fichiers

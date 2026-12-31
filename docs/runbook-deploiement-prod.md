@@ -246,7 +246,7 @@ npm run db:seed                          # grille paliers_tarifs + compte Brevo 
 - [ ] `https://registre.<domaine-racine>/api/health` → 200 `{"statut":"ok"}`.
 - [ ] Certificat TLS valide sur `registre.` et `unleash.`.
 - [ ] `docker compose … ps` : `app` healthy, `migrate` exited 0, `db`/`redis` healthy.
-- [ ] Admin registre connecté, `db:seed` appliqué (8 paliers tarifaires).
+- [ ] Admin registre connecté, `db:seed` appliqué (20 paliers tarifaires — 5 segments × 4 paliers, cf. docs/mapping-segments.md).
 
 ---
 

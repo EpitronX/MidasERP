@@ -2,9 +2,9 @@
 
 | ID                         | Horodatage               | Statut     | Mission                                                                                                                            | Rapport                                         | Lock                     | Dernier Update           |
 | -------------------------- | ------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------ | ------------------------ |
-| ARCHIVÉS                   | ARCHIVÉ                  | PURGE_AUTO | —                                                                                                                                  | 2026-12-31T05:13:47.699Z                        | 3 agents archivés        |
-| coord-20261231-051155-a2x9 | 2026-12-31T05:30:00Z     | TERMINE    | FINIR_WORKING_TREE (7 commits)                                                                                                     | docs/coord-coord-20261231-051155-a2x9-report.md | LOCK-worktree (conserve) | 2026-12-31T05:30:00Z     |
-| coord-20261231-051746-x7k9 | 2026-12-31T05:17:46Z     | VEILLE     | commits + docs RSI                                                                                                                 | docs/coord-coord-20261231-051746-x7k9-report.md | LOCK-cleanup             | 2026-12-31T05:20:46.226Z |
-| coord-20261231-051748-a5q7 | 2026-12-31T05:17:52Z     | VEILLE     | QA 4/4 finale HEAD commite                                                                                                         | docs/coord-coord-20261231-051748-a5q7-report.md | LOCK-qa (conserve)       | 2026-12-31T05:20:46.228Z |
-| coord-20261230-133014-az2a | 2026-12-31T05:22:12.000Z | libre      | Session clôturée proprement — audits P1 libres terminés (28 audits, 3 P1/39 P2/127 P3), rapport restauré et vérifié, bruit nettoyé | docs/coord-coord-20261230-133014-az2a-report.md | —                        | 2026-12-31T05:22:12.000Z |
-| coord-20261230-154130-2783 | 2026-12-30T14:41:30Z     | VEILLE     | T-049/T-050 committés + 23 audits + RSI                                                                                            | docs/coord-coord-20261230-154130-2783-report.md | locks libérés            | 2026-12-31T05:22:46.241Z |
+| ARCHIVÉS | ARCHIVÉ | PURGE_AUTO | — | 2026-12-31T05:38:47.740Z | 3 agents archivés | – |
+
+
+| coord-20261230-160415-eaa3 | 2026-12-30T16:04:15.000Z | VEILLE | clôturée — 40 audits | docs/coord-20261230-160415-eaa3-report.md | - (aucun) | 2026-12-31T05:40:46.404Z |
+
+

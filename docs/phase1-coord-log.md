@@ -1100,3 +1100,90 @@ RAPPORT|COORD-A1->COORD1|TERMINE|2026-12-31T05:25:00Z|coord-20261231-051746-x7k9
 | AUTOMATION | 2026-12-31T05:23:47.749Z | sante-agents | coord-health.ts — ALERTE : 2 heartbeat(s) stale (> 15 min) — {"timestamp":"2026-12-31T05:23:47.721Z","totalAgents":6,"active":1,"stale":5,"purged":5,"archived":5,"synced":false,"ok":true,"mode":"archive-stale"} (891 ms) | ALERTE |
 | AUTOMATION | 2026-12-31T05:23:48.521Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (770 ms) | ACTION |
 | AUTOMATION | 2026-12-31T05:23:49.718Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (818 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:24:03.912Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (914 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:24:04.769Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — {"timestamp":"2026-12-31T05:24:04.743Z","totalAgents":6,"active":1,"stale":5,"purged":0,"archived":0,"synced":false,"ok":true,"mode":"read-only"} (855 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T05:24:06.213Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1013 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:24:07.094Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — {"timestamp":"2026-12-31T05:24:07.066Z","totalAgents":6,"active":1,"stale":5,"purged":0,"archived":0,"synced":false,"ok":true,"mode":"read-only"} (878 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T05:24:19.797Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (892 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:24:49.932Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1021 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:25:03.052Z | nettoyer-locks | aucun lock « locké » parmi 175 fichier(s) — nettoyage inutile (9 ms) | INFO |
+| AUTOMATION | 2026-12-31T05:25:05.251Z | nettoyer-locks | aucun lock « locké » parmi 175 fichier(s) — nettoyage inutile (16 ms) | INFO |
+| AUTOMATION | 2026-12-31T05:25:19.715Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (794 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:25:49.831Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (900 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:26:03.987Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (923 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:26:06.110Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (862 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:26:19.791Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (851 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:26:49.847Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (904 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:27:03.892Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — {"timestamp":"2026-12-31T05:27:03.866Z","totalAgents":6,"active":1,"stale":5,"purged":0,"archived":0,"synced":false,"ok":true,"mode":"read-only"} (785 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T05:27:06.076Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — {"timestamp":"2026-12-31T05:27:06.040Z","totalAgents":6,"active":1,"stale":5,"purged":0,"archived":0,"synced":false,"ok":true,"mode":"read-only"} (801 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T05:27:19.841Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (883 ms) | ACTION |
+| REPORT | 2026-12-31T05:26:36.291Z | coord-20261230-160415-eaa3 | docs/coord-20261230-160415-eaa3-report.md | CLOTURE session — statut libre, 40 audits, Q1-Q60 en attente COORD1 | EN_ATTENTE_ARBITRAGE |
+| AUTOMATION | 2026-12-31T05:27:49.860Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (902 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:28:04.016Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (889 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:28:06.179Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (862 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:28:19.883Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (922 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:28:46.826Z | nettoyer-locks | clean-locks.ts (--appliquer) — [clean-locks] RÉCAP: locks nettoyés=0 (écrits=0), heartbeats orphelins=8, erreurs=0, locks analysés=175, heartbeats analysés=12 (869 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:28:46.831Z | synchroniser-registry | registre synchronisé : 0 doublon(s) fusionné(s), 0 entrée(s) « libre » > 1 h purgée(s), 7 entrées conservées (2 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:28:47.683Z | sante-agents | coord-health.ts — ALERTE : 2 heartbeat(s) stale (> 15 min) — {"timestamp":"2026-12-31T05:28:47.654Z","totalAgents":7,"active":2,"stale":5,"purged":5,"archived":5,"synced":false,"ok":true,"mode":"archive-stale"} (851 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T05:28:48.481Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (795 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:28:49.795Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (834 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:29:19.774Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (806 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:29:49.774Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (806 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:30:03.222Z | nettoyer-locks | aucun lock « locké » parmi 175 fichier(s) — nettoyage inutile (18 ms) | INFO |
+| AUTOMATION | 2026-12-31T05:30:03.226Z | synchroniser-registry | registre synchronisé : 0 doublon(s) fusionné(s), 0 entrée(s) « libre » > 1 h purgée(s), 3 entrées conservées (1 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:30:04.055Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (827 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:30:04.778Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — {"timestamp":"2026-12-31T05:30:04.755Z","totalAgents":3,"active":2,"stale":1,"purged":0,"archived":0,"synced":false,"ok":true,"mode":"read-only"} (721 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T05:30:05.389Z | nettoyer-locks | aucun lock « locké » parmi 175 fichier(s) — nettoyage inutile (10 ms) | INFO |
+| AUTOMATION | 2026-12-31T05:30:05.391Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
+| AUTOMATION | 2026-12-31T05:30:06.193Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (800 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:30:06.918Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — {"timestamp":"2026-12-31T05:30:06.896Z","totalAgents":3,"active":2,"stale":1,"purged":0,"archived":0,"synced":false,"ok":true,"mode":"read-only"} (722 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T05:30:19.766Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (798 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:30:49.780Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (802 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:31:19.792Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (814 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:31:49.754Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (771 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:32:49.887Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (891 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:33:04.135Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — {"timestamp":"2026-12-31T05:33:04.112Z","totalAgents":3,"active":2,"stale":1,"purged":0,"archived":0,"synced":false,"ok":true,"mode":"read-only"} (815 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T05:33:06.250Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — {"timestamp":"2026-12-31T05:33:06.226Z","totalAgents":3,"active":2,"stale":1,"purged":0,"archived":0,"synced":false,"ok":true,"mode":"read-only"} (801 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T05:33:19.861Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (853 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:33:46.822Z | nettoyer-locks | clean-locks.ts (--appliquer) — [clean-locks] RÉCAP: locks nettoyés=0 (écrits=0), heartbeats orphelins=8, erreurs=0, locks analysés=175, heartbeats analysés=12 (863 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:33:46.825Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T05:33:47.705Z | sante-agents | coord-health.ts — ALERTE : 2 heartbeat(s) stale (> 15 min) — {"timestamp":"2026-12-31T05:33:47.679Z","totalAgents":3,"active":2,"stale":1,"purged":1,"archived":1,"synced":false,"ok":true,"mode":"archive-stale"} (879 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T05:33:48.457Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (750 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:33:49.825Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (816 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:34:04.182Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (826 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:34:06.277Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (807 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:34:19.821Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (811 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:34:49.807Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (792 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:35:03.405Z | nettoyer-locks | aucun lock « locké » parmi 175 fichier(s) — nettoyage inutile (17 ms) | INFO |
+| AUTOMATION | 2026-12-31T05:35:05.508Z | nettoyer-locks | aucun lock « locké » parmi 175 fichier(s) — nettoyage inutile (11 ms) | INFO |
+| AUTOMATION | 2026-12-31T05:35:19.836Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (821 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:35:49.792Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (767 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:36:04.201Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (787 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:36:04.975Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — {"timestamp":"2026-12-31T05:36:04.953Z","totalAgents":3,"active":2,"stale":1,"purged":0,"archived":0,"synced":false,"ok":true,"mode":"read-only"} (772 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T05:36:06.333Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (797 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:36:07.039Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — {"timestamp":"2026-12-31T05:36:07.017Z","totalAgents":3,"active":2,"stale":1,"purged":0,"archived":0,"synced":false,"ok":true,"mode":"read-only"} (704 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T05:36:19.860Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (832 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:36:49.950Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (910 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:37:19.975Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (932 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:37:49.914Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (861 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:38:04.278Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (807 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:38:06.432Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (843 ms) | ACTION |
+| RSI | 2026-12-31T05:37:15Z | coord-20261230-154130-2783 | CLOTURE SESSION | docs bruit COORD2 supprimés, registre=libre, aucun commit/push ; WIP restant=T-053b notification-feedback.ts (GO VAGUE B) | LIVRE |
+| AUTOMATION | 2026-12-31T05:38:19.898Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (830 ms) | ACTION |
+| REPORT | 2026-12-31T06:38:40+01:00 | coord-20261230-160415-eaa3 | docs/coord-20261230-160415-eaa3-report.md | CLOTURE session — statut libre, 40 audits, Q1-Q60 en attente COORD1, temp nettoyé | EN_ATTENTE_ARBITRAGE |
+| AUTOMATION | 2026-12-31T05:38:46.853Z | nettoyer-locks | clean-locks.ts (--appliquer) — [clean-locks] RÉCAP: locks nettoyés=0 (écrits=0), heartbeats orphelins=8, erreurs=0, locks analysés=175, heartbeats analysés=12 (888 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:38:46.857Z | synchroniser-registry | registre synchronisé : 0 doublon(s) fusionné(s), 0 entrée(s) « libre » > 1 h purgée(s), 4 entrées conservées (2 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:38:47.761Z | sante-agents | coord-health.ts — ALERTE : 2 heartbeat(s) stale (> 15 min) — {"timestamp":"2026-12-31T05:38:47.734Z","totalAgents":4,"active":1,"stale":3,"purged":3,"archived":3,"synced":false,"ok":true,"mode":"archive-stale"} (902 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T05:38:48.495Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (732 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:38:49.942Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (868 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:39:04.230Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — {"timestamp":"2026-12-31T05:39:04.210Z","totalAgents":2,"active":1,"stale":1,"purged":0,"archived":0,"synced":false,"ok":true,"mode":"read-only"} (732 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T05:39:06.344Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — {"timestamp":"2026-12-31T05:39:06.321Z","totalAgents":2,"active":1,"stale":1,"purged":0,"archived":0,"synced":false,"ok":true,"mode":"read-only"} (732 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T05:39:19.949Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (862 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:39:49.910Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (822 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:40:03.553Z | nettoyer-locks | aucun lock « locké » parmi 175 fichier(s) — nettoyage inutile (12 ms) | INFO |
+| AUTOMATION | 2026-12-31T05:40:03.558Z | synchroniser-registry | registre synchronisé : 0 doublon(s) fusionné(s), 0 entrée(s) « libre » > 1 h purgée(s), 2 entrées conservées (2 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:40:04.467Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (908 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:40:05.636Z | nettoyer-locks | aucun lock « locké » parmi 175 fichier(s) — nettoyage inutile (13 ms) | INFO |
+| AUTOMATION | 2026-12-31T05:40:05.640Z | synchroniser-registry | registre déjà normalisé (2 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T05:40:06.457Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (816 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:40:19.915Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (815 ms) | ACTION |

@@ -4,8 +4,8 @@
 >
 > | ID                         | statut             | début                     | dernière vue              | mission                                                                   | rapport                                         |
 > | -------------------------- | ------------------ | ------------------------- | ------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------- |
-> | coord-20261230-160415-eaa3 | actif              | 2026-12-30 16:04          | 2026-12-30 20:27          | ACK reçu — 8 audits P1                                                    | docs/coord-20261230-160415-eaa3-report.md       |
-> | coord-20261230-160428-7k2m | actif              | 2026-12-30T16:04:28+01:00 | 2026-12-31T15:30:00+01:00 | audits P1 lecture seule (162 livrés, 131 P1 cumulés)                      | docs/coord-coord-20261230-160428-7k2m-report.md |
+> | coord-20261230-160415-eaa3 | libre | 2026-12-30 16:04 | 2026-12-31T05:40:35.517Z | clôturée — 40 audits | docs/coord-20261230-160415-eaa3-report.md |
+| coord-20261230-160428-7k2m | libre              | 2026-12-30T16:04:28+01:00 | 2026-12-31T16:30:00+01:00 | cl�ture/supprim�e                                                                 | docs/coord-coord-20261230-160428-7k2m-report.md |
 > | coord-20261230-024941-lcln | actif (ACK 20:05Z) | 2026-12-30T01:49:41.984Z  | 2026-12-31T00:34:25Z      | 43 audits — BILAN SESSION (5 familles P1 / 90 P2 / 243 P3), en attente GO | docs/coord-20261230-024941-lcln-report.md       |
 
 | coord-20261230-160429-4b17 | libre | 2026-12-30 16:04:29 | 2026-12-31 05:30:00 | session close — handoff propre (tous locks liberes, aucun code modifie) | docs/coord-coord-20261230-160429-4b17-report.md |

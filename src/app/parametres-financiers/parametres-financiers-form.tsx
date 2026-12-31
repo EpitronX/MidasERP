@@ -3,8 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+// Doit correspondre à profilOrganisationEnum dans src/db/schema-metier.ts
+type ProfilOrganisation = "association" | "pme" | "tiers_lieu" | "auto_entrepreneur" | "comedy_clubs";
+
 type Parametres = {
-  profilOrganisation: "auto_entrepreneur" | "association" | "pme";
+  profilOrganisation: ProfilOrganisation;
   tauxReserveUrssaf: string | number | null;
   tauxReserveTva: string | number | null;
 };
@@ -71,8 +74,10 @@ export default function ParametresFinanciersForm({
           }
         >
           <option value="association">Association</option>
-          <option value="auto_entrepreneur">Auto-entrepreneur</option>
           <option value="pme">PME</option>
+          <option value="tiers_lieu">Tiers-lieu</option>
+          <option value="auto_entrepreneur">Auto-entrepreneur</option>
+          <option value="comedy_clubs">Comedy clubs</option>
         </select>
       </label>
       <label>

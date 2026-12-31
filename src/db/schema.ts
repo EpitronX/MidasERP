@@ -15,6 +15,8 @@ export const typeStructureEnum = pgEnum("type_structure", [
   "association",
   "pme",
   "tiers_lieu",
+  "auto_entrepreneur",
+  "comedy_clubs",
 ]);
 
 export const palierEnum = pgEnum("palier", [

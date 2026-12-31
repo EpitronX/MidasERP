@@ -253,6 +253,13 @@
       "when": 1798704316113,
       "tag": "0036_ajoute_revocation_jetons_api_publique",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798704316114,
+      "tag": "0037_ajoute_segments_auto_entrepreneur_comedy_clubs",
+      "breakpoints": true
     }
   ]
 }

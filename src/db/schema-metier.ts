@@ -943,9 +943,11 @@ export const tauxTva = pgTable("taux_tva", {
 // déclarés ainsi. Déclaré en ligne, la migration produite référençait le type
 // « profil_organisation » sans jamais le créer → échec sur toute base neuve.
 export const profilOrganisationEnum = pgEnum("profil_organisation", [
-  "auto_entrepreneur",
   "association",
   "pme",
+  "tiers_lieu",
+  "auto_entrepreneur",
+  "comedy_clubs",
 ]);
 
 export const parametresFinanciers = pgTable("parametres_financiers", {

@@ -12,8 +12,8 @@ import {
 
 describe("seed — fonctions pures", () => {
   describe("GRILLE_PALIERS", () => {
-    it("contient 8 paliers (4 paliers × 2 types de structure)", () => {
-      expect(GRILLE_PALIERS).toHaveLength(8);
+    it("contient 20 paliers (4 paliers × 5 types de structure)", () => {
+      expect(GRILLE_PALIERS).toHaveLength(20);
     });
 
     it("couvre tous les paliers : decouverte, essentiel, pro, custom", () => {
@@ -21,9 +21,9 @@ describe("seed — fonctions pures", () => {
       expect(paliers).toEqual(["custom", "decouverte", "essentiel", "pro"]);
     });
 
-    it("couvre les deux types de structure : association, pme", () => {
+    it("couvre les cinq types de structure : association, pme, tiers_lieu, auto_entrepreneur, comedy_clubs", () => {
       const types = [...new Set(GRILLE_PALIERS.map((p) => p.typeStructure))].sort();
-      expect(types).toEqual(["association", "pme"]);
+      expect(types).toEqual(["association", "auto_entrepreneur", "comedy_clubs", "pme", "tiers_lieu"]);
     });
 
     it("a des prix cohérents : annuel = mensuel × 10 (sauf custom ; decouverte = 0)", () => {
@@ -40,10 +40,45 @@ describe("seed — fonctions pures", () => {
       }
     });
 
+    it("a des plafonds SAV cohérents (croissants decouverte < essentiel < pro ; custom = null)", () => {
+      for (const p of GRILLE_PALIERS) {
+        if (p.palier === "custom") {
+          expect(p.plafondTicketsSavParMois).toBeNull();
+        } else if (p.palier === "decouverte") {
+          expect(p.plafondTicketsSavParMois).toBeGreaterThan(0);
+        } else if (p.palier === "essentiel") {
+          expect(p.plafondTicketsSavParMois).toBeGreaterThan(0);
+        } else if (p.palier === "pro") {
+          expect(p.plafondTicketsSavParMois).toBeGreaterThan(0);
+        }
+      }
+      // Vérifie l'ordre croissant pour chaque segment
+      const segments = [...new Set(GRILLE_PALIERS.map((p) => p.typeStructure))];
+      for (const segment of segments) {
+        const decouverte = GRILLE_PALIERS.find((p) => p.palier === "decouverte" && p.typeStructure === segment)!.plafondTicketsSavParMois!;
+        const essentiel = GRILLE_PALIERS.find((p) => p.palier === "essentiel" && p.typeStructure === segment)!.plafondTicketsSavParMois!;
+        const pro = GRILLE_PALIERS.find((p) => p.palier === "pro" && p.typeStructure === segment)!.plafondTicketsSavParMois!;
+        expect(decouverte).toBeLessThan(essentiel);
+        expect(essentiel).toBeLessThan(pro);
+      }
+    });
+
     it("n'a pas de doublons sur la clé naturelle (palier, typeStructure)", () => {
       const cles = GRILLE_PALIERS.map((p) => `${p.palier}|${p.typeStructure}`);
       const uniques = [...new Set(cles)];
       expect(uniques).toHaveLength(cles.length);
+    });
+
+    it("marque les valeurs provisoires pour les 3 nouveaux segments (tiers_lieu, auto_entrepreneur, comedy_clubs)", () => {
+      // Les 3 nouveaux segments reprennent la grille "association" — à valider opérateur
+      const nouveauxSegments = ["tiers_lieu", "auto_entrepreneur", "comedy_clubs"] as const;
+      for (const segment of nouveauxSegments) {
+        const associationEssentiel = GRILLE_PALIERS.find((p) => p.palier === "essentiel" && p.typeStructure === "association")!;
+        const segmentEssentiel = GRILLE_PALIERS.find((p) => p.palier === "essentiel" && p.typeStructure === segment)!;
+        expect(segmentEssentiel.prixMensuel).toBe(associationEssentiel.prixMensuel);
+        expect(segmentEssentiel.prixAnnuel).toBe(associationEssentiel.prixAnnuel);
+        expect(segmentEssentiel.plafondTicketsSavParMois).toBe(associationEssentiel.plafondTicketsSavParMois);
+      }
     });
   });
 

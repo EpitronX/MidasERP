@@ -4,8 +4,11 @@ import {
   echeances,
   mouvements,
   parametresFinanciers,
+  profilOrganisationEnum,
 } from "@/db/schema-metier";
 import { normaliserSens } from "./export-fec";
+
+export type ProfilOrganisation = (typeof profilOrganisationEnum.enumValues)[number];
 
 export const HORIZONS_JOURS = [30, 60] as const;
 export type HorizonJours = (typeof HORIZONS_JOURS)[number];
@@ -154,7 +157,7 @@ export function calculerPrevisionnel(
 }
 
 export type JaugeReserve = {
-  profilOrganisation: "auto_entrepreneur" | "association" | "pme";
+  profilOrganisation: ProfilOrganisation;
   // null = taux non configuré : la jauge reste à 0 plutôt que d'inventer un
   // taux par défaut (voir parametresFinanciers, src/db/schema-metier.ts).
   tauxReserveUrssaf: number | null;
@@ -176,7 +179,7 @@ export type JaugeReserve = {
 export function calculerJaugeReserve(
   soldeActuel: number,
   parametres: {
-    profilOrganisation: "auto_entrepreneur" | "association" | "pme";
+    profilOrganisation: ProfilOrganisation;
     tauxReserveUrssaf: number | string | null;
     tauxReserveTva: number | string | null;
   },
@@ -305,7 +308,7 @@ export async function obtenirParametresFinanciers() {
   return (
     parametres ?? {
       id: null as string | null,
-      profilOrganisation: "association" as const,
+      profilOrganisation: "association" as ProfilOrganisation,
       tauxReserveUrssaf: null,
       tauxReserveTva: null,
       updatedAt: null,
@@ -319,7 +322,7 @@ export async function obtenirParametresFinanciers() {
  * parametresFinanciers dans src/db/schema-metier.ts).
  */
 export async function enregistrerParametresFinanciers(donnees: {
-  profilOrganisation: "auto_entrepreneur" | "association" | "pme";
+  profilOrganisation: ProfilOrganisation;
   tauxReserveUrssaf: number | null;
   tauxReserveTva: number | null;
 }) {

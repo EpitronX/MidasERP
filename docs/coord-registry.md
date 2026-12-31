@@ -85,3 +85,4 @@
 > | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-31 03:12 | 32 audits — audit #32 check-adr-index (repli) — Q1-Q49 en attente | docs/coord-20261230-160415-eaa3-report.md |
 > | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-31 03:28 | 34 audits - STOP env.ts et Dockerfile (deja couverts) - Q1-Q49 en attente | docs/coord-20261230-160415-eaa3-report.md |
 > | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-31 04:03 | 36 audits - smoke-tests P2 + test-integration STOP 0zyw + exhaustivite 392/392 - Q1-Q53 en attente | docs/coord-20261230-160415-eaa3-report.md |
+> | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-31 04:27 | 38 audits - audits coord-polling et coord-automation - Q1-Q57 en attente | docs/coord-20261230-160415-eaa3-report.md |

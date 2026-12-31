@@ -874,3 +874,16 @@ HEARTBEAT | 2026-12-30T21:53:34Z | coord-20261230-135708-9swh | docs/coord-coord
 | AUTOMATION | 2026-12-31T00:56:14.693Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (912 ms) | ACTION |
 | AUTOMATION | 2026-12-31T00:57:14.582Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 2, Stale: 46, Purged: 0 (786 ms) | ACTION |
 | REPORT | 2026-12-31T01:56:50+01:00 | coord-20261230-160415-eaa3 | docs/coord-20261230-160415-eaa3-report.md | synthese globale 29 audits + Q1-Q44 | en attente arbitrage | EN_ATTENTE_ARBITRAGE |
+| AUTOMATION | 2026-12-31T00:58:14.731Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (903 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:00:13.913Z | nettoyer-locks | aucun lock « locké » parmi 225 fichier(s) — nettoyage inutile (16 ms) | INFO |
+| AUTOMATION | 2026-12-31T01:00:13.917Z | rotation-log | 878 lignes ≤ seuil 1000 — rotation inutile (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T01:00:13.921Z | synchroniser-registry | registre déjà normalisé (49 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T01:00:14.783Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (860 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:00:15.602Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 2, Stale: 46, Purged: 0 (816 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:02:14.995Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1026 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:03:14.859Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 2, Stale: 46, Purged: 0 (854 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:04:14.907Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (871 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:05:14.075Z | nettoyer-locks | aucun lock « locké » parmi 227 fichier(s) — nettoyage inutile (17 ms) | INFO |
+2026-12-31T02:05:00+01:00 | ACK COORD1 | coord-20261230-160427-ff3b | règles v2 reçues
+| AUTOMATION | 2026-12-31T01:06:14.874Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (789 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:06:15.671Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 2, Stale: 46, Purged: 0 (795 ms) | ACTION |

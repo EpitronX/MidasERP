@@ -15,11 +15,18 @@ vi.stubEnv("SESSION_SECRET", "cle-de-test-pour-les-unitaires");
 // (commandes/[id]/lignes/route.test.ts, commandes/[id]/route.test.ts) :
 // un mock partiel ne declarant que verifierDroit fait echouer chaque appel
 // a obtenirSession ("No obtenirSession export is defined on the mock").
+// Lot T-048d (arbitrage option (a)) : la route importe en plus
+// stripeConfigure/obtenirStripe depuis @/lib/stripe (503 si clé absente,
+// puis verification serveur de la session Checkout) — les deux exports sont
+// mockes ci-dessous : aucune STRIPE_SECRET_KEY ni appel reseau en unitaire.
 const mocks = vi.hoisted(() => ({
   verifierDroit: vi.fn(),
   obtenirSession: vi.fn(),
   select: vi.fn(),
   update: vi.fn(),
+  stripeConfigure: vi.fn(),
+  obtenirStripe: vi.fn(),
+  recupererSessionStripe: vi.fn(),
 }));
 
 vi.mock("@/lib/autorisation", () => ({
@@ -31,6 +38,10 @@ vi.mock("@/db", () => ({
     select: mocks.select,
     update: mocks.update,
   },
+}));
+vi.mock("@/lib/stripe", () => ({
+  stripeConfigure: mocks.stripeConfigure,
+  obtenirStripe: mocks.obtenirStripe,
 }));
 
 import { POST } from "./route";
@@ -79,6 +90,10 @@ type CommandePartielle = {
   clientId: string;
   statut: string;
   montantTotalCentimes: number;
+  // Preuve Stripe stockee par POST /api/store/panier/commander : presente
+  // par defaut dans les cas nominaux, explicitement nulle pour le cas
+  // "webhook/stripeSessionId absent -> non payee" (lot T-048d).
+  stripeSessionId: string | null;
   payeeLe: Date | null;
 };
 
@@ -88,9 +103,26 @@ function commandeEnAttente(overrides: Partial<CommandePartielle> = {}) {
     clientId: CLIENT_ID,
     statut: "en_attente",
     montantTotalCentimes: 5000,
+    stripeSessionId: "cs_test_t048d_123",
     payeeLe: null,
     ...overrides,
   } satisfies CommandePartielle;
+}
+
+// Session Stripe Checkout telle que retournee par
+// obtenirStripe().checkout.sessions.retrieve() lors d'un paiement reel :
+// payee, rattachee a CETTE commande (metadata.commandeModuleId, anti-
+// substitution) et montant exactement coherent avec la ligne en base —
+// c'est la preuve exigee par P1-D01 pour autoriser "payee".
+function sessionStripePayee(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "cs_test_t048d_123",
+    payment_status: "paid",
+    status: "complete",
+    amount_total: 5000,
+    metadata: { commandeModuleId: COMMANDE_ID },
+    ...overrides,
+  };
 }
 
 // Session complete telle que retournee par obtenirSession (src/lib/auth.ts).
@@ -122,6 +154,15 @@ describe("POST /api/store/commandes/[id]/paiement", () => {
     mocks.obtenirSession.mockReturnValue(
       creerSession(CLIENT_ID, "gestionnaire"),
     );
+    // Stripe considere comme configure, avec une session Checkout payee,
+    // rattachee a la commande et au bon montant (preuve valide) : c'est
+    // l'etat nominal du lot T-048d. Les cas dedies surchargent ces
+    // defauts (503 si non configure, 409 si stripeSessionId absent).
+    mocks.stripeConfigure.mockReturnValue(true);
+    mocks.obtenirStripe.mockReturnValue({
+      checkout: { sessions: { retrieve: mocks.recupererSessionStripe } },
+    });
+    mocks.recupererSessionStripe.mockResolvedValue(sessionStripePayee());
   });
 
   it("retourne 403 sans droit d'ecriture (IDOR / RBAC)", async () => {
@@ -171,11 +212,12 @@ describe("POST /api/store/commandes/[id]/paiement", () => {
     expect(mocks.update).not.toHaveBeenCalled();
   });
 
-  it("JSON malforme : request.json() non garde se propage (constat d'audit)", async () => {
-    // Constat connu (audit Info-3) : la route lit `await request.json()` sans
-    // try/catch (route.ts:27), une SyntaxError se propage donc au lieu de
-    // produire un 400. Ce test fige l'etat actuel : si la route ajoute la
-    // garde try/catch recommandee par les audits, le passer en attendu 400.
+  it("JSON malforme : request.json() garde -> 400 { error } (corrige Info-3)", async () => {
+    // Correctif P2-3 / y9ra Info-3 (lot T-048d) : la route ajoute la
+    // garde try/catch autour de `await request.json()` recommandee par
+    // les audits ; conformement au commentaire d'origine de ce test
+    // ("le passer en attendu 400"), l'exception n'est plus propagee :
+    // un 400 JSON propre est renvoyé, sans lecture base ni mise a jour.
     const requestMalforme = {
       json: vi.fn(async () => {
         throw new SyntaxError("Unexpected end of JSON input");
@@ -183,7 +225,10 @@ describe("POST /api/store/commandes/[id]/paiement", () => {
       cookies: { get: vi.fn(() => ({ value: undefined })) },
     } as unknown as NextRequest;
 
-    await expect(POST(requestMalforme, PARAMS)).rejects.toThrow(SyntaxError);
+    const reponse = await POST(requestMalforme, PARAMS);
+
+    expect(reponse.status).toBe(400);
+    expect(await reponse.json()).toEqual({ error: "Corps JSON invalide" });
     expect(mocks.select).not.toHaveBeenCalled();
     expect(mocks.update).not.toHaveBeenCalled();
   });
@@ -293,5 +338,41 @@ describe("POST /api/store/commandes/[id]/paiement", () => {
     )?.mock?.calls?.[0]?.[0] as Record<string, unknown> | undefined;
     expect(argumentSet?.statut).toBe("payee");
     expect(argumentSet?.payeeLe).toBeInstanceOf(Date);
+  });
+
+  // --- Lot T-048d (arbitrage option (a)) : les deux cas exiges -----------
+
+  it("webhook/stripeSessionId absent -> non payee (409, aucune transition)", async () => {
+    // Exigence coord-tasks.md:138 « webhook absent → non payée » : sans
+    // identifiant de session Checkout stocke (donc sans preuve verifiable
+    // cote serveur) et sans webhook signé qui puisse agir ici, la route
+    // ne doit JAMAIS basculer en "payee" — ni appel Stripe, ni UPDATE.
+    mocks.select.mockReturnValue(
+      construireChaine([commandeEnAttente({ stripeSessionId: null })]),
+    );
+
+    const reponse = await POST(creerRequest(CORPS_VALIDE), PARAMS);
+
+    expect(reponse.status).toBe(409);
+    const corpsReponse = (await reponse.json()) as { error: string };
+    expect(corpsReponse.error).toContain("aucune session Stripe associée");
+    expect(mocks.recupererSessionStripe).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("Stripe non configure : 503 propre, aucune transition (P2-4)", async () => {
+    // Degradation propre (regle projet) : STRIPE_SECRET_KEY absente =>
+    // aucune verification de preuve possible => 503 explicite, jamais un
+    // 500 et surtout jamais une bascule "payee" par defaut.
+    mocks.stripeConfigure.mockReturnValue(false);
+    mocks.select.mockReturnValue(construireChaine([commandeEnAttente()]));
+
+    const reponse = await POST(creerRequest(CORPS_VALIDE), PARAMS);
+
+    expect(reponse.status).toBe(503);
+    const corpsReponse = (await reponse.json()) as { error: string };
+    expect(corpsReponse.error).toContain("STRIPE_SECRET_KEY");
+    expect(mocks.recupererSessionStripe).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
   });
 });

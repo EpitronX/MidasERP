@@ -57,10 +57,18 @@ export default async function ContactPage({
     notFound();
   }
 
+  // T-084V1 : bouton de suppression réservé aux rôles ayant le droit
+  // "suppression" sur "contacts" dans la MATRICE (administrateur seul).
+  const peutSupprimer = estAutorise(
+    session.role as Role,
+    "contacts",
+    "suppression",
+  );
+
   return (
     <main>
       <h1>{contact.nom}</h1>
-      <ContactForm contact={contact} />
+      <ContactForm contact={contact} peutSupprimer={peutSupprimer} />
       <Chatter entiteType="contact" entiteId={contact.id} />
     </main>
   );

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifierDroit } from "@/lib/autorisation";
-import { obtenirMonTicket } from "@/lib/sav-registre";
+import { consulterMonTicket } from "@/lib/sav-registre";
 
 export async function GET(
   request: NextRequest,
@@ -10,14 +10,24 @@ export async function GET(
   if (refus) return refus;
 
   const { id } = await params;
-  const ticket = await obtenirMonTicket(id);
 
-  if (ticket === undefined) {
+  // Lecture discriminée (D13) : le registre central distingue un ticket
+  // réellement absent (404/403 central) d'un registre injoignable (timeout,
+  // non configuré, 401 de session, 5xx). On propage cette distinction au
+  // lieu d'un 404 systématique : 404 local seulement si le ticket est
+  // introuvable, 503 sinon.
+  const resultat = await consulterMonTicket(id);
+
+  if (resultat.statut === "indisponible") {
     return NextResponse.json(
-      { error: "Registre central injoignable, non configuré, ou ticket introuvable." },
+      { error: "service indisponible" },
       { status: 503 },
     );
   }
 
-  return NextResponse.json(ticket);
+  if (resultat.statut === "introuvable") {
+    return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+  }
+
+  return NextResponse.json(resultat.ticket);
 }

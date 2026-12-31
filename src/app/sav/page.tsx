@@ -1,7 +1,11 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { clients, tickets } from "@/db/schema";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +17,18 @@ const LIBELLE_STATUT: Record<string, string> = {
 };
 
 export default async function SavPage() {
+  // Garde de rôle (défense en profondeur) : vue centralisée des tickets de
+  // TOUS les clients (registre central) = données sensibles. Placée AVANT
+  // toute requête DB.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+
+  if (!session || !estAutorise(session.role as Role, "tickets", "lecture")) {
+    redirect("/");
+  }
+
   const liste = await db
     .select({
       id: tickets.id,

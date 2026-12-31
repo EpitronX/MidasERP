@@ -2,8 +2,17 @@
 
 - id : `lock-t083j-metier2-garde`
 - owner : `COORD1-vague6`
-- statut : `locké`
+- statut : `libéré`
 - horodatage : 2026-12-31T02:10:00+01:00 (création)
+- Libéré : 2026-12-31T02:12:00+01:00 — commit `069f73a`
+  `fix(metier): T-083J garde de role RSC questionnaires/pages-publiques/prospection/vitrine/modules-actifs (GO COORD1)`
+  (9 fichiers : 8 pages + ce lock, ajout explicite fichier par fichier,
+  aucune capture de WIP d'autrui). QA : lint ✓, 716 tests ✓ (84 fichiers),
+  `tsc --noEmit` ✓, `build` ✓. Les 4 tables retenues existent dans la
+  MATRICE → garde `estAutorise` standard sur les 8 pages, aucun fallback
+  admin. `idSchema.safeParse` → `notFound()` ajouté avant select sur les
+  4 pages `[id]` (questionnaires, statistiques, pages-publiques, prospection).
+  `src/app/modules-actifs/page.tsx` NON édité (lock voisin actif, voir ci-dessous).
 - Branche : `phase-2-conception-design`
 - Tâche : T-083 vague 6B — garde de rôle RSC en tête de handler (AVANT toute
   requête) : `cookies()` → `verifierJetonSession(...)` →

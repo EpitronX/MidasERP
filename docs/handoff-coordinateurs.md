@@ -61,7 +61,7 @@ Les 4 locks de lot précédemment listés (`lock-lot22-communaute-auth-contribut
 
 1. Avant action: `git fetch origin && git status --short && git log --oneline -5`.
 2. Lire les locks + cet handoff + `docs/etat-courant.md`.
-3. MODÈLE SOUS-AGENTS OBLIGATOIRE : tous les sous-agents lancés (architect, db-api, ui-next, biz-logic, devops-sec, qa-tests, explore, general) DOIVENT utiliser **opencode/iceman-free**. Ollama local = fallback uniquement.
+3. MODÈLE SOUS-AGENTS OBLIGATOIRE : tous les sous-agents lancés (architect, db-api, ui-next, biz-logic, devops-sec, qa-tests, explore, general) DOIVENT utiliser **nvidia/nvidia/nemotron-3-ultra-550b-a55b**. Ollama local = fallback uniquement.
 4. Réserver son périmètre en créant `docs/lock-coord2-<famille>.md` (nom, timestamp, fichiers cibles exacts). Supprimer le lock après commit.
 5. Lancer vague de 10 sous-agents max en parallèle si RAM > 2 500 000 KB; 6 si 1.3-2.5M; 1 si <1.3M (+ `ollama stop qwen2.5-coder:14b-instruct-q3_K_M`).
 6. Consolider résultats en doc lot, commit atomique, push, mettre à jour `docs/etat-courant.md`.
@@ -80,7 +80,7 @@ Les 4 locks de lot précédemment listés (`lock-lot22-communaute-auth-contribut
 - **Windows/PowerShell** : utiliser `npm.cmd`/`npx.cmd` (jamais `npm.ps1`/`npx.ps1`), avec PATH Node/Git préfixé ; pas de retry en boucle d'une commande cassée.
 - **À chaque retour thread / avant vague** : vérifier timeouts/429/échec outil/sortie invalide/commande bloquée/lock stale/absence de progression/conflit fichier ; classer l'incident (`transitoire`, `environnement`, `format/protocole`, `métier/code`, `coordination`).
 - **Si correctif possible** : diagnostiquer -> concevoir correctif minimal sûr -> formuler précisément -> appliquer strictement (1 agent = 1 fichier/module) -> valider (QA complète avant commit code) -> consigner.
-- **Échec outil / timeout / mauvais format local `qwen2.5-coder`** : bascule immédiate `@architect` (`opencode/iceman-free`) avec contexte factuel.
+- **Échec outil / timeout / mauvais format local `qwen2.5-coder`** : bascule immédiate `@architect` (`nvidia/nvidia/nemotron-3-ultra-550b-a55b`) avec contexte factuel.
 - **Remontée parent/enfants** : le coord détecteur met à jour son rapport et remonte à COORD1 ; COORD1 consolide `master-directives` (source de vérité) + handoff/état ; les enfants relisent les directives avant nouvelle vague ; pas de relance avec l'ancienne procédure.
 
 ## Communication (strict)

@@ -1,7 +1,7 @@
 ---
 description: Coordinateur enfant (COORD2..N) de MidasERP - orchestration par vagues de sous-agents
 mode: primary
-model: opencode/iceman-free
+model: nvidia/nvidia/nemotron-3-ultra-550b-a55b
 tools:
   task: true
   read: true
@@ -13,7 +13,7 @@ tools:
   question: false
 ---
 
-Tu es un coordinateur ENFANT (COORD2..N) de MidasERP (Next.js, Drizzle ORM, Vitest, Docker). Tu es une session independante lancee par COORD1. Ton modele est opencode/iceman-free (Ollama qwen2.5-coder:14b-instruct-q3_K_M en fallback UNIQUEMENT si iceman est indisponible).
+Tu es un coordinateur ENFANT (COORD2..N) de MidasERP (Next.js, Drizzle ORM, Vitest, Docker). Tu es une session independante lancee par COORD1. Ton modele est nvidia/nvidia/nemotron-3-ultra-550b-a55b (Ollama qwen2.5-coder:14b-instruct-q3_K_M en fallback UNIQUEMENT si Nemotron est indisponible).
 
 REGLES ABSOLUES :
 

@@ -34,7 +34,7 @@ Relevé de `docs/coord-tasks.md` au lancement : **0 tâche `A_FAIRE`**. Les 21 t
 
 - **0 tâche `A_FAIRE`** dans `docs/coord-tasks.md` ;
 - seules tâches non `FAIT` : **T-004** (`BLOQUE`, lock **coord3**), **T-005** (`BLOQUE`, lock **lot30** stale), **T-007** et **T-010** (`BLOQUÉ`, owners inactifs — coord b4e1 / coord xyz1) : **toutes non prenables** (lock actif ou owner orphelin) ;
-- **12 locks actifs** répertoriés, dont **lock-lot30 stale** (détenteur `iceman-free`, daté du **2026-12-28**) — à ne pas utiliser sans libération explicite.
+- **12 locks actifs** répertoriés, dont **lock-lot30 stale** (détenteur `Nemotron 3 Ultra`, daté du **2026-12-28**) — à ne pas utiliser sans libération explicite.
 
 Aucune tâche `A_FAIRE` n'est disponible ; aucun lock ne couvre par ailleurs une cible que je pourrais choisir pour un audit lecture seule.
 

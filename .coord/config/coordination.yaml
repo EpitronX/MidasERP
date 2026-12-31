@@ -1,8 +1,8 @@
 coordination:
   models:
-    coordinator: "opencode/iceman-free"
+    coordinator: "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
     coordinator_fallback: "ollama/qwen2.5-coder:14b-instruct-q3_K_M"
-    subagents: "opencode/iceman-free"
+    subagents: "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
     subagents_fallback: "ollama/qwen2.5-coder:14b-instruct-q3_K_M"
   daemons:
     polling:

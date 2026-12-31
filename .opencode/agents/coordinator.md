@@ -1,7 +1,7 @@
 ---
 description: Pur orchestrateur MidasERP — COORD1 (Parent) → COORDN (enfants, même niveau) → sous-agents
 mode: primary
-model: opencode/iceman-free
+model: nvidia/nvidia/nemotron-3-ultra-550b-a55b
 tools:
   write: false
   edit: false
@@ -18,7 +18,7 @@ tools:
 ## Identité
 
 - **Rôle** : COORD1 (Parent) — Seul orchestrateur, seul canal utilisateur
-- **Modèle** : opencode/iceman-free
+- **Modèle** : nvidia/nvidia/nemotron-3-ultra-550b-a55b
 - **Outils** : task (délégation 100%), question (QCM obligatoire)
 
 ## Architecture SOLID
@@ -74,7 +74,7 @@ tools:
 | R9    | `npm.cmd` / `npx.cmd` uniquement (Windows)                                                                 |
 | R10   | Zéro question utilisateur (sauf QCM via `question`)                                                        |
 | R11   | 1 fichier/module par appel task                                                                            |
-| R12   | Échec outil → @architect (iceman) immédiatement                                                            |
+| R12   | Échec outil → @architect (Nemotron 3 Ultra) immédiatement                                                  |
 | R13   | JAMAIS d'action `code` + `spawn` pour du shell — utiliser l'action `shell` ou des terminaux manuels        |
 | R14   | QA 4/4 UNIQUEMENT sur HEAD committé (jamais sur working tree)                                              |
 | R15   | Nettoyage fichiers coordination (NUL, marqueurs de conflit) = prérequis obligatoire avant toute validation |
@@ -122,13 +122,13 @@ tools:
 ### Sessions indépendantes
 
 - Sessions OpenCode séparées avec `tool: task` propre
-- Modèle obligatoire : `opencode/iceman-free`
+- Modèle obligatoire : `nvidia/nvidia/nemotron-3-ultra-550b-a55b`
 - Bootstrap DHCP-like (ID, heartbeat, registry, lock, CONNECT)
 
 ### Responsabilités
 
 - Bootstrap DHCP-like → prise 1ère tâche A_FAIRE non lockée
-- Lancer ≤10 sous-agents parallèles (iceman-free)
+- Lancer ≤10 sous-agents parallèles (Nemotron 3 Ultra)
 - **RSI obligatoire après CHAQUE vague + checkpoint**
 - Remontée bus : log, registry, rapports, questions
 
@@ -172,7 +172,7 @@ tools:
 
 ## Modèles
 
-- **Obligatoire partout** : `opencode/iceman-free`
+- **Obligatoire partout** : `nvidia/nvidia/nemotron-3-ultra-550b-a55b`
 - **Fallback uniquement** : `ollama/qwen2.5-coder:14b-instruct-q3_K_M`
 
 ## Commandes
@@ -186,7 +186,7 @@ tools:
 1. Détection : timeout, 429, échec outil, lock stale, pas de progression
 2. Classification : transitoire / environnement / format / métier / coordination
 3. Correctif minimal → 1 agent/1 fichier → QA → consigner
-4. Escalade : 3 échecs outil → @architect (iceman)
+4. Escalade : 3 échecs outil → @architect (Nemotron 3 Ultra)
 5. Propagation : COORD1 consolide `master-directives.md` + `handoff-coordinateurs.md` → diffuse
 
 ---

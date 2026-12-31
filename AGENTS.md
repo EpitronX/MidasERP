@@ -100,7 +100,7 @@ Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Dr
 
 - `scripts/rsi-loop.ts` — Boucle RSI formelle (OBSERVE/ANALYZE/FIX/VERIFY) — cron 1h
 - `scripts/coord-polling.ts` — Polling coordination (bus tâches/locks) — cron 30s — ✅ (existe, corrigé QA commit `2390569`)
-- `scripts/coord-automation.ts` — Automation daemon (cron 1h RSI +健康 checks) — ✅ (existe, corrigé QA commit `2390569`)
+- `scripts/coord-automation.ts` — Automation daemon (cron 1h RSI + contrôles d'intégrité) — ✅ (existe, corrigé QA commit `2390569`)
 
 ## MÉTHODE RSI FORMELLE (OBLIGATOIRE — 4 PHASES)
 

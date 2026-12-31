@@ -12,9 +12,13 @@ type AdherentOption = { id: string; nom: string };
 export default function CotisationForm({
   cotisation,
   adherentsDisponibles,
+  // Détail [id] : false pour non-admin ; pages `nouveau` (pas de suppression)
+  // n'omettent rien grâce au défaut true.
+  peutSupprimer = true,
 }: {
   cotisation?: Cotisation;
   adherentsDisponibles: AdherentOption[];
+  peutSupprimer?: boolean;
 }) {
   const router = useRouter();
   const [adherentId, setAdherentId] = useState(cotisation?.adherentId ?? "");
@@ -112,6 +116,7 @@ export default function CotisationForm({
         <BoutonSuppression
           url={`/api/cotisations/${cotisation.id}`}
           redirectionApres="/cotisations"
+          afficher={peutSupprimer}
         />
       )}
     </form>

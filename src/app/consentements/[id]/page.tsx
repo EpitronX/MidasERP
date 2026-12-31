@@ -32,6 +32,15 @@ export default async function ConsentementDetailPage({
     redirect("/");
   }
 
+  // Suppression réservée au rôle admin (MATRICE : suppression sur `consentements`
+  // = administrateur seul) — masque le bouton pour les autres rôles autorisés
+  // en lecture (gestionnaire, pilotage).
+  const peutSupprimer = estAutorise(
+    session.role as Role,
+    "consentements",
+    "suppression",
+  );
+
   // Segment d'URL attendu : uuid de consentement (idSchema, cf. src/lib/validation.ts).
   if (!idSchema.safeParse(id).success) {
     notFound();
@@ -56,6 +65,7 @@ export default async function ConsentementDetailPage({
       <h1>Consentement</h1>
       <ConsentementForm
         consentement={consentement}
+        peutSupprimer={peutSupprimer}
         contactsDisponibles={contactsDisponibles}
       />
     </main>

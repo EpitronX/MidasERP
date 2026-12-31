@@ -30,6 +30,11 @@ export default async function CotisationDetailPage({
     redirect("/");
   }
 
+  // Suppression réservée au rôle admin (MATRICE : suppression sur `cotisations`
+  // = administrateur seul) — masque le bouton pour les autres rôles autorisés
+  // en lecture (gestionnaire, pilotage).
+  const peutSupprimer = estAutorise(session.role as Role, "cotisations", "suppression");
+
   if (!idSchema.safeParse(id).success) {
     notFound();
   }
@@ -54,6 +59,7 @@ export default async function CotisationDetailPage({
       <h1>Cotisation</h1>
       <CotisationForm
         cotisation={cotisation}
+        peutSupprimer={peutSupprimer}
         adherentsDisponibles={adherentsDisponibles.map((a) => ({
           id: a.id,
           nom: a.nom ?? "Adhérent sans contact",

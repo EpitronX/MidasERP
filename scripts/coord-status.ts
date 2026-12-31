@@ -4,7 +4,7 @@
 export function status() {
   return {
     project: "MidasERP",
-    coordinator_model: "opencode/iceman-free",
+    coordinator_model: "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
     max_parallel_agents: 10,
     rsi_enabled: true,
     circuit_breaker_enabled: true,

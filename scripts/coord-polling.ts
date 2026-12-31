@@ -1,9 +1,14 @@
 // coord-polling.ts — Polling bus de coordination
 // Généré par .coord installer. Projet : 
 
-import { loadConfig } from "/../.coord/core/config-loader";
-
-const config = loadConfig(process.env.NODE_ENV || "development");
+// Configuration inline (remplace le module .coord/core/config-loader absent)
+const config = {
+  coordination: {
+    bus: {
+      max_queue_size: 1000,
+    },
+  },
+};
 const bus = config.coordination.bus;
 
 export interface QueueItem {

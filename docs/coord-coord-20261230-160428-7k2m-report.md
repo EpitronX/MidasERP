@@ -1190,3 +1190,29 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 46 : 0 P1 / 7 P2 / 14 P3 / 18 Info.**
 **Total cumulé (129 audits livrés) : 119 P1 / 317 P2 / 497 P3 / 638 Info.**
+
+## Constats — vague 47 (audits lecture suite)
+
+### Audit 137 — `src/app/store/proposer/page.tsx` : 0 P1 / 2 P2 / 4 P3 / 5 Info
+
+- 0 P1 (publique assumée via `CHEMINS_PUBLICS`, échappement React, anti double-clic T-082 déjà livré, zod côté serveur).
+- P2 — `prixMensuel` non borné côté client/serveur (≥ ~21,5 M€ → overflow integer PG → 500), état « charte absente » indistinguable (fetch sans `.catch` = blocage silencieux avec message qui blâme l'utilisateur).
+- P3 — garde `if (enCours) return` absente du handler (Entrée pendant envoi), 7 champs sans `maxLength`, prix > 0 arrondi à 0 → module « payant 0 € », écran de confirmation sans lien de sortie.
+- Info : garde rôle N/A (page publique), divergence doc OpenPlay/AGENTS, échappement ✓, liste fermée capacités ✓.
+
+### Audit 138 — `src/app/api/public/docs/route.ts` : 0 P1 / 3 P2 / 5 P3 / 7 Info
+
+- 0 P1 (publique délibérée D4 + rate-limit 360/min en 1re ligne + 431, zéro secret, 10/10 chemins réels, scopes synchronisés sur le code) — cohérent 3ouu/az2a/do0t.
+- P2 — 0 test de route (seul filet des P3-3), 6 opérations legacy sans aucune erreur déclarée + 429/413/431 absents côté v1, schémas de réponse = schémas de requête (types générés cassés).
+- P3 — description « Lieux en lecture/écriture » fausse (lecture seule), `responsableId` proposé mais ignoré legacy, `toJSONSchema` sans try/catch (un futur `.transform()` casserait toute la doc), POST 201 sans schéma de contenu, scopes non vides sur `type: http` (non conforme OAS 3.1).
+- Info : auth/rate-limit ✓, divulgation de surface assumée (commentée), aucun secret, 10 paths exacts, `demandes-amelioration` session hors doc = cohérent, pas de `Cache-Control` (borné).
+
+### Audit 139 — `src/app/pages-publiques/**` (3 pages + form) : 0 P1 / 1 P2 / 6 P3 / 13 Info
+
+- 0 P1 — locks ff3b libérés ; **concurrence** : `page.tsx` et `[id]/page.tsx` modifiées EN COURS (WIP non commité : garde + `idSchema` ajoutés → ff3b P2-A/P3-1 résolus) → **ne rien lancer avant commit/revue (R1)**.
+- P2 — `nouveau/page.tsx` **sans aucune garde** (seule des 3) → correction recommandée via **`layout.tsx` serveur unique** (couvre les 3 en 1 fichier, calibre P2 comme le lot #31).
+- P3 (3 nouveaux) — état vide liste absent, double-clic « Créer » (2 pages créées), fetch sans try/catch ; (3 confirmés ff3b non recomptés) projection/bornage, Host-snippet, double `estExpiree`.
+- Info : `dangerouslySetInnerHTML` limité à `rendreTexteRiche` (échappement OK), double-clic déjà traité sur Renouveler/sélecteur photos, suppression protégée par `confirm`.
+
+**Total vague 47 : 0 P1 / 6 P2 / 15 P3 / 25 Info.**
+**Total cumulé (132 audits livrés) : 119 P1 / 323 P2 / 512 P3 / 663 Info.**

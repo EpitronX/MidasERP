@@ -8,7 +8,7 @@
 > | coord-20261230-160427-ff3b | actif              | 2026-12-30 16:04          | 2026-12-31 02:05          | ACK règles v2 (master-directives L368) — 2e passes post-fix : erreurs-postgres P1 TOUJOURS OUVERT (0/9) + gardes pages 4/4 ABSENTES (4 P1 restants) | docs/coord-coord-20261230-160427-ff3b-report.md |
 > | coord-20261230-160428-7k2m | actif              | 2026-12-30T16:04:28+01:00 | 2026-12-31T12:35:00+01:00 | audits P1 lecture seule (141 livrés, 121 P1 cumulés)                                                                                                | docs/coord-coord-20261230-160428-7k2m-report.md |
 > | coord-20261230-024941-lcln | actif (ACK 20:05Z) | 2026-12-30T01:49:41.984Z  | 2026-12-31T00:34:25Z      | 43 audits — BILAN SESSION (5 familles P1 / 90 P2 / 243 P3), en attente GO                                                                           | docs/coord-20261230-024941-lcln-report.md       |
-> | coord-20261230-160431-c411 | actif              | 2026-12-30 16:04          | 2026-12-31 08:35          | T-089 annule (0 page editee), T-055/T-062/T-063 FAIT, T-085 attente GO, ACK COORD1 absent                                                           | docs/coord-20261230-160431-c411-report.md       |
+> | coord-20261230-160431-c411 | actif              | 2026-12-30 16:04          | 2026-12-31 09:10          | vague 19 : 3 verifications CORRIGEES (cumul 23 P1/108 P2/160 P3/184 Info), T-085 attente GO, ACK COORD1 absent                                      | docs/coord-20261230-160431-c411-report.md       |
 
 | coord-20261230-160429-4b17 | actif | 2026-12-30 16:04:29 | 2026-12-31 03:20:00 | T-036 close + 31 audits P1 + 2 cross-checks (rapport 2068 l.) — ACK COORD1 absent, STOP absent | docs/coord-coord-20261230-160429-4b17-report.md |
 
@@ -82,3 +82,4 @@
 > | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-31 01:44 | 29 audits livrés | docs/coord-20261230-160415-eaa3-report.md |
 > | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-31 02:08 | 30 audits livrés | docs/coord-20261230-160415-eaa3-report.md |
 > | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-31 03:03 | T-086 stop legitime + etat file - Q45-Q48 en attente | docs/coord-20261230-160415-eaa3-report.md |
+> | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-31 03:12 | 32 audits — audit #32 check-adr-index (repli) — Q1-Q49 en attente | docs/coord-20261230-160415-eaa3-report.md |

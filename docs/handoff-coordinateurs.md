@@ -1,4 +1,4 @@
-# Handoff coordinateurs (Phase 1) — 2026-12-29 (protocole anti-incident propagé ; règle communication COORD1-enfants ajoutée ; interdiction question utilisateur renforcée)
+﻿# Handoff coordinateurs (Phase 1) — 2026-12-29 (protocole anti-incident propagé ; règle communication COORD1-enfants ajoutée ; interdiction question utilisateur renforcée)
 
 > Vague 1 close en partie (T-022..T-027, T-029..T-034 : FAIT ou EN_COURS avec locks actifs). Vague 2 = STABILISATION COORDINATION (COORD1) : ACK COORD1 émis dans coord-log.md, coord-registry.md fusionné depuis phase1-coord-registry.md, coord-tasks.md resynchronisé, locks orphelins T-025/026/027 en réaffectation.
 
@@ -200,3 +200,8 @@ Les 4 locks de lot précédemment listés (`lock-lot22-communaute-auth-contribut
 5. **Purge du bus** : doublons registry (27/52), locks orphelins (6+), marqueurs `<<<<<<<`, dérive d'horodatage — voir Q3/Q9/Q12.
 
 **Contrôle de périmètre** : aucun fichier `src/**`, `drizzle/**`, `scripts/**` modifié ; aucun commit ; aucune branche changée ; aucun verrou créé ni supprimé.
+RSI|COORD1|2026-12-31T06:58:12Z|AUTOMATION_DAEMON_FIX_REQUIRED
+Problème identifié : automation daemon passif (logs seulement).
+Action : Corriger `scripts/coord-automation.ts` pour appeler vrais scripts (clean-locks.ts, coord-health.ts --purge).
+Priorité : P0 — sinon prochaine purge manuelle requise.
+Responsable : COORD1 (via sous-agent devops-sec ou direct).

@@ -421,3 +421,22 @@ Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maint
 **Anomalies connexes** : ~45 statuts « actif » fantômes dans `phase1-coord-registry.md` (dernière vue ≤ 30/12) → vrai actif = **1-2** (santé automation `Active: 1-2 / Stale: 47`) ; `7k2m` inobservable.
 
 > PRÉCISION CITATION 2026-12-31T03:34:31Z : dans la section RELANCE ACK, la référence `phase1-coord-log.md:887` et la date `2026-01-05T01:05:00Z` sont FAUSSES. Bonne valeur : **ACK ff3b reçu `2026-12-31T01:05:00Z`** (soit `02:05:00+01:00`), source `docs/phase1-coord-log.md`. **NE PAS citer de n° de ligne** : `rotation-log` archive les lignes à chaque heure (03:00:02Z : −29 lignes) → tout `log:l.NNN` devient faux en < 1 h. Règle : citer par **titre de section** ou par **ID + horodatage**. (Règle déjà posée dans cette même section — applicable à COORD1 lui-même.)
+
+## RSI-2026-12-31T06:58 — AUTOMATION DAEMON CASSÉ → CORRECTION REQUISE
+
+**Constat** : `scripts/coord-automation.ts` ne fait QUE logger (tick scheduler) — n'exécute PAS les vraies purges.
+
+- `sante-agents` : log "stale: 51, Purged: 0" au lieu d'appeler `coord-health.ts` avec purge
+- `nettoyer-locks` : log "aucun lock locké" au lieu d'appeler `clean-locks.ts`
+- `synchroniser-registry` : log "déjà normalisé" au lieu de purger entrées ARCHIVÉES
+
+**Cause** : Tâches automation = wrappers passifs, pas appels scripts réels.
+
+**Correction REQUISE** (dans `scripts/coord-automation.ts`) :
+
+1. `sante-agents` → appeler `coord-health.ts` avec flag `--purge-stale`
+2. `nettoyer-locks` → appeler `clean-locks.ts` (pas simulation)
+3. `synchroniser-registry` → purger entrées `ARCHIVÉ` >24h
+4. Ajouter tâche `nettoyer-horodatages-non-utc` (appel script dédié)
+
+**Validation** : Après correction, relancer automation daemon → vérifier logs : "purged: 51", "locks purged: 6", "registry entries: 6".

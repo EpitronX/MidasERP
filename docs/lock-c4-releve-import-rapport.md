@@ -2,7 +2,7 @@
 
 - id : coord1-vague5-c4-releve-import-rapport
 - tache/slug : c4-releve-import-rapport
-- statut : `locké`
+- statut : `libéré` — 2026-12-31 : GO COORD1 exécuté (commit de ce GO `3566ab3`, hash non figé ici pour éviter la boucle d'amend), QA complète verte (lint 0, 703/703 tests dont 6 nouveaux `route.test.ts`, tsc 0, build 0)
 - owner : `COORD1-vague5`
 - horodatage : 2026-12-31T00:00:00+01:00 (heure locale, GO COORD1 vague 5)
 - fichier cible UNIQUE : `src/app/api/releves-bancaires/import/route.ts`

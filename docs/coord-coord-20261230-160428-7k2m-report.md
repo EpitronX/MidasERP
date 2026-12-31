@@ -1409,3 +1409,25 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 55 : 1 P1 / 7 P2 / 9 P3 / 10 Info (3 périmètres, 1 déjà couvert).**
 **Total cumulé (156 audits livrés) : 129 P1 / 371 P2 / 601 P3 / 789 Info.**
+
+## Constats — vague 56 (audits lecture suite)
+
+### Audit 164 — `src/app/questionnaires/[id]/questionnaire-builder.tsx` : DÉJÀ COUVERT (audit 4b17 : 0 P1 / 1 promotion / 3 P2 / 6 P3) — pas de ré-audit.
+
+### Audit 165 — `src/components/banniere-consentement-suivi.tsx` : 0 P1 / 1 P2 / 5 P3 / 6 Info
+
+- **0 P1** : mécanique de consentement saine — « Refuser » = abandon complet (`retirerConsentementSuivi` + `discard()` + mémorisation), cohérent avec `openreplay.ts` (le composant n'écrit jamais la clé directement), fail-safe stockage, échappement texte statique, a11y correcte (`role=region`, focus à l'ouverture, Échap).
+- P2 — après « Retirer mon accord », le mode gestion propose « Accepter » qui affiche **« accord actif »** alors que le tracker refuse une 2e instance sans rechargement → promesse RGPD/UI fausse.
+- P3 — focus jamais restitué au déclencheur (WCAG 2.4.3), contraste du lien « Gérer » non garanti (réversibilité art. 21 difficile à repérer), `setEtat("accorde")` même si le stockage a échoué, bannière montée aussi dans l'iframe `/widget`, test à littéral auto-référentiel.
+- Info : clé refus locale distincte mais cohérente, refus = aucun redémarrage sans reload, bannière sur toutes les pages (tracker reste bloqué sur les sensibles), 0 XSS, handlers React non testés (limite node documentée).
+
+### Audit 166 — `src/app/export-fec/page.tsx` (+ `export-fec-form.tsx`) : 0 P1 / 1 P2 / 4 P3 / 8 Info
+
+- **0 P1** : garde conforme (`mouvements:lecture` → `redirect` avant toute donnée), triplet page ↔ API ↔ RBAC ↔ nav aligné sur la même table MATRICE (triple contrôle deny-by-default), double-clic couvert, échappement OK, aucune PII d'autrui.
+- P2 — changer les dates n'invalide pas l'aperçu → téléchargement en 1 clic d'une **période jamais vérifiée** (FEC généré sur des totaux qui mentent — conformité A47).
+- P3 — `try/finally` sans `catch` (échec silencieux), aucun contrôle `debut<=fin`/état vide, date du jour en UTC (période inversée le 1er janvier 00-02h), lien actif malgré les lacunes (avertissement textuel seulement ; le refus serveur est déjà porté par `coord-audit-export-fec`, non recompté).
+- Info : garde conforme, aucun `db.` en page, doublons équilibre/select non borné non recomptés, champs morts `periode`/`nombreLignesEcritures`, **note T-087 fausse** (annonce `billets:lecture`, le code a `mouvements:lecture` → corriger la note), réserve c411 : classement `export-fec` en zone finance/lot25 **à confirmer**.
+- **MILESTONE** : après cet audit, toutes les pages hors zones interdites ont un audit dédié.
+
+**Total vague 56 : 0 P1 / 2 P2 / 9 P3 / 14 Info (3 périmètres, 1 déjà couvert).**
+**Total cumulé (159 audits livrés) : 129 P1 / 373 P2 / 610 P3 / 803 Info.**

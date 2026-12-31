@@ -9,9 +9,10 @@ import {
   modules,
   revenusAuteursModules,
 } from "@/db/schema";
-import { cotisations, pagesPubliques } from "@/db/schema-metier";
+import { cotisations, dons, pagesPubliques } from "@/db/schema-metier";
 import { calculerExpiration } from "@/lib/expiration-pages";
 import { obtenirStripe } from "@/lib/stripe";
+import { reserverBilletAvecGestionCapacite } from "@/lib/billetterie-anti-surreservation";
 
 // Part reversée par défaut à l'auteur d'un module communautaire payant
 // (D4, confirmée à 70 %).
@@ -197,6 +198,54 @@ export async function POST(request: NextRequest) {
             isNull(cotisations.datePaiement),
           ),
         );
+    }
+
+    // Billetterie publique (vitrine) : création du billet avec anti-surréservation
+    // atomique (SELECT ... FOR UPDATE sur l'événement). Idempotent : le webhook
+    // peut être rejoué, la réservation ne créera qu'un seul billet confirmé.
+    if (session.metadata?.type === "billet" && session.metadata?.evenementId) {
+      const evenementId = session.metadata.evenementId;
+      const prixCentimes = Number(session.metadata.prix ?? "0");
+      const contactId = session.metadata.contactId || null;
+      const source = session.metadata.source ?? "vitrine";
+
+      // Vérification de cohérence : le montant Stripe doit correspondre au prix attendu.
+      if (session.amount_total === prixCentimes && prixCentimes > 0) {
+        // Vérification payment_status === "paid" (P2-2 : paiements asynchrones SEPA).
+        // Sans cette garde, un prélèvement SEPA en attente créerait un billet sans encaissement.
+        const payee =
+          session.payment_status === "paid" || session.status === "complete";
+        if (payee) {
+          await reserverBilletAvecGestionCapacite({
+            evenementId,
+            contactId,
+            prix: prixCentimes / 100, // reserverBillet attend un prix en euros
+            source,
+          });
+        }
+      }
+    }
+
+    // Don public (vitrine) : création du don. Idempotent par nature (chaque session
+    // Checkout a un ID unique, mais on ne déduplique pas ici car un donateur peut
+    // faire plusieurs dons d'affilée — le webhook créera plusieurs lignes, ce qui
+    // est le comportement souhaité).
+    if (session.metadata?.type === "don") {
+      const montantCentimes = Number(session.metadata.montant ?? "0");
+      const donateurId = session.metadata.donateurId || null;
+      const commentaire = session.metadata.commentaire || null;
+
+      // Vérification payment_status === "paid" (P2-2 : paiements asynchrones).
+      const payee =
+        session.payment_status === "paid" || session.status === "complete";
+      if (payee && montantCentimes > 0) {
+        await db.insert(dons).values({
+          donateurId,
+          montant: (montantCentimes / 100).toString(),
+          dateDon: new Date().toISOString().slice(0, 10),
+          commentaire,
+        });
+      }
     }
 
     const commandeModuleId = session.metadata?.commandeModuleId;

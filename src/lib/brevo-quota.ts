@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { abonnements, comptesBrevo, paliersTarifs } from "@/db/schema";
+import { abonnements, clients, comptesBrevo, paliersTarifs } from "@/db/schema";
 
 // Décision partagée avec /api/brevo/reserver-envoi.
 // - `non_configure` : aucune limite exploitable pour ce palier (donnée
@@ -164,16 +164,18 @@ export async function reserverEnvoiBrevo(
 
   try {
     return await db.transaction(async (tx): Promise<DecisionQuota> => {
-      const [configuration] = await tx
+      // 1. Essaye la jointure exacte : palier + typeStructure du client.
+      let [configuration] = await tx
         .select({
           plafondClient: paliersTarifs.plafondEnvoisEmailParJour,
           compteBrevoId: paliersTarifs.compteBrevoId,
           plafondCompte: comptesBrevo.plafondEnvoisParJour,
         })
         .from(abonnements)
+        .innerJoin(clients, sql`${clients.id} = ${abonnements.clientId}`)
         .innerJoin(
           paliersTarifs,
-          sql`${paliersTarifs.palier} = ${abonnements.palier}`,
+          sql`${paliersTarifs.palier} = ${abonnements.palier} AND ${paliersTarifs.typeStructure} = ${clients.typeStructure}`,
         )
         .leftJoin(
           comptesBrevo,
@@ -181,6 +183,36 @@ export async function reserverEnvoiBrevo(
         )
         .where(sql`${abonnements.clientId} = ${id}`)
         .limit(1);
+
+      // 2. Cas dégradé : la combinaison (palier, typeStructure) n'existe pas dans
+      // paliers_tarifs (ex. nouveau typeStructure ajouté avant que les tarifs
+      // ne soient saisis). Repli DÉTERMINISTE sur "association" (palier de
+      // référence historiquement le plus complet) + avertissement. JAMAIS de
+      // sélection arbitraire (ancien bug : jointure sur palier seul = choix
+      // aléatoire entre plusieurs typeStructure).
+      if (!configuration) {
+        console.warn(
+          `[brevo-quota] Configuration introuvable pour client ${id} (palier + typeStructure). Repli déterministe sur typeStructure="association".`,
+        );
+        [configuration] = await tx
+          .select({
+            plafondClient: paliersTarifs.plafondEnvoisEmailParJour,
+            compteBrevoId: paliersTarifs.compteBrevoId,
+            plafondCompte: comptesBrevo.plafondEnvoisParJour,
+          })
+          .from(abonnements)
+          .innerJoin(clients, sql`${clients.id} = ${abonnements.clientId}`)
+          .innerJoin(
+            paliersTarifs,
+            sql`${paliersTarifs.palier} = ${abonnements.palier} AND ${paliersTarifs.typeStructure} = 'association'`,
+          )
+          .leftJoin(
+            comptesBrevo,
+            sql`${comptesBrevo.id} = ${paliersTarifs.compteBrevoId}`,
+          )
+          .where(sql`${abonnements.clientId} = ${id}`)
+          .limit(1);
+      }
 
       if (!configuration || !configuration.compteBrevoId) {
         // Pas d'abonnement trouvé, ou palier sans compte mutualisé (Custom,

@@ -1,0 +1,130 @@
+name: Migration Dry-Run
+
+on:
+  workflow_dispatch:  # déclenchement manuel à la demande
+  schedule:
+    - cron: "30 4 * * *"  # quotidien à 04:30 UTC (décalé du CI principal)
+
+# Ce workflow est DÉFENSIF : il NE DOIT PAS casser la CI principale.
+# Il s'exécute sur un fichier séparé, sans secrets, base jetable.
+# LIMITE CONNUE : ce workflow ne sera vérifiable qu'au premier run CI réel
+# (impossible à exécuter localement sans DB) — syntaxe YAML et chemins
+# particulièrement vérifiés.
+
+concurrency:
+  group: migration-dryrun-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  migration-dryrun:
+    name: Dry-Run migrations (3 cycles)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: midaserp
+          POSTGRES_PASSWORD: dryrun-ci-password
+          POSTGRES_DB: midaserp_dryrun
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U midaserp -d midaserp_dryrun"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://midaserp:dryrun-ci-password@localhost:5432/midaserp_dryrun
+      # NODE_ENV=production évite les logs de dev inutiles dans la CI
+      NODE_ENV: production
+
+    steps:
+      - name: Checkout du code
+        uses: actions/checkout@v4
+
+      - name: Configuration Node 22 + cache npm
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installation des dépendances (npm ci)
+        run: npm ci
+
+      # ──────────────────────────────────────────────────────────────
+      # CYCLE 1 : application des migrations sur base neuve
+      # ──────────────────────────────────────────────────────────────
+      - name: "Cycle 1/3 — Appliquer les migrations (drizzle-kit migrate)"
+        run: npx drizzle-kit migrate
+
+      - name: "Cycle 1/3 — Vérifier cohérence journal ↔ SQL (check:migrations)"
+        run: npm run check:migrations
+
+      # ──────────────────────────────────────────────────────────────
+      # CYCLE 2 : idempotence — ré-appliquer ne doit pas échouer
+      # ──────────────────────────────────────────────────────────────
+      - name: "Cycle 2/3 — Ré-appliquer les migrations (idempotence)"
+        run: npx drizzle-kit migrate
+
+      # ──────────────────────────────────────────────────────────────
+      # CYCLE 3 : dérive schéma — generate ne doit rien produire
+      # ──────────────────────────────────────────────────────────────
+      - name: "Cycle 3/3 — Générer le SQL de dérive (drizzle-kit generate)"
+        id: generate
+        run: |
+          # On capture la sortie pour l'analyser et l'afficher dans le summary
+          output=$(npx drizzle-kit generate 2>&1)
+          echo "$output"
+          # Vérification : "No schema changes" ou sortie vide = OK
+          if echo "$output" | grep -qi "no schema changes"; then
+            echo "generate_ok=true" >> $GITHUB_OUTPUT
+          elif [ -z "$(echo "$output" | grep -v '^\s*$')" ]; then
+            # Sortie totalement vide (peu probable mais possible)
+            echo "generate_ok=true" >> $GITHUB_OUTPUT
+          else
+            echo "generate_ok=false" >> $GITHUB_OUTPUT
+            echo "generate_output<<EOF" >> $GITHUB_OUTPUT
+            echo "$output" >> $GITHUB_OUTPUT
+            echo "EOF" >> $GITHUB_OUTPUT
+          fi
+
+      - name: "Cycle 3/3 — Valider l'absence de dérive (No schema changes)"
+        if: steps.generate.outputs.generate_ok != 'true'
+        run: |
+          echo "❌ ÉCHEC : dérive de schéma détectée — drizzle-kit generate a produit du SQL :"
+          echo "${{ steps.generate.outputs.generate_output }}"
+          exit 1
+
+      # ──────────────────────────────────────────────────────────────
+      # Résumé final en cas d'échec (job summary GitHub Actions)
+      # ──────────────────────────────────────────────────────────────
+      - name: Publier le résumé d'échec (job summary)
+        if: failure()
+        run: |
+          cat <<'EOF' >> $GITHUB_STEP_SUMMARY
+          # ❌ Migration Dry-Run — ÉCHEC
+
+          Un des 3 cycles de validation a échoué.
+
+          ## Cycles exécutés
+          1. **Application migrations** : `drizzle-kit migrate` sur base neuve
+          2. **Cohérence journal** : `npm run check:migrations`
+          3. **Idempotence** : second `drizzle-kit migrate` (ne doit pas erreur)
+          4. **Dérive schéma** : `drizzle-kit generate` → doit afficher "No schema changes"
+
+          ## Actions recommandées
+          - Vérifier les logs de l'étape qui a échoué ci-dessus
+          - Si cycle 1 : migration cassée → corriger le fichier SQL concerné
+          - Si cycle 2 : journal désynchronisé → `npm run check:migrations` pour détails
+          - Si cycle 3 : dérive schéma → exécuter `npm run db:generate` en local et commiter le SQL généré
+
+          > Ce workflow tourne chaque nuit à 04:30 UTC + déclenchement manuel (`workflow_dispatch`).
+          EOF
+
+      - name: Succès — résumé court
+        if: success()
+        run: |
+          echo "✅ Migration Dry-Run — 3 cycles validés (application, idempotence, pas de dérive)" >> $GITHUB_STEP_SUMMARY

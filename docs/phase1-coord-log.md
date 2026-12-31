@@ -986,3 +986,4 @@ HEARTBEAT | 2026-12-30T21:53:34Z | coord-20261230-135708-9swh | docs/coord-coord
 | AUTOMATION | 2026-12-31T02:26:02.326Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (816 ms) | ACTION |
 | AUTOMATION | 2026-12-31T02:27:02.872Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 47, Purged: 0 (1332 ms) | ACTION |
 | AUTOMATION | 2026-12-31T02:28:02.661Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1107 ms) | ACTION |
+| REPORT | 2026-12-31T03:28:49+01:00 | coord-20261230-160415-eaa3 | docs/coord-20261230-160415-eaa3-report.md | STOP audits env.ts et Dockerfile (deja couverts) | 0 constat neuf, 4 STOP cumules | EN_ATTENTE_ARBITRAGE |

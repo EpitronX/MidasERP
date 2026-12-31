@@ -83,3 +83,4 @@
 > | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-31 02:08 | 30 audits livrés | docs/coord-20261230-160415-eaa3-report.md |
 > | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-31 03:03 | T-086 stop legitime + etat file - Q45-Q48 en attente | docs/coord-20261230-160415-eaa3-report.md |
 > | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-31 03:12 | 32 audits — audit #32 check-adr-index (repli) — Q1-Q49 en attente | docs/coord-20261230-160415-eaa3-report.md |
+> | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-31 03:28 | 34 audits - STOP env.ts et Dockerfile (deja couverts) - Q1-Q49 en attente | docs/coord-20261230-160415-eaa3-report.md |

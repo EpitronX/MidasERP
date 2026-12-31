@@ -36,6 +36,15 @@ export default async function BudgetDetailPage({
     notFound();
   }
 
+  // Le bouton de suppression dépend du droit `budget/suppression`
+  // (MATRICE deny-by-default : administrateur seul) — la suppression serveur
+  // est déjà refusée par la route API, on n'affiche pas un bouton qui échoue.
+  const peutSupprimer = estAutorise(
+    session.role as Role,
+    "budget",
+    "suppression",
+  );
+
   const [ligne] = await db
     .select()
     .from(budget)
@@ -49,7 +58,7 @@ export default async function BudgetDetailPage({
   return (
     <main>
       <h1>{ligne.poste}</h1>
-      <BudgetForm ligne={ligne} />
+      <BudgetForm ligne={ligne} peutSupprimer={peutSupprimer} />
     </main>
   );
 }

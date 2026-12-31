@@ -35,6 +35,15 @@ export default async function FinancementDetailPage({
     notFound();
   }
 
+  // Le bouton de suppression dépend du droit `financements/suppression`
+  // (MATRICE deny-by-default : administrateur seul) — la suppression serveur
+  // est déjà refusée par la route API, on n'affiche pas un bouton qui échoue.
+  const peutSupprimer = estAutorise(
+    session.role as Role,
+    "financements",
+    "suppression",
+  );
+
   const [financement] = await db
     .select()
     .from(financements)
@@ -48,7 +57,10 @@ export default async function FinancementDetailPage({
   return (
     <main>
       <h1>{financement.organisme}</h1>
-      <FinancementForm financement={financement} />
+      <FinancementForm
+        financement={financement}
+        peutSupprimer={peutSupprimer}
+      />
     </main>
   );
 }

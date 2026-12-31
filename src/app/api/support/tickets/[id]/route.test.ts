@@ -74,6 +74,18 @@ describe("GET /api/support/tickets/[id]", () => {
     );
   });
 
+  it("retourne 400 si l'id n'est pas un uuid (registre jamais contacte)", async () => {
+    const reponse = await GET(construireRequete(), {
+      params: Promise.resolve({ id: "pas-un-uuid" }),
+    });
+
+    expect(reponse.status).toBe(400);
+    const corps = await reponse.json();
+    expect(corps).toMatchObject({ error: "Identifiant invalide" });
+    // Refus avant toute requete vers le registre central.
+    expect(consulterMonTicketMock).not.toHaveBeenCalled();
+  });
+
   it("retourne 404 seulement si le ticket est reellement introuvable", async () => {
     consulterMonTicketMock.mockResolvedValue({ statut: "introuvable" });
 

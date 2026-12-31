@@ -295,7 +295,7 @@ Note : locks volatils nettoyés en masse par T-026/`clean-locks` pendant la vagu
 
 ## Tâches ouvertes (ajout RSI vague 6 — 2026-12-31)
 
-> **Numérotation** : plus haut ID dans ce fichier = `T-085` (RSI vague 5) ; re-vérifié sans collision (`grep -E "T-08[6-9]|T-09[0-9]" docs/` → 0 hit) → nouvelles tâches **T-086 → T-088**. Collisions éventuelles à signaler à COORD1, ne pas re-numéroter.
+> **Numérotation** : plus haut ID dans ce fichier = `T-085` (RSI vague 5) ; re-vérifié sans collision (`grep -E "T-08[6-9]|T-09[0-9]" docs/` → 0 hit) → nouvelles tâches **T-086 → T-089** (IDs T-086→T-089 ouverts RSI vague 6/bookkeeping — escalade A4 réserve T-079→T-081, toute collision signalée à COORD1). Collisions éventuelles à signaler à COORD1, ne pas re-numéroter.
 
 **RSI vague 6 (2026-031) : T-083 généralisation garde RSC — 10/11 familles livrées, ~44 pages, QA 716 tests ; anomalies d'index partagé tracées (dans `7aa62c3`/`774c345`), règle anti-course `add+commit` en 1 opération adoptée.**
 

@@ -31,6 +31,14 @@ export default async function PagePubliquePage({
     redirect("/");
   }
 
+  // Droit de suppression (MATRICE : administrateur seul) → le bouton
+  // n'est rendu que pour les rôles qui peuvent réellement supprimer.
+  const peutSupprimer = estAutorise(
+    session.role as Role,
+    "pagesPubliques",
+    "suppression",
+  );
+
   const { id } = await params;
   const { renouvellement } = await searchParams;
 
@@ -60,7 +68,7 @@ export default async function PagePubliquePage({
         </p>
       )}
       {renouvellement === "annule" && <p>Renouvellement annulé.</p>}
-      <PagePubliqueForm page={page} />
+      <PagePubliqueForm page={page} peutSupprimer={peutSupprimer} />
     </main>
   );
 }

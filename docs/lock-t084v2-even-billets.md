@@ -2,7 +2,8 @@
 
 - tâche : T-084V2 (GO COORD1) — calqué sur T-084V1 mouvements (`2eb2b29`)
 - owner : COORD1-vague7
-- statut : `locké`
+- statut : `libéré`
+- libéré : 2026-12-31 — livré commit `f70efef` (`fix(ui): T-084V2 bouton suppression conditionne aux droits evenements+billets (GO COORD1)`) — QA lint 0 / tests 86 fichiers 736/736 / tsc 0 / build 0 verts (2 warnings préexistants `src/lib/auth.ts` + `chatter/pieces-jointes` hors périmètre)
 - horodatage : 2026-12-31 (session GO T-084V2)
 - périmètre (4 fichiers) :
   - `src/app/evenements/[id]/page.tsx`

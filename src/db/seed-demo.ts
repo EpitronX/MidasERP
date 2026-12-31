@@ -2,10 +2,10 @@ import { and, eq } from "drizzle-orm";
 import { hasherMotDePasse } from "../lib/auth";
 import {
   construireJeuDemo,
-  MOT_DE_PASSE_DEMO_PAR_DEFAUT,
+  genererMotDePasseDemo,
   motDePasseDemoValide,
   PROFILS_DEMO,
-  seedDemoRefuse,
+  verifierAutorisationSeedDemo,
 } from "../lib/donnees-demo";
 import { db } from "./index";
 import {
@@ -26,21 +26,28 @@ import {
 // quelques donnees representatives (lieu, artiste, evenement, contact,
 // billet, adherent, cotisation, paiement, mouvement). Rejouable sans
 // doublon : les comptes existants sont mis a jour, les donnees deja
-// presentes sont conservees. Refuse en production sauf
-// DEMO_AUTORISER_PRODUCTION=oui.
+// presentes sont conservees.
+// En production : refuse sauf DEMO_AUTORISER_PRODUCTION=true explicite.
+// Hors production : autorise, utilise DEMO_MOT_DE_PASSE ou genere un mot de passe fort aleatoire (affiche une fois).
 //
 // Usage : npm run db:seed-demo
 //         DEMO_MOT_DE_PASSE=... npm run db:seed-demo
 
 async function seedDemo() {
-  if (seedDemoRefuse(process.env)) {
-    console.error(
-      "Seed de demonstration refuse en production (DEMO_AUTORISER_PRODUCTION=oui pour passer outre).",
-    );
+  const autorisation = verifierAutorisationSeedDemo(process.env);
+  if (!autorisation.autorise) {
+    console.error(autorisation.raison);
     process.exit(1);
   }
 
-  const motDePasse = process.env.DEMO_MOT_DE_PASSE ?? MOT_DE_PASSE_DEMO_PAR_DEFAUT;
+  // Determiner le mot de passe : variable d'env ou generation aleatoire
+  let motDePasse = process.env.DEMO_MOT_DE_PASSE;
+  let motDePasseGenere = false;
+  if (!motDePasse || motDePasse.trim() === "") {
+    motDePasse = genererMotDePasseDemo();
+    motDePasseGenere = true;
+  }
+
   if (!motDePasseDemoValide(motDePasse)) {
     console.error("DEMO_MOT_DE_PASSE doit contenir au moins 12 caracteres.");
     process.exit(1);
@@ -227,7 +234,7 @@ async function seedDemo() {
   console.log(`Mouvement ${mouvementExistant ? "existant" : "cree"}.`);
 
   console.log(
-    `Seed de demonstration termine : ${PROFILS_DEMO.length} comptes, mot de passe "${motDePasse}" (developpement uniquement).`,
+    `Seed de demonstration termine : ${PROFILS_DEMO.length} comptes${motDePasseGenere ? `, mot de passe genere : ${motDePasse}` : ""} (developpement uniquement).`,
   );
 }
 

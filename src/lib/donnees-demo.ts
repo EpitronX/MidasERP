@@ -31,8 +31,8 @@ export const PROFILS_DEMO = [
   },
 ] as const;
 
-export const MOT_DE_PASSE_DEMO_PAR_DEFAUT = "demo-midaserp-2026";
 export const LONGUEUR_MIN_MOT_DE_PASSE = 12;
+export const LONGUEUR_MIN_MOT_DE_PASSE_GENERE = 16;
 
 export function dateIsoDansJours(reference: Date, jours: number): string {
   const date = new Date(reference.getTime() + jours * 24 * 60 * 60 * 1000);
@@ -43,11 +43,56 @@ export function motDePasseDemoValide(motDePasse: string): boolean {
   return motDePasse.length >= LONGUEUR_MIN_MOT_DE_PASSE;
 }
 
-// Le seed de demonstration ecrit des comptes et des donnees factices : il
-// refuse par defaut en production, sauf autorisation explicite.
+/**
+ * Verifie si le seed de demonstration est autorise dans l'environnement donne.
+ * Logique :
+ * - En production (NODE_ENV === "production") : autorise UNIQUEMENT si
+ *   DEMO_AUTORISER_PRODUCTION === "true" (explicite).
+ * - Hors production : toujours autorise (usage local/developpement).
+ * Retourne { autorise: boolean, raison: string }.
+ */
+export function verifierAutorisationSeedDemo(
+  environnement: Record<string, string | undefined>
+): { autorise: boolean; raison: string } {
+  const estEnProduction = environnement.NODE_ENV === "production";
+
+  if (estEnProduction) {
+    const autoriseExplicitement = environnement.DEMO_AUTORISER_PRODUCTION === "true";
+    if (autoriseExplicitement) {
+      return { autorise: true, raison: "Production autorisee via DEMO_AUTORISER_PRODUCTION=true" };
+    }
+    return {
+      autorise: false,
+      raison: "Seed de demonstration refuse en production. Definissez DEMO_AUTORISER_PRODUCTION=true pour autoriser explicitement.",
+    };
+  }
+
+  return { autorise: true, raison: "Environnement non-production (développement/test)" };
+}
+
+/**
+ * Genere un mot de passe fort aleatoire pour la demonstration.
+ * Utilise crypto.randomBytes avec encodage base64url.
+ * Longueur minimale : 16 caracteres.
+ */
+export function genererMotDePasseDemo(): string {
+  // 24 octets -> 32 caracteres base64url (sans padding), bien au-dela de 16
+  const octets = new Uint8Array(24);
+  crypto.getRandomValues(octets);
+  // Convertir en base64url (sans +, /, =)
+  let binaire = "";
+  for (const octet of octets) {
+    binaire += String.fromCharCode(octet);
+  }
+  return btoa(binaire).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+}
+
+/**
+ * @deprecated Utilisez verifierAutorisationSeedDemo a la place.
+ * Conserve pour compatibilite avec l'ancien test.
+ */
 export function seedDemoRefuse(environnement: Record<string, string | undefined>): boolean {
-  if (environnement.NODE_ENV !== "production") return false;
-  return environnement.DEMO_AUTORISER_PRODUCTION !== "oui";
+  return !verifierAutorisationSeedDemo(environnement).autorise;
 }
 
 export function construireJeuDemo(reference: Date) {

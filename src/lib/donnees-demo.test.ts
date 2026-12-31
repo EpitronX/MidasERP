@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   construireJeuDemo,
   dateIsoDansJours,
-  MOT_DE_PASSE_DEMO_PAR_DEFAUT,
   motDePasseDemoValide,
   PROFILS_DEMO,
   seedDemoRefuse,
@@ -32,15 +31,19 @@ describe("donnees de demonstration", () => {
   });
 
   it("exige un mot de passe de demonstration d'au moins 12 caracteres", () => {
-    expect(motDePasseDemoValide(MOT_DE_PASSE_DEMO_PAR_DEFAUT)).toBe(true);
+    expect(motDePasseDemoValide("mot-de-passe-valide-123")).toBe(true);
     expect(motDePasseDemoValide("court")).toBe(false);
   });
 
-  it("refuse le seed en production sauf autorisation explicite", () => {
+  it("refuse le seed en production sauf autorisation explicite (DEMO_AUTORISER_PRODUCTION=true)", () => {
     expect(seedDemoRefuse({})).toBe(false);
     expect(seedDemoRefuse({ NODE_ENV: "development" })).toBe(false);
     expect(seedDemoRefuse({ NODE_ENV: "production" })).toBe(true);
+    // Ancienne valeur "oui" n'est plus acceptée ; seule "true" autorise
     expect(seedDemoRefuse({ NODE_ENV: "production", DEMO_AUTORISER_PRODUCTION: "oui" })).toBe(
+      true,
+    );
+    expect(seedDemoRefuse({ NODE_ENV: "production", DEMO_AUTORISER_PRODUCTION: "true" })).toBe(
       false,
     );
   });

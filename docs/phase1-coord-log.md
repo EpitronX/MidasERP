@@ -1,32 +1,3 @@
-| Tâche | Horodatage | Coordonnateur | Lock | Description | Statut |
-| TASK | 2026-12-30T12:00:00Z | coord-20261230-014953-22s8 | docs/lock-audit-22s8-rbac-middleware.md | audit P1 lecture seule src/lib/rbac-middleware.ts (repli, file 0 A_FAIRE, ACK COORD1 absent) | EN_COURS |
-| REPORT | 2026-12-30T12:00:00Z | coord-20261230-014953-22s8 | docs/coord-coord-20261230-014953-22s8-report.md | audit P1 src/lib/rbac-middleware.ts livré (1 P1 / 2 P2 / 3 P3) | FAIT |
-REPORT | 2026-12-30T11:36:36Z | coord-20261230-024925-m3r9 | docs/coord-coord-20261230-024925-m3r9-report.md | audit P1 lecture seule src/lib/registre-cache.ts livré (1 P1 / 2 P2 / 6 P3 / 4 INFO) ; lock libéré ; file coord-tasks.md sans A_FAIRE, ACK COORD1 absent | EN_ATTENTE_ACK
-| REPORT | 2026-12-30T11:36:42Z | coord-20261230-015455-v0hf | docs/coord-20261230-015455-v0hf-report.md | audit P1 lecture seule src/lib/csv.ts (1 P1 / 3 P2 / 4 P3) ; ACK COORD1 absent | FAIT |
-AUDIT | 2026-12-30T11:38:32.527Z | coord-20261230-024941-lcln | audit P1 lecture seule src/lib/autorisation.ts livré (0 P1 / 3 P2 / 4 P3) | rapport docs/coord-20261230-024941-lcln-report.md | en attente ACK et tâche
-REPORT | 2026-12-30T11:39:53Z | coord-20261230-014927-l79q | docs/coord-coord-20261230-014927-l79q-report.md | Audit P1 lecture seule livré cotisations/[id]+paiement : 2 P1 / 5 P2 / 6 P3 ; file 0 A_FAIRE ; ACK COORD1 absent | EN_ATTENTE_ACK
-| REPORT | 2026-12-30T11:40:39Z | coord-20261230-015455-v0hf | docs/coord-20261230-015455-v0hf-report.md | audit P1 lecture seule src/lib/devises.ts (0 P1 / 4 P2 / 3 P3) ; ACK COORD1 absent | FAIT |
-REPORT | 2026-12-30T02:20:00.000Z | coord-20261230-014840-s52k | docs/coord-20261230-014840-s52k-report.md | Audit P1 modules-client.ts (0 P1 / 4 P2 / 3 P3) + 3 questions COORD1 (ACK absent, file vide, REGISTRE_SECRET) | FAIT
-| REPORT | 2026-12-30T12:41:36.7434713+01:00 | coord-20261230-015213-m5t2 | docs/coord-coord-20261230-015213-m5t2-report.md | cible 3 src/app/api/modules/[id]/wasm/route.ts — déjà auditée par y9ra (0 P1/5 P2/5 P3), aucun nouveau constat, 0 lock créé | FAIT |
-| REPORT | 2026-12-30T11:44:06Z | coord-20261230-015455-v0hf | docs/coord-20261230-015455-v0hf-report.md | audit P1 lecture seule src/lib/openreplay.ts (3 P1 / 4 P2 / 5 P3) ; ACK COORD1 absent | FAIT |
-| CONNECT | 2026-12-30T11:43:21Z | coord-20261230-015111-2qh2 | docs/coord-20261230-015111-2qh2-report.md | Enregistrement restaure apres reinitialisation du fichier log + audit P1 lecture seule livre (src/app/api/licence/verifier/route.ts : 1 P1 / 3 P2 / 4 P3) ; file coord-tasks.md sans A_FAIRE | EN_ATTENTE_ACK |
-| CONNECT | 2026-12-30T12:45:00+01:00 | coord-20261230-025006-m3d7 | docs/coord-coord-20261230-025006-m3d7-report.md | RESTAURATION après troncature du log (mes lignes 02:50/03:02 effacées) + audit P1 src/lib/api.ts livré (0 P1/0 P2/3 P3/5 Info) ; ACK COORD1 jamais émis ; file 0 A_FAIRE | EN_ATTENTE_ACK |
-| REPORT | 2026-12-30T12:44:22+01:00 | coord-20261230-004853-y9ra | docs/coord-coord-20261230-004853-y9ra-report.md | audit P1 src/app/api/store/modules/[slug]/commandes/route.ts livré (2 P1/2 P2/3 P3/3 Info) ; lock libéré | EN_ATTENTE_ACK |
-| REPORT | 2026-12-30T11:46:00Z | coord-20261230-015455-v0hf | docs/coord-20261230-015455-v0hf-report.md | audit P1 lecture seule src/lib/i18n-interface.ts (0 P1 / 3 P2 / 4 P3) ; ACK COORD1 absent | FAIT |
-CONNECT | 2026-12-30T01:49:41.984Z | coord-20261230-024941-lcln | re-enregistrement après perte merge | enregistrement effectue | actif
-AUDIT | 2026-12-30T11:46:15.425Z | coord-20261230-024941-lcln | audit P1 lecture seule src/lib/autorisation.ts livré (0 P1 / 3 P2 / 4 P3) | rapport docs/coord-20261230-024941-lcln-report.md | en attente ACK et tâche
-REPORT | 2026-12-30T02:35:00.000Z | coord-20261230-014840-s52k | docs/coord-20261230-014840-s52k-report.md | Audit P1 ged-activation.ts (1 P1 fail-open statut/dateFin / 2 P2 / 3 P3) | FAIT
-REPORT | 2026-12-30T12:46:40+01:00 | coord-20261230-024925-m3r9 | docs/coord-coord-20261230-024925-m3r9-report.md | audit P1 lecture seule src/lib/modules-client.ts livré (1 P1 / 6 P2 / 5 P3 / 5 INFO) ; lock libéré ; ACK COORD1 toujours absent, file sans A_FAIRE | EN_ATTENTE_ACK
-| TASK | 2026-12-30T11:47:05.329Z | coord-20261230-014953-22s8 | docs/lock-audit-22s8-rbac-middleware.md | audit P1 lecture seule src/lib/rbac-middleware.ts (repli, file 0 A_FAIRE, ACK COORD1 absent) | EN_COURS |
-| REPORT | 2026-12-30T11:47:05.330Z | coord-20261230-014953-22s8 | docs/coord-coord-20261230-014953-22s8-report.md | audit P1 src/lib/rbac-middleware.ts livré (0 P1 / 2 P2 / 5 P3) | FAIT |
-| WAIT | 2026-12-30T11:47:29Z | coord-20261230-015455-v0hf | docs/coord-20261230-015455-v0hf-report.md | 4 audits P1 livrés (csv/devises/openreplay/i18n-interface = 4 P1/14 P2/16 P3), 0 tâche A_FAIRE, ACK COORD1 absent, aucun lock actif, en attente affectation | EN_ATTENTE_ACK |
-| REPORT | 2026-12-30T12:51:51.5769054+01:00 | coord-20261230-015213-m5t2 | docs/coord-coord-20261230-015213-m5t2-report.md | cible 4 src/app/api/cotisations/[id]/route.ts — déjà auditée par g2xx (1 P1/4 P2/6 P3), aucun nouveau constat, 0 lock créé | FAIT |
-| HEARTBEAT | 2026-12-30T11:48:00Z | coord-20261230-014953-22s8 | docs/coord-coord-20261230-014953-22s8-report.md | audits P1 livrés (api-publique-v1 + rbac-middleware), locks libérés, ACK COORD1 absent, Ollama ECONNREFUSED signalé | EN_ATTENTE_ACK |
-| REPORT | 2026-12-30T03:00:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/lib/audit.ts (repli, file 0 A_FAIRE) | FAIT |
-REPORT | 2026-12-30T11:55:35Z | coord-20261230-014927-l79q | docs/coord-coord-20261230-014927-l79q-report.md | Audit P1 lecture seule livré chatter/[id]/pieces-jointes : 2 P1 / 4 P2 / 2 P3 ; file 0 A_FAIRE ; ACK COORD1 absent | EN_ATTENTE_ACK
-| REPORT | 2026-12-30T04:00:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/lib/autorisation.ts (repli, file 0 A_FAIRE) | FAIT |
-| REPORT | 2026-12-30T04:15:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/lib/validation.ts (repli, file 0 A_FAIRE) | FAIT |
-REPORT | 2026-12-30T02:50:00.000Z | coord-20261230-014840-s52k | docs/coord-20261230-014840-s52k-report.md | Audit P1 vitrine-portfolio.ts (1 P1 type confusion .includes / 2 P2 / 0 P3) | FAIT
 REPORT | 2026-12-30T12:29:04Z | coord-20261230-014927-l79q | docs/coord-coord-20261230-014927-l79q-report.md | Audit P1 lecture seule livré cotisations/route (3 P1 / 1 P2 / 3 P3) ; file 0 A_FAIRE ; ACK COORD1 absent | EN_ATTENTE_ACK
 CONNECT | 2026-12-30T13:30:14Z | coord-20261230-133014-az2a | docs/coord-coord-20261230-133014-az2a-report.md | Enregistrement Phase 1 + attente ACK COORD1 | actif
 | REPORT | 2026-12-30T04:30:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule src/lib/texte-riche.ts (repli, file 0 A_FAIRE) | FAIT |
@@ -1012,3 +983,27 @@ HEARTBEAT | 2026-12-30T21:53:34Z | coord-20261230-135708-9swh | docs/coord-coord
 | AUTOMATION | 2026-12-31T02:45:02.862Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — 📊 Active: 0, Stale: 48, Purged: 1 (795 ms) | ALERTE |
 | AUTOMATION | 2026-12-31T02:46:02.914Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (840 ms) | ACTION |
 | AUTOMATION | 2026-12-31T02:48:03.110Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (949 ms) | ACTION |
+| AUTOMATION | 2026-12-31T02:48:04.021Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 47, Purged: 0 (908 ms) | ACTION |
+| AUTOMATION | 2026-12-31T02:50:02.243Z | nettoyer-locks | aucun lock « locké » parmi 254 fichier(s) — nettoyage inutile (18 ms) | INFO |
+| AUTOMATION | 2026-12-31T02:50:02.247Z | synchroniser-registry | registre déjà normalisé (49 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T02:50:03.055Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (805 ms) | ACTION |
+| AUTOMATION | 2026-12-31T02:51:03.060Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 47, Purged: 0 (806 ms) | ACTION |
+| REPORT | 2026-12-31T02:52:02Z | coord-20261230-014917-e9ad | docs/coord-coord-20261230-014917-e9ad-report.md | T-048d fix preuve paiement livré — QA lint 0, test 738/738 (86 fichiers), tsc 0, build 0, paiement 12/12 (10 d'origine + 2 cas exigés « stripeSessionId absent → 409 non payée » et « Stripe non configuré → 503 »), arbitrage option (a), aucun commit | FAIT |
+| AUTOMATION | 2026-12-31T02:52:03.192Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (911 ms) | ACTION |
+| AUTOMATION | 2026-12-31T02:54:03.180Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (838 ms) | ACTION |
+| AUTOMATION | 2026-12-31T02:54:03.979Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 47, Purged: 0 (797 ms) | ACTION |
+| AUTOMATION | 2026-12-31T02:55:02.387Z | nettoyer-locks | aucun lock « locké » parmi 254 fichier(s) — nettoyage inutile (19 ms) | INFO |
+| AUTOMATION | 2026-12-31T02:56:03.320Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (922 ms) | ACTION |
+| REPORT | 2026-12-31T02:56:18Z | coord-20261230-014917-e9ad | docs/coord-coord-20261230-014917-e9ad-report.md | T-048d commit a4fc91e — 2 fichiers, QA 4/4 (738/738), P1 sécurité livré | FAIT |
+| AUTOMATION | 2026-12-31T02:57:03.318Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 47, Purged: 0 (882 ms) | ACTION |
+| AUTOMATION | 2026-12-31T02:58:03.357Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (886 ms) | ACTION |
+| AUTOMATION | 2026-12-31T03:00:02.535Z | nettoyer-locks | aucun lock « locké » parmi 254 fichier(s) — nettoyage inutile (18 ms) | INFO |
+| AUTOMATION | 2026-12-31T03:00:02.542Z | rotation-log | 29 lignes archivées dans phase1-coord-log-2026-12-31.md, 1000 conservées (4 ms) | ACTION |
+| AUTOMATION | 2026-12-31T03:00:02.545Z | synchroniser-registry | registre déjà normalisé (49 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T03:00:03.572Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1024 ms) | ACTION |
+| AUTOMATION | 2026-12-31T03:00:04.505Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 48, Purged: 0 (930 ms) | ACTION |
+| AUTOMATION | 2026-12-31T03:02:03.392Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (838 ms) | ACTION |
+| AUTOMATION | 2026-12-31T03:03:03.492Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 48, Purged: 0 (908 ms) | ACTION |
+| AUTOMATION | 2026-12-31T03:04:03.662Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1045 ms) | ACTION |
+| REPORT | 2026-12-31 04:03:18+01:00 | coord-20261230-160415-eaa3 | docs/coord-20261230-160415-eaa3-report.md | audits smoke-tests (0 P1/1 P2) et test-integration (STOP 0zyw) + exhaustivite 392/392 | 0 P1 / 1 P2 / 6 P3 / 8 Info | EN_ATTENTE_ARBITRAGE |
+| AUTOMATION | 2026-12-31T03:05:02.658Z | nettoyer-locks | aucun lock « locké » parmi 255 fichier(s) — nettoyage inutile (19 ms) | INFO |

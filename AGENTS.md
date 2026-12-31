@@ -89,3 +89,51 @@ Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Dr
 3. 2 P1 sécurité : T-048d (paiement), T-048b (Brevo)
 
 Retourne "OK" si écriture réussie.
+
+## Scripts Mécaniques
+
+- `scripts/rsi-loop.ts` — Boucle RSI formelle (OBSERVE/ANALYZE/FIX/VERIFY) — cron 1h
+
+## MÉTHODE RSI FORMELLE (OBLIGATOIRE — 4 PHASES)
+
+### Outil : `scripts/rsi-loop.ts`
+
+Exécution : `npx.cmd tsx scripts/rsi-loop.ts [coordinateur]` (cron 1h via automation daemon)
+
+### 4 PHASES RSI (OBLIGATOIRES APRÈS CHAQUE VAGUE/ACTION MAJEURE)
+
+#### 1. OBSERVE — Capture métriques
+
+- `git status --porcelain` (fichiers modifiés)
+- `git log --oneline -10` (commits récents)
+- Logs applicatifs, erreurs, durée, qualité (0..1)
+- Persistance : `docs/rsi-history.md` (JSONL append-only)
+
+#### 2. ANALYZE — Détecte patterns
+
+- Échecs récurrents (≥2 occurrences)
+- Clusters d'erreurs (≥5 erreurs)
+- Corrélations : qualité <0.5, durée >5s
+- Confiance 0..1 par pattern
+
+#### 3. FIX — Propose/applique corrections
+
+- Catégories : `regle` | `script` | `config` | `architecture`
+- **ARCHITECTURE = HUMAN-IN-THE-LOOP** (jamais auto-appliqué)
+- En attente : `docs/rsi-pending-approvals.md`
+- Appliqué auto : `docs/rsi-rules.md`
+
+#### 4. VERIFY — Valide corrections
+
+- Tests OK, QA OK, métriques améliorées
+- Leçon apprise persistée
+- QA complète déclenchée par automation daemon
+
+### RÈGLES RSI OBLIGATOIRES
+
+- Après CHAQUE vague d'enfants + checkpoint systémique
+- Après CHAQUE action majeure COORD1
+- Avant CHAQUE nouvelle vague (checkpoint)
+- Human-in-the-loop : architecture, migrations, sécurité
+- Exécution auto : `cron 1h` via automation daemon + `--once` manuel
+- Script : `scripts/rsi-loop.ts` (validé tsc/eslint)

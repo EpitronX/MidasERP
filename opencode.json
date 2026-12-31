@@ -71,5 +71,6 @@
       "model": "ollama/qwen2.5-coder:14b-instruct-q3_K_M",
       "mode": "subagent"
     }
-  }
+  },
+  "plugin": ["opencode-tell-sessions@latest"]
 }

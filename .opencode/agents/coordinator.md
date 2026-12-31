@@ -155,19 +155,20 @@ tools:
 
 ## Scripts Mécaniques (Garanties)
 
-| Script                        | Rôle                                         | État               |
-| ----------------------------- | -------------------------------------------- | ------------------ |
-| `scripts/coord-io.ts`         | Verrou bus unique (O_EXCL, TTL 10s)          | ✅                 |
-| `scripts/coord-ack.ts`        | ACK COORD1 auto à chaque CONNECT             | ⚠️ Fix matcher     |
-| `scripts/coord-doctor.ts`     | Validation schéma bus (log/registry/locks)   | ✅ Fix 5/6 cols    |
-| `scripts/coord-status.ts`     | Observabilité temps réel → `coord-status.md` | ✅                 |
-| `scripts/coord-health.ts`     | Health check agents (TTL 15min, purge auto)  | ⚠️ Source registry |
-| `scripts/coord-git.ts`        | Verrou Git unique (TTL 5min)                 | ✅                 |
-| `scripts/coord-ack.ts`        | ACK automatique                              | ⚠️ Fix matcher     |
-| `scripts/clean-locks.ts`      | TTL locks 30min + purge auto + cron          | ⚠️ Filtre EN_COURS |
-| `scripts/coord-doctor.ts`     | Validation schéma bus                        | ✅ Fix 5/6 cols    |
-| `scripts/coord-polling.ts`    | **Polling daemon centralisé**                | 🔴 **À créer**     |
-| `scripts/coord-automation.ts` | **Automatisation centralisée**               | 🔴 **À créer**     |
+| Script                        | Rôle                                                       | État               |
+| ----------------------------- | ---------------------------------------------------------- | ------------------ |
+| `scripts/coord-io.ts`         | Verrou bus unique (O_EXCL, TTL 10s)                        | ✅                 |
+| `scripts/coord-ack.ts`        | ACK COORD1 auto à chaque CONNECT                           | ⚠️ Fix matcher     |
+| `scripts/coord-doctor.ts`     | Validation schéma bus (log/registry/locks)                 | ✅ Fix 5/6 cols    |
+| `scripts/coord-status.ts`     | Observabilité temps réel → `coord-status.md`               | ✅                 |
+| `scripts/coord-health.ts`     | Health check agents (TTL 15min, purge auto)                | ⚠️ Source registry |
+| `scripts/coord-git.ts`        | Verrou Git unique (TTL 5min)                               | ✅                 |
+| `scripts/coord-ack.ts`        | ACK automatique                                            | ⚠️ Fix matcher     |
+| `scripts/clean-locks.ts`      | TTL locks 30min + purge auto + cron                        | ⚠️ Filtre EN_COURS |
+| `scripts/coord-doctor.ts`     | Validation schéma bus                                      | ✅ Fix 5/6 cols    |
+| `scripts/coord-polling.ts`    | **Polling daemon centralisé**                              | 🔴 **À créer**     |
+| `scripts/coord-automation.ts` | **Automatisation centralisée**                             | 🔴 **À créer**     |
+| `scripts/rsi-loop.ts`         | Boucle RSI formelle (OBSERVE/ANALYZE/FIX/VERIFY) — cron 1h | ✅                 |
 
 ## Modèles
 
@@ -191,3 +192,47 @@ tools:
 ---
 
 **Ce bootstrap est la source de vérité pour COORD1. Toute mise à jour de l'architecture doit se refléter ici.**
+
+## MÉTHODE RSI FORMELLE (OBLIGATOIRE — 4 PHASES)
+
+### Outil : `scripts/rsi-loop.ts`
+
+Exécution : `npx.cmd tsx scripts/rsi-loop.ts [coordinateur]` (cron 1h via automation daemon)
+
+### 4 PHASES RSI (OBLIGATOIRES APRÈS CHAQUE VAGUE/ACTION MAJEURE)
+
+#### 1. OBSERVE — Capture métriques
+
+- `git status --porcelain` (fichiers modifiés)
+- `git log --oneline -10` (commits récents)
+- Logs applicatifs, erreurs, durée, qualité (0..1)
+- Persistance : `docs/rsi-history.md` (JSONL append-only)
+
+#### 2. ANALYZE — Détecte patterns
+
+- Échecs récurrents (≥2 occurrences)
+- Clusters d'erreurs (≥5 erreurs)
+- Corrélations : qualité <0.5, durée >5s
+- Confiance 0..1 par pattern
+
+#### 3. FIX — Propose/applique corrections
+
+- Catégories : `regle` | `script` | `config` | `architecture`
+- **ARCHITECTURE = HUMAN-IN-THE-LOOP** (jamais auto-appliqué)
+- En attente : `docs/rsi-pending-approvals.md`
+- Appliqué auto : `docs/rsi-rules.md`
+
+#### 4. VERIFY — Valide corrections
+
+- Tests OK, QA OK, métriques améliorées
+- Leçon apprise persistée
+- QA complète déclenchée par automation daemon
+
+### RÈGLES RSI OBLIGATOIRES
+
+- Après CHAQUE vague d'enfants + checkpoint systémique
+- Après CHAQUE action majeure COORD1
+- Avant CHAQUE nouvelle vague (checkpoint)
+- Human-in-the-loop : architecture, migrations, sécurité
+- Exécution auto : `cron 1h` via automation daemon + `--once` manuel
+- Script : `scripts/rsi-loop.ts` (validé tsc/eslint)

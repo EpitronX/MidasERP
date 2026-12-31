@@ -34,3 +34,4 @@ AUDIT P1 LECTURE SEULE — 0 modification de code, 0 commande npm, 0 commit hors
   des `page.tsx` (111 = nombre exact de `page.tsx`), pas ce composant.
 - Éligibilité : fichier sous `src/`, non-test, arbre propre (`git status --short` vide sur le chemin),
   hors zones interdites.
+- précision COORD1 2026-12-30T23:19:39Z : statut actif = `libéré` (libéré 2026-12-30T17:58:00Z, âge candidat ~321 min non pertinent) → condition cumulée de révocation « toujours locké » non satisfaite → annotation seule, aucune révocation, aucune réécriture d'heure.

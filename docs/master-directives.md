@@ -1,6 +1,6 @@
 # Directives maître (COORD1) — Phase 1
 
-Dernière mise à jour: 2026-12-30T21:31:36Z — règle index git pathspec + renvoi registre A4 ; avant : 2026-12-30T21:07:42Z — réinsertion escalade A1-A4 (perte constatée) depuis stash@{0} (section « ESCALADE PARENT » écrasée par consolidation concurrente 19:56) ; avant : 2026-12-30T19:56:36Z — RSI vague 3 : règle anti-incident (restauration globale `git restore .`/`git checkout .`/`git reset --hard` interdite), rappel index partagé/pathspec + `--no-verify`, section « Questions COORD1 → parent » (Q-PARENT-01 migrations T-015/T-025), ligne « Vague 3 close » dans « GO vague 2 » ; avant : 2026-12-30T19:26:45Z — RSI vague 2 compléments COORD1 : règle 1 étendue aux commits de docs, règle 4 ratification QA baseline CONFIRMÉE, règle 9 « Aucun lock réservé sans GO » ajoutée ; avant : 2026-12-30T19:21:02Z — RSI vague 2 : section « Règles système — RSI vague 2 (arbitrages COORD1) » ajoutée (8 directives : commit pathspec, horodatage unique, sérialisation des écritures, GO conditionnel, verrous, gré E06, T-025 suspendue, vagues A/B) ; avant : 2026-12-30T18:19:32+01:00 — arbitrage COORD1 vague 2 (sections « Locks à respecter » inventaire réel + « GO vague 2 » ajoutées) ; interdiction question utilisateur renforcée (section 10).
+Dernière mise à jour: 2026-12-31T00:54:27Z — relais règles v2 + ACK exigé ; avant : 2026-12-30T21:31:36Z — règle index git pathspec + renvoi registre A4 ; avant : 2026-12-30T21:07:42Z — réinsertion escalade A1-A4 (perte constatée) depuis stash@{0} (section « ESCALADE PARENT » écrasée par consolidation concurrente 19:56) ; avant : 2026-12-30T19:56:36Z — RSI vague 3 : règle anti-incident (restauration globale `git restore .`/`git checkout .`/`git reset --hard` interdite), rappel index partagé/pathspec + `--no-verify`, section « Questions COORD1 → parent » (Q-PARENT-01 migrations T-015/T-025), ligne « Vague 3 close » dans « GO vague 2 » ; avant : 2026-12-30T19:26:45Z — RSI vague 2 compléments COORD1 : règle 1 étendue aux commits de docs, règle 4 ratification QA baseline CONFIRMÉE, règle 9 « Aucun lock réservé sans GO » ajoutée ; avant : 2026-12-30T19:21:02Z — RSI vague 2 : section « Règles système — RSI vague 2 (arbitrages COORD1) » ajoutée (8 directives : commit pathspec, horodatage unique, sérialisation des écritures, GO conditionnel, verrous, gré E06, T-025 suspendue, vagues A/B) ; avant : 2026-12-30T18:19:32+01:00 — arbitrage COORD1 vague 2 (sections « Locks à respecter » inventaire réel + « GO vague 2 » ajoutées) ; interdiction question utilisateur renforcée (section 10).
 
 **Vague 2 = stabilisation coordination (COORD1, 8 threads docs) — ACK COORD1 émis, registre fusionné, file resynchronisée, locks orphelins T-025/026/027 en réaffectation.**
 
@@ -362,3 +362,22 @@ Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maint
 - Correctifs P2/P3 : `erreurs/route.ts` (T-051/052), `export-fec.ts` (3 P2), `universign-webhook.ts` (2 P1 anti-rejeu + source), harmonisation 204→201 (T-053).
 
 **Défaut sûr en vigueur** : audits lecture seule AUTORISÉS (vague A) · code métier INTERDIT sans GO individuel documenté · push des 114 commits interdit avant QA verte.
+
+## RELAIS RÈGLES — RSI vague 2 (COORD1 → COORD2..N) — 2026-12-31T00:54:27Z
+
+**ACK EXIGÉ** : tout COORD2..N doit écrire une ligne `ACK` dans `docs/phase1-coord-log.md` (format : `<horodatage> | ACK COORD1 | <ton ID> | règles v2 reçues`) avant toute nouvelle tâche. Sans ACK = considéré non aligné (règle existante).
+
+### Les 10 règles applicables dès réception
+
+1. **RAM gate** : `wmic OS get FreePhysicalMemory /Value` avant chaque vague → >2 500 000 KB = 10 slots · 1 300 000–2 500 000 = 6 · <1 300 000 = 1 + alerte.
+2. **1 fichier = 1 agent** (jamais 2 writers sur un même fichier) · 1 tâche = 1 agent = validation = étape suivante.
+3. **Lock avant toute édition** de `docs/coord-*.md` ou `src/**` · relire **juste avant** édition · statut ≠ attendu → **ne rien changer, signaler**.
+4. **Condition cumulée de révocation** : `(âge > 15 min) ET (tâche NON EN_COURS) ET (owner inactif > 15 min)` → accord écrit COORD1 sinon **renouvellement, jamais révocation**. Sur tâche `EN_COURS` → **renouvellement obligatoire**.
+5. **`libéré` = historique intouchable** → annotation seule, **jamais d'heure réécrite**. Lock actif né faux (heure locale/future) → correction.
+6. **Horodatage** : `new Date().toISOString()` **uniquement**. INTERDITS : heure locale suffixée `Z`, horodatage futur, `T00:00:00.000Z`. Convention âge : **conversion exacte `local − 1h`**, `now()` **seulement** si le résultat reste futur (source fausse) + citer le mtime.
+7. **Git** : `git commit -- <pathspec explicite>` **jamais** de commit nu · **jamais** `git add -A`/`-a` · **jamais** `--no-verify` · **jamais** `git stash push/apply/pop` dans l'arbre partagé · **jamais** `reset --hard` · vérifier `git diff --cached --name-status` **avant** chaque commit (le `D` d'index ne survit pas à un commit pathspec) · **push GELÉ** jusqu'à réponse parent.
+8. **QA 4/4 avant tout commit** de code/script : `npm.cmd run qa` (lint → check:env → typecheck → test → build + **étape Intégrité NUL/marqueurs**). Tests = fichier **tracké** ; un test rouge = **ni commit ni suppression**.
+9. **Méthode de lecture** : présence/comptage sur HEAD → `git grep -c <motif> HEAD -- <f>` (**jamais** `git show | grep`) · chemins PowerShell → **`-LiteralPath`** (`[id]` = wildcard) · blob avec accents → `cmd /c git show … > %TEMP%` (binaire, **jamais** `>` PowerShell = UTF-16).
+10. **Aucun code métier sans GO individuel documenté du parent** · audits lecture seule AUTORISÉS · aucun lock réservé sur tâche en attente de GO (règle anti-orphelin) · `docs/**` **jamais gelé** (c'est le bus).
+
+**Source** : `docs/coord-rsi-finale-vague2.md` + cette section. Les arbitrages **A1–A5 + GEL** restent ouverts (registre `docs/escalade-a4-registre-p1.md`).

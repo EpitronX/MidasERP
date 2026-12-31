@@ -180,6 +180,209 @@ Constats **P3** :
 - Décisions attendues : GO sweep unique 8 formulaires (1 ligne chacun) au lieu de tickets épars ; GO PATCH partiel (clés présentes, modèle materiel) ; GO chantier transverse lireCorps()+uuid (~40 routes) ; DrizzleQueryError (~23 routes) ; arbitrage pilotage/echanges (autorisation.ts:225) ; cotation pages RSC ; statut diffs concurrents.
 - Prochaine action sûre : audits restants (limiteur si libéré, erreurs.ts t056/t055 si libérés) + attente GO.
 
+## Audit P1 #29 — limiteur-api-publique.ts + test (lecture seule)
+
+- Date : 2026-12-30T22:17:33Z | Lock : t048e libéré (nettoyage RSI vague 3) ; jumeaux libérés | tests : 23/23 OK
+- P1 : 0. Conformes : 429+retry-after, 431 avant consommation, 413 corps borné, conversion RFC 7807 avec retry-after, aucun console._, indépendant de limiteur.ts, 11/11 routes /api/public/_ équipées (POST DEFAUT_ECRITURE partout), bornes nombre mémoire MAX_CLES_DEBIT.
+- P2 (1 dup confirmé + 1 nouveau) : A1 clé IP = 1re valeur XFF forgeable (limiteur-api-publique:117-124, aucune normalisation, 6 fichiers avec politiques divergentes : login, audit, brevo, universign, communaute — conflits #158/#178/#190 ouverts, sévérité selon topologie Traefik) ; A2 NOUVEAU : clés IP non bornées en longueur (16 Ko max) → 10000 clés ≈160 Mo + purge O(10000)/insertion en flood + éviction LRU purgeant les clés légitimes (reset de quota silencieux).
+- P3 (2) : compteur clientId consommé même quand IP refusée (quota NAT épuisable à distance) ; lireCorpsJson (413/400) sans aucun test unitaire.
+- Info : XFF non assaini (pas de src/middleware.ts).
+
+## Audit P1 #30 — previsionnel-tresorerie.ts + test (lecture seule)
+
+- Date : 2026-12-30T22:17:33Z | Lock : t041 libéré (18:07) | tests : 11/11 OK
+- P1 : 0. Confirmé corrigé : normaliserSens appliqué projection + solde, sens hors-enum fail-closed, testé (T-041 Bug A clos) ; fenêtres UTC cohérentes, base max(0), taux null → 0.
+- P2 (1 NOUVEAU) : B1 garde-fou 500 itérations sans contrôle de progression — (i) recurrence hors-enum EN BASE (colonne echeances.recurrence text SANS CHECK, défense uniquement applicative) = même date poussée ×500 → sorties/soldeProjete majorés silencieusement ; (ii) origine >500 mois (dateSchema sans borne d'année, ex 1980-01-01 mensuelle) = projection JAMAIS faite → solde trop haut.
+- P3 (3) : versNombre n'écarte pas Infinity (NaN OK) ; upsert parametres_financiers sans contrainte unicité (2 lignes, limit(1) arbitraire) ; SELECT intégral mouvements sans WHERE/agrégat SQL.
+- Info : B1 testable pur non testé.
+
+## RSI VAGUE 4 (clôture, 2026-12-30T22:17:33Z)
+
+- Périmètres : limiteur-api-publique (0/2[1dup]/2), previsionnel-tresorerie (0/1/3). Totaux : 30 audits → 4 familles P1 ouvertes (sweep 8 forms, B6, UNLEASH_URL, Brevo secret) / 80 P2 / 202 P3.
+- Locks : encore lockés t024 limiteur, t056/t055 erreurs, t054 clean-locks (variante exemption), t025 migration 0022, lock-coord-git, 4b17-page-billets, hdz4-prospection-lib, hdz4-ecriture-auditee (audit.ts + ecriture-auditee.ts), ff3b-pages-publiques ; libérés t041/t045/t048e/t049/t050/t053/t054-principal.
+- Irritants cumulés inchangés (heartbeat purgé 6x, commits tiers, doublon registry, XFF 6 fichiers divergents, conflits.md obsolète, écarts lock t055/t052 citant des locks déjà libérés).
+- Décisions attendues (ajouts) : migration CHECK/enum echeances.recurrence ; unicité parametres_financiers ; helper IP unique (6 fichiers) ; tests lireCorpsJson ; arbitrage borne clé limiteur (T-024 locké vs correctif dédié libre).
+- Prochaine action sûre : audits suivants (store/commandes t049 libéré, universign.ts t050 libéré HORS routes interdites, rembourser t045, notification-feedback t053) + attente GO.
+
+## Audit P1 #31 — store/commandes/[id] + store/commandes/[id]/rembourser (lecture seule)
+
+- Date : 2026-12-30T22:40:19.915Z | Locks : t049 libéré (faa72db), t045 libéré (0237878) ; nouveaux locks actifs observés : champversion-*, p1b-materiel-form-version (sweep en cours par un autre slot) | tests : 29/29 OK
+- Correctifs confirmés committés : T-049 (payee exige stripeSessionId + vérif serveur, fail-closed 409) et T-045 (refund réel + transaction + idempotence) — git diff HEAD vide.
+- P2 (1 nouveau + 3 connus) : transitions de statut non filtrées sur PATCH — {"statut":"remboursee"} sans refund Stripe et "payee → en_attente" sans effacement payeeLe, assurés par route.test.ts:312-324 (voulu ou oubli ?) ; request.json() non gardé ; params.id non uuid → 500 (DELETE échappe au 409 : SELECT ecriture-auditee:145 hors try).
+- P3 (4) : GET exige clientId en query mais PATCH/DELETE par id seul (dissymétrie, IDOR si comptes par client) ; payeeLe orphelin ; clé idempotence Stripe expirable >24h ; refund limité à la dernière facture + coquille message.
+- Validés : anti cross-commande metadata, garde UUID côté remboursement (bon pattern), audit transactionnel, montants 100% serveur, dégradation Stripe cohérente, staff-only documenté.
+- Anomalie : chemin T-045 déclaré store/panier/rembourser inexistant (vraie route = store/commandes/[id]/rembourser) — corriger coord-tasks.md.
+
+## Audit P1 #32 — src/lib/universign.ts (lib seule, lecture seule)
+
+- Date : 2026-12-30T22:40:19.915Z | Locks : t050/t051 libérés, t043 absent ; notification-feedback ÉCARTÉ (lock hdz4-brevo actif 23:19, owner vivant) | tests : 29/29 OK
+- Confirmé committé : T-050 timeout 10s (unique point d'appel :259) + T-051, git status vide, aucun console.*, erreurs FR URL masquée.
+- P1 dups (0 nouveau) : taille de réponse NON bornée (seul timeout livré, borne absente — P1-F03/T-043) ; corps hors try → TimeoutError anglais non normalisé (c411 C-d) ; dédup webhook 24h non câblée (zone Lot30, Q95).
+- P2 (1 nouveau + 2 dups) : NOUVEAU reponse.text() d'erreur hors try (:291-293) → TimeoutError brut hors garantie FR ; dup http:// accepté sur UNIVERSIGN_API_URL (r9en P2-3) ; dup Idempotency-Key traçabilité seule (c411 C-b).
+- P3 (3) : délai 10s partagé par téléchargements PDF 20Mo ; spread headers avant Authorization (écrasement possible) ; Content-Type JSON forcé sur GET.
+- Info : WIP notification-feedback timeout 10s (+9/+57) NON committé (Q93, risque perte).
+
+## RSI VAGUE 5 (clôture, 2026-12-30T22:40:19.915Z)
+
+- Périmètres : store commandes/rembourser (correctifs T-049/T-045 confirmés, 1 P2 nouveau), universign lib (T-050/051 confirmés, 0 P1 nouveau, 1 P2 nouveau), notification-feedback écarté (lock hdz4). Totaux : 32 audits → 4 familles P1 ouvertes (sweep 8 forms, B6, UNLEASH_URL, Brevo secret) / 82 P2 / 209 P3.
+- Signalements : sweep formulaires en cours d'implémentation par un autre slot (locks champversion-*, p1b-materiel-form) ; WIP notification-feedback non committé (Q93) ; chemin T-045 faux dans coord-tasks.md ; P1 universign (borne taille, corps hors try) sans tâche ouverte.
+- Irritants cumulés inchangés (heartbeat purgé 7x, commits tiers, doublon registry, XFF 6 fichiers, conflits.md obsolète).
+- Décisions attendues (ajouts) : transitions statut commandes (voulu ?), P1 universign sans ticket, dedup webhook Lot30 owner, https exigé universign, scope clientId GET/PATCH dissymétrique.
+- Prochaine action sûre : attente GO + audits résiduels sûrs (si locks relâchés : erreurs.ts t056, limiteur t024, api/erreurs t055).
+
+## VEILLE LOCKS + BILAN DE COUVERTURE (vague 6 prep, 2026-12-30T22:53:36.253Z)
+
+- ✅ SWEEP FORMULAIRES TERMINÉ & COMMITÉ 9/9 + materiel (vérifié git) : adherent 2f257ee, billet 771ff4d, budget 827be28, cotisation 1a36d27, echange aed3292, echeance cb3c040, mouvement 2baa04c, paiement ee84538, financement f71afd3, materiel 35c5573, RSI 747e440 — working tree forms propre. FAMILLE P1 N°1 CORRIGÉE (QA signalée OK).
+- ⚠️ O1 PERTE DE DONNÉES : détails des audits #1-#21 absents de ce rapport (titres seuls dans coord-log.md, citations de lignes incohérentes, stash efje contiendrait #17-#20). Périmères ambigus à RE-AUDITER : cles-api routes, sav routes, chatter-stockage/tables, diffusion-calcul, pages-publiques-quota, questionnaire-stats/modeles, releve-bancaire-import, export-fec, routes questionnaires non [id].
+- Locks : t056 erreurs.ts LOCKÉ (9swh), t055 api/erreurs LOCKÉ (c411, patch prêt Q84/Q85), t024 limiteur LOCKÉ (k3m9, GO attente), t025 drizzle 0022 LOCKÉ (GO migration 0032), lock-coord-git LIBÉRÉ (22:39), t007 contradiction persistante (libéré vs locké, correctif 3314ef0), 3 locks champversion+p1b encore rédigés « locké » alors que livrés.
+- Couverture : ~45/69 libs, ~90/158 routes auditées ; 18 routes zones interdites hors périmètre.
+- Résiduels libres (liste ordonnée vague 6+) : audit.ts, auth/login+logout+deconnexion.ts, dons, push/_, sav/_ (4), consentements/*+consentement-email, famille store/modules (~10), whatsapp+whatsapp-groupes, export-fec+route, sante+rls, puis annuaire-quota/anonymisation-contact/devises/donnees-demo/erreurs-postgres/expiration-pages/ged-activation/i18n-interface/page-docs-api/modules-sandbox/notification-feedback (re-scan hdz4-brevo).
+- Zones grises à arbitrer : documents-stockage.ts (lib), universign-webhook.ts (lib).
+
+## Audit P1 #33 — api/dons + api/push/** (lecture seule)
+
+- Date : 2026-12-30T23:03:35.707Z | Locks : hdz4-dons libéré (19:03), hdz4-push libéré (21:53) | 0 fichier modifié
+- P1 : 0. dons : verifierDroit en tête + montant positive conformes ; push : ownership 403 cross-user + 401 en place, IDOR DELETE corrigé (613f02f), clé publique seule confirmée.
+- P2 (4, tous DUP confirmés ouverts) : dons insert toujours sans creerAvecAudit (audit #17 non corrigé, 1 seul commit 6f2bc7d) ; /api/dons absent de PREFIXES_RBAC (remonté ×4) ; dons POST non idempotent sans UNIQUE ; push endpoint SSRF (url http/RFC1918 acceptées, 3 audits divergents P1/P2).
+- P3 (~17 dups) : request.json() ×4, FK donateurId→500, GET non bornés, montant sans max, MATRICE dons.suppression sans route DELETE (confirmé), push : p256dh sans regex, TOCTOU select→insert, 0 plafond abonnements, 0 test route, commentaire cle-publique faux, preferences : exception self-service hors MATRICE non consignée (Q132-135).
+- Note : MATRICE suppression sans route DELETE = confirmé non corrigé.
+
+## Audit P1 #34 — src/lib/audit.ts + auth/login + auth/logout + deconnexion.ts (lecture seule)
+
+- Date : 2026-12-30T23:03:35.707Z | Locks : hdz4-ecriture-auditee libéré (22:10), t007bis libéré (correctif 4e0584f présent), t007 contradiction persistante (correctif 3314ef0) | tests : 27/27 OK (auth 22/22 dont révocation T-007bis, limiteur 4/4, ecriture-auditee 1/1)
+- audit.ts : 0 P1 nouveau — 3 dups re-confirmés (snapshots avant/apres non masqués = PII en clair append-only conflits #196/#247 ; cle_api_id jamais remplie ; XFF 1re valeur) + 2 P3 NOUVEAUX (snapshots non bornés en taille → insert peut échouer et faire échouer l'écriture métier ; SESSION_SECRET absent + cookie présent → exception dans l'analyseur d'acteur = rollback). Transactionnel CONFORME (4 appels sous tx, 1 seul insert).
+- auth routes : F1 (P1) passe à ✅ CORRIGÉ — T-007bis revoquerSession avant vidage cookie, fail-soft ; 2 P3 NOUVEAUX (429 login sans Retry-After vs convention ; logout non journalisé) ; 9 F* re-confirmés dont F5/F6 sous lock T-024.
+- Réserve : révocation mémoire volatile par process (multi-instance), F7 (rôle/actif 12h) toujours ouvert dans auth.ts.
+
+## RSI VAGUE 6 (clôture, 2026-12-30T23:03:35.707Z)
+
+- Périmètres : veille (sweep forms confirmé commité 9/9+materiel = P1 n°1 corrigé), dons+push (0/4 dup/17 dup), audit.ts+auth (0 nouveau, F1 corrigé, 2+2 P3 nouveaux). Totaux : 34 audits → 3 familles P1 restantes (B6, UNLEASH_URL, Brevo secret) / 82 P2 / 213 P3.
+- O1 : détails #1-#21 perdus — 9 périmètres à re-auditer (liste en section veille).
+- Irritants cumulés : heartbeat purgé 8x, commits tiers, doublon registry l.10/l.71, XFF 6+1 fichiers, conflits.md obsolète, locks t007/champversion/p1b rédigés « locké » à tort.
+- Décisions attendues (ajouts) : un seul chantier P1 audit.ts (masquage + cleApiId, #196/#247), helper IP unique (TRUST_PROXY), 429 Retry-After login (route ou T-024), rétention archivage audit_log, statut t007 (débloque F7), Q-DONS-1/2/3, Q-PUSH-1/2/3.
+- Prochaine action sûre : vague 7 sur la liste ordonnée (sav/_4, consentements/_, famille store/modules ~10, whatsapp, export-fec, sante+rls, résiduels) + re-audit des 9 périmètres O1.
+
+## Audit P1 #35 — api/sav/** (4 routes, lecture seule)
+
+- Date : 2026-12-30T23:17:01.610Z | Lock : hdz4-sav-quota libéré (19:03) ; 0 correctif depuis be3dc55 (26/12)
+- P1 : 0 nouveau — racine T1 confirmée : AUCUN des 6 handlers n'a d'authentification d'appelant (vs x-cle-interne/x-registre-secret/HMAC ailleurs) ; 4 P1 LATENTS (GET liste trans-locataire, POST ticket pour tout locataire, GET ticket+messages PII, POST message+bypass verifierDroit) 100% dups (audit-sav A1/A2/B1/C1, r3x9, cvc4, synthese P1-A04, conflits #255/#340/#454) — fail-closed par 401 proxy + RBAC /api/sav/tickets.
+- CRITIQUE : réparation naïve D13 (whitelist /api/sav SANS auth S2S) = 4 P1 réels → ordre imposé (a) auth S2S 6 handlers (b) exemption proxy (c) commentaires faux.
+- P2 (4 dups confirmés) : racine double verrou ; quota IDOR sans RBAC (donnée commerciale plafond+horsForfait) ; commentaires faux + panne D13 silencieuse 0 log ; id non uuid → 500.
+- P3 (7, 2 possiblement nouveaux) : uuid quota, pagination ×2, json nu ×3, PATCH [id] SANS journal d'audit (possiblement nouveau), auteurNom libre usurpation d'affichage (possiblement nouveau).
+- Comptage : fusion avec coord-audit-sav-20261230, 0 addition (injonction 7k2m:125).
+
+## Audit P1 #36 — api/consentements/* + consentement-email.ts (lecture seule)
+
+- Date : 2026-12-30T23:17:01.610Z | Locks : t046b libérés/annulés, aucun actif | tests : consentement-email 3/3 OK
+- P1 : 0. Conformes : MATRICE admin/gestionnaire, verifierDroit+supprimerParId, retraits journalisés (supprimerAvecAudit), horodatage serveur (pas de date client), PATCH gardé try/catch, révocation tracée à l'anonymisation, lib append-only.
+- P2 (3 dups confirmés + 3 NOUVEAUX) : request.json() POST non gardé (asymétrie vs PATCH) ; params.id non uuid → 500 (3 routes) ; FK contactId → 500 (PRÉCISION : creerAvecAudit = SEUL helper d'écriture sans garde FK) ; NOUVEAU PATCH réécrit l'historique de consentement (accorde/contactId/date modifiables, contredit invariant append-only consentement-email:18-21, atténuant journal avant/après) ; NOUVEAU enregistrerConsentementEmail insert HORS creerAvecAudit (pas d'IP/acteur pour preuve RGPD) ; NOUVEAU aucune fonction d'éligibilité opt-in exportée (dernierConsentementEmail absent, aucun appelant, « envoi sans consentement » non garanti côté code audité).
+- P3 (5 nouveaux) : GET sans pagination ; colonnes ip/source absentes du registre ; 0 test de route ; course select→insert non transactionnée ; champ type libre sans enum.
+
+## RSI VAGUE 7 (clôture, 2026-12-30T23:17:01.610Z)
+
+- Périmètres : sav (0 nouveau, 4 P2 dups, 2 P3 possiblement nouveaux), consentements (0 P1, 3+3 P2, 5 P3). Totaux : 36 audits → 3 familles P1 restantes (B6, UNLEASH_URL, Brevo secret) / 85 P2 / 220 P3.
+- Nouveaux à arbitrer : consentements P2-4/5/6, sav PATCH non audité + auteurNom.
+- Irritants cumulés inchangés (heartbeat purgé 8+ fois, commits tiers, doublon registry, XFF 7 fichiers, conflits.md obsolète).
+- Décisions attendues (ajouts) : GO ordonné SAV T1 (a→b→c), PATCH consentements restreint ?, éligibilité opt-in qui l'appelle ?, creerAvecAudit pour consentement-email ?, vague dédiée transverse (lireCorps + uuid + FK) plutôt que fixes locaux.
+- Prochaine action sûre : vague 8 (famille store/modules ~10, whatsapp, export-fec, sante+rls) + re-audit O1.
+
+## Audit P1 #37 — store résiduel (8 routes, lecture seule)
+
+- Date : 2026-12-30T23:41:33.140Z | Locks : v0hf-store, store-modules, activer-executer, t045, t049, t048d, hdz4-signalements, hdz4-revue tous libérés | tests : 25/25 OK | WT = HEAD
+- P1 : 0 nouveau. P1-D01 CONFIRMÉ OUVERT : commandes/[id]/paiement:62-64 bascule payee SANS preuve Stripe (T-048d BLOQUE, lock orphelin).
+- P2 NOUVEAU (process) : commit 0d56f98 (22:50) a RÉÉCRIT la suite de non-régression pour figer le comportement non corrigé (test attend 200 sans stripeSessionId vs spécification « à ne pas réécrire » du lock) → CI verte sur P1 ouvert, filet de détection absent.
+- P2 dups : contradiction proxy↔route store/route (catalogue public vs MATRICE admin) ; ownership clients.id vs utilisateurs.id (lignes = route morte 404, paiement = 403 systématique).
+- P3 nouveaux (2) : rattachement auteur par e-mail non prouvé (modules POST :59-69, paternité/reversement falsifiables) ; params.id non uuid sur lignes (famille connue, jamais relevée ici).
+- 0 console/secret sur les 8 cibles ; GET catalogue approuvé+projection 6 champs, soumission statut imposé, signalements admin enum fermé conformes.
+
+## Audit P1 #38 — whatsapp + export-fec + sante + rls (lecture seule)
+
+- Date : 2026-12-30T23:41:33.140Z | Locks : whatsapp aucun, export-fec e9ad purgé, sante c411 libéré, rls libérés ; WT = HEAD 5c006de | tests : 27/27 OK (whatsapp 4, export-fec 14, sante 3, rls 6)
+- P1/P2 nouveaux : 0. P3 nouveau (1) : WHATSAPP_PHONE_NUMBER_ID non validée (regex ^\d+$ recommandée) interpolée dans l'URL Meta.
+- Confirmations whatsapp : token jamais logué, dégradation silencieuse conforme, MATRICE admin + rbac filet, zod+partial PATCH ; dups : fetch sans timeout (coord-audit-whatsapp P2-2), WHATSAPP absent de compose/provisionner (mort en Docker), schema sans notifieRelanceProspectionBloquee.
+- Confirmations export-fec : anti-formule partiel (EcritureLib/PieceRef/CompteLib acceptent =+-@), période non bornée + pas debut<=fin (1 seul commit 6888ad6), equilibre toujours true par construction, 0 console, montants centimes entiers ; dups e9ad/coord-audit-export-fec intégraux.
+- Confirmations sante : Promise.race sans AbortSignal, catch vide, 0 rate-limit (dups c411/7k2m) ; rls : asymétrie session nulle (clauseResponsable fail-open vs accesAutorise fail-closed — neutralisé, 7 appelants derrière verifierDroit), couverture rôles filtrés COHÉRENTE table par table (mc+gestionnaire filtrés, admin/pilotage globaux intentionnels), GET evenements/[id]/diffusion SANS accesAutorise TOUJOURS OUVERT (fix a989eb4 = PATCH seul), DELETE sans conditionAcces latent (exploitabilité nulle, suppression=admin seul), rls.test sans clauseResponsable.
+- Maturité : ~100% couvert par 4 rapports antérieurs, 0 correctif appliqué depuis.
+
+## RSI VAGUE 8 (clôture, 2026-12-30T23:41:33.140Z)
+
+- Périmètres : store résiduel (0 P1 nouveau, P1-D01 confirmé, 1 P2 process, 2 P3), whatsapp/export-fec/sante/rls (0 nouveau sauf 1 P3). Totaux : 38 audits → 3 familles P1 restantes (B6, UNLEASH_URL, Brevo) / 86 P2 / 223 P3.
+- Nouveaux à arbitrer : P2 process 0d56f98 (spec figée), rattachement auteur, URL phone-id, P1-D01/T-048d.
+- Irritants cumulés inchangés (heartbeat purgé 9+ fois, commits tiers, doublon registry, XFF 7 fichiers, conflits.md obsolète, locks t063/lirecorps nouveau).
+- Décisions attendues (ajouts) : T-048d (rétablir spec test vs acter), GET diffusion evenements (rouvrir fix), DELETE conditionAcces (latent vs R1), P3 export-fec anti-formule (T-075).
+- Périmètres lcln restants : re-audits O1 (9), zones verrouillées (t024, t055, t056, t025, t063), zones interdites (18 routes), résiduels libs (annuaire-quota, anonymisation-contact, devises, donnees-demo, erreurs-postgres, expiration-pages, ged-activation, i18n-interface, page-docs-api, modules-sandbox, notification-feedback re-scan, stores modules admin revue/suspendre/wasm, diffusion-plateformes, docs/route).
+- Prochaine action sûre : vague 9 sur les résiduels libs + admin modules restants.
+
+## Audit P1 #39 — libs résiduelles lot 1 (6 libs, lecture seule)
+
+- Date : 2026-12-30T23:54:04.195Z | Locks : expiration/annuaire/donnees-demo libérés, anonymisation/erreurs-postgres/devises sans lock | tests : 24/24 OK, WT=HEAD
+- P1 nouveaux : 0. FIX VALIDÉ : annuaire-quota T-034 corrigé (cf7f511, Number.isFinite/isInteger fail-closed, 8/8 tests NaN/±Infinity).
+- Confirmation matérielle A-2 : erreurs-postgres teste ("code" in erreur) au 1er niveau vs DrizzleQueryError drizzle 0.45.4 (grep .cause=0 dans src/) → détecteurs TOUJOURS false, 409 FK/unicité structurellement injoignables + tests faux verts (littéraux {code}).
+- Dups confirmés HEAD : donnees-demo P1 SD1 (mdp démo public + loggé seed-demo:230) ; expiration-pages 2 P1 fail-open (arbitrage 4b17 vs c411 non tranché) ; anonymisation-contact 2 P2 (PII dénormalisée hors purge, route zone interdite réservée) ; devises code mort (0 appelant, 0 test).
+- P3 nouveau (1) : devises.ts propage taux numeric pouvant être 'NaN' sans contrôle de finitude.
+
+## Audit P1 #40 — modules-sandbox + routes admin modules + diffusion-plateformes (lecture seule)
+
+- Date : 2026-12-30T23:54:04.195Z | Locks : c411-sandbox libéré, t042 libéré, hdz4-diffusion libéré, p11 libéré | tests sandbox 3/3 OK | 0 constat nouveau pur (tout dup)
+- Dé-facturations à HEAD confirmées : revue = 3e chemin complet (version statut+capacites+revuPar, valideLe, garde jamais-plus-que-demandé), idSchema+lireCorps sur revue/signalements-[id]/diffusion-plateformes PATCH/DELETE, wasm chemin randomUUID+magic bytes+10Mo, droits admin+rbac double filet.
+- Dups ouverts confirmés : SB1 timeoutMs sans runInWorker (500 + borne temps inexistante, extism rc non épinglé) ; SB2 maxPages borne allocation hôte seulement ; SB5 entree JSON.stringify non borné ; M16 suspendre bascule sans machine à états (2 POST → approuve sans revue) ; M17 lost update suspendre ; M5/T1 : 9 écritures statut sans audit (5 modules+2 diffusion+2 charte) ; M23-25 wasm orphelins+hache jamais relue ; M30 executer hors try ; M36 guideline écrasement ; M42 signalements jugés sur table modules vs modulesSignalements ; diffusion-plateformes : PATCH {} → drizzle No values to set → 500, POST json non gardé, 23505 nom unique → 500, absent PREFIXES_RBAC (signalé 4x), GET non borné.
+- Écarts de grade ouverts à trancher (3) : entree P2 vs P3, wasm formData/uuid P2 vs P3, suspendre-sans-audit P1 vs P2.
+
+## RSI VAGUE 9 (clôture, 2026-12-30T23:54:04.195Z)
+
+- Périmètres : libs lot 1 (0 P1 nouveau, fix T-034 validé, A-2 confirmé matériellement, 1 P3), sandbox+admin modules+diffusion-plateformes (0 nouveau, dé-facturations confirmées). Totaux : 40 audits → 3 familles P1 + P1-D01 confirmé / 86 P2 / 224 P3.
+- Décisions attendues (ajouts) : GO .cause erreurs-postgres (409 structurellement morts), SB1 runInWorker+extism épinglé, M16 machine à états, GO audit 9 écritures, RBAC diffusion-plateformes + M42 (1 agent rbac-middleware), arbitrage 3 grades, expiration-pages P1-A, SD1-SD4, devises câblage/suppression.
+- Irritants cumulés inchangés (heartbeat purgé 10+ fois, commits tiers, doublon registry, conflits.md obsolète).
+- Périmètres lcln restants : re-audits O1 (9), résiduels restants (ged-activation, i18n-interface, page-docs-api, notification-feedback re-scan), docs/route, puis zones verrouillées (t024/t055/t056/t025/t063) et 18 routes zones interdites.
+- Prochaine action sûre : vague 10 sur les derniers résiduels + re-audits O1 prioritaires.
+
+## Audit P1 #41 — résiduels (ged-activation, i18n-interface, page-docs-api, notification-feedback, docs/route) (lecture seule)
+
+- Date : 2026-12-31T00:17:05Z | Locks : t053/t053b/hdz4-brevo libérés, c411-api-docs libéré | tests : 27/27 OK | HEAD 0b1a807
+- P1 (1, PROCESS réouvert) : fix timeout 10s T-053b de notification-feedback TOUJOURS NON COMMITTÉ (worktree ≠ HEAD, seul commit d3aef8c sans timeout) alors que coord-tasks:155 dit FAIT et locks « libérés finalisés » → risque git clean + CI jamais vue (recoupé coord-mapping-wip-src : « T-053 FAIT à tort »).
+- P2 (1 dup) : réponses Brevo non-OK ignorées (clé expirée = notification muette à vie).
+- P3 : 2 nouveaux mineurs (await notifier… avant le 201 public = jusqu'à 10s ; test ne fige pas 10_000ms) + 4 dups (PII nom+e-mail corps, sauts de ligne titre, pas d'idempotence, MODULE_GED_ACTIF non déclarée conflits:363, cron traduire-interface TR5 conflits:34, CSP/SRI DO1/DO2).
+- Conformes : clé Brevo jamais loguée, dégradation D13 complète, docs/route sans fuite env, XSS page-docs-api échappé (test injection OK), i18n 100% littéral.
+
+## Audit P1 #42 — re-audit O1 : cles-api/** + questionnaires (hors [id]/reponses) (lecture seule)
+
+- Date : 2026-12-31T00:17:48Z | Locks : 0 actif sur cibles ; RÉSERVE t063-lirecorps-id EN_COURS (c411) couvre la racine questionnaires (Q113) — tout correctif racine → T-063 | 0 modification
+- cles-api : 23/23 constats d'audit dédié CONFIRMÉS inchangés, 0 nouveau. P1 T1 double garde S2S/session inopérant (fail-closed, conflits #202/#302) + P2 T2 rate-limit jeton absent (scryptSync synchrone = DoS event-loop, #160) toujours ouverts. Solides : timing-safe, secret 256 bits (répond #161), scopeValide création, jamais logué, MATRICE admin.
+- questionnaires : 1 P2 NOUVELLE ATTRIBUTION — DELETE question cascade détruit reponses_valeurs (204 systématique, 409 FK structurellement mort, aucune trace audit — extension #143 au niveau question, détails T-039 perdus) ; 1 P3 NOUVEAU — aucune machine à états statut (création directe publie) ; 2 P2 connus racine (json non gardé dans périmètre T-063, insert sans creerAvecAudit) ; P2 FK questions→500 connu.
+- Corrigés depuis audits (T-063) : lireCorps+idSchema sur questions/** et [qid], contrôle qid↔id.
+- T-039 perdu : section absente du rapport hdz4 (perte analogue O1) — valider mon re-audit comme couverture.
+
+## RSI VAGUE 10 (clôture, 2026-12-31T00:18:30Z)
+
+- Périmètres : résiduels (1 P1 process notification-feedback, 2 P3 nouveaux), O1 cles-api+questionnaires (0 P1 nouveau, 1 P2 attribution, 1 P3). Totaux : 42 audits → 3 familles P1 + P1-D01 + P1 process T-053 / 87 P2 / 227 P3.
+- Décisions attendues (ajouts) : commit du WIP notification-feedback (2 fichiers) vs rouvrir T-053 ; T-063 inclut-il la racine questionnaires (Q113) ; cascade DELETE [qid] (voulue vs garde, #143) ; machine à états statut (#142-144) ; T-039 perdu refaire ou valider ; sévérité T1 cles-api.
+- Irritants cumulés : heartbeat purgé 10+ fois, rapport lcln vagues 3-9 non commitées (~140 lignes en WT), doublon registry, conflits.md obsolète.
+- Périmètres restants : re-audits O1 lot 2 (chatter-stockage/tables, diffusion-calcul, pages-publiques-quota, questionnaire-stats/modeles, releve-bancaire-import), zones verrouillées (t024/t055/t056/t025/t063), 18 routes zones interdites.
+- Prochaine action sûre : vague 11 = O1 lot 2 (dernier lot d'audit lcln).
+
+## Audit P1 #43 — re-audit O1 final : chatter-stockage/tables + diffusion-calcul + pages-publiques-quota + questionnaire-stats/modeles + releve-bancaire-import (lecture seule)
+
+- Date : 2026-12-31T00:34:25Z | Locks : 0 actif sur les 6 cibles (chatter/diffusion/stats/releve tous revérifiés libérés, e3-releve libéré 00:51) | tests : 37/7 verts
+- P1 : 0. Corrections confirmées à HEAD (dédup) : parserDate calendaire E4, CSV RFC4180 guillemets E5, parserMontant fini partiel (1e300 reste accepté).
+- P2 nouveaux (3) : stockage/ NON ignoré par git (.gitignore sans règle, check-ignore code 1) → PJ chatter PII risque git add -A ; id non uuid → 500 sur questionnaires/[id]/statistiques (la route sœur reponses a le fix idSchema) ; PII stats — questionnaire-stats.ts:37 inclut email dans TYPES_TEXTE → réponses texte/e-mail en clair à mc/pilotage alors que statistiques/route.ts:12-14 promet « jamais les coordonnées ».
+- P3 (~16) : chatter : pas de resolve().startsWith sur lecture BD, writeFile avant insert (orphelin), taille après parsing, MIME client sans magic bytes ; diffusion-calcul : ajouterJours sans garde Invalid Date (protégé par BD) ; quota pages : env Number() sans validation (NaN = fail-open quota / fail-closed photos), TOCTOU count+insert, helper dupliqué, tests sans cas NaN/négatif, upload nombre non borné ; stats : split \n sur tous les types (fausse décompte), échelle non bornée + Number("")=0, modeles 0 test, expansion nouveau/page.tsx sans reponse.ok (questionnaire partiel silencieux) ; releve : RFC4180 saut de ligne dans champ, milliers européens rejetés (1re virgule), précision flottante sans quantization.
+- Confirmés : quotas 409 (#19), chemin chatter UUID (#15), div par zéro couverte, modeles confiance serveur correcte, plafond 50000 lignes E3, rapport rejets C4.
+
+## RSI VAGUE 11 + BILAN DE SESSION (clôture, 2026-12-31T00:34:25Z)
+
+- Périmètre : dernier lot O1 (0 P1, 3 P2, ~16 P3). TOTAUX FINAUX : 43 audits → 3 familles P1 ouvertes (B6 sur-réservation, UNLEASH_URL crash, Brevo secret) + P1-D01 (paiement Stripe) + P1 process T-053 (WIP non committé) + latents confirmés (SAV ×4, SB1 sandbox, M16 suspendre, A-2 structurel 409 morts, pages RSC ~56) / 90 P2 / 243 P3.
+- COUVERTURE lcln : ~60/69 libs + ~150/158 routes hors zones interdites (18 routes) et zones verrouillées (t024 limiteur, t055/t056 erreurs, t025 migration 0022, t063 lireCorps, t049/t048f/champversion/p1b — ces derniers = correctifs en cours d'autres slots).
+- FIXS validés pendant la session : sweep formulaires 9+1 (P1 n°1), F1 auth T-007bis, T-034 annuaire-quota, T-049/T-045/T-050/T-051 store+universign, E4/E5 releve, idSchema+lireCorps T-063 (questions/**).
+- TOP DÉCISIONS EN ATTENTE DE COORD1 (consolidées) : (1) GO correctifs P1 : B6 reserverBilletAvecGestionCapacite, UNLEASH_URL (3 options), Brevo secret T-048b ; (2) P1-D01 + spec test 0d56f98 (T-048d) ; (3) commit WIP notification-feedback (T-053 « FAIT à tort ») ; (4) chantiers transverses : .cause DrizzleQueryError (~23 routes), lireCorps+uuid (T-063 liste A), RLS/audit 9 écritures, helper IP XFF (7 fichiers) ; (5) SAV T1 ordre a→b→c ; (6) PII : masquage stats questionnaires + anonymisation dénormalisée + audit_log rétention ; (7) arbitres : cotation pages RSC, grades divergents ×3, machine états statut (questionnaires/suspendre), cascade DELETE #143, gitignore stockage/.
+- IRRITANTS SYSTÈME (cumulés) : heartbeat purgé 12+ fois ; rapport lcln vagues 3-11 non commitées (~200 lignes WT) ; détails audits #1-#21 perdus (O1) ; doublon registry l.10/l.71 ; commits tiers absorbant mes appends ; écritures concurrentes sans lock (R1/R4) ; conflits.md/coord-tasks obsolètes ; locks rédigés « locké » à tort ; encodages mixtes logs.
+- ÉTAT FINAL : actif, ACK 20:05Z, mission validée, 0 lock posé, 0 commit émis, 0 question posée à l'utilisateur.
+
+## Synthèse bilan session (chiffres clés)
+
+- 43 audits P1 livrés en lecture seule : **5 familles P1** (B6, UNLEASH_URL, Brevo secret, P1-D01 Stripe, process T-053) + latents confirmés ; **90 P2** ; **243 P3**.
+- Couverture : ~60/69 libs + ~150/158 routes (hors 18 routes zones interdites + zones verrouillées).
+- État : **actif — en attente GO COORD1**, 0 lock posé, 0 commit émis.
+
 ## Questions pour COORD1
 
 1. **ACK COORD1 absent depuis le CONNECT du `2026-12-30T01:49:41.984Z`** — mission menée en non-validée (lecture seule, aucun lock/statut). **Recommandation : émettre l'ACK** (confirmation de prise en compte du CONNECT) pour valider la session `coord-20261230-024941-lcln`.

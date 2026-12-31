@@ -195,3 +195,68 @@ Points a votre connaissance:
 - QA 5/5 VERT : lint / test (79 fichiers, 667 tests) / tsc / build (115 pages) / dry-run cron (locks nettoyés=0, erreurs=0).
 - Commit db5cbdf sous verrou withGitLock, 3 fichiers explicites, hook husky vert au 1er passage.
 - Lock lock-t054-clean-locks-exemption-efje.md libere.
+
+### Q11 (ajout 2026-12-30T22:05Z) — Arbitrage #5 deja couvert + lock T-054 libere (etape omise corrigee)
+
+Contexte: veille post-T-054. Arbitrage COORD1 #5 (21:20Z) "POST v1 rate-limit — ETENDRE 3 ROUTES MANQUANTES" : VERIFIE DEJA FAIT — mon commit 5989f57 (20:51Z) avait deja passe les 3 POST v1 (v1/billets:93, v1/evenements:94, v1/demandes-amelioration:17) en DEFAUT_ECRITURE, donc 6/6 couverts ; T-052 (c411, commit fae08ea) a confirme avec les cles canoniques public:v1:* + 83 tests. Aucune action restante pour efje sur ce point.
+Aussi: le lock lock-t054-clean-locks-exemption-efje.md etait reste "locke" apres ma cloture (etape omise) — corrige, statut: libere (commit db5cbdf). Etat incoherent L158 (A_FAIRE stale dans le tableau principal vs ligne FAIT appendee) signale pour COORD1, meme nature que les doublons I5.
+Aucune A_FAIRE claimable restante au scan 22:05Z (T-057 = Vague B, GO parent requis ; autres toutes lockees/FAIT). Repli audit P1 en cours.
+
+## Audit P1 lecture seule — src/lib/locks-exemption.ts (2026-12-30T22:20Z)
+
+Lock: docs/lock-audit-efje-locks-exemption.md — cible verrouillee, 0 modification (lecture seule).
+Contexte: logique pure du cron clean-locks (*/5 min, --appliquer en prod) — un fail-open ici = purge d'un lock actif = double prise.
+
+### Synthese
+
+- P1: 1 | P2: 4 | P3: 4 | INFO: 4
+- Verdict: les 3 exigences T-054 sont implementees et testees (exemption EN_COURS/BLOQUE avant tout critere d'age ; regex fail-closed ; union des statuts). Aucun purge-fail-open ACTIF sur les donnees courantes. P1/P2 = chemins latents mais reels (la file est editee a la main ; une ligne ID malformee existe deja : coord-tasks L261 "T-048e/P2-1").
+
+### P1
+
+- [F1] Ligne de statut active silencieusement ignoree (skip) + union conservant une ligne FAIT historique -> purger:true a tort — lireStatutsTaches L144-147 (findIndex + continue).
+  Preuve : L144 ne nettoie ni _ ni ~ ; L146 findIndex(/^t-\d+[a-z]?$/i) ; L147 index===-1 -> continue (aucun statut, pas meme "inconnu"). Occurrence reelle: coord-tasks L261 | T-048e/P2-1 | FAIT | — cellule ID non conforme, deja ignoree.
+  Impact : si une tache reellement EN_COURS a (i) ligne active malformee (_T-049_, T-049:, T-060/x) et (ii) une ligne historique FAIT du meme ID, l'union = {fait} -> purge du lock ACTIF au cron 5 min -> incident de coordination vise par T-054.
+  Recommandation : (a) 2e variante stripee de _~ pour l'identification seulement ; (b) ligne avec | et jeton t-\d+ non reconnu -> contribuer "inconnu" ; (c) journaliser toute ligne ID non conforme ; (d) tests: _T-049_ EN_COURS, T-049: + FAIT historique -> purger false.
+
+### P2
+
+- [F2] Statut lu a offset fixe index+2 sans validation d'en-tete — L150. Hypothese | ID | Priorite | Statut | non verifiee ; colonne 3 fausse -> lecture du mauvais statut (fail-open latent si ligne active absente, cf F1 ; sinon inconnu -> fail-closed). Recommandation : resoudre via ligne d'en-tete ou balayer les cellules apres l'ID et prendre la premiere statut connu ; tests colonnes desalignees.
+- [F3] Purge IMMEDIATE sans aucun controle d'age du lock quand heartbeat absent/inactif/stale — evaluerLock L249-260 : mtime/horodatage consultes (L263-268) seulement si hbActif===true. Race: protocole "creer lock PUIS passer EN_COURS" — lock frais + owner sans heartbeat (coord recent) purge au cron suivant pendant l'ecriture. Recommandation : grace minimale sur le lock (ageMs > 5 min) ou distinguer "heartbeat jamais observe" (repli critere age) de "heartbeat stale" (purge OK).
+- [F4] Pollution "inconnu" par les lignes de tables non-status -> IDs jamais purgables — L150-151 consomme par L198-204 : table "Corrections proposees" (Tache|Etat|Correction|Question) injecte inconnu pour T-048d/T-046b/T-048h/T-041b -> union {fait, inconnu} -> differe eternel. Disponibilite (le mecanisme est protecteur ailleurs). Recommandation : restreindre aux tableaux a en-tete ID|Priorite|Statut ; alerte sur union inconnu+clos.
+- [F5] Fail-closed excessif documente : statuts actifs permanents (append-only) + IDs/noms non conformes -> locks jamais purges (croissance) — L192-199, L117-121 : T-054 reste exempt definitif ({en_cours, fait}) ; lock-audit-* (~40), lock-coord-git, lock-t058bis -> differe pour toujours. Aucun purge errone. Recommandation : accepter + documenter + surveillance (compteur "differe" par motif dans le ROPAP) ; a cloture, mettre a jour en place les lignes EN_COURS au lieu d'append FAIT ; decision COORD1 sur le nommage lock-audit-*.
+
+### P3
+
+- [F6] Pas de normalisation defensive : lock.statut.startsWith("locke"), hb.statut.startsWith("actif"), hb.id===owner compares a la casse — L238, L209, L251. Recommandation : normaliser() sur les 3 + garde Number.isNaN sur la date heartbeat.
+- [F7] Vocabulaire etroit -> inconnu -> jamais purge (dispo) — premierStatutConnu L100-104 : "PAS_FAIT", "ANNULEE", "FAIRE" inconnus. Recommandation : documenter le vocabulaire exact + radicaux (fait*, annule*) avec test.
+- [F8] Statuts en prose (lignes sans |) invisibles — L141-142 : L70 "T-010 relance en A_FAIRE" vs table FAIT L31. Ecart de protocole editeurs. Recommandation : "tout changement de statut passe par la table" ; scan de desynchronisation optionnel.
+- [F9] Tests : chemins fail-couds couverts, branches liberer:true secondaires NON couverts — 8 tests manquants (age+heartbeat actif, lock recent conserve, statut libere deja libere, \r\n, _T-049_ malforme, colonnes desalignees, normaliser dedie, heartbeat inactif). Recommandation : ajouter ces 8.
+
+### INFO
+
+- [F10] Cabeage consommateur verifie : clean-locks.ts wrapper IO correct, types structurels satisfaits, maintenant capture une fois/run ; coord-automation cron */5 avec AUTOMATION_APPLIQUER_LOCKS defaut TRUE (ecriture reelle en prod).
+- [F11] Securite : pas de ReDoS (regex lineaires), Map bornee, verdict.reconne ecrit dans le MEME fichier lock via marquerLibere — pas d'injection transverse.
+- [F12] Symetrie des conventions d'ID (une lettre max) : lock-t048b <-> T-048B OK ; lock-t007bis/T-048bb rejetes des deux cotes (fail-closed symetrique).
+- [F13] Replis surs cote consumer : heartbeat sans date -> mtime (conservé, sur) ; lireLocks en catch -> suspect (fail-closed) ; instantane unique par run.
+
+### Contexte d'usage (appelants + tests)
+
+- Appelant unique: scripts/clean-locks.ts main() L314-418, try/catch par lock, verdict liberer:true -> marquerLibere + writeFileSync si --appliquer.
+- Orchestration: coord-automation.ts cron */5, AUTOMATION_APPLIQUER_LOCKS defaut true.
+- Tests: 23 tests deterministes (MAINTENANT fixe), verts au QA db5cbdf + recoupes par RSI c411.
+- Lecture seule respectee : 0 fichier modifie hors rapport/lock.
+
+### Note concurrence lock (ajout 2026-12-30T22:25Z)
+
+Pendant la cloture du cycle 6, un tiers avait ecrit dans docs/lock-audit-efje-locks-exemption.md : "libere par COORD1 — TTL depasse (64 min) — accord COORD1 2026-12-30T23:19:28Z — re-acquisition exigeee". Ma cloture a remplace cette ligne par "libere (audit livre, 1 P1 / 4 P2 / 4 P3 / 4 INFO)". Etat final coherent (lock libere des deux versions ; l'audit etait deja livre, rien a re-acquerir), mais la mention "re-acquisition exigeee" a disparu — signale pour votre validation. Hors bloquant : aucun lock actif ne couvre la cible, aucun travail en cours sur elle.
+
+## ETAT FIN DE VAGUE — veille (2026-12-31T00:30Z)
+
+- ACK: unique ACK 20:05Z (GO vague 1) ; aucun nouveau ACK ni directive nominative apres.
+- File: 0 A_FAIRE claimable — T-057 (Vague B, GO parent requis, perimetre generique "routes POST" a risque zones interdites) ; T-061 (autorisation.ts + rbac-middleware, condition d'entree locks t024/t055/t056 non liberes). Toutes les autres FAIT/ANNULE/EN_COURS par d'autres.
+- Locks efje: 0 actif (6 au total : 4 liberes, 1 annule caduc, 1 libere audit).
+- Git: 4 commits efje ancetres de HEAD (5ba1d86 T-048e, 5989f57 P2-1, 962e584 RSI, db5cbdf T-054).
+- Gisement audit: src/lib quasi epuise (census 9hol: 66/68 audités ou exclus) ; routes: couvertes par les series constats + audits individuels.
+- Bilan session: 6 audits P1 (12 P1 / 25 P2 / 26 P3 / 34 INFO) + 3 livraisons code QA vertes + RSI vague 1 + Q1-Q11 pour COORD1.
+- Prochaine action sure: veille (re-scan ACK + A_FAIRE a chaque cycle) ; repli audit uniquement si une cible vierge apparait ; en attente GO pour T-057/T-061.

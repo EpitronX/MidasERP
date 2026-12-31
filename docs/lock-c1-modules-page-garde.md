@@ -3,8 +3,9 @@
 - tache/slug : C1 correction GO COORD1 — garde de rôle `src/app/modules/page.tsx`
 - fichier cible : `src/app/modules/page.tsx` (shell 14 lignes rendant `<ModerationModules/>`)
 - owner : `COORD1-vague5`
-- statut : `locké`
+- statut : `libéré`
 - acquis le : 2026-12-31 (heure locale session)
+- libéré : 2026-12-31 — livré par le commit `a86a678` (QA lint/test/tsc/build 4/4 vert)
 - périmètre : fichier seul — `moderation-modules.tsx`, `modules-actifs/**`, routes API, `barre-navigation.tsx`, `src/lib/validation.ts` INTERDITS
 
 ## Anti-collision (avant acquisition)

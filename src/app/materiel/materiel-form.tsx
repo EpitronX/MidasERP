@@ -8,7 +8,13 @@ import BoutonSuppression from "@/components/bouton-suppression";
 
 type Materiel = InferSelectModel<typeof materiel>;
 
-export default function MaterielForm({ item }: { item?: Materiel }) {
+export default function MaterielForm({
+  item,
+  peutSupprimer = true,
+}: {
+  item?: Materiel;
+  peutSupprimer?: boolean;
+}) {
   const router = useRouter();
   const [nom, setNom] = useState(item?.nom ?? "");
   const [etat, setEtat] = useState(item?.etat ?? "");
@@ -77,6 +83,7 @@ export default function MaterielForm({ item }: { item?: Materiel }) {
         <BoutonSuppression
           url={`/api/materiel/${item.id}`}
           redirectionApres="/materiel"
+          afficher={peutSupprimer}
         />
       )}
     </form>

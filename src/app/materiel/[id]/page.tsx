@@ -44,10 +44,18 @@ export default async function MaterielDetailPage({
     notFound();
   }
 
+  // Droit `suppression` : la MATRICE n'autorise que l'administrateur sur
+  // `materiel` → le bouton est masqué aux autres rôles (T-084V1).
+  const peutSupprimer = estAutorise(
+    session.role as Role,
+    "materiel",
+    "suppression",
+  );
+
   return (
     <main>
       <h1>{item.nom}</h1>
-      <MaterielForm item={item} />
+      <MaterielForm item={item} peutSupprimer={peutSupprimer} />
     </main>
   );
 }

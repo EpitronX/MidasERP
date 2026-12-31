@@ -40,10 +40,14 @@ export default async function LieuPage({
     notFound();
   }
 
+  // Droit `suppression` : la MATRICE n'autorise que l'administrateur sur
+  // `lieux` → le bouton est masqué aux autres rôles (T-084V1).
+  const peutSupprimer = estAutorise(session.role as Role, "lieux", "suppression");
+
   return (
     <main>
       <h1>{lieu.nom}</h1>
-      <LieuForm lieu={lieu} />
+      <LieuForm lieu={lieu} peutSupprimer={peutSupprimer} />
     </main>
   );
 }

@@ -1,7 +1,11 @@
+import { cookies } from "next/headers";
+import { notFound, redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
-import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { echanges, contacts } from "@/db/schema-metier";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
+import { idSchema } from "@/lib/validation";
 import EchangeForm from "../echange-form";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +15,24 @@ export default async function EchangeDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  // Garde de rôle (défense en profondeur, même principe que /documents) :
+  // la MATRICE est deny-by-default, seuls administrateur/gestionnaire ont
+  // `lecture` sur `echanges` (PII). Placée AVANT toute requête DB.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+
+  if (!session || !estAutorise(session.role as Role, "echanges", "lecture")) {
+    redirect("/");
+  }
+
   const { id } = await params;
+
+  // Segment d'URL attendu : uuid d'échange (idSchema, cf. src/lib/validation.ts).
+  if (!idSchema.safeParse(id).success) {
+    notFound();
+  }
 
   const [echange] = await db
     .select()

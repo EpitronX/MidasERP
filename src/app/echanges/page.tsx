@@ -1,11 +1,28 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { echanges, contacts } from "@/db/schema-metier";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function EchangesPage() {
+  // Garde de rôle (défense en profondeur, même principe que /documents) :
+  // la MATRICE est deny-by-default, seuls administrateur/gestionnaire ont
+  // `lecture` sur `echanges` (PII contacts en jointure). Placée AVANT
+  // toute requête DB.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+
+  if (!session || !estAutorise(session.role as Role, "echanges", "lecture")) {
+    redirect("/");
+  }
+
   const liste = await db
     .select({
       id: echanges.id,

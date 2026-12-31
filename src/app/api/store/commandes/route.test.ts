@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { type NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
 // --- Stubs d'environnement : aucun secret ni connexion Postgres requis -------
 // (les modules @/db et @/lib/autorisation sont mockees ci-dessous).
@@ -64,14 +64,24 @@ function construireChaine<T>(donnees: T): Chaine<T> {
   return chaine;
 }
 
+// Vraie NextRequest : la route lit le corps via lireCorps(request) (flux +
+// headers), un objet literal sans headers/body lèverait « Corps JSON invalide ».
+// GET sans corps (clientId en query), POST avec corps JSON stringifye.
 function creerRequest(clientId?: string, corps?: unknown): NextRequest {
-  return {
-    nextUrl: {
-      searchParams: new URLSearchParams(clientId ? `clientId=${clientId}` : ""),
-    } as unknown as URL,
-    cookies: { get: vi.fn(() => ({ value: undefined })) },
-    json: vi.fn(async () => corps ?? {}),
-  } as unknown as NextRequest;
+  const url = new URL("http://localhost/api/store/commandes");
+  if (clientId) {
+    url.searchParams.set("clientId", clientId);
+  }
+  const avecCorps = corps !== undefined;
+  return new NextRequest(url, {
+    method: avecCorps ? "POST" : "GET",
+    ...(avecCorps
+      ? {
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(corps),
+        }
+      : {}),
+  });
 }
 
 beforeEach(() => {

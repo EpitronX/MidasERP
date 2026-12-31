@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { guidelineModules } from "@/db/schema";
 import { verifierDroit } from "@/lib/autorisation";
-import { validerCorps } from "@/lib/validation";
+import { lireCorps, validerCorps } from "@/lib/validation";
 
 const guidelineSchema = z.object({
   version: z.string().trim().min(1, "La version est requise").max(50),
@@ -17,7 +17,12 @@ export async function POST(request: NextRequest) {
   const refus = verifierDroit(request, "modules", "ecriture");
   if (refus) return refus;
 
-  const validation = validerCorps(guidelineSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+
+  const validation = validerCorps(guidelineSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

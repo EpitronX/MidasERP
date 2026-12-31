@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { abonnementsPush } from "@/db/schema-metier";
 import { obtenirSession } from "@/lib/autorisation";
-import { validerCorps } from "@/lib/validation";
+import { lireCorps, validerCorps } from "@/lib/validation";
 
 const abonnementSchema = z.object({
   endpoint: z.string().url(),
@@ -20,7 +20,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
   }
 
-  const validation = validerCorps(abonnementSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json(
+      { error: lecture.erreur },
+      { status: lecture.statut },
+    );
+  }
+
+  const validation = validerCorps(abonnementSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
@@ -73,9 +81,17 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
   }
 
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json(
+      { error: lecture.erreur },
+      { status: lecture.statut },
+    );
+  }
+
   const validation = validerCorps(
     z.object({ endpoint: z.string().url() }),
-    await request.json(),
+    lecture.corps,
   );
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });

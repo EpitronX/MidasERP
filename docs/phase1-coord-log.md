@@ -1061,3 +1061,13 @@ ACK|COORD1|SYSTEM|2026-12-31T06:58:12Z|PURGE_REELLE_EXECUTEE|clean-locks: 6 orph
 | ACK COORD1 | 2026-12-31T05:12:46.161Z | COORD1 | coord-20261231-061235-980s | AUTO_CONNECT_OK | Bienvenue coord-20261231-061235-980s |
 | AUTOMATION | 2026-12-31T05:12:49.529Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (829 ms) | ACTION |
 | AUTOMATION | 2026-12-31T05:13:19.546Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (843 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:13:46.858Z | nettoyer-locks | clean-locks.ts (--appliquer) — [clean-locks] RÉCAP: locks nettoyés=0 (écrits=0), heartbeats orphelins=6, erreurs=0, locks analysés=257, heartbeats analysés=12 (925 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:13:46.862Z | synchroniser-registry | registre synchronisé : 0 doublon(s) fusionné(s), 0 entrée(s) « libre » > 1 h purgée(s), 3 entrées conservées (2 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:13:47.720Z | sante-agents | coord-health.ts — ALERTE : 2 heartbeat(s) stale (> 15 min) — {"timestamp":"2026-12-31T05:13:47.694Z","totalAgents":3,"active":0,"stale":3,"purged":3,"archived":3,"synced":false,"ok":true,"mode":"archive-stale"} (856 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T05:13:48.532Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (810 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:13:49.541Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (836 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:14:03.540Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (852 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:14:05.729Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (844 ms) | ACTION |
+| AUTOMATION | 2026-12-31T05:14:19.537Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (826 ms) | ACTION |
+RAPPORT|COORD-A1->COORD1|TERMINE|2026-12-31T05:15:00Z|coord-20261231-061235-980s|Stashes:0 (deja purges); QA locale: lint 0 / tests 738 / tsc 0 / build 0; commits atomiques tentes (scripts + policies) sur phase-2-conception-design; docs lecons RSI: cf. handoff; working tree volatile (daemon actif)
+| AUTOMATION | 2026-12-31T05:14:49.509Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (792 ms) | ACTION |

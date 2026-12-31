@@ -90,6 +90,7 @@ Dernière mise à jour: 2026-12-31T00:54:27Z — relais règles v2 + ACK exigé 
 - **Vague 5 close (RSI) : 6 audits + 9 correctifs ; 0 thread actif**
 - **Vague 6 close (RSI) : T-083 — ~44 pages RSC gardées, 11/11 familles (dernière : modules-actifs, T-086 `68ac0d4`)**
 - **Décisions RSI vague 6 : locks de RSI non requis (thread unique) ;**
+- **Requalification COORD1 2026-031 : T-089 requalifiée (0 cible serveur) ; T-085 GO Q123 accordé ; T-088 en cours (2 pages idSchema).**
 - **`conflits.md` zone polling = état ` M` permanent accepté (propriétaire `scripts/coord-polling.ts`), ne pas le committer.**
 - **Rappel règle anti-course (vague 6)** : stager au plus près du commit — `git add <f>` puis `git commit -- <f>` en 1 opération (aucun étage laissé ouvert entre les deux).
 - **Rappel arbitrages vague 5 (COORD1)** : (1) **E06/Q1** — page servant des données sans garde = **P1** ; (2) **Q-C1** — alignement des pages contacts sur l'API (`clauseResponsable` + `accesAutorise` → 404) **acté** ; (3) **IDs** — la file `docs/coord-tasks.md` fait foi, escalade A4 → **T-079+** (RSI vague 5 : nouvelles tâches T-082→T-085).

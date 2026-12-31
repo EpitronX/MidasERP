@@ -1,10 +1,28 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { campagnesProspection } from "@/db/schema-metier";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProspectionPage() {
+  // Garde de rôle (défense en profondeur) : la prospection démarche des
+  // tiers (salles, artistes). Placée AVANT toute requête.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+
+  if (
+    !session ||
+    !estAutorise(session.role as Role, "campagnesProspection", "lecture")
+  ) {
+    redirect("/");
+  }
+
   const campagnes = await db.select().from(campagnesProspection);
 
   return (

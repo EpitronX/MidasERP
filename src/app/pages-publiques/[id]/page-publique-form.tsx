@@ -11,7 +11,13 @@ import { estExpiree } from "@/lib/expiration-pages";
 
 type PagePublique = InferSelectModel<typeof pagesPubliques>;
 
-export default function PagePubliqueForm({ page }: { page: PagePublique }) {
+export default function PagePubliqueForm({
+  page,
+  peutSupprimer = true,
+}: {
+  page: PagePublique;
+  peutSupprimer?: boolean;
+}) {
   const router = useRouter();
   const [titre, setTitre] = useState(page.titre);
   const [date, setDate] = useState(page.date ?? "");
@@ -119,6 +125,7 @@ export default function PagePubliqueForm({ page }: { page: PagePublique }) {
         <BoutonSuppression
           url={`/api/pages-publiques/${page.id}`}
           redirectionApres="/pages-publiques"
+          afficher={peutSupprimer}
         />
       </form>
       <section>

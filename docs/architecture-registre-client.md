@@ -16,7 +16,7 @@
 ## Pattern de repli (registre-cache.ts)
 
 1. **Vérification cache** : si une réponse récente existe (TTL 5 min), on l'utilise immédiatement.
-2. **Requête vers registre** : `GET {REGISTRE_URL}/api/licence/verifier?clientId={CLIENT_ID}` avec timeout 3 s.
+2. **Requête vers registre** : `GET {REGISTRE_URL}/api/licence/verifier?clientId={CLIENT_ID}` avec l'en-tête requis `x-cle-interne` (sinon 401) et timeout 3 s.
 3. **Succès** → mise à jour du cache, retour du résultat.
 4. **Échec (network, 404, 403, timeout)** → retour `undefined` → utilisation de la valeur par défaut du `repliEnvVar` (variable d'environnement).
 5. **Développement sans registre** : si aucune valeur cache ni valeur env n'est définie, le comportement par défaut est `false` (désactivé), ce qui est acceptable en local.

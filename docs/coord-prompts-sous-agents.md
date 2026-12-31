@@ -42,5 +42,23 @@ Entrée : contenu exact à écrire, chemin cible.
 Sortie : fichier créé/modifié, aucun commit sans QA verte si code.
 
 ---
+Bus de coordination — liste fermée (exactement 10 fichiers, sans doublon)
+
+| # | Fichier | Rôle |
+|---|---------|------|
+| 1 | `docs/coord-tasks.md` | File des tâches |
+| 2 | `docs/phase1-coord-log.md` | Log des événements |
+| 3 | `docs/phase1-coord-registry.md` | Registre des coordinateurs |
+| 4 | `docs/master-directives.md` | Directives |
+| 5 | `docs/handoff-coordinateurs.md` | Handoff |
+| 6 | `docs/coord-prompts-sous-agents.md` | Prompts (ce fichier) |
+| 7 | `docs/coord-bootstrap.md` | Bootstrap |
+| 8 | `docs/coord-protocol.md` | Protocole canonique |
+| 9 | `docs/coord-status.md` | Observabilité |
+| 10 | `docs/lock-<slug>.md` | Verrous (générique, un fichier par slug) |
+
+Aucune autre entrée : `docs/coord-enfant-prompt.md` n'appartient pas au bus.
+
+---
 Statut : En vigueur
 Dernière mise à jour : 2026-12-30

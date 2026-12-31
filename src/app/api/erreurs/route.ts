@@ -3,7 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { erreursApplication, utilisateurs } from "@/db/schema-metier";
 import { obtenirSession, verifierDroit } from "@/lib/autorisation";
-import { erreurClientSchema, validerCorps } from "@/lib/validation";
+import { erreurClientSchema, lireCorps, validerCorps } from "@/lib/validation";
 import { enregistrerErreur } from "@/lib/erreurs";
 
 const LIMITE_LISTE = 500;
@@ -42,7 +42,17 @@ export async function POST(request: NextRequest) {
   const refus = verifierDroit(request, "erreursApplication", "ecriture");
   if (refus) return refus;
 
-  const validation = validerCorps(erreurClientSchema, await request.json());
+  // Corps JSON lu et borné (64 Ko) AVANT parse : jamais d'exception
+  // propagée, donc plus de 500 sur un corps cassé (T-055 / P1-C15).
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json(
+      { error: lecture.erreur },
+      { status: lecture.statut },
+    );
+  }
+
+  const validation = validerCorps(erreurClientSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

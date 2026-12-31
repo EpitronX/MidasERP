@@ -1,13 +1,13 @@
-import path from "path";
-import { mkdir, readFile, unlink, writeFile } from "fs/promises";
 import {
   CreateBucketCommand,
-  GetObjectCommand,
   DeleteObjectCommand,
+  GetObjectCommand,
   HeadBucketCommand,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
+import { mkdir, readFile, unlink, writeFile } from "fs/promises";
+import path from "path";
 
 // GED : stockage hors de public/, jamais servi statiquement. Seule la route
 // GET /api/documents/[id]/fichier y accède, après vérification du rôle.
@@ -80,7 +80,11 @@ export async function ecrireDocument(
   if (minioConfigure()) {
     await assurerBucket();
     await obtenirClientS3().send(
-      new PutObjectCommand({ Bucket: nomBucket(), Key: cheminFichier, Body: contenu }),
+      new PutObjectCommand({
+        Bucket: nomBucket(),
+        Key: cheminFichier,
+        Body: contenu,
+      }),
     );
     return;
   }
@@ -104,7 +108,9 @@ export async function lireDocument(cheminFichier: string): Promise<Buffer> {
 export async function supprimerDocument(cheminFichier: string): Promise<void> {
   if (minioConfigure()) {
     await obtenirClientS3()
-      .send(new DeleteObjectCommand({ Bucket: nomBucket(), Key: cheminFichier }))
+      .send(
+        new DeleteObjectCommand({ Bucket: nomBucket(), Key: cheminFichier }),
+      )
       .catch(() => {});
     return;
   }
@@ -117,8 +123,9 @@ export const EXTENSIONS_PAR_MIME: Record<string, string> = {
   "image/png": "png",
 };
 
-// Taille maximale par fichier (Mo), par palier : PLAFOND_DOCUMENTS_MO
-// injecté au conteneur à l'installation (cf. scripts/provisionner-client.sh).
+// Taille maximale par fichier (Mo), par palier : PLAFOND_DOCUMENTS_MO,
+// transmise au conteneur par le bloc `environment` de docker-compose.yml et
+// docker-compose.prod.yml (variable exportée par scripts/provisionner-client.sh).
 // Valeur par défaut conservatrice si absent (développement, ou palier non
 // encore configuré).
 export function tailleMaxOctets(): number {

@@ -15,24 +15,35 @@ export default function SignalerModulePage({
   const [emailSignalant, setEmailSignalant] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoye, setEnvoye] = useState(false);
+  const [enCours, setEnCours] = useState(false);
 
   async function soumettre(event: React.FormEvent) {
     event.preventDefault();
     setErreur(null);
+    setEnCours(true);
 
-    const response = await fetch(`/api/store/modules/${slug}/signalements`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ motif, description, emailSignalant: emailSignalant || null }),
-    });
+    try {
+      const response = await fetch(
+        `/api/store/modules/${encodeURIComponent(slug)}/signalements`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ motif, description, emailSignalant: emailSignalant || null }),
+        },
+      );
 
-    if (!response.ok) {
-      const corps = await response.json().catch(() => null);
-      setErreur(corps?.error ?? "Impossible d'envoyer le signalement.");
-      return;
+      if (!response.ok) {
+        const corps = await response.json().catch(() => null);
+        setErreur(corps?.error ?? "Impossible d'envoyer le signalement.");
+        return;
+      }
+
+      setEnvoye(true);
+    } catch {
+      setErreur("Impossible d'envoyer le signalement.");
+    } finally {
+      setEnCours(false);
     }
-
-    setEnvoye(true);
   }
 
   if (envoye) {
@@ -40,7 +51,7 @@ export default function SignalerModulePage({
       <main>
         <h1>Signalement envoyé</h1>
         <p>Merci, il sera examiné par l&apos;équipe MIDAS ERP.</p>
-        <button onClick={() => router.push(`/store/${slug}`)}>Retour au module</button>
+        <button onClick={() => router.push(`/store/${encodeURIComponent(slug)}`)}>Retour au module</button>
       </main>
     );
   }
@@ -66,7 +77,9 @@ export default function SignalerModulePage({
           />
         </label>
         {erreur && <p role="alert">{erreur}</p>}
-        <button type="submit">Envoyer le signalement</button>
+        <button type="submit" disabled={enCours}>
+          Envoyer le signalement
+        </button>
       </form>
     </main>
   );

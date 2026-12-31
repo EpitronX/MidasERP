@@ -1,17 +1,26 @@
-import { NextRequest, NextResponse } from "next/server";
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { demandesAmelioration } from "@/db/schema-metier";
+import { demandesAmelioration, utilisateurs } from "@/db/schema-metier";
 import {
   estAutorise,
   obtenirJetonApiPublique,
   obtenirSession,
   type Role,
 } from "@/lib/autorisation";
-import { demandeAmeliorationSchema, validerCorps } from "@/lib/validation";
+import {
+  DEFAUT_ECRITURE,
+  lireCorpsJson,
+  verifierDebit,
+} from "@/lib/limiteur-api-publique";
 import { notifierNouveauFeedback } from "@/lib/notification-feedback";
-import { utilisateurs } from "@/db/schema-metier";
-import { eq } from "drizzle-orm";
+import { demandeAmeliorationSchema, validerCorps } from "@/lib/validation";
+
+// Bornage de la liste de triage (P3-1) : on ne renvoie que les N demandes
+// les plus récentes, plafond fixe comme /api/erreurs (LIMITE_LISTE) — pas
+// de paramètre ?limit, le nombre d'appelants est déjà réduit au rôle
+// "editeur" par la MATRICE.
+const LIMITE_LISTE = 100;
 
 // Canal de demandes de mise à jour / amélioration (D5) : même logique
 // d'ouverture que /api/erreurs, mais accessible aussi à toute clé API
@@ -19,21 +28,52 @@ import { eq } from "drizzle-orm";
 // une table précise). GET reste interne (triage par l'équipe MIDAS, rôle
 // "editeur"), jamais exposé à une clé API dans cette première version.
 export async function GET(request: NextRequest) {
+  const debit = verifierDebit(request, "public:demandes-amelioration:lecture", {
+    maxRequetes: 360,
+    fenetreMs: 60_000,
+  });
+  if (debit) return debit;
+
+  // 401/403 distincts, convention verifierDroit (src/lib/autorisation.ts) :
+  // aucune session = non authentifié (401), session présente mais rôle
+  // refusé par la MATRICE = non autorisé (403). Le contrat reste { error }.
   const session = obtenirSession(request);
-  if (!session || !estAutorise(session.role as Role, "demandesAmelioration", "lecture")) {
+  if (!session) {
+    return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+  }
+  if (!estAutorise(session.role as Role, "demandesAmelioration", "lecture")) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 403 });
   }
 
   const liste = await db
     .select()
     .from(demandesAmelioration)
-    .orderBy(desc(demandesAmelioration.horodatage));
+    .orderBy(desc(demandesAmelioration.horodatage))
+    .limit(LIMITE_LISTE);
 
   return NextResponse.json(liste);
 }
 
 export async function POST(request: NextRequest) {
-  const validation = validerCorps(demandeAmeliorationSchema, await request.json());
+  // Canal ouvert (session ou jeton) : quota d'écriture explicite
+  // DEFAUT_ECRITURE (30 requêtes / 60 s), plus strict qu'une lecture ;
+  // le corps est borné avant parse et avant toute authentification.
+  const debit = verifierDebit(
+    request,
+    "public:demandes-amelioration:ecriture",
+    DEFAUT_ECRITURE,
+  );
+  if (debit) return debit;
+
+  const lecture = await lireCorpsJson(request);
+  if (!lecture.ok) {
+    return NextResponse.json(
+      { error: lecture.message },
+      { status: lecture.statut },
+    );
+  }
+
+  const validation = validerCorps(demandeAmeliorationSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
@@ -43,7 +83,9 @@ export async function POST(request: NextRequest) {
   let origine: string;
 
   if (session) {
-    if (!estAutorise(session.role as Role, "demandesAmelioration", "ecriture")) {
+    if (
+      !estAutorise(session.role as Role, "demandesAmelioration", "ecriture")
+    ) {
       return NextResponse.json({ error: "Non autorisé" }, { status: 403 });
     }
     utilisateurId = session.userId;
@@ -68,7 +110,10 @@ export async function POST(request: NextRequest) {
       utilisateurId,
       page: validation.donnees.page ?? null,
     })
-    .returning({ id: demandesAmelioration.id, statut: demandesAmelioration.statut });
+    .returning({
+      id: demandesAmelioration.id,
+      statut: demandesAmelioration.statut,
+    });
 
   // Notification best effort : ne doit jamais faire échouer la création
   // du retour, voir src/lib/notification-feedback.ts.
@@ -90,5 +135,8 @@ export async function POST(request: NextRequest) {
     auteurEmail: auteur?.email ?? null,
   });
 
-  return NextResponse.json({ id: cree.id, statut: cree.statut }, { status: 201 });
+  return NextResponse.json(
+    { id: cree.id, statut: cree.statut },
+    { status: 201 },
+  );
 }

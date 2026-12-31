@@ -8,7 +8,12 @@ import {
   reponsesValeurs,
 } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
-import { reponseQuestionnaireSchema, validerCorps } from "@/lib/validation";
+import {
+  idSchema,
+  lireCorps,
+  reponseQuestionnaireSchema,
+  validerCorps,
+} from "@/lib/validation";
 
 // Soumission publique (sans session, cf. src/proxy.ts) : n'accepte que les
 // questionnaires publiés ET marqués accès public, pour qu'un questionnaire
@@ -18,6 +23,13 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+
+  // POST public (aucun contrôle d'autorisation ici) : l'id est validé AVANT
+  // la requête DB, sinon un id non-uuid déclencherait une erreur PG 22P02 → 500.
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
 
   const [questionnaire] = await db
     .select()
@@ -32,7 +44,11 @@ export async function POST(
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });
   }
 
-  const validation = validerCorps(reponseQuestionnaireSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+  const validation = validerCorps(reponseQuestionnaireSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
@@ -92,6 +108,12 @@ export async function GET(
   if (refus) return refus;
 
   const { id } = await params;
+
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
+
   const liste = await db
     .select()
     .from(reponsesQuestionnaire)

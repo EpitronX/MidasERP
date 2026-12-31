@@ -1,0 +1,23 @@
+# Lock — P3 défense en profondeur : gardes RSC pages serveur restantes
+
+- **id** : `lock-p3-gardes-defense`
+- **owner** : `COORD1-vague6`
+- **statut** : `libéré`
+- **libéré le** : 2026-12-31 — livré commit `5d476eb` (`fix(defense): P3 gardes RSC pages formulaires + billets/scan (GO COORD1)`), QA lint 0 / 716 tests / tsc 0 / build 0 verts
+- **horodatage** : 2026-12-31 (suite T-083, vague 6)
+- **branche** : `phase-2-conception-design`
+- **tâche** : P3 « défense en profondeur » — poser la garde RSC sur les pages serveur restantes à faible risque + 1 garde ciblée.
+- **périmètre (écriture)** :
+  - `src/app/mouvements/nouveau/page.tsx` — garde `mouvements`/`ecriture`
+  - `src/app/echeances/nouveau/page.tsx` — garde `echeances`/`ecriture`
+  - `src/app/financements/nouveau/page.tsx` — garde `financements`/`ecriture`
+  - `src/app/materiel/nouveau/page.tsx` — garde `materiel`/`ecriture`
+  - `src/app/export-fec/page.tsx` — garde : table MATRICE la plus proche (grep `fec`/`export` dans `src/lib/autorisation.ts`) ; sinon fallback `session.role !== "administrateur"` → `redirect("/")` (patron `src/app/modules/page.tsx`)
+  - `src/app/notifications/page.tsx` — page « mes données » : garde minimale session valide + `redirect("/")` si absente
+  - `src/app/billets/scan/page.tsx` — garde `billets`/`lecture` (vérifier couverture `mc` dans la MATRICE)
+  - `src/app/parametres-api/nouvelle/page.tsx` — garde `clesApi`/`ecriture` si serveur sans garde (sinon saut documenté)
+- **patron** : `cookies()` → `verifierJetonSession(...)` → `!session || !estAutorise(session.role as Role, "<table>", "<droit>")` → `redirect("/")`, avant toute requête (modèle `src/app/documents/page.tsx:29-35`).
+- **interdits** : `src/lib/validation.ts` (import `idSchema` OK), routes API, `*-form.tsx`, `limiteur.ts`, `erreurs.ts`, `drizzle/`, `modules-actifs/page.tsx` (lock 4b17 actif).
+- **anti-conflit (étape 0)** : glob `docs/lock-*.md` grep familles → locks `lock-t083d-finance2-garde`, `lock-t083i-metier-garde`, `lock-audit-4b17-page-billets-scan`, `lock-audit-23vr-parametres-api-nouvelle-cle` tous `libéré` ; `git status --porcelain --` sur les 8 cibles → vide ; mtimes 2026-12-27 (pas chauds).
+- statut: libéré
+- format non parsable (gras - **statut** :), ajout de la forme standard - statut: libéré — COORD1 2026-12-31T02:50:36Z

@@ -10,8 +10,12 @@ type Financement = InferSelectModel<typeof financements>;
 
 export default function FinancementForm({
   financement,
+  peutSupprimer = true,
 }: {
   financement?: Financement;
+  /** Droit `financements/suppression` évalué côté serveur (page [id]) ;
+   *  défaut `true` pour `financements/nouveau` et tout appelant sans droit. */
+  peutSupprimer?: boolean;
 }) {
   const router = useRouter();
   const [organisme, setOrganisme] = useState(financement?.organisme ?? "");
@@ -43,6 +47,9 @@ export default function FinancementForm({
         montantObtenu: montantObtenu ? Number(montantObtenu) : null,
         statut,
         alerte,
+        // PATCH : champVersion (validation.ts) exige le numéro de version lu,
+        // pour le verrouillage optimiste — absent → 400 systématique (POST inchangé).
+        ...(financement ? { version: financement.version } : {}),
       }),
     });
 
@@ -101,6 +108,7 @@ export default function FinancementForm({
         <BoutonSuppression
           url={`/api/financements/${financement.id}`}
           redirectionApres="/financements"
+          afficher={peutSupprimer}
         />
       )}
     </form>

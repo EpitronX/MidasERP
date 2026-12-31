@@ -10,7 +10,13 @@ import type { CandidatEntreprise } from "@/lib/recherche-entreprises";
 
 type Contact = InferSelectModel<typeof contacts>;
 
-export default function ContactForm({ contact }: { contact: Contact }) {
+export default function ContactForm({
+  contact,
+  peutSupprimer = true,
+}: {
+  contact: Contact;
+  peutSupprimer?: boolean;
+}) {
   const router = useRouter();
   const [nom, setNom] = useState(contact.nom);
   const [email, setEmail] = useState(contact.email ?? "");
@@ -169,7 +175,11 @@ export default function ContactForm({ contact }: { contact: Contact }) {
       </label>
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
-      <BoutonSuppression url={`/api/contacts/${contact.id}`} redirectionApres="/contacts" />
+      <BoutonSuppression
+        url={`/api/contacts/${contact.id}`}
+        redirectionApres="/contacts"
+        afficher={peutSupprimer}
+      />
       <p>
         <a
           href={`/api/contacts/${contact.id}/export`}

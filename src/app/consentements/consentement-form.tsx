@@ -12,9 +12,13 @@ type Contact = Pick<InferSelectModel<typeof contacts>, "id" | "nom">;
 export default function ConsentementForm({
   consentement,
   contactsDisponibles,
+  // Détail [id] : false pour non-admin ; pages `nouveau` (pas de suppression)
+  // n'omettent rien grâce au défaut true.
+  peutSupprimer = true,
 }: {
   consentement?: Consentement;
   contactsDisponibles: Contact[];
+  peutSupprimer?: boolean;
 }) {
   const router = useRouter();
   const [contactId, setContactId] = useState(consentement?.contactId ?? "");
@@ -83,6 +87,7 @@ export default function ConsentementForm({
         <BoutonSuppression
           url={`/api/consentements/${consentement.id}`}
           redirectionApres="/consentements"
+          afficher={peutSupprimer}
         />
       )}
     </form>

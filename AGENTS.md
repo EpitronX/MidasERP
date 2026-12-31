@@ -6,7 +6,7 @@ Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Dr
 
 - Installer : `npm ci` (lockfile npm uniquement, pas de pnpm/yarn).
 - Vérification complète, dans cet ordre (celui de la CI) : `npm run lint` → `npm test` → `npm run build`.
-  - Il n'y a **pas** de script `typecheck` : `npm run build` typecheck le projet ; sinon `npx tsc --noEmit`.
+  - Il existe un script `typecheck` (`tsc --noEmit`) dans `package.json` ; `npm run qa` (=`node scripts/run-qa.mjs`) l'exécute en étape séparée avec `lint → check:env → typecheck → test → build` + une étape « Intégrité fichiers » (NUL + marqueurs de conflit, fichiers trackés). `npm run build` typecheck aussi le projet.
   - La CI exécute aussi `npm audit --audit-level=high` avant lint.
   - `npm run build` et `npm test` n'ont besoin ni de base ni de `.env` (env lues paresseusement, cf. `src/db/index.ts`, `src/lib/auth.ts`).
 - Test ciblé : `npx vitest run src/lib/auth.test.ts -t "nom du test"`.
@@ -24,7 +24,7 @@ Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Dr
 - Secrets central-only : `BREVO_QUOTA_CLE_INTERNE`, `API_PUBLIQUE_CLE_PRIVEE`, `STRIPE_WEBHOOK_SECRET`. Ils ne sont pas tous déclarés dans `docker-compose*.yml` (lacune connue, cf. README) : ne pas supposer qu'ils sont injectés par compose. `API_PUBLIQUE_CLE_PUBLIQUE` existe sur le registre et chaque conteneur client.
 - Migrations : fichiers `drizzle/NNNN_*.sql` + `drizzle/meta/` versionnés, appliqués par `drizzle-kit migrate`. Une migration appliquée ne se modifie jamais ; uniquement des évolutions additives (pas de suppression de données). Modifier les schémas puis `npm run db:generate` et vérifier le SQL généré.
 - Intégrations optionnelles (Stripe, DeepL, Brevo, VAPID web-push, UniversalSign, WhatsApp, Extism/WASM, registre) : **dégradation silencieuse** si les variables manquent (ex. le `cron` de traduction sort sans rien faire). Ne pas lever d'erreur sur une variable optionnelle absente ; toute nouvelle variable va dans `.env.example`, et si utile au conteneur client aussi dans `docker-compose.prod.yml` + `scripts/provisionner-client.sh`.
-- Docker multi-target : `deps`, `builder`, `migrator`, `cron` (crond, `src/scripts/traduire-vitrine.ts` à 3h), `runner` standalone. Volumes : `uploads_data` → `public/uploads`, `wasm_modules_data` → `/wasm-modules` (jamais servi en statique).
+- Docker multi-target : `deps`, `builder`, `migrator`, `cron` (crond, `src/scripts/traduire-vitrine.ts` à 3h), `runner` standalone. Volumes : `uploads_data` → `public/uploads`, `wasm_modules_data` → `/app/wasm-modules` (jamais servi en statique).
 - En-têtes de sécurité dans `next.config.ts` : `X-Frame-Options: DENY` partout sauf `/widget` (iframe cliente, seule exception) ; caméra autorisée uniquement sur `/billets/scan`. Ajuster ce fichier si une page doit être embarquée ou utiliser la caméra.
 
 ## Conventions API / autorisation
@@ -38,11 +38,102 @@ Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Dr
 
 ## Tests & qualité
 
-- Tests **unitaires uniquement**, colocalisés `src/**/*.test.ts` (26 fichiers, ~154 tests), environnement Vitest `node`, alias `@` → `src` ; pas de jsdom, pas de tests React, pas de base Postgres ni de tests HTTP réels.
+- Tests **unitaires uniquement**, colocalisés `src/**/*.test.ts` (84 fichiers trackés ; dernière mesure QA : 85 fichiers / 723 tests, 2026-12-31), environnement Vitest `node`, alias `@` → `src` ; pas de jsdom, pas de tests React, pas de base Postgres ni de tests HTTP réels. Chaque nouveau test doit être tracké ; un test non committé n'est pas couvert par la CI.
 - Pattern attendu : mettre la logique testable dans des fonctions pures de `src/lib/` et les tester avec des stubs d'env (`vi.stubEnv`), plutôt que d'improviser des tests d'intégration DB.
 - ESLint flat (`eslint.config.mjs`) : `js.configs.recommended` + `typescript-eslint` recommended, ignore `.next`, `node_modules`, `drizzle`, `public/sw.js`.
 
 ## Sous-agents OpenCode
 
-- `.opencode/agents/` définit les agents projet : `coordinator` (primaire, délègue), `db-api` (schémas/migrations/routes API), `ui-next` (pages/composants), `qa-tests` (lint, typecheck, tests, build), sur modèles Ollama locaux (`opencode.json`).
-- Règles de coordination : max 2 sous-agents en parallèle, jamais deux sur le même fichier, et validation finale (`lint`, typecheck, `npm test`, build) confiée à `qa-tests`.
+- `.opencode/agents/` définit les agents projet : `coordinator` (primaire), `architect`, `db-api`, `ui-next`, `biz-logic`, `devops-sec`, `qa-tests`, `explore`, `general` — tous sur `opencode/iceman-free` (Ollama fallback).
+- Règles : max 10 parallèles, 1 fichier/agent, QA avant commit.
+
+## Agent coord-enfant
+
+- `.opencode/agents/coord-enfant.md` — Coordinateur enfant (COORD2..N), session indépendante, modèle `opencode/iceman-free`, tool `task` pour 10 sous-agents max, RSI obligatoire après chaque vague.
+
+## Modèles disponibles pour sous-agents
+
+- `opencode/iceman-free` — **OBLIGATOIRE** pour tous sous-agents (architect, db-api, ui-next, biz-logic, devops-sec, qa-tests, explore, general)
+- `ollama/qwen2.5-coder:14b-instruct-q3_K_M` — FALLBACK UNIQUEMENT si iceman indisponible
+
+## Règles absolues coordination (COORD1)
+
+| #   | Règle                            | Description                                                          |
+| --- | -------------------------------- | -------------------------------------------------------------------- |
+| R1  | THREADS SYSTÉMATIQUES            | 1 thread/task dédié, jamais 2 sur même fichier                       |
+| R2  | CONTRÔLE MÉMOIRE OBLIGATOIRE     | `wmic OS get FreePhysicalMemory /Value` AVANT tout lancement         |
+| R3  | MAX 10 SOUS-AGENTS PARALLÈLES    | Jamais plus de 10 en simultané (iceman-free)                         |
+| R4  | 1 FICHIER = 1 AGENT MAX          | Jamais 2 agents sur même fichier                                     |
+| R5  | QCM OBLIGATOIRE                  | Si ambiguïté → 1 question cliquable via outil `question`             |
+| R6  | VALIDATION QA APRÈS CHAQUE ÉTAPE | lint → test → tsc → build                                            |
+| R7  | SÉQUENTIEL ONLY                  | 1 tâche = 1 agent = validation = étape suivante                      |
+| R8  | BRANCHE                          | `phase-2-conception-design` (jamais `main` directement)              |
+| R9  | COMMANDES WINDOWS                | `npm.cmd` / `npx.cmd` uniquement                                     |
+| R10 | ZERO QUESTIONS UTILISATEUR       | Sauf QCM obligatoire via outil `question`                            |
+| R11 | CALIBRATION TECHNICIENS          | 1 fichier/module par appel task                                      |
+| R12 | BASCULE ARCHITECTE               | Si échec outil → @architect immédiatement                            |
+| R13 | SHELL VIA `shell` OU TERMINAUX   | Jamais d'action `code` + `spawn` pour du shell (permission denied)   |
+| R14 | QA SUR HEAD COMMITTÉ             | QA 4/4 UNIQUEMENT sur HEAD committé, jamais sur working tree         |
+| R15 | NETTOYAGE PRÉALABLE              | Fichiers coordination (NUL/conflits) nettoyés avant toute validation |
+| R16 | LOCKS ORPHELINS = DETTE          | Purgés avant tout push                                               |
+| R17 | BOOTSTRAP = CONTRAT              | Bootstrap COORD1 respecté scrupuleusement (contrat vivant)           |
+
+## État final RSI (2026-12-31 — POST RSI FINAL)
+
+**TAUX GLOBAL : 85 %** — Technique 100 % + Coordination 100 % + Livrabilité 0 % = 85 %.
+
+**3 bloqueurs restants :**
+
+1. Migration drizzle 0033/0032 (devops-sec en cours)
+2. Working tree sale : 200 fichiers / 17 commits
+3. 2 P1 sécurité : T-048d (paiement), T-048b (Brevo)
+
+Retourne "OK" si écriture réussie.
+
+## Scripts Mécaniques
+
+- `scripts/rsi-loop.ts` — Boucle RSI formelle (OBSERVE/ANALYZE/FIX/VERIFY) — cron 1h
+
+## MÉTHODE RSI FORMELLE (OBLIGATOIRE — 4 PHASES)
+
+### Outil : `scripts/rsi-loop.ts`
+
+Exécution : `npx.cmd tsx scripts/rsi-loop.ts [coordinateur]` (cron 1h via automation daemon)
+
+### 4 PHASES RSI (OBLIGATOIRES APRÈS CHAQUE VAGUE/ACTION MAJEURE)
+
+#### 1. OBSERVE — Capture métriques
+
+- `git status --porcelain` (fichiers modifiés)
+- `git log --oneline -10` (commits récents)
+- Logs applicatifs, erreurs, durée, qualité (0..1)
+- Persistance : `docs/rsi-history.md` (JSONL append-only)
+
+#### 2. ANALYZE — Détecte patterns
+
+- Échecs récurrents (≥2 occurrences)
+- Clusters d'erreurs (≥5 erreurs)
+- Corrélations : qualité <0.5, durée >5s
+- Confiance 0..1 par pattern
+
+#### 3. FIX — Propose/applique corrections
+
+- Catégories : `regle` | `script` | `config` | `architecture`
+- **ARCHITECTURE = HUMAN-IN-THE-LOOP** (jamais auto-appliqué)
+- En attente : `docs/rsi-pending-approvals.md`
+- Appliqué auto : `docs/rsi-rules.md`
+
+#### 4. VERIFY — Valide corrections
+
+- Tests OK, QA OK, métriques améliorées
+- Leçon apprise persistée
+- QA complète déclenchée par automation daemon
+
+### RÈGLES RSI OBLIGATOIRES
+
+- Après CHAQUE vague d'enfants + checkpoint systémique
+- Après CHAQUE action majeure COORD1
+- Avant CHAQUE nouvelle vague (checkpoint)
+- Human-in-the-loop : architecture, migrations, sécurité
+- Exécution auto : `cron 1h` via automation daemon + `--once` manuel
+- Script : `scripts/rsi-loop.ts` (validé tsc/eslint)

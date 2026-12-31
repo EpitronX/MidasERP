@@ -10,6 +10,7 @@ import {
   reponseProbleme,
   verifierDroitApiV1,
 } from "@/lib/api-publique-v1";
+import { verifierDebitProbleme } from "@/lib/limiteur-api-publique";
 
 // API publique versionnee v1 : contacts en lecture seule (RGPD : le scope
 // "contacts:lecture" n'est accorde qu'aux integrations qui en ont besoin).
@@ -33,11 +34,15 @@ const OPTIONS = {
 } as const;
 
 export async function GET(request: NextRequest) {
+  const debit = verifierDebitProbleme(request, "public:v1:contacts:lecture");
+  if (debit) return debit;
+
   const refus = verifierDroitApiV1(request, "contacts", "lecture");
   if (refus) return refus;
 
   const requete = analyserRequeteListe(request.nextUrl.searchParams, OPTIONS);
-  if (!requete.ok) return reponseProbleme(requete.statut, requete.titre, requete.detail);
+  if (!requete.ok)
+    return reponseProbleme(requete.statut, requete.titre, requete.detail);
 
   const { tri, curseur, limite, champs } = requete;
   const comparer = tri.sens === "asc" ? gt : lt;
@@ -47,7 +52,10 @@ export async function GET(request: NextRequest) {
     if (tri.champ === "nom") {
       apres = or(
         comparer(contacts.nom, curseur.valeur),
-        and(eq(contacts.nom, curseur.valeur), comparer(contacts.id, curseur.id)),
+        and(
+          eq(contacts.nom, curseur.valeur),
+          comparer(contacts.id, curseur.id),
+        ),
       );
     } else {
       const valeur = new Date(curseur.valeur);
@@ -83,7 +91,10 @@ export async function GET(request: NextRequest) {
   const curseurSuivant =
     aSuivant && derniere
       ? encoderCurseur({
-          valeur: tri.champ === "nom" ? derniere.nom : derniere.createdAt.toISOString(),
+          valeur:
+            tri.champ === "nom"
+              ? derniere.nom
+              : derniere.createdAt.toISOString(),
           id: derniere.id,
         })
       : null;

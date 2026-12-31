@@ -5,6 +5,7 @@ import SuiviErreursClient from "@/components/suivi-erreurs-client";
 import SuiviUxClient from "@/components/suivi-ux-client";
 import InstallateurPwa from "@/components/installateur-pwa";
 import BoutonFeedback from "@/components/bouton-feedback";
+import BanniereConsentementSuivi from "@/components/banniere-consentement-suivi";
 import { verifierJetonSession } from "@/lib/auth";
 import "./globals.css";
 
@@ -57,6 +58,10 @@ export default async function RootLayout({
         ) : (
           children
         )}
+        {/* Consentement au suivi UX (P1-C08) : monté hors condition de session
+            pour couvrir aussi les pages publiques (/login, /vitrine*, /widget…).
+            Le tracker reste gateé côté lib tant que le choix n'est pas exprimé. */}
+        <BanniereConsentementSuivi />
       </body>
     </html>
   );

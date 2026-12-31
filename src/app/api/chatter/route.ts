@@ -15,7 +15,7 @@ import {
   type ChatterEntiteType,
 } from "@/lib/chatter";
 import { CHATTER_TABLES } from "@/lib/chatter-tables";
-import { chatterMessageSchema, validerCorps } from "@/lib/validation";
+import { chatterMessageSchema, lireCorps, validerCorps } from "@/lib/validation";
 import { notifierMention } from "@/lib/push";
 
 // Fil d'un enregistrement (contact, adhérent, artiste, événement ou
@@ -70,9 +70,13 @@ export async function POST(request: NextRequest) {
   if (refus) return refus;
 
   const session = obtenirSession(request)!;
-  const corps = await request.json();
 
-  const validation = validerCorps(chatterMessageSchema, corps);
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+
+  const validation = validerCorps(chatterMessageSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

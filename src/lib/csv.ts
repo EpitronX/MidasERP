@@ -1,6 +1,9 @@
 // Lecture/écriture CSV minimaliste (RFC 4180 : champs entre guillemets,
 // virgules et retours à la ligne échappés, guillemet doublé pour un
-// guillemet littéral). Pas de dépendance externe : le besoin est simple et
+// guillemet littéral). À l'écriture, les valeurs susceptibles d'être
+// interprétées comme des formules (=, +, -, @, tabulation, retour chariot
+// en tête) sont neutralisées par une apostrophe (anti formula injection).
+// Pas de dépendance externe : le besoin est simple et
 // borné (import/export d'une poignée de tables métier).
 
 export function parserCsv(texte: string): string[][] {
@@ -53,9 +56,46 @@ export function parserCsv(texte: string): string[][] {
   return lignes.filter((l) => !(l.length === 1 && l[0] === ""));
 }
 
+// Caractères qui, en tête de cellule, font interpréter la valeur comme une
+// formule par Excel / LibreOffice / Google Sheets (injection de formules) :
+// les classiques `= + - @` plus les variantes tabulation et retour chariot
+// reconnues par certains tableurs.
+const CARACTERES_DEBUT_FORMULE = "=+-@\t\r";
+
+/**
+ * Indique si une valeur écrite dans le CSV risque d'être évaluée comme une
+ * formule : premier caractère significatif (les espaces de tête sont
+ * ignorés) appartenant à `= + - @` ou à leurs variantes tabulation/retour
+ * chariot. Une valeur vide ou entièrement composée d'espaces est sûre.
+ */
+function commenceCommeFormule(texte: string): boolean {
+  for (const caractere of texte) {
+    if (caractere === " ") continue; // espaces de tête ignorés
+    return CARACTERES_DEBUT_FORMULE.includes(caractere);
+  }
+  return false;
+}
+
 function echapperChampCsv(valeur: unknown): string {
-  const texte = valeur === null || valeur === undefined ? "" : String(valeur);
-  if (/[",\n]/.test(texte)) {
+  let texte = valeur === null || valeur === undefined ? "" : String(valeur);
+
+  // Neutralisation de l'injection de formules (P1-1) : on préfixe d'une
+  // apostrophe toute valeur susceptible d'être évaluée comme une formule
+  // (ex. `=cmd|' /C calc'!A0`, `=HYPERLINK(...)`, `@SUM(...)`). L'apostrophe
+  // n'est ni un séparateur ni un guillemet CSV : le champ reste lisible et
+  // n'est jamais exécuté à l'ouverture du fichier. Effet de bord assumé et
+  // souhaitable : une valeur légitime commençant par `+` ou `-` (numéro de
+  // téléphone `+33…`, montant négatif) est exportée en texte au lieu d'être
+  // convertie en nombre par le tableur.
+  if (commenceCommeFormule(texte)) {
+    texte = `'${texte}`;
+  }
+
+  // RFC 4180 : guillemets, virgules et sauts de ligne obligent le champ
+  // entre guillemets ; tout guillemet littéral est doublé. `\r` est bien
+  // inclus (P2-1) : un retour chariot isolé ne doit pas casser
+  // l'enregistrement ni injecter une ligne/une colonne supplémentaire.
+  if (/[",\r\n]/.test(texte)) {
     return `"${texte.replace(/"/g, '""')}"`;
   }
   return texte;
@@ -86,7 +126,10 @@ export type RapportImportCsv<T> = {
  */
 export function validerLignesCsv<T>(
   lignes: string[][],
-  convertir: (ligne: Record<string, string>, numeroLigne: number) => LigneCsvVersObjet<T>,
+  convertir: (
+    ligne: Record<string, string>,
+    numeroLigne: number,
+  ) => LigneCsvVersObjet<T>,
 ): RapportImportCsv<T> {
   if (lignes.length === 0) {
     return { totalLignes: 0, valides: [], erreurs: [] };

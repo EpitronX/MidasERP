@@ -144,6 +144,10 @@ export const evenements = pgTable("evenements", {
   // l'indicateur de diffusion devient "complete" (voir src/lib/diffusion.ts).
   communicationLancee: boolean("communication_lancee").notNull().default(false),
   communicationForcee: boolean("communication_forcee").notNull().default(false),
+  // Jauge de réservation de l'événement (anti-surréservation billetterie,
+  // T-041/T-025) : NULL = aucun plafond. Lue en SQL brut dans
+  // src/lib/billetterie-anti-surreservation.ts (SELECT capacite … FOR UPDATE).
+  capacite: integer("capacite"),
   version: integer("version").notNull().default(1),
 });
 
@@ -934,13 +938,19 @@ export const tauxTva = pgTable("taux_tva", {
   actif: boolean("actif").notNull().default(true),
 });
 
+// Enum déclaré à top-level (et non en ligne dans la table ci-dessous) :
+// drizzle-kit ne génère le `CREATE TYPE` associé que pour les enums
+// déclarés ainsi. Déclaré en ligne, la migration produite référençait le type
+// « profil_organisation » sans jamais le créer → échec sur toute base neuve.
+export const profilOrganisationEnum = pgEnum("profil_organisation", [
+  "auto_entrepreneur",
+  "association",
+  "pme",
+]);
+
 export const parametresFinanciers = pgTable("parametres_financiers", {
   id: uuid("id").primaryKey().defaultRandom(),
-  profilOrganisation: pgEnum("profil_organisation", [
-    "auto_entrepreneur",
-    "association",
-    "pme",
-  ])("profil_organisation")
+  profilOrganisation: profilOrganisationEnum("profil_organisation")
     .notNull()
     .default("association"),
   tauxReserveUrssaf: numeric("taux_reserve_urssaf"),

@@ -10,8 +10,10 @@ type GroupeWhatsapp = InferSelectModel<typeof whatsappGroupes>;
 
 export default function GroupeWhatsappForm({
   groupe,
+  peutSupprimer = true,
 }: {
   groupe: GroupeWhatsapp;
+  peutSupprimer?: boolean;
 }) {
   const router = useRouter();
   const [nom, setNom] = useState(groupe.nom);
@@ -90,6 +92,7 @@ export default function GroupeWhatsappForm({
       <BoutonSuppression
         url={`/api/whatsapp-groupes/${groupe.id}`}
         redirectionApres="/whatsapp-groupes"
+        afficher={peutSupprimer}
       />
     </form>
   );

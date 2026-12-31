@@ -186,3 +186,40 @@
 - src/app/api/utilisateurs/mentionnables/route.ts — aucun P1. Écart RBAC documenté à triple niveau (commentaire, CHEMINS_EXCLUS, test). Verdict P2/info.
 - src/app/api/billets/route.ts — aucun P1. P2 : GET sans pagination/projection (contactId, scannePar exposés), POST sans capture violation FK.
 - src/app/api/billets/[id]/route.ts — P1 IDOR intra-conteneur : GET/PATCH/DELETE sur eq(billets.id, id) sans scopage session/client_id. Correctif : ajout conditionAcces par ligne (filtre utilisateur/session ou client_id de la table si présent).
+
+## Passe RSI — 2026-12-30
+
+Correction COORD1 (2026-12-30T18:09:30.8189000+01:00) : la file n'est pas vide — voir coord-tasks.md (source unique) : 3 A_FAIRE (T-025/026/027, locks orphelins vague 1) + 6 EN_COURS. L'affirmation « 0 A_FAIRE » ci-dessous est obsolète.
+
+### État mesuré
+- Branche : `phase-2-conception-design` (commits poussés : `557e608` fix ts, `75d32a5` chore bruit).
+- RAM : 7,9 Go disponibles (parallèle autorisé).
+- QA verte : lint 0 erreur, tests 360 passés (64 fichiers), tsc 0 erreur, build 115 pages, audit 0 high/critical.
+- 4 audits P1 livrés par `coord-20261230-015455-v0hf` : csv.ts (1 P1 / 3 P2 / 4 P3), devises.ts (0 / 4 / 3), openreplay.ts (3 / 4 / 5), i18n-interface.ts (0 / 3 / 4) → 4 P1 / 14 P2 / 16 P3. Tous locks libérés.
+- File `docs/coord-tasks.md` : 0 tâche `A_FAIRE` (T-001→T-021 : 17 FAIT / 4 BLOQUE). ACK COORD1 absent pour tous les enfants.
+
+### Constats racines
+- Quota OpenCode Go 5h dépassé à plusieurs reprises.
+- Ollama local `ECONNREFUSED`.
+- Modèle gratuit refusé (politique d'entraînement).
+- Shell automation refusé.
+- ACK COORD1 absent pour tous les enfants ; file vide.
+
+### Corrections
+- Nettoyage du bruit tracké (`FIX_REPORT.md`, `next-env.d.ts`) via commit `75d32a5`.
+- Correctif TypeScript via commit `557e608`.
+- 4 audits P1 livrés (lecture seule, aucun fichier `src/` modifié).
+- Commit de rapports d'audit P1 : `70fde87`.
+
+### Gate
+- Vert : lint / test / tsc / build / audit (référence aux résultats déjà obtenus, pas de re-run).
+
+### Prochaine étape
+- En attente ACK COORD1 ou nouvelle affectation. Aucune tâche `A_FAIRE` restante dans `docs/coord-tasks.md`.
+
+## Vague 2 — stabilisation coordination (COORD1, 2026-12-30T18:09:30.8189000+01:00)
+- ACK COORD1 émis (`docs/coord-log.md`).
+- Registre fusionné (`docs/coord-registry.md` ← `docs/phase1-coord-registry.md`).
+- File resynchronisée (`docs/coord-tasks.md`).
+- Directives/handoff corrigés (locks lot absents).
+- Arbitrages : T-030 = hdz4 ; T-034 = FAIT cf7f511 ; T-025/026/027 = réaffectation.

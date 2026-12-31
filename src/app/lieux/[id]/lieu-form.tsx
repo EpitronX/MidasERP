@@ -8,7 +8,13 @@ import type { lieux } from "@/db/schema-metier";
 
 type Lieu = InferSelectModel<typeof lieux>;
 
-export default function LieuForm({ lieu }: { lieu: Lieu }) {
+export default function LieuForm({
+  lieu,
+  peutSupprimer = true,
+}: {
+  lieu: Lieu;
+  peutSupprimer?: boolean;
+}) {
   const router = useRouter();
   const [nom, setNom] = useState(lieu.nom);
   const [ville, setVille] = useState(lieu.ville ?? "");
@@ -55,7 +61,11 @@ export default function LieuForm({ lieu }: { lieu: Lieu }) {
       </label>
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
-      <BoutonSuppression url={`/api/lieux/${lieu.id}`} redirectionApres="/lieux" />
+      <BoutonSuppression
+        url={`/api/lieux/${lieu.id}`}
+        redirectionApres="/lieux"
+        afficher={peutSupprimer}
+      />
     </form>
   );
 }

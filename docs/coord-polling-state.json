@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "demarrage": "2026-12-30T19:20:25.003Z",
+  "dernierCycle": "2026-12-30T19:22:06.709Z",
+  "cycles": 2,
+  "dernierCycleCorrection": 0,
+  "compteurs": {
+    "ackEmis": 2,
+    "alertes": 6,
+    "autoCorrections": 6,
+    "messagesEmis": 0,
+    "messagesEchoues": 0
+  },
+  "fileSortant": [],
+  "alertesVues": {
+    "canal:canal « polling-journal » absent : docs/coord-polling.log": "2026-12-30T19:20:25.004Z",
+    "enfants-stale": "2026-12-30T19:20:25.066Z",
+    "locks-orphelins": "2026-12-30T19:20:25.066Z",
+    "rsi-vague1-absent": "2026-12-30T19:20:25.067Z",
+    "rapport:rapport enfant manquant : docs/coord-coord-20261230-015213-m5t2-report.md (coord-20261230-015213-m5t2)": "2026-12-30T19:20:25.067Z",
+    "locks-doublons": "2026-12-30T19:22:01.199Z"
+  }
+}

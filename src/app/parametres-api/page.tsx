@@ -1,10 +1,25 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { listerMesClesApi } from "@/lib/cles-api-registre";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
 import BoutonRevocationCle from "./bouton-revocation-cle";
 
 export const dynamic = "force-dynamic";
 
 export default async function ParametresApiPage() {
+  // Garde de rôle (défense en profondeur) : métadonnées de clés API secrètes
+  // du registre central. Placée AVANT toute requête au registre.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+
+  if (!session || !estAutorise(session.role as Role, "clesApi", "lecture")) {
+    redirect("/");
+  }
+
   const cles = await listerMesClesApi();
 
   return (

@@ -8,9 +8,11 @@ type Signataire = { email: string; nomComplet: string; ancreChamp: string };
 export default function SignatureForm({
   documentId,
   statutSignature,
+  peutEditer = true,
 }: {
   documentId: string;
   statutSignature: string;
+  peutEditer?: boolean;
 }) {
   const router = useRouter();
   const [signataires, setSignataires] = useState<Signataire[]>([
@@ -59,6 +61,12 @@ export default function SignatureForm({
       return;
     }
     router.refresh();
+  }
+
+  // Sans droit d'écriture documents (MATRICE : admin + gestionnaire),
+  // aucun PATCH statutSignature ni POST signature n'est rendu.
+  if (!peutEditer) {
+    return null;
   }
 
   if (statutSignature === "non_concerne") {

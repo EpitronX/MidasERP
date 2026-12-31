@@ -5,7 +5,7 @@ import { billets } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { creerAvecAudit } from "@/lib/ecriture-auditee";
 import { notifier } from "@/lib/push";
-import { billetSchema, validerCorps } from "@/lib/validation";
+import { billetSchema, lireCorps, validerCorps } from "@/lib/validation";
 import { declencherWebhook } from "@/lib/webhooks";
 
 export async function GET(request: NextRequest) {
@@ -21,7 +21,12 @@ export async function POST(request: NextRequest) {
   const refus = verifierDroit(request, "billets", "ecriture");
   if (refus) return refus;
 
-  const validation = validerCorps(billetSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+
+  const validation = validerCorps(billetSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

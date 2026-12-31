@@ -12,9 +12,13 @@ type Contact = Pick<InferSelectModel<typeof contacts>, "id" | "nom">;
 export default function AdherentForm({
   adherent,
   contactsDisponibles,
+  peutSupprimer = true,
 }: {
   adherent?: Adherent;
   contactsDisponibles: Contact[];
+  /** Droit `adherents/suppression` évalué côté serveur (page [id]) ;
+   *  défaut `true` pour `adherents/nouveau` et tout appelant sans droit. */
+  peutSupprimer?: boolean;
 }) {
   const router = useRouter();
   const [contactId, setContactId] = useState(adherent?.contactId ?? "");
@@ -38,6 +42,9 @@ export default function AdherentForm({
         contactId: contactId || null,
         dateAdhesion,
         alerte,
+        // Le PATCH exige le numéro de version lu (verrouillage optimiste,
+        // champVersion) : on ne l'envoie qu'en édition, jamais en création.
+        ...(adherent ? { version: adherent.version } : {}),
       }),
     });
 
@@ -86,6 +93,7 @@ export default function AdherentForm({
         <BoutonSuppression
           url={`/api/adherents/${adherent.id}`}
           redirectionApres="/adherents"
+          afficher={peutSupprimer}
         />
       )}
     </form>

@@ -1,7 +1,11 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
 import {
   obtenirAvancementDiffusionPourEvenements,
   classeBadgeDiffusion,
@@ -15,6 +19,17 @@ export default async function EvenementsPage({
 }: {
   searchParams: Promise<{ archives?: string; diffusion?: string }>;
 }) {
+  // Garde de rôle (défense en profondeur, même principe que /documents) :
+  // la MATRICE est deny-by-default. Placée AVANT toute requête.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+
+  if (!session || !estAutorise(session.role as Role, "evenements", "lecture")) {
+    redirect("/");
+  }
+
   const { archives, diffusion: filtreDiffusion } = await searchParams;
   const afficherArchives = archives === "1";
   const voirRetardsSeulement = filtreDiffusion === "retard";

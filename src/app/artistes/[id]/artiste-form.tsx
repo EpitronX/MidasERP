@@ -8,7 +8,15 @@ import type { artistes } from "@/db/schema-metier";
 
 type Artiste = InferSelectModel<typeof artistes>;
 
-export default function ArtisteForm({ artiste }: { artiste: Artiste }) {
+export default function ArtisteForm({
+  artiste,
+  peutSupprimer = true,
+}: {
+  artiste: Artiste;
+  /** Droit `artistes/suppression` évalué côté serveur (page [id]) ;
+   *  défaut `true` pour tout appelant sans droit. */
+  peutSupprimer?: boolean;
+}) {
   const router = useRouter();
   const [nom, setNom] = useState(artiste.nom);
   const [email, setEmail] = useState(artiste.email ?? "");
@@ -50,7 +58,11 @@ export default function ArtisteForm({ artiste }: { artiste: Artiste }) {
       </label>
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
-      <BoutonSuppression url={`/api/artistes/${artiste.id}`} redirectionApres="/artistes" />
+      <BoutonSuppression
+        url={`/api/artistes/${artiste.id}`}
+        redirectionApres="/artistes"
+        afficher={peutSupprimer}
+      />
     </form>
   );
 }

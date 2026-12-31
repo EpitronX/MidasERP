@@ -4,7 +4,12 @@ import { db } from "@/db";
 import { questionsQuestionnaire } from "@/db/schema-metier";
 import { supprimerParId } from "@/lib/api";
 import { verifierDroit } from "@/lib/autorisation";
-import { questionQuestionnaireSchema, validerCorps } from "@/lib/validation";
+import {
+  idSchema,
+  lireCorps,
+  questionQuestionnaireSchema,
+  validerCorps,
+} from "@/lib/validation";
 
 export async function PATCH(
   request: NextRequest,
@@ -15,9 +20,23 @@ export async function PATCH(
 
   const { id, qid } = await params;
 
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
+  const qidValide = idSchema.safeParse(qid);
+  if (!qidValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
+
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+
   const validation = validerCorps(
     questionQuestionnaireSchema,
-    await request.json(),
+    lecture.corps,
   );
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
@@ -55,6 +74,15 @@ export async function DELETE(
   if (refus) return refus;
 
   const { id, qid } = await params;
+
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
+  const qidValide = idSchema.safeParse(qid);
+  if (!qidValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
 
   // Contrôle IDOR : s'assurer que la question appartient bien au questionnaire
   const [question] = await db

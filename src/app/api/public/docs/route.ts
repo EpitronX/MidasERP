@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { SCOPES_API_PUBLIQUE_DISPONIBLES } from "@/lib/api-publique-scopes";
+import { verifierDebit } from "@/lib/limiteur-api-publique";
 import {
   billetSchema,
   contactSchema,
@@ -22,14 +23,16 @@ const PARAM_CURSEUR = {
   name: "curseur",
   in: "query",
   required: false,
-  description: "Curseur opaque renvoye dans curseurSuivant par la page precedente.",
+  description:
+    "Curseur opaque renvoye dans curseurSuivant par la page precedente.",
   schema: { type: "string" },
 };
 const PARAM_CHAMPS = {
   name: "champs",
   in: "query",
   required: false,
-  description: "Liste de champs separes par des virgules (id toujours renvoye).",
+  description:
+    "Liste de champs separes par des virgules (id toujours renvoye).",
   schema: { type: "string" },
 };
 
@@ -39,7 +42,15 @@ const PARAM_CHAMPS = {
 // désynchroniserait. z.toJSONSchema est natif à Zod v4 (déjà une
 // dépendance du projet), aucune bibliothèque OpenAPI supplémentaire
 // n'est nécessaire.
-export async function GET() {
+export async function GET(request: NextRequest) {
+  // Document statique mais généré à chaque appel (z.toJSONSchema) : un
+  // débit borné évite d'en faire un amortisseur CPU anonyme.
+  const debit = verifierDebit(request, "public:docs:lecture", {
+    maxRequetes: 360,
+    fenetreMs: 60_000,
+  });
+  if (debit) return debit;
+
   const document = {
     openapi: "3.1.0",
     info: {
@@ -63,7 +74,8 @@ export async function GET() {
         jetonApiPublique: {
           type: "http",
           scheme: "bearer",
-          description: "Jeton obtenu via POST /api/cles-api/jeton (registre central), valide 1h.",
+          description:
+            "Jeton obtenu via POST /api/cles-api/jeton (registre central), valide 1h.",
         },
         signatureWebhook: {
           type: "apiKey",
@@ -91,7 +103,8 @@ export async function GET() {
             evenement: {
               type: "string",
               enum: EVENEMENTS_WEBHOOK_DISPONIBLES,
-              description: "Type de l'événement, voir /webhooks pour le détail de chacun.",
+              description:
+                "Type de l'événement, voir /webhooks pour le détail de chacun.",
             },
             horodatage: { type: "string", format: "date-time" },
             donnees: { type: "object" },
@@ -100,7 +113,8 @@ export async function GET() {
         },
         Probleme: {
           type: "object",
-          description: "Erreur RFC 7807 (content-type application/problem+json).",
+          description:
+            "Erreur RFC 7807 (content-type application/problem+json).",
           properties: {
             type: { type: "string" },
             title: { type: "string" },
@@ -112,7 +126,10 @@ export async function GET() {
         ListeEvenements: {
           type: "object",
           properties: {
-            donnees: { type: "array", items: { $ref: "#/components/schemas/Evenement" } },
+            donnees: {
+              type: "array",
+              items: { $ref: "#/components/schemas/Evenement" },
+            },
             curseurSuivant: { type: ["string", "null"] },
           },
           required: ["donnees", "curseurSuivant"],
@@ -120,7 +137,10 @@ export async function GET() {
         ListeBillets: {
           type: "object",
           properties: {
-            donnees: { type: "array", items: { $ref: "#/components/schemas/Billet" } },
+            donnees: {
+              type: "array",
+              items: { $ref: "#/components/schemas/Billet" },
+            },
             curseurSuivant: { type: ["string", "null"] },
           },
           required: ["donnees", "curseurSuivant"],
@@ -128,7 +148,10 @@ export async function GET() {
         ListeContacts: {
           type: "object",
           properties: {
-            donnees: { type: "array", items: { $ref: "#/components/schemas/Contact" } },
+            donnees: {
+              type: "array",
+              items: { $ref: "#/components/schemas/Contact" },
+            },
             curseurSuivant: { type: ["string", "null"] },
           },
           required: ["donnees", "curseurSuivant"],
@@ -136,7 +159,10 @@ export async function GET() {
         ListeLieux: {
           type: "object",
           properties: {
-            donnees: { type: "array", items: { $ref: "#/components/schemas/Lieu" } },
+            donnees: {
+              type: "array",
+              items: { $ref: "#/components/schemas/Lieu" },
+            },
             curseurSuivant: { type: ["string", "null"] },
           },
           required: ["donnees", "curseurSuivant"],
@@ -163,7 +189,10 @@ export async function GET() {
               description: "Liste des événements",
               content: {
                 "application/json": {
-                  schema: { type: "array", items: { $ref: "#/components/schemas/Evenement" } },
+                  schema: {
+                    type: "array",
+                    items: { $ref: "#/components/schemas/Evenement" },
+                  },
                 },
               },
             },
@@ -175,7 +204,9 @@ export async function GET() {
           requestBody: {
             required: true,
             content: {
-              "application/json": { schema: { $ref: "#/components/schemas/Evenement" } },
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Evenement" },
+              },
             },
           },
           responses: { "201": { description: "Événement créé" } },
@@ -190,7 +221,10 @@ export async function GET() {
               description: "Liste des lieux",
               content: {
                 "application/json": {
-                  schema: { type: "array", items: { $ref: "#/components/schemas/Lieu" } },
+                  schema: {
+                    type: "array",
+                    items: { $ref: "#/components/schemas/Lieu" },
+                  },
                 },
               },
             },
@@ -206,7 +240,10 @@ export async function GET() {
               description: "Liste des billets",
               content: {
                 "application/json": {
-                  schema: { type: "array", items: { $ref: "#/components/schemas/Billet" } },
+                  schema: {
+                    type: "array",
+                    items: { $ref: "#/components/schemas/Billet" },
+                  },
                 },
               },
             },
@@ -218,7 +255,9 @@ export async function GET() {
           requestBody: {
             required: true,
             content: {
-              "application/json": { schema: { $ref: "#/components/schemas/Billet" } },
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Billet" },
+              },
             },
           },
           responses: { "201": { description: "Billet créé" } },
@@ -233,7 +272,10 @@ export async function GET() {
               description: "Liste des contacts",
               content: {
                 "application/json": {
-                  schema: { type: "array", items: { $ref: "#/components/schemas/Contact" } },
+                  schema: {
+                    type: "array",
+                    items: { $ref: "#/components/schemas/Contact" },
+                  },
                 },
               },
             },
@@ -243,7 +285,8 @@ export async function GET() {
       "/demandes-amelioration": {
         post: {
           summary: "Signaler une demande de mise à jour ou d'amélioration",
-          description: "Ouvert à toute clé API valide, quel que soit son scope.",
+          description:
+            "Ouvert à toute clé API valide, quel que soit son scope.",
           security: [{ jetonApiPublique: [] }],
           requestBody: {
             required: true,
@@ -267,7 +310,11 @@ export async function GET() {
             {
               name: "tri",
               in: "query",
-              schema: { type: "string", enum: ["date", "-date", "nom", "-nom"], default: "-date" },
+              schema: {
+                type: "string",
+                enum: ["date", "-date", "nom", "-nom"],
+                default: "-date",
+              },
             },
           ],
           responses: {
@@ -290,7 +337,9 @@ export async function GET() {
           requestBody: {
             required: true,
             content: {
-              "application/json": { schema: { $ref: "#/components/schemas/Evenement" } },
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Evenement" },
+              },
             },
           },
           responses: {
@@ -312,14 +361,20 @@ export async function GET() {
             {
               name: "tri",
               in: "query",
-              schema: { type: "string", enum: ["dateAchat", "-dateAchat"], default: "-dateAchat" },
+              schema: {
+                type: "string",
+                enum: ["dateAchat", "-dateAchat"],
+                default: "-dateAchat",
+              },
             },
           ],
           responses: {
             "200": {
               description: "Page de billets",
               content: {
-                "application/json": { schema: { $ref: "#/components/schemas/ListeBillets" } },
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ListeBillets" },
+                },
               },
             },
             "400": { $ref: "#/components/responses/ErreurProbleme" },
@@ -333,7 +388,9 @@ export async function GET() {
           requestBody: {
             required: true,
             content: {
-              "application/json": { schema: { $ref: "#/components/schemas/Billet" } },
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Billet" },
+              },
             },
           },
           responses: {
@@ -366,7 +423,9 @@ export async function GET() {
             "200": {
               description: "Page de contacts",
               content: {
-                "application/json": { schema: { $ref: "#/components/schemas/ListeContacts" } },
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ListeContacts" },
+                },
               },
             },
             "400": { $ref: "#/components/responses/ErreurProbleme" },
@@ -397,7 +456,9 @@ export async function GET() {
             "200": {
               description: "Page de lieux",
               content: {
-                "application/json": { schema: { $ref: "#/components/schemas/ListeLieux" } },
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ListeLieux" },
+                },
               },
             },
             "400": { $ref: "#/components/responses/ErreurProbleme" },
@@ -409,7 +470,8 @@ export async function GET() {
       "/v1/demandes-amelioration": {
         post: {
           summary: "Signaler une demande de mise à jour ou d'amélioration (v1)",
-          description: "Ouvert à toute clé API valide, quel que soit son scope.",
+          description:
+            "Ouvert à toute clé API valide, quel que soit son scope.",
           security: [{ jetonApiPublique: [] }],
           requestBody: {
             required: true,
@@ -456,11 +518,16 @@ export async function GET() {
           security: [{ signatureWebhook: [] }],
           requestBody: {
             content: {
-              "application/json": { schema: { $ref: "#/components/schemas/EvenementWebhook" } },
+              "application/json": {
+                schema: { $ref: "#/components/schemas/EvenementWebhook" },
+              },
             },
           },
           responses: {
-            "200": { description: "Accusé de réception (tout code hors 2xx déclenche un réessai)" },
+            "200": {
+              description:
+                "Accusé de réception (tout code hors 2xx déclenche un réessai)",
+            },
           },
         },
       },
@@ -470,11 +537,16 @@ export async function GET() {
           security: [{ signatureWebhook: [] }],
           requestBody: {
             content: {
-              "application/json": { schema: { $ref: "#/components/schemas/EvenementWebhook" } },
+              "application/json": {
+                schema: { $ref: "#/components/schemas/EvenementWebhook" },
+              },
             },
           },
           responses: {
-            "200": { description: "Accusé de réception (tout code hors 2xx déclenche un réessai)" },
+            "200": {
+              description:
+                "Accusé de réception (tout code hors 2xx déclenche un réessai)",
+            },
           },
         },
       },

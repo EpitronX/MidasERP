@@ -3,7 +3,11 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { parametresEntite } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
-import { parametresEntiteSchema, validerCorps } from "@/lib/validation";
+import {
+  lireCorps,
+  parametresEntiteSchema,
+  validerCorps,
+} from "@/lib/validation";
 
 // Singleton (une seule ligne) : l'entité juridique de l'association, qui
 // sert aussi d'« entité facturante » affichée sur les PDF générés (D2 :
@@ -24,7 +28,11 @@ export async function PATCH(request: NextRequest) {
   const refus = verifierDroit(request, "parametresEntite", "ecriture");
   if (refus) return refus;
 
-  const validation = validerCorps(parametresEntiteSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+  const validation = validerCorps(parametresEntiteSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

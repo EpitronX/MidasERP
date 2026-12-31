@@ -46,7 +46,7 @@ const dbMock = db as unknown as {
 };
 
 const SLUG = "module-signale";
-const SIGNALEMENT_ID = "22222222-2222-2222-2222-222222222222";
+const SIGNALEMENT_ID = "550e8400-e29b-41d4-a716-446655440000";
 const USER_ID = "33333333-3333-3333-3333-333333333333";
 
 function creerRequest(corps?: unknown): NextRequest {

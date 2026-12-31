@@ -4,7 +4,7 @@ import { supprimerParId } from "@/lib/api";
 import { obtenirSession, verifierDroit } from "@/lib/autorisation";
 import { modifierAvecAudit, reponseConflitVersion } from "@/lib/ecriture-auditee";
 import { clauseResponsable } from "@/lib/rls";
-import { artisteSchema, champVersion, validerCorps } from "@/lib/validation";
+import { artisteSchema, champVersion, idSchema, lireCorps, validerCorps } from "@/lib/validation";
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const refus = verifierDroit(request, "artistes", "ecriture");
@@ -12,7 +12,16 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   const { id } = await params;
 
-  const validation = validerCorps(artisteSchema.extend(champVersion), await request.json());
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
+
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+  const validation = validerCorps(artisteSchema.extend(champVersion), lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
@@ -45,5 +54,9 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
   return supprimerParId(request, "artistes", artistes, id);
 }

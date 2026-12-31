@@ -12,9 +12,13 @@ type AdherentOption = { id: string; nom: string };
 export default function CotisationForm({
   cotisation,
   adherentsDisponibles,
+  // Détail [id] : false pour non-admin ; pages `nouveau` (pas de suppression)
+  // n'omettent rien grâce au défaut true.
+  peutSupprimer = true,
 }: {
   cotisation?: Cotisation;
   adherentsDisponibles: AdherentOption[];
+  peutSupprimer?: boolean;
 }) {
   const router = useRouter();
   const [adherentId, setAdherentId] = useState(cotisation?.adherentId ?? "");
@@ -44,6 +48,9 @@ export default function CotisationForm({
         annee: Number(annee),
         montant: montant ? Number(montant) : undefined,
         datePaiement: datePaiement || null,
+        // PATCH : champVersion (validation.ts) exige le numéro de version lu,
+        // pour le verrouillage optimiste — absent → 400 systématique.
+        ...(cotisation ? { version: cotisation.version } : {}),
       }),
     });
 
@@ -109,6 +116,7 @@ export default function CotisationForm({
         <BoutonSuppression
           url={`/api/cotisations/${cotisation.id}`}
           redirectionApres="/cotisations"
+          afficher={peutSupprimer}
         />
       )}
     </form>

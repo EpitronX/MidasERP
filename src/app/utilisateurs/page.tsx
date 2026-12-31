@@ -1,11 +1,28 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { ne } from "drizzle-orm";
 import { db } from "@/db";
 import { utilisateurs } from "@/db/schema-metier";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function UtilisateursPage() {
+  // Garde de rôle (défense en profondeur, même principe que /pilotage) :
+  // la MATRICE réserve la table `utilisateurs` à l'administrateur seul
+  // (PII : e-mails, rôles). Placée AVANT toute requête DB — un rôle non
+  // autorisé ne doit même pas recevoir la liste des comptes.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+
+  if (!session || !estAutorise(session.role as Role, "utilisateurs", "lecture")) {
+    redirect("/");
+  }
+
   const liste = await db
     .select({
       id: utilisateurs.id,

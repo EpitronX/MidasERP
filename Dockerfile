@@ -82,8 +82,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # pièces jointes du chatter) : doivent exister et appartenir à
 # l'utilisateur non root pour que chaque volume hérite des bonnes
 # permissions à sa création.
-RUN mkdir -p public/uploads stockage/documents stockage/chatter \
-  && chown -R nextjs:nodejs public/uploads stockage
+RUN mkdir -p public/uploads stockage/documents stockage/chatter wasm-modules \
+  && chown -R nextjs:nodejs public/uploads stockage wasm-modules
 USER nextjs
 
 EXPOSE 3000

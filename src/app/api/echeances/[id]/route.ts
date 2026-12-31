@@ -38,6 +38,14 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     dateEcheance: d.dateEcheance,
     montant: d.montant?.toString() ?? null,
     alerte: d.alerte ?? false,
+    // T-041 : champs du prévisionnel écrits uniquement s'ils sont
+    // présents dans le PATCH (sens/recurrence/actif) — un PATCH partiel
+    // ne doit ni réactiver une échéance ni changer son sens par
+    // inadvertance ; `null` sur recurrence reste une valeur explicite
+    // ("échéance ponctuelle").
+    ...(d.sens !== undefined ? { sens: d.sens } : null),
+    ...(d.recurrence !== undefined ? { recurrence: d.recurrence } : null),
+    ...(d.actif !== undefined ? { actif: d.actif } : null),
   });
 
   if (resultat.statut === "introuvable") {

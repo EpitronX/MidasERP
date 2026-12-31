@@ -82,6 +82,12 @@ services:
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-midaserp}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-}
       MINIO_BUCKET_DOCUMENTS: ${MINIO_BUCKET_DOCUMENTS:-documents}
+      # Quotas GED par palier (src/lib/documents-stockage.ts) : taille
+      # maximale par fichier (Mo, défaut 10) et nombre de documents actifs
+      # (absent = illimité). Valeur vide = défauts conservés ; voir
+      # .env.example et scripts/provisionner-client.sh.
+      PLAFOND_DOCUMENTS_MO: ${PLAFOND_DOCUMENTS_MO:-}
+      PLAFOND_DOCUMENTS_NOMBRE: ${PLAFOND_DOCUMENTS_NOMBRE:-}
     volumes:
       # Fichiers uploadés (photos des pages publiques), persistés hors de
       # l'image : survit à un redéploiement/rebuild du conteneur. Reste sur

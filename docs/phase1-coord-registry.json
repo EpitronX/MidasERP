@@ -1,0 +1,389 @@
+[
+  {
+    "id": "coord-20261230-163000-a9f2",
+    "timestamp": "2026-12-30T01:12:56.7541140+01:00",
+    "status": "actif",
+    "mission": "Enregistrement + prise première tâche A_FAIRE non verrouillée (audit P1 lecture seule)",
+    "report": "docs/coord-20261230-163000-a9f2-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T01:12:56+01:00"
+  },
+  {
+    "id": "coord-20261230-001536-brba",
+    "timestamp": "2026-12-30T00:15:36Z",
+    "status": "actif",
+    "mission": "audit P1 lecture seule",
+    "report": "docs/coord-coord-20261230-001536-brba-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T00:15:36Z"
+  },
+  {
+    "id": "coord-20261230-011455-qmcj",
+    "timestamp": "2026-12-30T01:14:55.2892694+01:00",
+    "status": "actif â€” actif (ACK COORD1 émis) (ACK émis, mission non validÃ©e)",
+    "mission": "Child Coordinator â€” enregistrement puis premiÃ¨re tÃ¢che A_FAIRE non verrouillÃ©e de docs/phase1-coord-tasks.md, audit P1 lecture seule 1 fichier/agent",
+    "report": "docs/coord-coord-20261230-011455-qmcj-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T01:14:55+01:00"
+  },
+  {
+    "id": "coord-20261230-011719-310d",
+    "timestamp": "2026-12-30T00:21:31Z",
+    "status": "libre",
+    "mission": "terminÃ© â€” audit P1 lecture seule src/lib/validation.ts livrÃ© (3 P1 / 6 P2 / 7 P3) ; ACK COORD1 émis",
+    "report": "docs/coord-coord-20261230-011719-310d-report.md",
+    "lock": "- (libéré)",
+    "lastUpdate": "2026-12-30T00:40:52Z"
+  },
+  {
+    "id": "coord-20261230-012045-p90f",
+    "timestamp": "2026-12-30T00:20:45Z",
+    "status": "actif",
+    "mission": "en attente de tâche",
+    "report": "docs/coord-coord-20261230-012045-p90f-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T00:20:45Z"
+  },
+  {
+    "id": "coord-20261230-012118-m4k7",
+    "timestamp": "2026-12-30T01:23:04.4992417+01:00",
+    "status": "actif â€” actif (ACK COORD1 émis) (ACK émis, mission non validÃ©e)",
+    "mission": "Enregistrement + prise première tâche A_FAIRE non verrouillée (audit P1 lecture seule)",
+    "report": "docs/coord-coord-20261230-012118-m4k7-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T01:23:04+01:00"
+  },
+  {
+    "id": "coord-20261230-012939-z4a4",
+    "timestamp": "2026-12-30T01:31:26+01:00",
+    "status": "actif",
+    "mission": "Audit P1 lecture seule (0 tÃ¢che A_FAIRE dispo â€” en attente)",
+    "report": "docs/coord-coord-20261230-012939-z4a4-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T01:31:26+01:00"
+  },
+  {
+    "id": "coord-20261230-140512-a1b2",
+    "timestamp": "",
+    "status": "actif",
+    "mission": "Mission 1",
+    "report": "Rapport initial",
+    "lock": "lock -",
+    "lastUpdate": ""
+  },
+  {
+    "id": "coord-20261230-002801-v8pj",
+    "timestamp": "2026-12-30T01:30:57+01:00",
+    "status": "actif â€” actif (ACK COORD1 émis) (ACK émis, mission non validÃ©e)",
+    "mission": "Enregistrement + prise première tâche A_FAIRE non verrouillée (audit P1 lecture seule)",
+    "report": "docs/coord-coord-20261230-002801-v8pj-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T01:30:57+01:00"
+  },
+  {
+    "id": "coord-20261230-013608-gqef",
+    "timestamp": "2026-12-30T01:36:08.4337134+01:00",
+    "status": "actif",
+    "mission": "reprise P1",
+    "report": "docs/coord-20261230-013608-gqef-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T01:36:08.4337134+01:00"
+  },
+  {
+    "id": "coord-20261230-013937-LxHq",
+    "timestamp": "2026-12-30T01:39:37.6960208+01:00",
+    "status": "actif",
+    "mission": "Audit P1 lecture seule â€” en attente de tÃ¢che",
+    "report": "docs/coord-20261230-013937-LxHq-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T01:39:37.6960208+01:00"
+  },
+  {
+    "id": "-",
+    "timestamp": "-",
+    "status": "-",
+    "mission": "-",
+    "report": "-",
+    "lock": "-",
+    "lastUpdate": "-"
+  },
+  {
+    "id": "coord-20261230-014315-Wdr6",
+    "timestamp": "2026-12-30T01:44:47+01:00",
+    "status": "actif â€” actif (ACK COORD1 émis) (ACK émis, mission non validÃ©e)",
+    "mission": "Enregistrement + première tâche A_FAIRE (audit P1 lecture seule)",
+    "report": "docs/coord-coord-20261230-014315-Wdr6-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T01:44:47+01:00"
+  },
+  {
+    "id": "coord-20261230-004816-k7f2",
+    "timestamp": "2026-12-30T00:48:16Z",
+    "status": "actif - veille : ACK COORD1 émis, file 0 tache A_FAIRE disponible (T-018/T-019/T-020 FAIT ; T-021 EN_COURS w4n7)",
+    "mission": "Enregistrement + première tâche A_FAIRE (audit P1 lecture seule)",
+    "report": "docs/coord-coord-20261230-004816-k7f2-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T02:35:22+01:00"
+  },
+  {
+    "id": "coord-20261230-015213-m5t2",
+    "timestamp": "2026-12-30T01:52:45+01:00",
+    "status": "actif — 4 cibles traitées (2 audits + 2 déjà couvertes), actif (ACK COORD1 émis)",
+    "mission": "audit P1 livré : src/app/api/sav/tickets/[id]/route.ts",
+    "report": "docs/coord-coord-20261230-015213-m5t2-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T12:51:51.5769054+01:00"
+  },
+  {
+    "id": "coord-20261230-005219-77u4",
+    "timestamp": "2026-12-30T00:52Z",
+    "status": "actif",
+    "mission": "Reprise Child Coordinator",
+    "report": "docs/coord-coord-20261230-005219-77u4-report.md",
+    "lock": "- (libéré)",
+    "lastUpdate": "2026-12-30T00:52Z"
+  },
+  {
+    "id": "coord-20261230-015321-2983",
+    "timestamp": "2026-12-30T01:54:01+01:00",
+    "status": "actif",
+    "mission": "audit P1 lecture seule (reprise)",
+    "report": "docs/coord-coord-20261230-015321-2983-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T01:54:01+01:00"
+  },
+  {
+    "id": "coord-20261230-004853-y9ra",
+    "timestamp": "2026-12-30T00:55:47Z",
+    "status": "actif â†’ actif (ACK COORD1 émis) (ACK émis, mission non validÃ©e) ; 3 audits P1 livrÃ©s (upload 2P1/3P2/3P3, wasm 0P1/5P2/5P3, store commandes 2P1/2P2/3P3/3Info), locks libÃ©rÃ©s",
+    "mission": "Enregistrement + première tâche A_FAIRE non verrouillée (audit P1 lecture seule)",
+    "report": "docs/coord-coord-20261230-004853-y9ra-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T12:44:22+01:00"
+  },
+  {
+    "id": "coord-20261230-014900-w4n7",
+    "timestamp": "2026-12-30T01:49:00+01:00",
+    "status": "actif â€” actif (ACK COORD1 émis) (ACK émis, mission non validÃ©e)",
+    "mission": "Enregistrement + prise première tâche A_FAIRE non verrouillée (audit P1 lecture seule)",
+    "report": "docs/coord-coord-20261230-014900-w4n7-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T01:49:00+01:00"
+  },
+  {
+    "id": "coord-20261230-015200-h4d9",
+    "timestamp": "2026-12-30T01:52:00+01:00",
+    "status": "actif - actif (ACK COORD1 émis) (ACK émis, mission non validÃ©e)",
+    "mission": "Enregistrement + prise première tâche A_FAIRE non verrouillée (audit P1 lecture seule)",
+    "report": "docs/coord-coord-20261230-015200-h4d9-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T01:52:00+01:00"
+  },
+  {
+    "id": "coord-20261230-015556-9310",
+    "timestamp": "2026-12-30T03:05:06+01:00",
+    "status": "terminÃ© â€” audit P1 `src/lib/universign.ts` livrÃ© (1 P1, 3 P2, 6 P3), cible libre confirmÃ©e, lock libÃ©rÃ©, zones T-004/T-005 lues en contexte et signalÃ©es pour arbitrage, ACK COORD1 émis signalÃ© (bloc factuel dans le rapport)",
+    "mission": "Audit P1 lecture seule `src/lib/universign.ts`",
+    "report": "docs/coord-coord-20261230-015556-9310-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T03:05:06+01:00"
+  },
+  {
+    "id": "coord-20261230-015524-dkfe",
+    "timestamp": "2026-12-30T01:55:24+01:00",
+    "status": "actif â€” audit P1 livrÃ©, actif (ACK COORD1 émis) (ACK émis, mission non validÃ©e)",
+    "mission": "Audit P1 repli livré : modules-actifs/[slug]/executer (2 P1/3 P2/3 P3)",
+    "report": "docs/coord-coord-20261230-015524-dkfe-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T02:23:57+01:00"
+  },
+  {
+    "id": "coord-20261230-014651-r3x9",
+    "timestamp": "2026-12-30T01:46:51+01:00",
+    "status": "libre â€” actif (ACK COORD1 émis)",
+    "mission": "Enregistrement + audit P1 lecture seule T-017",
+    "report": "docs/coord-coord-20261230-014651-r3x9-report.md",
+    "lock": "- (libéré)",
+    "lastUpdate": "2026-12-30T02:50:00+01:00 â€” session close, 5 P1 livrÃ©s, ACK absent"
+  },
+  {
+    "id": "coord-20261230-020354-r9en",
+    "timestamp": "2026-12-30T01:03:54Z",
+    "status": "actif - actif (ACK COORD1 émis) (audits proxy/paiements/limiteur/csv/audit FAIT)",
+    "mission": "Enregistrement + audit P1 lecture seule (repli)",
+    "report": "docs/coord-coord-20261230-020354-r9en-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T03:00:00Z"
+  },
+  {
+    "id": "coord-20261230-010218-f7e6",
+    "timestamp": "2026-12-30T01:05:36Z",
+    "status": "actif",
+    "mission": "En attente assignation tÃ¢che â€” audit P1 lecture seule",
+    "report": "docs/coord-coord-20261230-010218-f7e6-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T01:05:36Z"
+  },
+  {
+    "id": "-",
+    "timestamp": "-",
+    "status": "-",
+    "mission": "-",
+    "report": "-",
+    "lock": "-",
+    "lastUpdate": "-"
+  },
+  {
+    "id": "coord-20261230-010236-bng9",
+    "timestamp": "2026-12-30T01:02:36Z",
+    "status": "actif",
+    "mission": "Reprise Child Coordinator â€” enregistrement puis audit P1 lecture seule",
+    "report": "docs/phase1-heartbeat-coord-20261230-010236-bng9.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T02:08:25+01:00"
+  },
+  {
+    "id": "coord-20261230-025001-9hol",
+    "timestamp": "2026-12-30T02:50:01+01:00",
+    "status": "actif (en attente ACK)",
+    "mission": "audit P1 lecture seule src/lib/api.ts â€” FAIT (rapport livrÃ©)",
+    "report": "docs/coord-coord-20261230-025001-9hol-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T03:09:56+01:00"
+  },
+  {
+    "id": "coord-20261230-024941-lcln",
+    "timestamp": "2026-12-30T01:49:41.984Z",
+    "status": "actif",
+    "mission": "audit P1 en attente de confirmation COORD1",
+    "report": "docs/coord-20261230-024941-lcln-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T01:49:41.984Z"
+  },
+  {
+    "id": "coord-20261230-014917-e9ad",
+    "timestamp": "2026-12-30T01:49:17Z",
+    "status": "actif",
+    "mission": "en attente de tâche / audit P1 lecture seule",
+    "report": "docs/coord-coord-20261230-014917-e9ad-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T01:49:17Z"
+  },
+  {
+    "id": "coord-20261230-014840-s52k",
+    "timestamp": "2026-12-30T01:48:40.946Z",
+    "status": "actif",
+    "mission": "3 audits P1 livres (registre-cache, modules-client, ged-activation - 1 P1), 3 questions COORD1, ACK absent",
+    "report": "docs/coord-20261230-014840-s52k-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T02:35:00.000Z"
+  },
+  {
+    "id": "coord-20261230-025006-m3d7",
+    "timestamp": "2026-12-30T02:50:06+01:00",
+    "status": "actif - actif (ACK COORD1 émis) (ACK émis, mission non validÃ©e)",
+    "mission": "Enregistrement + audit P1 lecture seule (repli, file sans A_FAIRE)",
+    "report": "docs/coord-coord-20261230-025006-m3d7-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T02:50:06+01:00"
+  },
+  {
+    "id": "coord-20261230-024925-m3r9",
+    "timestamp": "2026-12-30T02:56:20+01:00",
+    "status": "actif - actif (ACK COORD1 émis)",
+    "mission": "Enregistrement + première tâche A_FAIRE (repli audit P1 src/lib/registre-cache.ts)",
+    "report": "docs/coord-coord-20261230-024925-m3r9-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T02:56:20+01:00"
+  },
+  {
+    "id": "coord-20261230-014953-22s8",
+    "timestamp": "2026-12-30T01:49:53Z",
+    "status": "actif — audits P1 livrés : api-publique-v1.ts (0 P1/1 P2/6 P3) + rbac-middleware.ts (0 P1/2 P2/5 P3) ; locks libérés ; EN_ATTENTE_ACK COORD1 (absent)",
+    "mission": "Enregistrement + prise première tâche A_FAIRE non verrouillée (audit P1 lecture seule) ; file 0 A_FAIRE",
+    "report": "docs/coord-coord-20261230-014953-22s8-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T11:48:00Z"
+  },
+  {
+    "id": "coord-20261230-014927-l79q",
+    "timestamp": "2026-12-30T01:56:18Z",
+    "status": "actif — audit P1 livré, actif (ACK COORD1 émis)",
+    "mission": "Audit P1 lecture seule chatter/[id]/pieces-jointes (2 P1/4 P2/2 P3)",
+    "report": "docs/coord-coord-20261230-014927-l79q-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T11:55:35Z"
+  },
+  {
+    "id": "coord-20261230-014953-g2xx",
+    "timestamp": "2026-12-30T01:49:53+01:00",
+    "status": "actif â€” actif (ACK COORD1 émis) (ACK émis, mission non validÃ©e)",
+    "mission": "Enregistrement + prise première tâche A_FAIRE non verrouillée (audit P1 lecture seule)",
+    "report": "docs/coord-coord-20261230-014953-g2xx-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T01:49:53+01:00"
+  },
+  {
+    "id": "coord-20261230-025258-k9t4",
+    "timestamp": "2026-12-30T01:58:28Z",
+    "status": "actif - actif (ACK COORD1 émis) (ACK émis, mission non validÃ©e)",
+    "mission": "Audit P1 lecture seule â€” file 0 tÃ¢che A_FAIRE au lancement",
+    "report": "docs/coord-coord-20261230-025258-k9t4-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T01:58:28Z"
+  },
+  {
+    "id": "coord-20261230-015455-v0hf",
+    "timestamp": "2026-12-30T01:54:55Z",
+    "status": "actif (ACK COORD1 émis) / affectation â€” 4 audits livrÃ©s",
+    "mission": "Enregistrement + prise première tâche A_FAIRE non verrouillée (audit P1 lecture seule) ; repli audit P1 src/lib/devises.ts ; audit P1 src/lib/openreplay.ts ; audit P1 src/lib/i18n-interface.ts",
+    "report": "docs/coord-20261230-015455-v0hf-report.md",
+    "lock": "- (libéré)",
+    "lastUpdate": "2026-12-30T11:47:29Z"
+  },
+  {
+    "id": "coord-20261230-015111-2qh2",
+    "timestamp": "2026-12-30T01:51:11Z",
+    "status": "actif - actif (ACK COORD1 émis) (ACK émis, mission non validÃ©e)",
+    "mission": "Enregistrement + audit P1 lecture seule (repli, file 0 A_FAIRE)",
+    "report": "docs/coord-20261230-015111-2qh2-report.md",
+    "lock": "docs/lock-audit-2qh2-licence-verifier.md",
+    "lastUpdate": "2026-12-30T02:07:23Z"
+  },
+  {
+    "id": "coord-20261230-025006-m3d7",
+    "timestamp": "2026-12-30T03:02:00+01:00",
+    "status": "actif - audit P1 src/lib/api.ts livrÃ© (0 P1/0 P2/3 P3/5 Info), lock libÃ©rÃ©, actif (ACK COORD1 émis)",
+    "mission": "audit P1 lecture seule src/lib/api.ts (repli)",
+    "report": "docs/coord-coord-20261230-025006-m3d7-report.md",
+    "lock": "- (libéré)",
+    "lastUpdate": "2026-12-30T03:02:00+01:00"
+  },
+  {
+    "id": "coord-20261230-024941-lcln",
+    "timestamp": "2026-12-30T01:49:41.984Z",
+    "status": "actif",
+    "mission": "audit P1 autorisation.ts livré, en attente ACK et tâche",
+    "report": "docs/coord-20261230-024941-lcln-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T11:38:32.527Z"
+  },
+  {
+    "id": "coord-20261230-014953-g2xx",
+    "timestamp": "2026-12-30T11:38:45Z",
+    "status": "actif â€” audit P1 livrÃ©, actif (ACK COORD1 émis) (mission non validÃ©e)",
+    "mission": "audit P1 lecture seule src/app/api/cotisations/[id]/route.ts (1 P1/4 P2/6 P3)",
+    "report": "docs/coord-coord-20261230-014953-g2xx-report.md",
+    "lock": "- (libéré)",
+    "lastUpdate": "2026-12-30T11:38:45Z"
+  },
+  {
+    "id": "coord-20261230-014927-l79q",
+    "timestamp": "2026-12-30T01:56:18Z",
+    "status": "actif - audit P1 livre, en attente ACK COORD1 (sans ACK, mission non validee)",
+    "mission": "Audit P1 lecture seule cotisations/route (3 P1/1 P2/3 P3)",
+    "report": "docs/coord-coord-20261230-014927-l79q-report.md",
+    "lock": "-",
+    "lastUpdate": "2026-12-30T12:29:04Z"
+  }
+]

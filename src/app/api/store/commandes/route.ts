@@ -9,7 +9,11 @@ import {
 } from "@/db/schema";
 import { verifierDroit } from "@/lib/autorisation";
 import { creerAvecAudit } from "@/lib/ecriture-auditee";
-import { commandeModuleSchema, validerCorps } from "@/lib/validation";
+import {
+  commandeModuleSchema,
+  lireCorps,
+  validerCorps,
+} from "@/lib/validation";
 
 // Commandes de modules (store.midaserp) : appel serveur à serveur depuis le
 // conteneur d'un client (D13), client identifié par clientId en query param
@@ -48,7 +52,15 @@ export async function POST(request: NextRequest) {
     return refus;
   }
 
-  const validation = validerCorps(commandeModuleSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json(
+      { error: lecture.erreur },
+      { status: lecture.statut },
+    );
+  }
+
+  const validation = validerCorps(commandeModuleSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

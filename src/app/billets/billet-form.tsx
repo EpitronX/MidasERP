@@ -15,10 +15,14 @@ export default function BilletForm({
   billet,
   evenementsDisponibles,
   contactsDisponibles,
+  peutSupprimer = true,
 }: {
   billet?: Billet;
   evenementsDisponibles: Evenement[];
   contactsDisponibles: Contact[];
+  /** Droit `billets/suppression` évalué côté serveur (page [id]) ;
+   *  défaut `true` pour `billets/nouveau` et tout appelant sans droit. */
+  peutSupprimer?: boolean;
 }) {
   const router = useRouter();
   const [evenementId, setEvenementId] = useState(billet?.evenementId ?? "");
@@ -62,6 +66,9 @@ export default function BilletForm({
         contactId: contactId || null,
         prix: prix ? Number(prix) : undefined,
         source: source || null,
+        // La route PATCH exige `champVersion` (version lue) pour détecter une
+        // édition concurrente : on l'envoie uniquement en édition, jamais en création.
+        ...(billet ? { version: billet.version } : {}),
       }),
     });
 
@@ -149,6 +156,7 @@ export default function BilletForm({
         <BoutonSuppression
           url={`/api/billets/${billet.id}`}
           redirectionApres="/billets"
+          afficher={peutSupprimer}
         />
       )}
     </form>

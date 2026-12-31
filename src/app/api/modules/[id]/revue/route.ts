@@ -3,7 +3,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { modules, modulesVersions } from "@/db/schema";
 import { verifierDroit, obtenirSession } from "@/lib/autorisation";
-import { revueModuleSchema, validerCorps } from "@/lib/validation";
+import { idSchema, lireCorps, revueModuleSchema, validerCorps } from "@/lib/validation";
 
 // Décision de revue (administrateur du registre central) sur la dernière
 // version soumise d'un module : seule une approbation fait passer le
@@ -16,9 +16,17 @@ export async function PATCH(
   if (refus) return refus;
 
   const { id } = await params;
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
   const session = obtenirSession(request);
 
-  const validation = validerCorps(revueModuleSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+  const validation = validerCorps(revueModuleSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

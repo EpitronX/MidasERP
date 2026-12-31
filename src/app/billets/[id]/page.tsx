@@ -1,8 +1,12 @@
+import { cookies } from "next/headers";
+import { notFound, redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
-import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { db } from "@/db";
 import { billets, evenements, contacts } from "@/db/schema-metier";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
+import { idSchema } from "@/lib/validation";
 import BilletForm from "../billet-form";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +16,24 @@ export default async function BilletPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  // Garde de rôle (défense en profondeur, même principe que /documents) :
+  // la MATRICE est deny-by-default. Placée AVANT toute requête.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+
+  if (!session || !estAutorise(session.role as Role, "billets", "lecture")) {
+    redirect("/");
+  }
+
   const { id } = await params;
+
+  // Validation de l'identifiant AVANT la requête : un id non-UUID ne part
+  // pas en base (404 propre, même comportement que les routes API).
+  if (!idSchema.safeParse(id).success) {
+    notFound();
+  }
 
   const [billet] = await db
     .select()
@@ -34,6 +55,15 @@ export default async function BilletPage({
   // personnelle.
   const qrDataUrl = await QRCode.toDataURL(billet.id, { margin: 1, width: 240 });
 
+  // Le bouton de suppression dépend du droit `billets/suppression`
+  // (MATRICE deny-by-default : administrateur seul) — la suppression serveur
+  // est déjà refusée par la route API, on n'affiche pas un bouton qui échoue.
+  const peutSupprimer = estAutorise(
+    session.role as Role,
+    "billets",
+    "suppression",
+  );
+
   return (
     <main>
       <h1>Billet</h1>
@@ -41,6 +71,7 @@ export default async function BilletPage({
         billet={billet}
         evenementsDisponibles={evenementsDisponibles}
         contactsDisponibles={contactsDisponibles}
+        peutSupprimer={peutSupprimer}
       />
 
       <section>

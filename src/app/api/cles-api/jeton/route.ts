@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { clesApi } from "@/db/schema";
 import { verifierMotDePasse } from "@/lib/auth";
 import { signerJetonApiPublique } from "@/lib/jeton-api-publique";
-import { cleApiJetonSchema, validerCorps } from "@/lib/validation";
+import { cleApiJetonSchema, lireCorps, validerCorps } from "@/lib/validation";
 
 // Registre central, public (voir src/proxy.ts) : appelé directement par
 // l'outil tiers, qui n'a pas de session. L'authentification est le
@@ -13,7 +13,11 @@ import { cleApiJetonSchema, validerCorps } from "@/lib/validation";
 // secret reçu (hachage à temps constant, voir verifierMotDePasse), sans
 // répéter l'identifiant de la clé dans la requête.
 export async function POST(request: NextRequest) {
-  const validation = validerCorps(cleApiJetonSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+  const validation = validerCorps(cleApiJetonSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

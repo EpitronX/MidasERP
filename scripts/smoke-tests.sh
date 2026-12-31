@@ -367,7 +367,10 @@ tests_registre() {
 
   # Route de licence : sans clientId, la route répond 400 (elle est vivante
   # et valide son entrée). Avec un clientId inconnu, 404 (base interrogée).
-  tester "Licence /api/licence/verifier" GET "$BASE_URL/api/licence/verifier" 400 --
+  # NB : ces codes ne sont atteignables qu'AVEC l'en-tête x-cle-interne ;
+  # sans clé la route refuse d'abord en 401 (ci-dessous ; 503 = clé absente
+  # côté serveur).
+  tester "Licence /api/licence/verifier" GET "$BASE_URL/api/licence/verifier" 401 --
 
   # Modération des modules : protégée par session (proxy + MATRICE),
   # 401 = le filet d'authentification est en place.

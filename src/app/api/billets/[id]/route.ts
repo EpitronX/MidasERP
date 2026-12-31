@@ -5,13 +5,16 @@ import { billets, contacts } from "@/db/schema-metier";
 import { supprimerParId } from "@/lib/api";
 import { obtenirSession, verifierDroit } from "@/lib/autorisation";
 import { modifierAvecAudit, reponseConflitVersion } from "@/lib/ecriture-auditee";
-import { billetSchema, champVersion, validerCorps } from "@/lib/validation";
+import { billetSchema, champVersion, idSchema, lireCorps, validerCorps } from "@/lib/validation";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const refus = verifierDroit(request, "billets", "lecture");
   if (refus) return refus;
 
   const { id } = await params;
+  if (!idSchema.safeParse(id).success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
   const session = obtenirSession(request);
   const estAdminOuGestionnaire =
     session?.role === "administrateur" || session?.role === "gestionnaire";
@@ -47,8 +50,16 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (refus) return refus;
 
   const { id } = await params;
+  if (!idSchema.safeParse(id).success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
 
-  const validation = validerCorps(billetSchema.extend(champVersion), await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+
+  const validation = validerCorps(billetSchema.extend(champVersion), lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
@@ -102,6 +113,9 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  if (!idSchema.safeParse(id).success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
 
   // Contrôle d'accès par ligne (IDOR) avant suppression
   const [billetExistant] = await db

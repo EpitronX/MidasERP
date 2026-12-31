@@ -1,5 +1,9 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { connecteursProspection } from "@/db/schema-metier";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
 import ConnecteurProspectionForm from "./connecteur-prospection-form";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +30,21 @@ const CANAUX = [
 ];
 
 export default async function ParametresProspectionPage() {
+  // Garde de rôle (défense en profondeur, même principe que /documents) :
+  // identifiants de comptes personnels (mail/Insta/WhatsApp) = PII/secrets.
+  // Placée AVANT toute requête DB.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+
+  if (
+    !session ||
+    !estAutorise(session.role as Role, "connecteursProspection", "lecture")
+  ) {
+    redirect("/");
+  }
+
   // Jamais le secret chiffré, même côté rendu serveur de cette page.
   const connecteurs = await db
     .select({

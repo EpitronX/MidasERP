@@ -26,10 +26,14 @@ export default function QuestionnaireBuilder({
   questionnaire,
   questionsInitiales,
   lienReponse,
+  peutSupprimer = true,
 }: {
   questionnaire: Questionnaire;
   questionsInitiales: Question[];
   lienReponse: string;
+  /** Droit `questionnaires/suppression` évalué côté serveur (page [id]) ;
+   *  défaut `true` pour tout appelant sans droit. */
+  peutSupprimer?: boolean;
 }) {
   const router = useRouter();
   const [statut, setStatut] = useState(questionnaire.statut);
@@ -220,6 +224,7 @@ export default function QuestionnaireBuilder({
         redirectionApres="/questionnaires"
         libelle="Supprimer le questionnaire"
         confirmation="Supprimer ce questionnaire et toutes ses réponses ?"
+        afficher={peutSupprimer}
       />
     </div>
   );

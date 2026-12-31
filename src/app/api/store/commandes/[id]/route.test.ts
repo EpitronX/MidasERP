@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   select: vi.fn(),
   update: vi.fn(),
   supprimerAvecAudit: vi.fn(),
+  obtenirStripe: vi.fn(),
 }));
 
 vi.mock("@/lib/autorisation", () => ({
@@ -30,8 +31,11 @@ vi.mock("@/db", () => ({
 vi.mock("@/lib/ecriture-auditee", () => ({
   supprimerAvecAudit: mocks.supprimerAvecAudit,
 }));
+vi.mock("@/lib/stripe", () => ({
+  obtenirStripe: mocks.obtenirStripe,
+}));
 
-import { GET } from "./route";
+import { GET, PATCH } from "./route";
 
 // --- Helpers -----------------------------------------------------------------
 const CLIENT_ID = "11111111-1111-1111-1111-111111111111";
@@ -169,5 +173,167 @@ describe("GET /api/store/commandes/[id]", () => {
 
     expect(reponse.status).toBe(404);
     expect(await reponse.json()).toEqual({ error: "Commande introuvable" });
+  });
+});
+
+describe("PATCH /api/store/commandes/[id]", () => {
+  const PARAMS = { params: Promise.resolve({ id: COMMANDE_ID }) };
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    // Par defaut : droit d'ecriture accorde (la MATRICE est testee dans
+    // autorisation.test.ts, ici on teste la preuve de paiement).
+    mocks.verifierDroit.mockReturnValue(null);
+  });
+
+  it("applique verifierDroit en premier et ne touche pas a la base sans droit", async () => {
+    mocks.verifierDroit.mockReturnValue(
+      NextResponse.json({ error: "Non autorise" }, { status: 403 }),
+    );
+
+    const reponse = await PATCH(
+      creerRequest(undefined, { statut: "payee", stripeSessionId: "cs_test_1" }),
+      PARAMS,
+    );
+
+    expect(reponse.status).toBe(403);
+    expect(mocks.select).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("refuse (400) le passage a payee sans preuve Stripe", async () => {
+    mocks.select.mockReturnValue(
+      construireChaine([
+        { id: COMMANDE_ID, statut: "en_attente", stripeSessionId: null },
+      ]),
+    );
+
+    const reponse = await PATCH(
+      creerRequest(undefined, { statut: "payee" }),
+      PARAMS,
+    );
+
+    expect(reponse.status).toBe(400);
+    const corps = await reponse.json();
+    expect(corps.error).toMatch(/preuve de paiement Stripe requise/);
+    // Ni appel Stripe, ni mise a jour : la commande reste en_attente.
+    expect(mocks.obtenirStripe).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("refuse (409) payee si la session Stripe n'est ni payee ni rattachee a la commande", async () => {
+    mocks.select.mockReturnValue(
+      construireChaine([
+        { id: COMMANDE_ID, statut: "en_attente", stripeSessionId: null },
+      ]),
+    );
+    const retrieve = vi.fn().mockResolvedValue({
+      metadata: { commandeModuleId: "33333333-3333-3333-3333-333333333333" },
+      payment_status: "unpaid",
+    });
+    mocks.obtenirStripe.mockReturnValue({
+      checkout: { sessions: { retrieve } },
+    });
+
+    const reponse = await PATCH(
+      creerRequest(undefined, { statut: "payee", stripeSessionId: "cs_test_2" }),
+      PARAMS,
+    );
+
+    expect(reponse.status).toBe(409);
+    const corps = await reponse.json();
+    expect(corps.error).toMatch(/non payée ou non associée/);
+    expect(retrieve).toHaveBeenCalledWith("cs_test_2");
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("refuse (409) payee en fail-closed si Stripe est indisponible", async () => {
+    mocks.select.mockReturnValue(
+      construireChaine([
+        { id: COMMANDE_ID, statut: "en_attente", stripeSessionId: null },
+      ]),
+    );
+    mocks.obtenirStripe.mockImplementation(() => {
+      throw new Error("STRIPE_SECRET_KEY n'est pas défini");
+    });
+
+    const reponse = await PATCH(
+      creerRequest(undefined, { statut: "payee", stripeSessionId: "cs_test_3" }),
+      PARAMS,
+    );
+
+    expect(reponse.status).toBe(409);
+    const corps = await reponse.json();
+    expect(corps.error).toMatch(/Passage à « payee » refusé/);
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("passe a payee et horodate payeeLe quand la session Stripe est payee et rattachee", async () => {
+    mocks.select.mockReturnValue(
+      construireChaine([
+        { id: COMMANDE_ID, statut: "en_attente", stripeSessionId: null },
+      ]),
+    );
+    const retrieve = vi.fn().mockResolvedValue({
+      metadata: { commandeModuleId: COMMANDE_ID },
+      payment_status: "paid",
+    });
+    mocks.obtenirStripe.mockReturnValue({
+      checkout: { sessions: { retrieve } },
+    });
+    const chaineMaj = construireChaine([
+      { id: COMMANDE_ID, statut: "payee", payeeLe: new Date() },
+    ]);
+    mocks.update.mockReturnValue(chaineMaj);
+
+    const reponse = await PATCH(
+      creerRequest(undefined, { statut: "payee", stripeSessionId: "cs_test_4" }),
+      PARAMS,
+    );
+
+    expect(reponse.status).toBe(200);
+    expect(retrieve).toHaveBeenCalledWith("cs_test_4");
+    expect(mocks.update).toHaveBeenCalledTimes(1);
+    expect(chaineMaj.set).toHaveBeenCalledWith(
+      expect.objectContaining({
+        statut: "payee",
+        payeeLe: expect.any(Date),
+      }),
+    );
+  });
+
+  it("laisse passer les autres transitions sans aucun appel Stripe", async () => {
+    mocks.select.mockReturnValue(
+      construireChaine([
+        { id: COMMANDE_ID, statut: "echouee", stripeSessionId: null },
+      ]),
+    );
+    const chaineMaj = construireChaine([
+      { id: COMMANDE_ID, statut: "remboursee" },
+    ]);
+    mocks.update.mockReturnValue(chaineMaj);
+
+    const reponse = await PATCH(
+      creerRequest(undefined, { statut: "remboursee" }),
+      PARAMS,
+    );
+
+    expect(reponse.status).toBe(200);
+    expect(mocks.obtenirStripe).not.toHaveBeenCalled();
+    // Pas de payeeLe sur une transition qui n'est pas un passage a payee.
+    expect(chaineMaj.set).toHaveBeenCalledWith({ statut: "remboursee" });
+  });
+
+  it("retourne 404 quand la commande est introuvable", async () => {
+    mocks.select.mockReturnValue(construireChaine([]));
+
+    const reponse = await PATCH(
+      creerRequest(undefined, { statut: "payee", stripeSessionId: "cs_test_5" }),
+      PARAMS,
+    );
+
+    expect(reponse.status).toBe(404);
+    expect(await reponse.json()).toEqual({ error: "Commande introuvable" });
+    expect(mocks.update).not.toHaveBeenCalled();
   });
 });

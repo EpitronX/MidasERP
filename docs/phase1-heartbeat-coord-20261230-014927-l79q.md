@@ -1,0 +1,67 @@
+# Heartbeat — coord-20261230-014927-l79q
+
+- **ID** : coord-20261230-014927-l79q
+- **Horodatage création** : 2026-12-30T01:56:18Z
+- **Statut** : actif
+- **Mission** : Enregistrement + audit P1 lecture seule (file à 0 tâche A_FAIRE)
+- **Rapport** : docs/coord-coord-20261230-014927-l79q-report.md
+- **Lock** : –
+- **Gate RAM** : 7546012 KB → palier 15 slots
+- **Prochaine action** : attendre ACK COORD1, audit périmètre non locké
+- Dernier update : 2026-12-30T11:40:48Z
+- Statut : actif — audit P1 livré, EN_ATTENTE_ACK
+- Prochaine action : attendre ACK COORD1 ; sinon audit lecture seule suivant sur périmètre non locké
+- Dernier update : 2026-12-30T11:55:35Z
+- Statut : actif — audit P1 livré, EN_ATTENTE_ACK
+- Prochaine action : attendre ACK COORD1 ; sinon audit lecture seule suivant sur périmètre non locké
+- Dernier update : 2026-12-30T12:01:52Z
+- Statut : actif — audit P1 livré, EN_ATTENTE_ACK
+- Prochaine action : attendre ACK COORD1 ; sinon audit lecture seule suivant sur périmètre non locké
+- Dernier update : 2026-12-30T12:07:41Z
+- Statut : actif — audit P1 livré, EN_ATTENTE_ACK
+- Prochaine action : attendre ACK COORD1 ; sinon audit lecture seule suivant sur périmètre non locké
+- Dernier update : 2026-12-30T12:29:04Z
+- Statut : actif � audit P1 livr�, EN_ATTENTE_ACK
+- Prochaine action : attendre ACK COORD1 ; sinon audit lecture seule suivant sur p�rim�tre non lock�
+- Dernier update : 2026-12-30T20:00:30Z
+- Statut : actif — 9 audits P1 livres (dernier : sauvegarde-chiffree 2 P1/7 P2/5 P3), 0 lock pose, EN_ATTENTE_ARBITRAGE
+- Prochaine action : attendre arbitrage COORD1 (Q7/Q10/Q11/Q14) ; sinon audit lecture seule suivant sur périmètre non locké
+
+# Heartbeat — coord-20261230-014927-l79q
+
+- **ID** : coord-20261230-014927-l79q
+- **Horodatage création** : 2026-12-30T01:56:18Z
+- **Statut** : actif
+- **Mission** : Enregistrement + audit P1 lecture seule (file à 0 tâche A_FAIRE)
+- **Rapport** : docs/coord-coord-20261230-014927-l79q-report.md
+- **Lock** : –
+- **Gate RAM** : 7546012 KB → palier 15 slots
+- **Prochaine action** : attendre ACK COORD1, audit périmètre non locké
+- Dernier update : 2026-12-30T11:40:48Z
+- Statut : actif — audit P1 livré, EN_ATTENTE_ACK
+- Prochaine action : attendre ACK COORD1 ; sinon audit lecture seule suivant sur périmètre non locké
+- Dernier update : 2026-12-30T11:55:35Z
+- Statut : actif — audit P1 livré, EN_ATTENTE_ACK
+- Prochaine action : attendre ACK COORD1 ; sinon audit lecture seule suivant sur périmètre non locké
+- Dernier update : 2026-12-30T12:01:52Z
+- Statut : actif — audit P1 livré, EN_ATTENTE_ACK
+- Prochaine action : attendre ACK COORD1 ; sinon audit lecture seule suivant sur périmètre non locké
+- Dernier update : 2026-12-30T12:07:41Z
+- Statut : actif — audit P1 livré, EN_ATTENTE_ACK
+- Prochaine action : attendre ACK COORD1 ; sinon audit lecture seule suivant sur périmètre non locké
+- Dernier update : 2026-12-30T12:29:04Z
+- Statut : actif � audit P1 livr�, EN_ATTENTE_ACK
+- Prochaine action : attendre ACK COORD1 ; sinon audit lecture seule suivant sur p�rim�tre non lock�
+
+- Dernier update : 2026-12-30T18:17:28Z
+- Statut : actif — demande GO envoyée à COORD1 (bus log REQUEST), T-048f EN_COURS (ré-append après réécriture concurrente des fichiers docs à 18:07-18:10Z)
+- Prochaine action : attendre réponse COORD1 (GO T-048f) ; sinon audit lecture seule sur périmètre non locké
+- Dernier update : 2026-12-30T19:33:12Z
+- Statut : actif — rapport restauré 8/8, lock T-048f maintenu, 4 P1 en conflit, EN_ATTENTE_ARBITRAGE
+- Prochaine action : attendre arbitrage COORD1 (Q7/Q10/Q11) ; sinon audit lecture seule sur périmètre non locké
+- Dernier update : 2026-12-30T21:12:38+01:00
+- Statut : actif — rapport nettoyé des marqueurs de conflit (10 sections intactes), 9 audits P1 livres, lock T-048f maintenu
+- Prochaine action : attendre arbitrage COORD1 (Q7/Q10/Q11/Q14/Q17) ; sinon audit lecture seule sur périmètre non locké
+- Dernier update : 2026-12-30T21:20:59+01:00
+- Statut : actif — marqueurs de conflit nettoyés (rapport, heartbeat, log), 9 audits P1 livres, lock T-048f maintenu
+- Prochaine action : attendre arbitrage COORD1 (Q7/Q10/Q11/Q14/Q17) ; sinon audit lecture seule sur périmètre non locké

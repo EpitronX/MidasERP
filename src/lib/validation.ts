@@ -8,6 +8,12 @@ export const dateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (AAAA-MM-JJ)");
 
+// Identifiant d'URL (segment [id]) : même forme que les uuid exigés dans
+// les schémas de corps (z.string().uuid(), cf. billetSchema, ticketSchema…),
+// avec un message français dédié. Vérification en safeParse côté route
+// (cf. /api/contacts/[id]/anonymiser) avant tout accès base.
+export const idSchema = z.string().uuid("Identifiant invalide");
+
 // Champ à ajouter (via .extend(champVersion)) au schéma de validation de
 // toute route PATCH protégée par verrouillage optimiste (voir
 // src/lib/ecriture-auditee.ts) : le client doit renvoyer le numéro de
@@ -163,11 +169,24 @@ export const mouvementSchema = z.object({
   ecritureLib: z.string().trim().max(200).nullable().optional(),
 });
 
+// T-041 : sens/recurrence/actif sont envoyés par le formulaire
+// /echeances (echeance-form.tsx) et consommés par le prévisionnel de
+// trésorerie — sans ces champs le schema les strip à la validation et les
+// routes ne les persistent jamais (défauts sens="sortie",
+// recurrence=NULL, actif=true), ce qui masque entrées et charges
+// récurrentes. Ils restent facultatifs pour ne pas casser les clients
+// API qui n'envoient que les champs historiques.
 export const echeanceSchema = z.object({
   libelle: z.string().trim().min(1, "Le libellé est requis").max(200),
   dateEcheance: dateSchema,
   montant: z.number().nullable().optional(),
   alerte: z.boolean().optional(),
+  sens: z.enum(["sortie", "entree"]).optional(),
+  recurrence: z
+    .enum(["mensuelle", "trimestrielle", "annuelle"])
+    .nullable()
+    .optional(),
+  actif: z.boolean().optional(),
 });
 
 export const financementSchema = z.object({
@@ -496,6 +515,34 @@ export const revueModuleSchema = z.object({
     .default([]),
 });
 
+// Fiche module modifiable depuis l'interface d'administration (registre
+// central, /api/admin/modules) : identifiant de la ligne à corriger puis
+// les mêmes champs de catalogue que la soumission. Le statut reprend la
+// liste fermée statut_module (src/db/schema.ts), jamais une valeur libre.
+// La route est une collection sans segment [id], l'identifiant voyage donc
+// dans le corps.
+export const moduleAdminMajSchema = z.object({
+  id: z.string().uuid("id invalide"),
+  nom: z.string().trim().min(1, "Le nom du module est requis").max(200),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(slugRegex, "Slug invalide (minuscules, chiffres, tirets)")
+    .max(100),
+  description: z.string().trim().min(1, "La description est requise").max(5000),
+  categorie: z.string().trim().max(100).nullable().optional(),
+  prixMensuelCentimes: z.number().int().nonnegative().nullable().optional(),
+  statut: z.enum([
+    "brouillon",
+    "soumis",
+    "en_revue",
+    "approuve",
+    "rejete",
+    "suspendu",
+  ]),
+});
+
 export const signalementModuleSchema = z.object({
   emailSignalant: z
     .string()
@@ -520,7 +567,26 @@ export const commandeModuleSchema = z.object({
   moduleIds: z.array(z.string().uuid()).min(1, "Le panier est vide"),
 });
 
+// Commande ciblée sur un module précis du store
+// (POST /api/store/modules/[slug]/commandes) : le client s'identifie par son
+// sous-domaine ; la ligne de commande est déduite du slug dans l'URL, pas
+// d'une liste de panier à choisir.
+export const commandeModuleSlugSchema = z.object({
+  sousDomaine: z.string().trim().min(1, "Sous-domaine requis").max(100),
+});
+
+// Création manuelle d'une commande pour un module identifié par son slug
+// (console admin/gestionnaire, saisie hors Stripe) : seul le client
+// acheteur est fourni, le montant est repris du prix courant du module
+// côté serveur (jamais accepté du client).
+export const commandeModuleManuelleSchema = z.object({
+  clientId: z.string().uuid("clientId invalide"),
+});
+
 export const activationModuleGratuitSchema = z.object({
+  // Le conteneur client s'identifie par son clientId (CLIENT_ID du conteneur)
+  // et fournit son sous-domaine pour activer le module gratuit.
+  clientId: z.string().uuid("clientId requis"),
   sousDomaine: z.string().trim().min(1, "Sous-domaine requis").max(100),
 });
 
@@ -701,4 +767,91 @@ export function validerCorps<T>(
     };
   }
   return { succes: true, donnees: resultat.data };
+}
+
+// --- Lecture de corps JSON bornée (T-063) -------------------------------
+// Borne appliquée AVANT parse (P1-C15/ReDoS) : même garde-fou que
+// lireCorpsJson (src/lib/limiteur-api-publique.ts, dédié à l'API publique),
+// mais formulé sur la `Request` web standard et sans dépendance à
+// next/server, pour rester utilisable dans n'importe quelle route (registre
+// ou conteneur client) et rester testable en environnement node pur.
+// Le format d'erreur { erreur } est choisi par la route à partir de `statut`.
+export const TAILLE_CORPS_JSON_MAX = 64 * 1024;
+
+export type LectureCorpsJson =
+  | { ok: true; corps: unknown }
+  | { ok: false; statut: 400 | 413; erreur: string };
+
+// Concaténation des morceaux lus (le tableau est déjà de la bonne taille).
+function concatener(morceaux: Uint8Array[], total: number): Uint8Array {
+  const resultat = new Uint8Array(total);
+  let offset = 0;
+  for (const morceau of morceaux) {
+    resultat.set(morceau, offset);
+    offset += morceau.byteLength;
+  }
+  return resultat;
+}
+
+// Lit le corps par tronçons en s'arrêtant dès le dépassement de la borne
+// (annulation du flux). Retourne null si la borne est dépassée (soit via
+// content-length annoncé, soit pendant la lecture d'un corps chunked).
+async function lireTexteBorne(
+  request: Request,
+  maxOctets: number,
+): Promise<string | null> {
+  const annonce = request.headers.get("content-length");
+  if (annonce !== null) {
+    const annoncee = Number.parseInt(annonce, 10);
+    if (!Number.isNaN(annoncee) && annoncee > maxOctets) return null;
+  }
+  const corps = request.body;
+  if (!corps) return "";
+  const lecteur = corps.getReader();
+  const morceaux: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await lecteur.read();
+    if (done) break;
+    if (!value) continue;
+    total += value.byteLength;
+    if (total > maxOctets) {
+      try {
+        await lecteur.cancel();
+      } catch {
+        // Flux déjà clos : rien à annuler.
+      }
+      return null;
+    }
+    morceaux.push(value);
+  }
+  return new TextDecoder().decode(concatener(morceaux, total));
+}
+
+/** Lecture d'un corps JSON avec taille bornée AVANT parse, sans jamais
+ *  propager d'exception :
+ *  - `content-length` annoncé > borne → 413 sans lire le corps ;
+ *  - corps chunked lu par tronçons, interrompu dès le dépassement → 413 ;
+ *  - corps absent ou JSON invalide (y compris flux en erreur) → 400. */
+export async function lireCorps(
+  request: Request,
+): Promise<LectureCorpsJson> {
+  let texte: string | null;
+  try {
+    texte = await lireTexteBorne(request, TAILLE_CORPS_JSON_MAX);
+  } catch {
+    // Flux interrompu ou illisible : traité comme un corps inexploitable,
+    // jamais propagé à la route.
+    return { ok: false, statut: 400, erreur: "Corps JSON invalide" };
+  }
+  if (texte === null) {
+    return { ok: false, statut: 413, erreur: "Corps trop volumineux" };
+  }
+  try {
+    return { ok: true, corps: JSON.parse(texte) };
+  } catch {
+    // JSON.parse lève sur une chaîne vide (corps absent) comme sur tout
+    // contenu non JSON : un seul et même 400.
+    return { ok: false, statut: 400, erreur: "Corps JSON invalide" };
+  }
 }

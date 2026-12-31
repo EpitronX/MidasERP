@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -7,6 +9,8 @@ import {
   relevesBancairesImports,
   relevesBancairesLignes,
 } from "@/db/schema-metier";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
 import { proposerCotisations, suggererDonateurs } from "@/lib/rapprochement-bancaire";
 import ImportReleveForm from "./import-form";
 import LigneRapprochement from "./ligne-rapprochement";
@@ -14,6 +18,22 @@ import LigneRapprochement from "./ligne-rapprochement";
 export const dynamic = "force-dynamic";
 
 export default async function RelevesBancairesPage() {
+  // Garde de rôle (défense en profondeur) : la MATRICE est deny-by-default,
+  // seule la table `relevesBancaires` autorise la lecture (administrateur,
+  // gestionnaire, pilotage). Placée AVANT toute requête DB : un rôle non
+  // autorisé ne doit même pas déclencher les selects de finance brute.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+
+  if (
+    !session ||
+    !estAutorise(session.role as Role, "relevesBancaires", "lecture")
+  ) {
+    redirect("/");
+  }
+
   const lignes = await db
     .select({
       id: relevesBancairesLignes.id,

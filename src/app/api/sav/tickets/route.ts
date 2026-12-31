@@ -3,20 +3,31 @@ import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { clients, messagesTicket, tickets } from "@/db/schema";
 import { verifierDroit } from "@/lib/autorisation";
+import { refuserSiCleInterneInvalide } from "@/lib/cle-interne";
 import { obtenirQuotaSav } from "@/lib/sav-quota";
 import { ticketSchema, validerCorps } from "@/lib/validation";
 
 // GET : deux appelants possibles.
 // - Un conteneur client (D13, appel serveur à serveur comme
-//   /api/licence/verifier) : ?clientId=... obligatoire, ne voit que ses
-//   propres tickets, pas besoin de session (le conteneur n'a pas de
-//   session sur le registre central).
+//   /api/licence/verifier) : ?clientId=... obligatoire + en-tête
+//   x-cle-interne (SAV_S2S_CLE_INTERNE), ne voit que ses propres tickets.
 // - L'interface du registre central (page /sav, équipe MIDAS) : pas de
-//   clientId, authentifiée par session, voit tous les clients.
+//   clientId, authentifiée par session (rôle editeur/administrateur/gestionnaire),
+//   voit tous les clients.
 export async function GET(request: NextRequest) {
   const clientId = request.nextUrl.searchParams.get("clientId");
 
   if (clientId) {
+    // Appel conteneur client : vérification clé interne S2S (timing-safe)
+    const refus = refuserSiCleInterneInvalide(request, "SAV_S2S_CLE_INTERNE");
+    if (refus) return refus;
+
+    // Validation UUID du clientId pour éviter 500 (IDOR trans-locataire)
+    const { idSchema } = await import("@/lib/validation");
+    if (!idSchema.safeParse(clientId).success) {
+      return NextResponse.json({ error: "Identifiant client invalide" }, { status: 400 });
+    }
+
     const liste = await db
       .select()
       .from(tickets)
@@ -25,6 +36,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(liste);
   }
 
+  // Appel interface centrale : session + RBAC (rôle editeur inclus)
   const refus = verifierDroit(request, "tickets", "lecture");
   if (refus) return refus;
 
@@ -45,10 +57,12 @@ export async function GET(request: NextRequest) {
   return NextResponse.json(liste);
 }
 
-// POST : toujours un conteneur client (clientId dans le corps), comme
-// /api/brevo/reserver-envoi — pas de session, le registre fait confiance
-// au réseau interne entre conteneurs.
+// POST : conteneur client (clientId dans le corps) + clé interne S2S.
 export async function POST(request: NextRequest) {
+  // Vérification clé interne S2S en premier (fail-closed)
+  const refus = refuserSiCleInterneInvalide(request, "SAV_S2S_CLE_INTERNE");
+  if (refus) return refus;
+
   const validation = validerCorps(ticketSchema, await request.json());
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });

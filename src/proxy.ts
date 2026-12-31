@@ -56,6 +56,10 @@ const CHEMINS_PUBLICS = [
   // client (clientId vérifié dans la route elle-même), même principe que
   // /api/licence/verifier et /api/brevo/reserver-envoi ci-dessus.
   "/api/cles-api",
+  // Module SAV : appels serveur à serveur depuis le conteneur d'un client
+  // (authentifiés par clé partagée SAV_S2S_CLE_INTERNE dans l'en-tête
+  // x-cle-interne, vérifiée dans les routes elles-mêmes).
+  "/api/sav",
   // API publique (clés API tierces) : authentifiée par jeton Bearer
   // (src/lib/autorisation.ts, verifierDroitApiPublique), jamais par
   // session de navigateur.

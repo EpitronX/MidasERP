@@ -181,10 +181,11 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
   // Double usage : côté registre central, droit d'accès à tous les tickets
   // clients (vue /sav) ; côté conteneur client, le même droit sert à
   // autoriser la page Support (/support), où le client ouvre ses propres
-  // tickets.
+  // tickets. Rôle `editeur` = équipe MIDAS (registre central uniquement).
   tickets: {
     administrateur: ["lecture", "ecriture"],
     gestionnaire: ["lecture", "ecriture"],
+    editeur: ["lecture", "ecriture"],
   },
   // Modération du store de modules (registre central uniquement) :
   // validation des soumissions et traitement des signalements, réservés
@@ -229,6 +230,15 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
   // whatsappGroupes (secrets vers un service tiers).
   connecteursProspection: {
     administrateur: ["lecture", "ecriture", "suppression"],
+  },
+  // Abonnements du registre central (palier, cycle, dates, options) :
+  // administrateur et éditeur (équipe MIDAS) gèrent, lecture seule pour
+  // gestionnaire/pilotage pour visibilité.
+  abonnements: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    editeur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture"],
+    pilotage: ["lecture"],
   },
   // Campagnes et messages de prospection : gestionnaire (qui démarche
   // salles et artistes au quotidien) peut créer et piloter, pilotage en

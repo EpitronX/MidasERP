@@ -2,7 +2,8 @@
 // (REGISTRE_URL + CLIENT_ID), même logique non bloquante que
 // vitrine-portfolio.ts (D13) : si le registre est injoignable ou non
 // configuré, les pages /support l'affichent sans faire planter
-// l'application.
+// l'application. Authentification S2S par clé interne SAV_S2S_CLE_INTERNE
+// (en-tête x-cle-interne, comparaison timing-safe côté registre).
 export type Ticket = {
   id: string;
   sujet: string;
@@ -26,11 +27,21 @@ export type QuotaSav = {
   horsForfait: boolean;
 };
 
-function configuration(): { urlRegistre: string; clientId: string } | undefined {
+function configuration(): { urlRegistre: string; clientId: string; cleInterne?: string } | undefined {
   const urlRegistre = process.env.REGISTRE_URL;
   const clientId = process.env.CLIENT_ID;
   if (!urlRegistre || !clientId) return undefined;
-  return { urlRegistre, clientId };
+  const cleInterne = process.env.SAV_S2S_CLE_INTERNE;
+  return { urlRegistre, clientId, cleInterne };
+}
+
+function construireEntetes(init?: RequestInit): HeadersInit {
+  const entetes = new Headers(init?.headers);
+  const config = configuration();
+  if (config?.cleInterne) {
+    entetes.set("x-cle-interne", config.cleInterne);
+  }
+  return entetes;
 }
 
 async function appelRegistre<T>(
@@ -43,6 +54,7 @@ async function appelRegistre<T>(
   try {
     const reponse = await fetch(`${config.urlRegistre}${chemin}`, {
       ...options,
+      headers: construireEntetes(options),
       signal: AbortSignal.timeout(5000),
     });
     if (!reponse.ok) return undefined;
@@ -86,7 +98,10 @@ export async function consulterMonTicket(
   try {
     const reponse = await fetch(
       `${config.urlRegistre}/api/sav/tickets/${encodeURIComponent(id)}?clientId=${encodeURIComponent(config.clientId)}`,
-      { signal: AbortSignal.timeout(5000) },
+      {
+        signal: AbortSignal.timeout(5000),
+        headers: construireEntetes(),
+      },
     );
     if (reponse.status === 404 || reponse.status === 403) {
       return { statut: "introuvable" };
@@ -118,7 +133,7 @@ export async function creerMonTicket(donnees: {
   if (!config) return undefined;
   return appelRegistre<Ticket & { quota: QuotaSav }>(`/api/sav/tickets`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: construireEntetes({ headers: { "Content-Type": "application/json" } }),
     body: JSON.stringify({ clientId: config.clientId, ...donnees }),
   });
 }
@@ -133,7 +148,7 @@ export async function envoyerMonMessage(
     `/api/sav/tickets/${encodeURIComponent(ticketId)}/messages`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: construireEntetes({ headers: { "Content-Type": "application/json" } }),
       body: JSON.stringify({ clientId: config.clientId, ...donnees }),
     },
   );

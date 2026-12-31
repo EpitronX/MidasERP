@@ -1,7 +1,7 @@
 # Heartbeat — coord-20261230-160415-eaa3
 
-- **id** : coord-20261230-160415-eaa3
-- **horodatage début** : 2026-12-30 16:04:15 (heure locale)
-- **statut** : actif
-- **mission** : 27 audits — Q1-Q42 en attente
-- **dernier update** : 2026-12-31 01:30 (heure locale) — ISO 2026-12-31T00:30:25.658Z
+- **Agent** : coord-20261230-160415-eaa3
+- **Statut** : actif
+- **Dernière mise à jour** : 2026-12-31T01:44:23+01:00 — ISO 2026-12-31T00:44:23.000Z
+- **Mission** : 29 audits — Q1-Q44 en attente
+- **Prochaine action** : consignation audits #28 (ci.yml, STOP) et #29 (.env.example) + commits docs

@@ -36,6 +36,8 @@ export default function ProposerModulePage() {
 
   async function soumettre(event: React.FormEvent) {
     event.preventDefault();
+    // Garde anti double-clic : une soumission est déjà en vol (clic ou Entrée).
+    if (enCours) return;
     setErreur(null);
 
     if (!accepteCharte || !charteVersion) {
@@ -184,7 +186,7 @@ export default function ProposerModulePage() {
         </label>
         {erreur && <p role="alert">{erreur}</p>}
         <button type="submit" disabled={enCours}>
-          Soumettre
+          {enCours ? "Envoi en cours…" : "Soumettre"}
         </button>
       </form>
     </main>

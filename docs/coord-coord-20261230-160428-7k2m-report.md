@@ -1266,3 +1266,29 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 49 : 1 P1 / 2 P2 / 11 P3 / 16 Info.**
 **Total cumulé (138 audits livrés) : 121 P1 / 331 P2 / 537 P3 / 695 Info.**
+
+## Constats — vague 50 (audits lecture suite)
+
+### Audit 146 — `src/app/parametres-api/nouvelle/**` : 0 P1 / 3 P2 / 2 P3 / 6 Info
+
+- 0 P1 : garde admin `clesApi:ecriture` en tête (`page.tsx:14-20`, livrée T-087) + doublon route, secret uniquement en `useState` (0 `localStorage`), échappement React ✓, `redirect` non révélant ✓.
+- P2 (convergents 23VR) — aucun `enCours` (double-clic = 2 clés), fetch sans try/catch, `response.json()` sans `.catch` sur 201 (clé créée mais secret perdu → resoumission = 2e clé).
+- P3 — 401 sans redirection `/login`, `LIBELLE_SCOPE` doublon de la liste fermée.
+- Info : 503 registre affiché (scénario A connu), validation serveur robuste, lien d'entrée masqué si registre indisponible.
+
+### Audit 147 — UI push (`notifications/page.tsx` + `preferences/mentions-notifications`) : 0 P1 / 3 P2 / 6 P3 / 4 Info
+
+- 0 P1 : permission déclenchée en geste utilisateur, endpoint venu de `pushManager.subscribe` (le SSRF de la route API n'est pas aggravé côté client), échappement ✓, `href` préfixé `/`.
+- P2 (cause unique) — **aucune des 3 mutations client ne vérifie `r.ok`** : POST abonnement → faux « activées » sur 403/500, DELETE → `unsubscribe()` local quand même = ligne zombie serveur, marquage « lu » optimiste sur 403 (rappel P2-2 antérieur).
+- P3 — rollback absent sur `changerPreference`, `r.json()` sans `r.ok`, aucun timeout sur `serviceWorker.ready` (bouton bloqué), fetch mentions sans `.catch`, lien sur `entiteType` inconnu, permission demandée avant vérif config serveur.
+- Info : double-clic correctement géré ✓, échappement ✓, `convertirClePublique` extractible/testable (0 test famille), effet sans cleanup mineur.
+
+### Audit 148 — `src/app/api/licence/verifier/route.ts` : 0 P1 / 2 P2 / 3 P3 / 7 Info
+
+- **Pas de conflit S2S ici** : clé interne seule, sans `verifierDroit` (cohérent appelant + `CHEMINS_PUBLICS`), ordre garde→quota→validation→base ✓, aucun fuite pré-auth ✓ (contrôle négatif validé), réponse 200 limitée à 4 champs.
+- P2-1 **candidat P1 à arbitrer** — `registre-cache` classe tout non-2xx (dont 5xx/429) en `refus` → panne transitoire du registre = **coupure immédiate des options payantes sur tous les conteneurs** (pas de repli D13 annoncé). P2-2 — 0 test de quota 429 ni d'invariants post-garde.
+- P3 — fenêtre fixe vs commentaire « glissante », `retry-after` toujours 60, clé interne partagée sans binding clientId (fuite inter-clients si fuite de clé).
+- Info : quota en mémoire (documenté), pas de `no-store`, zod déprécié mais cohérent, **Info-6 à transférer** : conflit clé+session `/api/cles-api` confirmé (hors périmètre).
+
+**Total vague 50 : 0 P1 / 8 P2 / 11 P3 / 17 Info.**
+**Total cumulé (141 audits livrés) : 121 P1 / 339 P2 / 548 P3 / 712 Info.**

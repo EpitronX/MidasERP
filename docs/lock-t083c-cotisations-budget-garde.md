@@ -1,6 +1,6 @@
 # Lock — T-083C garde de rôle RSC cotisations (listes) + budget (liste) (COORD1-vague6)
 
-- statut : `locké`
+- statut : `libéré` — 2026-12-31 : correctifs livrés et commités (`3d86f41`, 4 fichiers : 3 pages + lock), QA complète verte (lint 0, 708/708 tests, tsc 0, build 0). Staging area partagée (WIP d'autrui) : ajout strict fichier par fichier + commit partiel par pathspec, aucun `git add -A`.
 - owner : `COORD1-vague6`
 - horodatage : 2026-12-31T01:52:46+01:00 (GO COORD1 T-083 vague 6A)
 - périmètre (3 fichiers UNIQUEMENT) :

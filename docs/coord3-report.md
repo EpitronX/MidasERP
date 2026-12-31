@@ -6,9 +6,10 @@
 - branch: audit/phase1-2026-12-28
 
 ## Journal
+
 - 2026-12-29 (startup): RAM 5,248,316 KB (>2.5M => 15 agents max). Git: audit/phase1-2026-12-28, fetch OK, 3 untracked (FIX_REPORT.md, next-env.d.ts, docs/lock-lot30-prospection-support-webhooks-vitrine-recherche.md). Pas de push main.
 - 2026-12-29: Lu master-directives, handoff, etat-courant, autonomie-state (answered, pas de question pending, autonomie 8h jusqu'à 12:35:59+01:00), conflits (lot30 conflit), locks.
-- 2026-12-29: Inventaire 146 routes API vs 39 constats. Résultat: 3 routes non couvertes mais lockées lot30 (prospection/campagnes, campagnes/[id]/messages, messages/[id]). 0 non couvertes non lockées sans ambiguïté. 6 ambigües (configuration-initiale/*, connecteurs-prospection/*) revendiquées couvertes lot23 dans constat 36-2026-12-29 mais sans constat dédié ni lock fichier présent; master-directives impose de respecter lock lot23 => non touchées.
+- 2026-12-29: Inventaire 146 routes API vs 39 constats. Résultat: 3 routes non couvertes mais lockées lot30 (prospection/campagnes, campagnes/[id]/messages, messages/[id]). 0 non couvertes non lockées sans ambiguïté. 6 ambigües (configuration-initiale/_, connecteurs-prospection/_) revendiquées couvertes lot23 dans constat 36-2026-12-29 mais sans constat dédié ni lock fichier présent; master-directives impose de respecter lock lot23 => non touchées.
 - 2026-12-29: Décision COORD3 (fallback master-directives: inventaire insuffisant): audit lecture seule routes non protégées par check:api / couverture RBAC. Lock coord3 créé (lot 37).
 - 2026-12-29: Exécution `node scripts/check-api-protection.mjs` (exit 0). Résultat: 146 routes, 107 protégées, 39 non protégées (heuristique marqueurs). Constats consolidés dans `docs/constats-securite-routes-37-2026-12-29.md`. Aucun code métier modifié.
 - 2026-12-29: Relecture master-directives/handoff modifiés. COORD3 assigné Zones 3-4 (Contacts/consentements RGPD + GED/signature) GO P1 sûr. Lock batch1 créé (consentements route+id, contacts anonymiser+export, documents signature). Exclusion webhooks/universign (lot30). Prochaine action: audit parallèle 5 fichiers (1 agent/fichier).
@@ -29,8 +30,10 @@
 - Note: contacts/route.ts réapparu en status post-commit mais diff vide (faux positif EOL CRLF/LF, hash identique HEAD).
 
 ## Blocages
-- lot30 verrouillé/conflit (iceman-free) => exclu.
+
+- lot30 verrouillé/conflit (Nemotron 3 Ultra) => exclu.
 - lot23 config/connecteurs ambigu mais lock imposé par master-directives => exclu.
 
 ## Next action
+
 - commit docs batch3, supprimer lock, checkpoint/surveillance (plus de fichiers zones 3-4 évidents hors lot30 webhooks/universign).

@@ -1,0 +1,4 @@
+{"timestamp":"2026-12-31T07:06:42.507Z","phase":"VERIFY","applied":["script: fixed ES module entry point (require.main -> import.meta.url)","config: created rsi-history.md (JSONL append-only)","config: created rsi-rules.md","config: created rsi-pending-approvals.md"],"pending_count":2,"tests_ok":true,"qa_ok":true}
+{"timestamp":"2026-12-31T07:07:15.828Z","phase":"VERIFY","applied":["script: fixed ES module entry point (require.main -> import.meta.url)"],"pending_count":0,"tests_ok":true,"qa_ok":true}
+{"timestamp":"2026-12-31T07:07:58.424Z","phase":"VERIFY","applied":["script: fixed ES module entry point (require.main -> import.meta.url)"],"pending_count":6,"tests_ok":true,"qa_ok":true}
+{"timestamp":"2026-12-31T07:08:08.910Z","phase":"VERIFY","applied":["script: fixed ES module entry point (require.main -> import.meta.url)"],"pending_count":6,"tests_ok":true,"qa_ok":true}

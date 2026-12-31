@@ -12,7 +12,13 @@
 //    exécution (aucun lock `locké` → saut, log déjà court → saut, registre
 //    absent → saut, registre déjà normalisé → saut) ;
 //  - Journalisation **structurée** de chaque exécution dans
-//    `phase1-coord-log.md` (type `AUTOMATION`) + console.
+//    `phase1-coord-log.md` (type `AUTOMATION`) + console ;
+//  - Lecture **bornée** des fichiers du bus (`readLastLines` / `readBusFile`) :
+//    seules les dernières N lignes sont lues à chaque run (RSI 2026-12-30),
+//    même principe que `scripts/coord-polling.ts`. Exception : les tâches qui
+//    **réécrivent** un fichier (rotation du log, sync registre) le relisent en
+//    entier si la fenêtre est saturée — tronquer une écriture retour serait
+//    destructif.
 //
 // Différence avec le polling :
 //  - `scripts/coord-polling.ts` = surveillance continue (30 s), détection de
@@ -47,6 +53,12 @@
 //   AUTOMATION_APPLIQUER_LOCKS=true    false → `clean-locks.ts` en dry-run
 //   AUTOMATION_JOURNAL_BUS=true        false → console uniquement (pas d'écriture bus)
 //   AUTOMATION_SCRIPT_TIMEOUT_MS=120000 timeout des scripts enfant
+//   AUTO_LOG_TAIL_LINES=200           dernières lignes lues de phase1-coord-log.md
+//   AUTO_REGISTRY_TAIL_LINES=60       dernières lignes lues de phase1-coord-registry.md
+//   AUTO_TASKS_TAIL_LINES=100         dernières lignes lues de coord-tasks.md
+//   AUTO_DIRECTIVES_TAIL_LINES=80     dernières lignes lues de master-directives.md
+//   AUTO_HANDOFF_TAIL_LINES=80        dernières lignes lues de handoff-coordinateurs.md
+//   AUTO_CONFLITS_TAIL_LINES=100      dernières lignes lues de conflits.md
 //
 // Arrêt gracieux : SIGINT/SIGTERM → la tâche en cours va à son terme, le
 // verrou est libéré (s'il appartient à ce process), état persisté, sortie 0.
@@ -128,6 +140,181 @@ export function lireConfigEnv(): ConfigAutomation {
     journalBus: booleenEnv("AUTOMATION_JOURNAL_BUS", true),
     scriptTimeoutMs: entierEnv("AUTOMATION_SCRIPT_TIMEOUT_MS", 120_000, 5_000, 600_000),
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Lecture bornée du bus (tail)                                        */
+/* ------------------------------------------------------------------ */
+
+// RSI 2026-12-30T21:15:00Z — Validation lecture tail automation:
+// Même principe que polling. Fichiers critiques (log, tasks) → tail 200/100.
+// Autres < 100 lignes → lecture complète.
+// Gain I/O identique. Évite lecture 100 KB+ à chaque run cron (5min).
+
+/** Dernières lignes lues par fichier du bus (RSI 2026-12-30, surchargeables). */
+const TAIL_LOG = entierEnv("AUTO_LOG_TAIL_LINES", 200, 1, 100_000);
+const TAIL_REGISTRY = entierEnv("AUTO_REGISTRY_TAIL_LINES", 60, 1, 100_000);
+const TAIL_TASKS = entierEnv("AUTO_TASKS_TAIL_LINES", 100, 1, 100_000);
+const TAIL_DIRECTIVES = entierEnv("AUTO_DIRECTIVES_TAIL_LINES", 80, 1, 100_000);
+const TAIL_HANDOFF = entierEnv("AUTO_HANDOFF_TAIL_LINES", 80, 1, 100_000);
+const TAIL_CONFLITS = entierEnv("AUTO_CONFLITS_TAIL_LINES", 100, 1, 100_000);
+const TAIL_PROTOCOL = 90; // coord-protocol.md : petit, lecture (quasi) complète
+const TAIL_STATUT = 15; // coord-status.md : minimal
+const TAIL_HEARTBEAT = 10; // heartbeat-*.md : ~10 lignes par fichier
+const TAIL_LOCK = 20; // lock-*.md : ~20 lignes par fichier
+
+/**
+ * Fenêtre des `maxLignes` dernières lignes d'un fichier, lue sans jamais
+ * charger le fichier entier : des morceaux de `pas` octets sont lus depuis la
+ * fin (équivalent de `tail -n N`, en Node pur — pas de dépendance shell) jusqu'à
+ * couvrir `maxLignes + 1` sauts de ligne. La découverte démarre sur une
+ * frontière de ligne : aucun caractère UTF-8 n'est tronqué (pas de faux U+FFFD).
+ * `maxLignes <= 0` → lecture complète.
+ *
+ * `complet: true` = le fichier entier a été lu (fenêtre non saturée) : les
+ * lignes retournées sont alors intégrales, **sans** troncature de la première.
+ */
+function lireFenetre(
+  filePath: string,
+  maxLignes: number,
+): { lignes: string[]; complet: boolean } {
+  if (maxLignes <= 0) {
+    try {
+      return { lignes: fs.readFileSync(filePath, "utf-8").split(/\r?\n/), complet: true };
+    } catch {
+      return { lignes: [], complet: true };
+    }
+  }
+  let fd: number | null = null;
+  try {
+    fd = fs.openSync(filePath, "r");
+    const taille = fs.fstatSync(fd).size;
+    if (taille === 0) return { lignes: [], complet: true };
+    const pas = Math.min(64 * 1024, Math.max(8 * 1024, maxLignes * 128));
+    const morceaux: Buffer[] = [];
+    let fin = taille;
+    let sauts = 0;
+    while (fin > 0 && sauts <= maxLignes) {
+      const depart = Math.max(0, fin - pas);
+      // Buffer zéroisé (jamais d'octets non initialisés → pas de faux sauts).
+      const morceau = Buffer.alloc(fin - depart);
+      const lus = fs.readSync(fd, morceau, 0, morceau.length, depart);
+      for (let i = 0; i < lus; i++) if (morceau[i] === 0x0a) sauts++;
+      morceaux.unshift(morceau.subarray(0, lus));
+      fin = depart;
+    }
+    const brut = Buffer.concat(morceaux);
+    // Un fichier terminé par un saut de ligne produit un `""` final en split :
+    // ce n'est PAS une ligne, on l'exclut du comptage puis on le restitue tel
+    // quel pour reproduire exactement `readFileSync().split(/\r?\n/)`.
+    const separer = (texte: string): { lignes: string[]; avecFin: boolean } => {
+      const brut2 = texte.split(/\r?\n/);
+      const avecFin = brut2.length > 0 && brut2[brut2.length - 1] === "";
+      return { lignes: avecFin ? brut2.slice(0, -1) : brut2, avecFin };
+    };
+    const suffixer = (lignes: string[], avecFin: boolean): string[] => {
+      const fin = avecFin ? [""] : [];
+      return [...lignes.slice(-maxLignes), ...fin];
+    };
+    if (fin === 0) {
+      // Début du fichier atteint : tout est lu.
+      const { lignes: toutes, avecFin } = separer(brut.toString("utf-8"));
+      if (toutes.length <= maxLignes) {
+        return { lignes: avecFin ? [...toutes, ""] : toutes, complet: true };
+      }
+      // Entier lu mais plus long que la fenêtre → suffixe seulement (le contenu
+      // retourné n'est PAS complet : une réécriture devra le relire en entier).
+      return { lignes: suffixer(toutes, avecFin), complet: false };
+    }
+    // Fenêtre saturée : la première ligne est tronquée → on démarre après son saut.
+    const nl = brut.indexOf(0x0a);
+    if (nl === -1) return { lignes: [], complet: false };
+    const { lignes: fenetre, avecFin } = separer(brut.subarray(nl + 1).toString("utf-8"));
+    return { lignes: suffixer(fenetre, avecFin), complet: false };
+  } catch {
+    return { lignes: [], complet: false };
+  } finally {
+    if (fd !== null) {
+      try {
+        fs.closeSync(fd);
+      } catch {
+        /* déjà fermé */
+      }
+    }
+  }
+}
+
+/**
+ * Lit les `maxLignes` dernières lignes d'un fichier (UTF-8) sans jamais charger
+ * le fichier entier — équivalent de `tail -n N`. `maxLignes <= 0` → lecture
+ * complète. `[]` si absent/illisible (dégradation silencieuse).
+ */
+export function readLastLines(filePath: string, maxLignes: number): string[] {
+  return lireFenetre(filePath, maxLignes).lignes;
+}
+
+/** Règle de lecture d'un fichier du bus : chemin + nombre de dernières lignes. */
+export interface RegleBus {
+  /** Chemin absolu du fichier dans `docs/`. */
+  chemin: string;
+  /** Nombre de dernières lignes lues (`0` = fichier entier). */
+  maxLignes: number;
+}
+
+/**
+ * Mapping « nom de fichier du bus » → (chemin, dernières N lignes), table RSI
+ * 2026-12-30. Les fichiers à noms dynamiques (`lock-*.md`, `heartbeat-*.md`)
+ * sont résolus par motif ; tout autre nom → lecture complète (`0`).
+ */
+export function regleBus(nomFichier: string): RegleBus {
+  const base = path.basename(nomFichier);
+  const complet = { chemin: path.join(DOCS_DIR, base), maxLignes: 0 };
+  switch (base) {
+    case "phase1-coord-log.md":
+      return { chemin: path.join(DOCS_DIR, base), maxLignes: TAIL_LOG };
+    case "phase1-coord-registry.md":
+      return { chemin: path.join(DOCS_DIR, base), maxLignes: TAIL_REGISTRY };
+    case "coord-tasks.md":
+      return { chemin: path.join(DOCS_DIR, base), maxLignes: TAIL_TASKS };
+    case "master-directives.md":
+      return { chemin: path.join(DOCS_DIR, base), maxLignes: TAIL_DIRECTIVES };
+    case "handoff-coordinateurs.md":
+      return { chemin: path.join(DOCS_DIR, base), maxLignes: TAIL_HANDOFF };
+    case "conflits.md":
+      return { chemin: path.join(DOCS_DIR, base), maxLignes: TAIL_CONFLITS };
+    case "coord-protocol.md":
+      return { chemin: path.join(DOCS_DIR, base), maxLignes: TAIL_PROTOCOL };
+    case "coord-status.md":
+      return { chemin: path.join(DOCS_DIR, base), maxLignes: TAIL_STATUT };
+    default:
+      if (/^lock-[^/\\]+\.md$/.test(base)) return { chemin: path.join(DOCS_DIR, base), maxLignes: TAIL_LOCK };
+      if (/^(?:phase1-)?heartbeat-[^/\\]+\.md$/.test(base)) {
+        return { chemin: path.join(DOCS_DIR, base), maxLignes: TAIL_HEARTBEAT };
+      }
+      return complet; // hors table RSI (coord-prompts-sous-agents.md…) : entier
+  }
+}
+
+/**
+ * Lit un fichier du bus en bornant la lecture à ses `maxLignes` dernières
+ * lignes (`readLastLines` + `regleBus`). Fichier absent → `[]`.
+ */
+export function readBusFile(nomFichier: string): string[] {
+  const regle = regleBus(nomFichier);
+  return readLastLines(regle.chemin, regle.maxLignes);
+}
+
+/**
+ * Comme `readBusFile` mais **sécurisé pour une écriture retour** : si la
+ * fenêtre est saturée (le fichier est plus long que `maxLignes`), le fichier
+ * est relu en entier — sinon la réécriture tronquerait les lignes anciennes.
+ * Exception RSI identique à `synchroniserRegistry()` de `coord-polling.ts`.
+ */
+export function readBusFilePourEcriture(nomFichier: string): string[] {
+  const regle = regleBus(nomFichier);
+  const { lignes, complet } = lireFenetre(regle.chemin, regle.maxLignes);
+  if (complet) return lignes; // fenêtre non saturée = fichier entier lu
+  return lireFenetre(regle.chemin, 0).lignes; // saturé → relecture complète
 }
 
 /* ------------------------------------------------------------------ */
@@ -759,13 +946,10 @@ export class CoordAutomation {
       return { ok: true, ignore: true, detail: "aucun lock-*.md — rien à nettoyer" };
     }
     // Précondition : au moins un lock réellement `locké` (sinon inutile).
+    // Lecture bornée : fenêtre `tail` de 20 lignes par lock (RSI 2026-12-30).
     const verrouilles = locks.filter((f) => {
-      try {
-        const contenu = fs.readFileSync(path.join(DOCS_DIR, f), "utf-8");
-        return /^\s*[-*]\s*\*{0,2}statut\*{0,2}\s*[:=]\s*lock/i.test(contenu);
-      } catch {
-        return false;
-      }
+      const contenu = readBusFile(f).join("\n");
+      return /^\s*[-*]\s*\*{0,2}statut\*{0,2}\s*[:=]\s*lock/i.test(contenu);
     });
     if (verrouilles.length === 0) {
       return {
@@ -791,8 +975,9 @@ export class CoordAutomation {
     if (!fs.existsSync(CHEMINS.log)) {
       return { ok: true, ignore: true, detail: "bus absent — rien à archiver" };
     }
-    const contenu = fs.readFileSync(CHEMINS.log, "utf-8");
-    const lignes = contenu.split(/\r?\n/);
+    // Écriture retour (archive + réécriture du bus) : si la fenêtre `tail` est
+    // saturée, le fichier est relu en entier — jamais de troncature destructrice.
+    const lignes = readBusFilePourEcriture("phase1-coord-log.md");
     if (lignes.length > 0 && lignes[lignes.length - 1] === "") lignes.pop();
     if (lignes.length <= this.config.rotationSeuilLignes) {
       return {
@@ -827,8 +1012,9 @@ export class CoordAutomation {
     if (!fs.existsSync(CHEMINS.registre)) {
       return { ok: true, ignore: true, detail: "registre absent — rien à synchroniser" };
     }
-    const contenu = fs.readFileSync(CHEMINS.registre, "utf-8");
-    const lignes = contenu.split(/\r?\n/);
+    // Écriture retour (réécriture du registre) : fenêtre `tail` sécurisée,
+    // relecture complète si saturée (60 lignes = fichier entier aujourd'hui).
+    const lignes = readBusFilePourEcriture("phase1-coord-registry.md");
     const resultat = synchroniserLignes(lignes, Date.now());
     if (!resultat.modifie) {
       return {

@@ -1216,3 +1216,30 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 47 : 0 P1 / 6 P2 / 15 P3 / 25 Info.**
 **Total cumulé (132 audits livrés) : 119 P1 / 323 P2 / 512 P3 / 663 Info.**
+
+## Constats — vague 48 (audits lecture suite)
+
+### Audit 140 — `src/app/api/docs/route.ts` (+ `src/lib/page-docs-api.ts`) : 0 P1 / 1 P2 / 5 P3 / 5 Info
+
+- 0 P1 (choix public assumé + commenté, échappement avec test, zéro secret, `noindex`).
+- P2 — CDN `@scalar/api-reference` chargé **sans version figée ni `integrity`** (flotte `latest` sur page publique) → chaîne d'approvisionnement = XSS total si compromis.
+- P3 — aucun rate-limit sur `/api/docs`, aucune CSP (filet du P2), `echapperAttribut` sans échappement de l'apostrophe, pas de `cache-control`, `toJSONSchema` sans try/catch ni test (doc vide silencieuse).
+- Info : XSS propre, aucun secret, en-têtes DENY/nosniff ✓, divergence doc hors périmètre signalée ; converge c411 (0 P1) → ne pas re-auditer.
+
+### Audit 141 — `src/app/widget/page.tsx` (+ `next.config.ts`, `badge-midaserp`) : 0 P1 / 2 P2 / 4 P3 / 7 Info
+
+- 0 P1 (lecture seule, requêtes paramétrées, publicité minimale conforme, aucun `dangerouslySetInnerHTML`, 0 route API widget).
+- P2-A — la page iframable est rendue **dans le layout applicatif** → si cookie `session` same-site présent, l'iframe embarque chrome authentifié + `userId` + bannière de consentement (phishing crédible) ; correction = `src/app/widget/layout.tsx` (fichier nouveau, aucun lock).
+- P2-B — exception `frame-ancestors` **jamais déclarée** + regex d'exclusion trop large (`/widgetfoo` sans aucun en-tête).
+- P3 — aucun cache/débit (2-3 SELECT/hit), expiration filtrée APRÈS `.limit(3)` (widget vide), ignore `portfolioActif()` (fail-open vs fail-closed vitrine, hors périmètre à arbitrer), badge `noopener` sans `target="_blank"` (quitte le site du client dans l'iframe).
+- Info : `?lang=` whitelist ✓, aucune injection, liens actus conformes, UTC cohérent, 0 test, antériorité ×4 sans correctif (2 constats propres).
+
+### Audit 142 — `src/app/repondre/[id]/**` + `api/questionnaires/[id]/reponses/route.ts` : 1 P1 / 3 P2 / 5 P3 / 4 Info
+
+- **P1** — route POST **100 % publique sans aucun rate-limit** (exemptée RBAC, 64 Ko bornés seulement) → spam/DoS en écriture, stats falsifiables, croissance disque illimitée. Correction : `estLimite` + plafond (⚠ `limiteur.ts` locké t024 → appeler sans modifier, sinon escalader).
+- P2 — GET exposant PII (`repondantNom/Email`) à `mc`/`pilotage` alors qu'aucune UI ne l'appelle (à arbitrer avant suppression), aucune idempotence (double-clic = 2 réponses), 0 test de route.
+- P3 — `id` non uuid → 500 page publique, aucune validation par type de question, 2 inserts non transactionnés (réponse orpheline), `reponses` sans `.max`, `maxLength` côté client absents.
+- Info : échappement ✓, 404 uniforme (pas d'oracle), exemption POST voulue mais absente de `CHEMINS_EXCLUS`, aucun lock.
+
+**Total vague 48 : 1 P1 / 6 P2 / 14 P3 / 16 Info.**
+**Total cumulé (135 audits livrés) : 120 P1 / 329 P2 / 526 P3 / 679 Info.**

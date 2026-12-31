@@ -1,6 +1,6 @@
 # Lock — T-084V1 bouton suppression conditionné cotisations + consentements (COORD1-vague7)
 
-- statut : `locké`
+- statut : `libéré` — 2026-12-31 : correctifs livrés (4 fichiers) + lock dans le commit `b75523d` (`fix(ui): T-084V1 bouton suppression conditionne aux droits cotisations+consentements (GO COORD1)`), QA complète verte (lint 0, 736/736 tests, tsc 0, build 0 — build relancé après fin du build concurrent PID 11884).
 - owner : `COORD1-vague7`
 - tâche : T-084V1 — prop `peutSupprimer` (MATRICE admin seul) sur les pages `[id]` → forward `afficher={peutSupprimer}` au `<BoutonSuppression>` des formulaires
 - fichiers cibles (4) :

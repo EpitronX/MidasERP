@@ -32,6 +32,8 @@ import { enregistrerEchec, reinitialiser } from "@/lib/limiteur";
 import { POST } from "./route";
 
 const dbMock = db as unknown as {
+  select: ReturnType<typeof vi.fn>;
+  insert: ReturnType<typeof vi.fn>;
   limit: ReturnType<typeof vi.fn>;
   values: ReturnType<typeof vi.fn>;
   returning: ReturnType<typeof vi.fn>;
@@ -124,6 +126,8 @@ describe("POST /api/store/modules/[slug]/signalements", () => {
     // distinguer un module soumis d'un module inconnu.
     expect(reponse.status).toBe(404);
     expect(await reponse.json()).toEqual({ error: "Introuvable" });
+    // Aucune insertion : le refus a lieu avant le corps et avant l'ecriture.
+    expect(dbMock.insert).not.toHaveBeenCalled();
     expect(dbMock.values).not.toHaveBeenCalled();
   });
 
@@ -162,6 +166,22 @@ describe("POST /api/store/modules/[slug]/signalements", () => {
     expect(dbMock.values).not.toHaveBeenCalled();
   });
 
+  it("renvoie 413 quand le corps depasse 64 Ko", async () => {
+    // JSON de ~70 Ko > TAILLE_CORPS_JSON_MAX (64 * 1024) : borne posee par
+    // lireCorps avant parse, donc jamais d'insertion pour un corps geant.
+    const reponse = await POST(
+      creerRequest({ motif: "x".repeat(70_000) }),
+      params,
+    );
+
+    expect(reponse.status).toBe(413);
+    const corps = await reponse.json();
+    expect(corps).toHaveProperty("error");
+    expect(typeof corps.error).toBe("string");
+    expect(dbMock.values).not.toHaveBeenCalled();
+    expect(dbMock.returning).not.toHaveBeenCalled();
+  });
+
   it("renvoie 429 avec retry-after quand le plafond de l'IP est atteint", async () => {
     // 5 tentatives deja enregistrees sur la meme IP (plafond du limiteur).
     for (let i = 0; i < 5; i++) enregistrerEchec(CLE);
@@ -171,7 +191,9 @@ describe("POST /api/store/modules/[slug]/signalements", () => {
     expect(reponse.status).toBe(429);
     expect(reponse.headers.get("retry-after")).toBe("900");
     expect(await reponse.json()).toMatchObject({ error: expect.any(String) });
-    // Le refus precede toute lecture de la base (pas d'oracle via 429).
+    // Le refus precede toute lecture de la base (pas d'oracle via 429) :
+    // la chaine db.select n'est meme pas demarree.
+    expect(dbMock.select).not.toHaveBeenCalled();
     expect(dbMock.limit).not.toHaveBeenCalled();
     expect(dbMock.values).not.toHaveBeenCalled();
   });

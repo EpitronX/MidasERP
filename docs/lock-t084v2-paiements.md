@@ -1,6 +1,6 @@
 # Lock — T-084V2 bouton suppression conditionné au droit paiements (GO COORD1)
 
-- statut : `locké` — 2026-12-31 : GO COORD1 T-084V2 (vague 7, famille paiements).
+- statut : `libéré` — 2026-12-31 : livraison commit `0ade1c5` (`fix(ui): T-084V2 bouton suppression conditionne au droit paiements (GO COORD1)`, 3 fichiers : 2 cibles + lock, ajout explicite, pathspec littéral `:(literal)` pour `[id]`, aucun `git add -A`, WIP d'autrui en staged non embarqué). QA : lint 0 ✓ ; tests 17 échecs tous dans `src/lib/universign.test.ts` + typecheck 6 erreurs + build 6 erreurs = **WIP d'autrui hors périmètre** (`src/lib/universign.ts` en ` M`, 28 lignes du bloc T-051 supprimées : `ENTETE_IDEMPOTENCE`, `LONGUEUR_MAX_CLE_WEBHOOK`, `TAILLE_MAX_MEMOIRE_WEBHOOK`, `DUREE_MEMOIRE_WEBHOOK_MS`) — preuve `git show HEAD:src/lib/universign.ts` : les 4 constantes y sont **définies** (grep OK), `git diff -- src/lib/universign.ts` = suppression des 28 lignes ; zéro erreur sur les 2 cibles (719/736 tests OK, build « Compiled successfully » avant la step typecheck). Build lancé sériellement, aucun build concurrent tué.
 - owner : `COORD1-vague7`
 - slug : `t084v2-paiements`
 - tâche : T-084V2 (vague 7, famille paiements)

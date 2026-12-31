@@ -1093,3 +1093,5 @@ RAPPORT|COORD-A1->COORD1|TERMINE|2026-12-31T05:25:00Z|coord-20261231-051746-x7k9
 | AUTOMATION | 2026-12-31T05:22:21.760Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (2893 ms) | ACTION |
 | AUTOMATION | 2026-12-31T05:22:49.803Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (922 ms) | ACTION |
 | RSI | 2026-12-31T05:22:51Z | coord-20261230-154130-2783 | docs/coord-coord-20261230-154130-2783-report.md | CLOTURE SESSION : locks libérés, heartbeat supprimé, registre libre, WIP restant = T-053b (timeout Brevo) non committé en attente GO VAGUE B | LIVRE |
+| 2026-12-31T06:22:12+01:00 | type=RELEASE | coord-20261230-133014-az2a | Session clôturée proprement — audits P1 libres terminés (28 audits, 3 P1/39 P2/127 P3), rapport restauré et vérifié, bruit nettoyé (tsconfig.tsbuildinfo, next-env.d.ts supprimés) | libre |
+| AUTOMATION | 2026-12-31T05:23:19.737Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (842 ms) | ACTION |

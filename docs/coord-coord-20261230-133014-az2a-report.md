@@ -1435,3 +1435,12 @@ Contrôle croisé : locks encore `locké` au re-scan (`t024-limiteur`, `t025`, `
 **Recommandation COORD1 (aucune action exécutée)** : (a) l'arbitrage S2S déjà posé (conflits #202/#302 : retirer `verifierDroit` des 3 handlers registre **couplé** à l'autodéclaration `clientId`) reste le seul vrai P1/P2 du périmètre — rien de nouveau ici, mais l'état est confirmé à date ; (b) constat 1 = suppression du handler GET mort (décision triviale, sous GO) ; (c) le correctif `lireCorps` (T-063) peut être coché dans les rapports antérieurs ; (d) ne pas ré-auditer ce fichier avant (a).
 
 **Sans GO COORD1 : aucune modification appliquée** (constat 1 = recommandation uniquement ; aucun `.ts` touché, aucun commit, aucune commande `npm`/`npx`, aucune question posée ; seule cette section 28 a été ajoutée au rapport).
+
+## Clôture session
+
+- **Statut final** : libre (session clôturée proprement).
+- **Bilan audits** : 28 audits réalisés — cumul 3 P1 / 39 P2 / 127 P3 (dernier : parametres-api/cles 0/0/1).
+- **Rapport** : restauré et vérifié (section 28 ajoutée, constats reconfirmés).
+- **Bruit nettoyé** : `tsconfig.tsbuildinfo` et `next-env.d.ts` supprimés ; aucun fichier NUL ni marqueur de conflit non résolu dans le source tracké ; `FIX_REPORT.md`, `stderr.txt`, `stdout.txt`, `scripts/*.diff` absents.
+- **Alertes** : P1/P2 ouverts restent à arbitrer par COORD1 (S2S cles-api, constat 1 handler GET mort) ; aucune modification de `.ts` appliquée.
+- **Prochaine action sûre pour COORD1** : arbitrer le S2S (retirer `verifierDroit` des 3 handlers registre couplé à l'autodéclaration `clientId`) puis traiter le handler GET mort ; ré-auditer ce fichier uniquement après cet arbitrage.

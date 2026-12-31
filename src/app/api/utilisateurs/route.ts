@@ -3,7 +3,7 @@ import { ne } from "drizzle-orm";
 import { db } from "@/db";
 import { utilisateurs } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
-import { utilisateurSchema, validerCorps } from "@/lib/validation";
+import { utilisateurSchema, lireCorps, validerCorps } from "@/lib/validation";
 import { hasherMotDePasse } from "@/lib/auth";
 import { estViolationUniciteEmail } from "@/lib/api";
 
@@ -34,7 +34,12 @@ export async function POST(request: NextRequest) {
   const refus = verifierDroit(request, "utilisateurs", "ecriture");
   if (refus) return refus;
 
-  const validation = validerCorps(utilisateurSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+
+  const validation = validerCorps(utilisateurSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

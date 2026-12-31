@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { modules } from "@/db/schema";
 import { verifierDroit } from "@/lib/autorisation";
-import { revueModuleSchema, validerCorps } from "@/lib/validation";
+import { lireCorps, revueModuleSchema, validerCorps } from "@/lib/validation";
 
 // Approbation ou rejet d'un module soumis du store, identifie par son slug.
 // Seul statut est mis a jour sur la table modules : commentaireRevue est une
@@ -20,7 +20,14 @@ export async function PATCH(
 
   const { slug } = await params;
 
-  const validation = validerCorps(revueModuleSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json(
+      { error: lecture.erreur },
+      { status: lecture.statut },
+    );
+  }
+  const validation = validerCorps(revueModuleSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

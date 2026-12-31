@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { modules, modulesSignalements } from "@/db/schema";
-import { signalementModuleSchema, validerCorps } from "@/lib/validation";
+import {
+  lireCorps,
+  signalementModuleSchema,
+  validerCorps,
+} from "@/lib/validation";
 
 // Signaler un module publié : public, pas de session requise (n'importe
 // quel visiteur du store doit pouvoir signaler un module problématique).
@@ -21,7 +25,15 @@ export async function POST(
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });
   }
 
-  const validation = validerCorps(signalementModuleSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json(
+      { error: lecture.erreur },
+      { status: lecture.statut },
+    );
+  }
+
+  const validation = validerCorps(signalementModuleSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

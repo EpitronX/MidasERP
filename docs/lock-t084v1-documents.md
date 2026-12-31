@@ -1,7 +1,9 @@
 # Lock — T-084V1 bouton suppression + signature conditionnés aux droits documents
 
-- **statut** : `locké`
-- **owner** : `COORD1-vague7`
+- **statut** : `libéré` — commit `d33d91e65875c8edb0ff6344c173e7415f1b1220`
+  `fix(ui): T-084V1 bouton suppression + signature conditionnes aux droits documents (GO COORD1)`
+  (2 fichiers + lock ; QA lint → 736 tests → tsc → build OK).
+- **owner** : `COORD1-vague7` (libéré le 2026-12-31)
 - **tâche** : GO COORD1 T-084V1 — conditionner `BoutonSuppression` et `SignatureForm`
   aux droits `documents` de la MATRICE (`suppression` / `ecriture`).
 - **fichiers cibles** (périmètre fermé) :

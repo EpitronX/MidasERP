@@ -9,3 +9,5 @@
 {"timestamp":"2026-12-31T19:33:07.961Z","phase":"VERIFY","applied":["script: fixed ES module entry point (require.main -> import.meta.url)"],"pending_count":4,"tests_ok":true,"qa_ok":true}
 {"timestamp":"2026-12-31T19:36:14.495Z","phase":"VERIFY","applied":["script: fixed ES module entry point (require.main -> import.meta.url)"],"pending_count":3,"tests_ok":true,"qa_ok":true}
 {"timestamp":"2026-12-31T19:37:25.665Z","phase":"VERIFY","applied":["script: fixed ES module entry point (require.main -> import.meta.url)"],"pending_count":3,"tests_ok":true,"qa_ok":true}
+{"timestamp":"2026-12-31T21:15:57.346Z","phase":"VERIFY","applied":["script: fixed ES module entry point (require.main -> import.meta.url)"],"pending_count":3,"tests_ok":true,"qa_ok":true}
+{"timestamp":"2026-12-31T21:25:12.000Z","phase":"VERIFY","applied":["config: rsi-pending-approvals.md mis à jour — 6 items architecture APPROUVÉS/APPLIQUÉS par opérateur (QCM #2)","config: rsi-history.md entrée RSI ② coordination post-G3b"],"pending_count":0,"tests_ok":true,"qa_ok":true}

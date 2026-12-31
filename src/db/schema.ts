@@ -239,6 +239,9 @@ export const clesApi = pgTable("cles_api", {
   scopes: text("scopes").array().notNull().default([]),
   secretHash: text("secret_hash").notNull(),
   derniereUtilisation: timestamp("derniere_utilisation"),
+  brevoQuotaId: uuid("brevo_quota_id").references(() => comptesBrevo.id, {
+    onDelete: "set null",
+  }),
   revoqueeLe: timestamp("revoquee_le"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });

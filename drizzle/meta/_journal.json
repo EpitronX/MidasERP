@@ -232,6 +232,13 @@
       "when": 1798654800261,
       "tag": "0032_ajoute_previsionnel_billetterie_anti_surreservation",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798697116113,
+      "tag": "0034_add_fk_cles_api_brevo_quota",
+      "breakpoints": true
     }
   ]
 }

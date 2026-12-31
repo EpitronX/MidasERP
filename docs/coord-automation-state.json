@@ -1,47 +1,47 @@
 {
   "version": 1,
   "demarrage": "2026-12-30T19:55:13.359Z",
-  "dernierTick": "2026-12-31T05:23:50.188Z",
-  "ticks": 2135,
-  "totalExecutions": 615,
-  "totalEchecs": 0,
+  "dernierTick": "2026-12-31T06:46:37.641Z",
+  "ticks": 2466,
+  "totalExecutions": 711,
+  "totalEchecs": 53,
   "dernieresExecutions": {
-    "generer-status": "2026-12-31T05:22",
-    "sante-agents": "2026-12-31T05:21",
-    "nettoyer-locks": "2026-12-31T05:20",
-    "synchroniser-registry": "2026-12-31T05:20",
-    "rotation-log": "2026-12-31T05:00"
+    "generer-status": "2026-12-31T06:46",
+    "sante-agents": "2026-12-31T06:45",
+    "nettoyer-locks": "2026-12-31T06:45",
+    "synchroniser-registry": "2026-12-31T06:40",
+    "rotation-log": "2026-12-31T06:00"
   },
   "comptes": {
     "generer-status": {
-      "executions": 269,
-      "echecs": 0,
+      "executions": 311,
+      "echecs": 32,
       "duree": 0,
-      "derniereExecution": "2026-12-31T05:22:06.063Z",
-      "derniereDureeMs": 921
+      "derniereExecution": "2026-12-31T06:46:08.385Z",
+      "derniereDureeMs": 758
     },
     "synchroniser-registry": {
-      "executions": 54,
+      "executions": 62,
       "echecs": 0,
-      "derniereExecution": "2026-12-31T05:20:05.089Z",
+      "derniereExecution": "2026-12-31T06:40:07.449Z",
       "derniereDureeMs": 1
     },
     "sante-agents": {
-      "executions": 177,
-      "echecs": 0,
-      "derniereExecution": "2026-12-31T05:21:06.469Z",
-      "derniereDureeMs": 1356
+      "executions": 205,
+      "echecs": 21,
+      "derniereExecution": "2026-12-31T06:45:08.394Z",
+      "derniereDureeMs": 783
     },
     "nettoyer-locks": {
-      "executions": 106,
+      "executions": 123,
       "echecs": 0,
-      "derniereExecution": "2026-12-31T05:20:05.083Z",
-      "derniereDureeMs": 14
+      "derniereExecution": "2026-12-31T06:45:07.610Z",
+      "derniereDureeMs": 10
     },
     "rotation-log": {
-      "executions": 9,
+      "executions": 10,
       "echecs": 0,
-      "derniereExecution": "2026-12-31T05:00:04.504Z",
+      "derniereExecution": "2026-12-31T06:00:06.262Z",
       "derniereDureeMs": 3
     }
   }

@@ -1,7 +1,7 @@
 # Heartbeat — coord-20261230-135708-9swh
 
 - id : coord-20261230-135708-9swh
-- horodatage ISO : 2026-12-30T18:18:35Z
-- statut : actif (ACK TOUJOURS ABSENT — correction fausse affirmation, T-045 EN_COURS)
-- mission : Enregistrement Phase 1 + attente ACK COORD1
-- lock : –
+- horodatage ISO : 2026-12-30T21:53:34Z
+- statut : actif (veille GO Vague B — T-056 audit livré, aucun lock actif)
+- mission : attente GO A4 / nouvelles A_FAIRE
+- lock : aucun lock actif (lock-t025, lock-t045, lock-t053 libérés)

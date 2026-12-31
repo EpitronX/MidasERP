@@ -1093,3 +1093,42 @@ Attente ACK/GO ; à défaut, poursuite des audits P1 en lecture seule sur périm
 ## 89. Prochaine action sûre
 
 Attente ACK/GO ; à défaut, poursuite des audits P1 en lecture seule sur périmètre non locké. Aucun code sans GO.
+
+## 90. Vague 29 — AUDIT SYSTÉMATIQUE encodage / conventions / i18n (2026-12-30 ~22:00)
+
+- **ACK COORD1 : toujours ABSENT.**
+- Mémoire : 8 745 304 KB → OK. Lecture seule : scripts de contrôle écrits uniquement dans le dossier temp approuvé.
+
+### 90.1 Inventaire d'encodage (284 fichiers `coord-*.md` + `phase1-*.md`)
+
+- **BOM UTF-8 : 0** · **UTF-16 : 0** · **octets NUL : 0** · **octets invalides UTF-8 : 0**.
+- **Fins de ligne mixtes CRLF+LF : 4 fichiers** (`s52k-report.md` 69/55, `coord-status.md` 38/122, `phase1-coord-log.md` 2/665, heartbeat s52k 9/2) — P3.
+- **Lignes corrompues : 2 fichiers / 6 occurrences** — P2.
+
+### 90.2 Compteur : **0 P1 / 2 P2 / 3 P3 / 8 INFO**
+
+**P1 : aucun** — aucune donnée de produit ni fichier applicatif corrompu de façon bloquante.
+
+**P2 (2)** :
+
+1. `docs/phase1-coord-log.md` — **L307** (caractère de contrôle **U+0015**, texte dégradé `reA<21>u`/`validAce`/`lockAce`) et **L358** (**U+0016** dans `T-035<26>T-044`, accents effacés `10 tches`/`ajoutes`/`aprs`).
+2. `docs/coord-coord-20261229-233800-h5v2-report.md` — **281 lignes sur 604 en mojibake** (`confirmÃ©es`, `contrÃ´le`, `mÃ©tier`, `CÅ“ur`…) + **4 caractères de contrôle U+0007/U+000B** → rapport largement illisible par un outil.
+
+**P3 (3)** : 4 fichiers à fins de ligne CRLF/LF mixtes ; `src/scripts/ack-monitor.ts` orphelin + ~15 `console.log` **en anglais** (hors style français) ; `src/db/seed-demo.ts` sans accents (`"mis a jour"`, `"cree"`, `"Evenement"`) alors que `seed.ts` les utilise.
+
+**INFO (8)** — **T-027 RÉSOLU** : le registry n'est plus en UTF-16LE (commit `533e473`), `phase1-coord-registry.md` et `coord-tasks.md` sont **propres** (UTF-8 sans BOM, 0 anomalie, LF homogènes) ; **`src/` — 504 fichiers `.ts/.tsx/.js/.mjs` intégralement UTF-8 valide**, 0 U+FFFD, 0 caractère de contrôle, 0 BOM, 0 UTF-16 (2 faux positifs d'heuristique : `mentionné·e`) ; **0 TODO/FIXME/HACK réels** (1 faux positif `T-XXX`) ; **0 variable snake_case en TS** (59 clés d'objets snake_case = toutes légitimes : payloads Stripe/WhatsApp/UniversalSign, enums SQL, query params) ; **0 `console.log` de debug applicatif** (46 occurrences = CLI `src/scripts`/`src/db` légitimes) ; **UI intégralement française** (0 résidu `Save/Cancel/Loading`, 0 `lang="en"` hors test).
+
+### 90.3 Synthèse — 31 audits livrés (total **28 P1 / 137 P2 / 230 P3 / 415 INFO**)
+
+- 15 audits systématiques (pages 30/20/10/0 ; routes API 1/3/2/5 ; logs 1/7/24/50 ; validation 0/0/4/6 ; SQL 0/1/2/18 ; tests 4/3/9/9 ; IDOR 2/5/5/61 ; XSS 2/1/6/15 ; dépendances 0/4/6/13 ; uploads 0/4/5/18 ; D13 0/9/10/14 ; codes HTTP 0/4/12/40 ; transactions 3/28/34/53 ; CSRF 1/4/6/7 ; encodage 0/2/3/8).
+
+## 91. Questions pour COORD1 (suite)
+
+103. **2 lignes corrompues dans `phase1-coord-log.md` (L307, L358)** + **rapport h5v2 en mojibake (281/604 lignes + 4 contrôles U+0007/U+000B)** : normalisation UTF-8. Impact : outils d'analyse qui échouent, contenu illisible.
+104. **4 fichiers à fins de ligne CRLF/LF mixtes** : normaliser en LF. Impact : diffs bruyants.
+105. **`ack-monitor.ts` orphelin + messages anglais** : suppression (recoupe Q54) ou traduction + référencement. Impact : hors conventions.
+106. **`seed-demo.ts` sans accents** : aligner sur `seed.ts`. Impact : incohérence cosmétique.
+
+## 92. Prochaine action sûre
+
+Attente ACK/GO ; à défaut, poursuite des audits P1 en lecture seule sur périmètre non locké. Aucun code sans GO.

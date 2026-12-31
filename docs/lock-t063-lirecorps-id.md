@@ -6,7 +6,7 @@
 - **tâche** : T-063 (P2)
 - **branche** : `phase-2-conception-design`
 - **horodatage** : 2026-12-31T04:05:00+01:00
-- **statut** : `locké`
+- statut : libéré — libéré le 2026-12-31T07:00:00+01:00 — T-063 FAIT (8 commits, QA vert) — voir docs/coord-20261230-160431-c411-report.md, section VAGUE 16
 
 ## Périmètre
 

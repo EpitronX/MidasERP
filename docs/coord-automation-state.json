@@ -1,16 +1,16 @@
 {
   "version": 1,
   "demarrage": "2026-12-30T19:55:13.359Z",
-  "dernierTick": "2026-12-31T21:13:17.408Z",
-  "ticks": 4355,
-  "totalExecutions": 920,
+  "dernierTick": "2026-12-31T22:47:35.336Z",
+  "ticks": 4732,
+  "totalExecutions": 926,
   "totalEchecs": 188,
   "dernieresExecutions": {
-    "generer-status": "2026-12-31T21:12",
-    "sante-agents": "2026-12-31T21:12",
-    "nettoyer-locks": "2026-12-31T21:10",
-    "synchroniser-registry": "2026-12-31T21:10",
-    "rotation-log": "2026-12-31T21:00"
+    "generer-status": "2026-12-31T22:46",
+    "sante-agents": "2026-12-31T22:45",
+    "nettoyer-locks": "2026-12-31T22:45",
+    "synchroniser-registry": "2026-12-31T22:40",
+    "rotation-log": "2026-12-31T22:00"
   },
   "comptes": {
     "generer-status": {
@@ -33,9 +33,9 @@
       "derniereDureeMs": 770
     },
     "nettoyer-locks": {
-      "executions": 169,
+      "executions": 175,
       "echecs": 0,
-      "derniereExecution": "2026-12-31T21:05:02.176Z",
+      "derniereExecution": "2026-12-31T22:35:04.941Z",
       "derniereDureeMs": 1
     },
     "rotation-log": {

@@ -599,7 +599,7 @@ U1 secret S2S conteneur↔registre, U2 import CSV consentements, U3 responsableI
 - U1 bloque le fix P1 de store/modules/[slug]/activer (fail-closed 503 maintenue).
 
 <!-- polling:alertes-debut -->
-## Alertes polling — 2026-12-31T21:13:14.265Z
+## Alertes polling — 2026-12-31T22:47:15.569Z
 
 > Généré par `scripts/coord-polling.ts` (observation seule — aucun arbitrage).
 

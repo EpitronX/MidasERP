@@ -550,3 +550,49 @@ Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maint
 | 3 | Table `options_tarifs` inexistante | Évolution future : options à la carte (SMS, WhatsApp, modules avancés) — pas dans périmètre actuel | Traçé pour backlog post-démo |
 
 **Décision finale** : Intégration git autorisée (mission G3b). Push `origin/main` explicite. QA 5/5 sur HEAD committé obligatoire avant push (R14).
+
+---
+
+## Instruction opérateur 2e QCM (2026-12-31) — « fais mieux RSI »
+
+**Contexte** : Intégration git de la vague H1 (5 chantiers livrés : moteur RSI approfondi, outillage qualité/couverture, SAV auto-fermeture 7j, CI dry-run migrations, bus daemons). QA locale verte par chantier. Push `origin/main` autorisé.
+
+### Moteur RSI approfondi — **LIVRÉ**
+
+| Élément | État |
+|---------|------|
+| Flag `--deep` + analyse tendancielle | **FAIT** (`scripts/rsi-loop.ts`) |
+| Scores structurés 4 dimensions (technique, coordination, livrabilité, fonctionnalité/code) | **FAIT** |
+| Inventaires : tests (948), fail-open (6 fichiers/2 clusters), TODO/FIXME (0), fraîcheur docs (17 fichiers, 0 stale), migrations (PASS, idx 36, 0037) | **FAIT** |
+| Entrées appendées `docs/rsi-history.md` (JSONL) + `docs/rsi-pending-approvals.md` (4 items architecture) + `docs/rsi-rules.md` | **FAIT** |
+
+### Items pending résolus (H1) — **FAIT**
+
+| # | Sujet | Résolution |
+|---|-------|------------|
+| 4 | Hooks T-112 (lint-staged ESLint flat) | **RÉSOLU** — `.lintstagedrc.json` réaligné ESLint flat, Biome retiré, `husky/pre-commit` `--no-stash` |
+| 10 | SAV auto-fermeture 7 j | **FAIT** — helper pur `src/lib/sav-fermeture.ts` (15/15 tests), script cron `src/scripts/fermer-tickets-sav-expirer.ts`, Dockerfile `30 5 * * *` |
+| 12 | Dry-run migrations CI | **FAIT** — `.github/workflows/migration-dryrun.yml` (3 cycles, postgres:17-alpine, dispatch + 04:30) |
+
+### Couverture de tests — **BASELINE PRODUITE**
+
+| Métrique | Valeur |
+|----------|--------|
+| Statements | 76,43 % (3 040 / 3 977) |
+| Branches | 71,34 % (1 730 / 2 425) |
+| Functions | 69,03 % (457 / 662) |
+| Lines | 77,48 % (2 835 / 3 659) |
+| Outil | `@vitest/coverage-v8` (Vitest v5.1.2), `npm run coverage` (5,69 s) |
+| Rapport | `docs/qualite-couverture.md` |
+
+### Restent hors autonomie (validation opérateur requise)
+
+| # | Sujet | Note |
+|---|-------|------|
+| 1 | Clés réelles (Stripe, DeepL, Brevo, age/S3) | Non testées — intégrations optionnelles dégradées |
+| 6/7 | Grilles provisoires 3 segments + Plafonds SAV | Réplique association en place (20 paliers = 5×4) — validation métier requise |
+| 9 | Secrets compose (`BREVO_QUOTA_CLE_INTERNE`) | **GO REFUSÉ maintenu** — central-only, fail-open documenté P1-B1 |
+| 2 | Pagination / recherche listes | Convention non implémentée |
+| 3 | Tests d'intégration | Convention : unitaires uniquement (948 tests) |
+
+**Décision** : Intégration git autorisée (mission H2). Push `origin/main` explicite. QA 5/5 sur HEAD committé obligatoire avant push (R14).

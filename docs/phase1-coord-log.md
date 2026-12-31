@@ -1,309 +1,3 @@
-| AUTOMATION | 2026-12-31T17:42:43.748Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (756 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:43:13.735Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (735 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:43:43.851Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (838 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:44:10.977Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:44:11.663Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (766 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:44:13.875Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (847 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:44:43.757Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (729 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:45:10.120Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (768 ms) | ACTION |
-| AUTOMATION | 2026-12-31T17:45:10.122Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
-| AUTOMATION | 2026-12-31T17:45:10.929Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:45:10.930Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:45:10.958Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (834 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:45:11.008Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:45:11.009Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:45:11.702Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (742 ms) | ACTION |
-| AUTOMATION | 2026-12-31T17:45:13.767Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (737 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:45:43.789Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (747 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:46:11.042Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:46:11.695Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (732 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:46:13.791Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (737 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:46:43.795Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (734 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:47:13.817Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (744 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:47:43.819Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (736 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:48:11.083Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:48:11.085Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:48:11.763Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (758 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:48:12.499Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (734 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:48:13.865Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (775 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:48:43.855Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (752 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:49:13.880Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (763 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:49:43.869Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (741 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:50:10.131Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (778 ms) | ACTION |
-| AUTOMATION | 2026-12-31T17:50:10.133Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
-| AUTOMATION | 2026-12-31T17:50:11.082Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:50:11.084Z | synchroniser-registry | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:50:11.085Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:50:11.160Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:50:11.162Z | synchroniser-registry | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:50:11.165Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:50:11.167Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (1032 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:50:12.051Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (882 ms) | ACTION |
-| AUTOMATION | 2026-12-31T17:50:13.935Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (802 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:50:43.881Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (742 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:51:11.193Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:51:11.849Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (737 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:51:13.916Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (768 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:51:43.883Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (731 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:52:11.218Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:52:11.875Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (735 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:52:13.895Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (734 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:52:43.906Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (735 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:53:13.918Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (737 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:53:43.919Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (738 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:54:11.292Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:54:11.294Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:54:11.947Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (733 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:54:12.687Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (738 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:54:14.057Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (864 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:54:43.992Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (795 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:55:10.207Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (847 ms) | ACTION |
-| AUTOMATION | 2026-12-31T17:55:10.210Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
-| AUTOMATION | 2026-12-31T17:55:11.085Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (874 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:55:11.259Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:55:11.338Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:55:11.912Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (825 ms) | ACTION |
-| AUTOMATION | 2026-12-31T17:55:13.976Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (777 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:55:43.998Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (799 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:56:11.370Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:56:12.100Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (794 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:56:14.046Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (834 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:56:44.047Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (822 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:57:11.399Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:57:12.152Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (802 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:57:14.053Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (814 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:57:44.083Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (831 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:58:11.425Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T17:58:12.245Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (868 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:58:13.982Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (724 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:58:43.987Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (724 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:59:14.062Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (799 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T17:59:43.992Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (729 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:00:10.128Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (760 ms) | ACTION |
-| AUTOMATION | 2026-12-31T18:00:10.130Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:00:10.954Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (822 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:00:11.436Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:00:11.438Z | rotation-log | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:00:11.439Z | synchroniser-registry | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:00:11.441Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:00:11.442Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:00:11.484Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:00:11.485Z | rotation-log | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:00:11.487Z | synchroniser-registry | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:00:11.489Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:00:11.490Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:00:11.735Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (779 ms) | ACTION |
-| AUTOMATION | 2026-12-31T18:00:14.007Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (733 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:00:44.007Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (732 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:01:14.032Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (752 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:01:44.015Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (730 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:02:11.530Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:02:12.219Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (738 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:02:14.035Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (737 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:02:44.037Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (738 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:03:11.556Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:03:12.300Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (777 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:03:14.040Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (736 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:03:44.051Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (746 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:04:11.583Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:04:12.287Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (735 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:04:14.061Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (742 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:04:44.048Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (729 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:05:10.133Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (756 ms) | ACTION |
-| AUTOMATION | 2026-12-31T18:05:10.136Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:05:10.943Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (805 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:05:11.589Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:05:11.621Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:05:11.803Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (859 ms) | ACTION |
-| AUTOMATION | 2026-12-31T18:05:14.069Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (742 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:05:44.081Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (751 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:06:11.634Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:06:11.636Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:06:12.464Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (863 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:06:13.218Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (752 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:06:14.107Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (777 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:06:44.062Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (730 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:07:14.101Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (755 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:07:44.103Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (756 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:08:11.715Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:08:12.419Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (737 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:08:14.095Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (740 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:08:44.111Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (755 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:09:11.767Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:09:12.463Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (744 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:09:14.096Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (735 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:09:44.105Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (732 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:10:10.147Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (764 ms) | ACTION |
-| AUTOMATION | 2026-12-31T18:10:10.150Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:10:10.974Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (822 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:10:11.758Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:10:11.759Z | synchroniser-registry | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:10:11.760Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:10:11.766Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (790 ms) | ACTION |
-| AUTOMATION | 2026-12-31T18:10:11.805Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (2 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:10:11.808Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:10:12.553Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (743 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:10:14.119Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (742 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:10:44.102Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (721 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:11:14.132Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (738 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:11:44.147Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (745 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:12:11.867Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:12:11.868Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:12:12.554Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (735 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:12:13.292Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (737 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:12:14.142Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (735 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:12:44.149Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (740 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:13:14.164Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (748 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:13:44.184Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (761 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:14:11.939Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:14:12.724Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (847 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:14:14.172Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (741 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:14:44.159Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (713 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:15:10.186Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (788 ms) | ACTION |
-| AUTOMATION | 2026-12-31T18:15:10.188Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:15:10.977Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (787 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:15:11.777Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (799 ms) | ACTION |
-| AUTOMATION | 2026-12-31T18:15:11.905Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (2 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:15:11.966Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:15:11.967Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:15:12.628Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (720 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:15:14.267Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (808 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:15:44.189Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (724 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:16:11.974Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:16:12.647Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (737 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:16:14.195Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (719 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:16:44.212Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (729 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:17:14.213Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (717 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:17:44.200Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (703 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:18:12.028Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:18:12.030Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:18:12.689Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (723 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:18:13.450Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (759 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:18:14.251Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (742 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:18:44.238Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (717 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:19:14.238Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (717 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:19:44.258Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (723 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:20:10.163Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (759 ms) | ACTION |
-| AUTOMATION | 2026-12-31T18:20:10.166Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:20:10.939Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (772 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:20:11.767Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (826 ms) | ACTION |
-| AUTOMATION | 2026-12-31T18:20:12.022Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (2 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:20:12.026Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:20:12.083Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:20:12.084Z | synchroniser-registry | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:20:12.085Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:20:12.750Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (722 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:20:14.259Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (723 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:20:44.253Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (715 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:21:12.124Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:21:12.791Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (731 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:21:14.353Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (802 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:21:44.284Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (725 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:22:12.142Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:22:12.807Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (729 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:22:14.281Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (717 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:22:44.301Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (723 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:23:14.299Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (721 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:23:44.294Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (713 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:24:12.203Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:24:12.204Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:24:12.920Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (765 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:24:13.594Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:24:13.806Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (885 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:24:44.310Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (715 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:25:10.179Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (763 ms) | ACTION |
-| AUTOMATION | 2026-12-31T18:25:10.181Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:25:10.953Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (770 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:25:11.904Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (948 ms) | ACTION |
-| AUTOMATION | 2026-12-31T18:25:12.201Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (2 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:25:12.246Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (1 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:25:14.324Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (723 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:25:44.346Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (739 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:26:12.273Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:26:12.966Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (740 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:26:14.362Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (741 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:26:44.357Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (720 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:27:12.308Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:27:13.006Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (745 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:27:14.388Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (750 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:27:44.383Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (736 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:28:12.344Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:28:13.043Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (747 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:28:14.398Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (740 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:28:44.396Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (732 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:29:14.412Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (737 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:29:44.439Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (762 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:30:10.181Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (751 ms) | ACTION |
-| AUTOMATION | 2026-12-31T18:30:10.183Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:30:10.913Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (728 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:30:11.747Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (832 ms) | ACTION |
-| AUTOMATION | 2026-12-31T18:30:12.340Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (1 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:30:12.343Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:30:12.387Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:30:12.389Z | synchroniser-registry | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:30:12.390Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:30:12.392Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:30:13.062Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (717 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:30:13.683Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:30:13.822Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (758 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:30:44.452Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (763 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:31:14.418Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (721 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:31:44.450Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (741 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:32:12.476Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:32:13.181Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (752 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:32:14.478Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (755 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:32:44.466Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (737 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:33:12.510Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:33:13.736Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:33:14.061Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (1599 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:33:44.512Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (775 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:34:12.557Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:34:13.244Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (751 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:34:14.492Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (751 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:34:44.479Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (729 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:35:10.219Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (780 ms) | ACTION |
-| AUTOMATION | 2026-12-31T18:35:10.221Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:35:10.957Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (734 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:35:11.808Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (850 ms) | ACTION |
-| AUTOMATION | 2026-12-31T18:35:12.533Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (6 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:35:12.590Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (1 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:35:14.484Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (730 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:35:44.465Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (709 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:36:12.616Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:36:12.617Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:36:13.297Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (746 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:36:13.767Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:36:14.063Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (764 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:36:44.490Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (722 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:37:14.490Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (714 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:37:44.525Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (738 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:38:12.672Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:38:13.367Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (758 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:38:14.546Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (748 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:38:44.534Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (731 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:39:12.706Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:39:13.382Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (740 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:39:14.540Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (736 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:39:44.528Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (711 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:40:10.164Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (723 ms) | ACTION |
-| AUTOMATION | 2026-12-31T18:40:10.166Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:40:10.918Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (750 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:40:11.771Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (852 ms) | ACTION |
-| AUTOMATION | 2026-12-31T18:40:12.667Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (1 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:40:12.670Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
-| AUTOMATION | 2026-12-31T18:40:12.729Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:40:12.731Z | synchroniser-registry | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:40:12.732Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:40:13.414Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (742 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:40:14.554Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (736 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:40:44.557Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (729 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:41:14.553Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (713 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:41:44.597Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (743 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:42:12.809Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:42:12.810Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:42:13.461Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (731 ms) | ERREUR |
-| AUTOMATION | 2026-12-31T18:42:13.868Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
-| AUTOMATION | 2026-12-31T18:42:14.197Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (734 ms) | ERREUR |
 | AUTOMATION | 2026-12-31T18:42:44.592Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (715 ms) | ERREUR |
 | AUTOMATION | 2026-12-31T18:43:14.603Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (722 ms) | ERREUR |
 | AUTOMATION | 2026-12-31T18:43:44.618Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (726 ms) | ERREUR |
@@ -1072,3 +766,481 @@
 | AUTOMATION | 2026-12-31T21:12:17.002Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (822 ms) | ACTION |
 | AUTOMATION | 2026-12-31T21:12:47.063Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (877 ms) | ACTION |
 | AUTOMATION | 2026-12-31T21:13:17.122Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (925 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:13:47.539Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1333 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:14:02.430Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:14:03.777Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1568 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:14:17.104Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (897 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:14:47.071Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (865 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:15:02.235Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (6 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:15:02.452Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:15:02.453Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:15:03.118Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (880 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:15:10.437Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (772 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:15:10.440Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:15:11.241Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (799 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:15:12.035Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (792 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:15:17.001Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (787 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:15:46.997Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (780 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:16:02.485Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:16:03.195Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (931 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:16:17.110Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (890 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:16:47.057Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (831 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:17:17.026Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (798 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:17:47.144Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (904 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:18:02.532Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:18:02.533Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:18:03.207Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (879 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:18:04.081Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (872 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:18:17.112Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (859 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:18:47.066Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (807 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:19:17.040Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (780 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:19:47.102Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (842 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:20:02.398Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (5 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:20:02.402Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:20:02.596Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:20:02.598Z | synchroniser-registry | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:20:02.599Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:20:03.235Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (830 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:20:10.489Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (824 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:20:10.491Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:20:11.371Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (878 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:20:12.227Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (853 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:20:17.161Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (896 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:20:47.126Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (849 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:21:02.605Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:21:03.229Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (798 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:21:17.067Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (776 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:21:47.124Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (832 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:22:02.645Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:22:03.256Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (799 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:22:17.115Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (818 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:22:47.142Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (841 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:23:17.109Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (793 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:23:47.099Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (777 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:24:02.704Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:24:02.706Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:24:03.369Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (856 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:24:04.144Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (772 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:24:17.510Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1174 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:24:47.108Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (771 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:25:02.547Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (5 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:25:02.731Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (2 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:25:10.441Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (771 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:25:10.444Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:25:11.211Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (764 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:25:11.998Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (784 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:25:17.125Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (786 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:25:47.110Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (770 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:26:02.757Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:26:03.344Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (778 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:26:17.136Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (787 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:26:47.150Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (798 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:27:02.795Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:27:03.350Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (761 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:27:17.126Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (762 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:27:47.175Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (798 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:28:02.823Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:28:03.414Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (811 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:28:17.150Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (761 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:28:47.189Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (791 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:29:17.219Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (820 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:29:47.178Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (773 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:30:02.654Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (5 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:30:02.657Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:30:02.885Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:30:02.887Z | synchroniser-registry | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:30:02.888Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:30:02.889Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:30:03.460Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (802 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:30:04.249Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (788 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:30:10.447Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (770 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:30:10.449Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:30:11.243Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (793 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:30:12.038Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (793 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:30:17.199Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (780 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:30:47.210Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (780 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:31:17.225Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (781 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:31:47.236Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (784 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:32:02.930Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:32:03.550Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (842 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:32:17.254Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (788 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:32:47.242Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (774 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:33:02.952Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:33:03.540Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (794 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:33:17.247Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (773 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:33:47.253Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (776 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:34:02.976Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:34:03.555Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (785 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:34:17.258Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (777 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:34:47.283Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (789 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:35:02.825Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (5 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:35:03.023Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (2 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:35:10.492Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (811 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:35:10.494Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:35:11.282Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (787 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:35:12.075Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (792 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:35:17.319Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (815 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:35:47.252Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (739 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:36:03.062Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:36:03.064Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:36:03.584Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (728 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:36:04.322Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (733 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:36:17.266Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (740 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:36:47.325Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (792 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:37:17.310Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (765 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:37:47.326Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (768 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:38:03.125Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:38:03.730Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (791 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:38:17.340Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (777 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:38:47.354Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (776 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:39:03.156Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:39:03.761Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (796 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:39:17.377Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (786 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:39:47.403Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (801 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:40:03.010Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (5 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:40:03.015Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:40:03.192Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:40:03.194Z | synchroniser-registry | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:40:03.195Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:40:03.786Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (768 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:40:10.454Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (772 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:40:10.458Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:40:11.213Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (753 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:40:12.014Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (798 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:40:17.373Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (767 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:40:47.412Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (791 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:41:17.418Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (788 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:41:47.413Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (776 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:42:03.234Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:42:03.235Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:42:03.838Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (794 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:42:04.599Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (758 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:42:17.418Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (775 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:42:47.435Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (787 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:43:17.441Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (792 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:43:47.474Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (816 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:44:03.303Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:44:03.916Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (802 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:44:17.432Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (765 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:44:47.586Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (916 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:45:03.147Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (7 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:45:03.329Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:45:03.331Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:45:03.943Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (793 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:45:10.494Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (805 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:45:10.497Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:45:11.311Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (812 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:45:12.146Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (833 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:45:17.453Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (777 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:45:47.454Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (771 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:46:03.361Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:46:03.979Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (808 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:46:17.481Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (795 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:46:47.419Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (730 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:47:17.416Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (727 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:47:47.534Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (832 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:48:03.414Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:48:03.416Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:48:04.063Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (836 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:48:04.867Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (802 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:48:17.512Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (800 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:48:47.513Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (793 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:49:17.545Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (813 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:49:47.529Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (784 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:50:03.273Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (4 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:50:03.277Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:50:03.476Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:50:03.477Z | synchroniser-registry | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:50:03.478Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:50:04.092Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (813 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:50:10.514Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (811 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:50:10.517Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:50:11.325Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (806 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:50:12.202Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (875 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:50:17.536Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (787 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:50:47.554Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (803 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:51:03.513Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:51:04.102Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (809 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:51:17.599Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (839 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:51:47.662Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (889 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:52:03.552Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:52:04.222Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (890 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:52:17.565Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (779 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:52:47.581Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (794 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:53:17.652Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (857 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:53:47.592Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (797 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:54:03.626Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:54:03.627Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:54:04.185Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (796 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:54:04.978Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (791 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:54:17.604Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (797 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:54:47.589Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (772 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:55:03.433Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (6 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:55:03.676Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (2 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:55:10.525Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (819 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:55:10.528Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T21:55:11.300Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (769 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:55:12.125Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (824 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:55:17.594Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (775 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:55:47.619Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (786 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:56:03.695Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:56:04.261Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (818 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:56:17.631Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (786 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:56:47.630Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (785 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:57:03.731Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:57:04.267Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (790 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T21:57:17.666Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (819 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:57:47.680Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (820 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:58:03.756Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T21:58:04.267Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (765 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:58:17.678Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (805 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:58:47.653Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (773 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:59:17.711Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (825 ms) | ACTION |
+| AUTOMATION | 2026-12-31T21:59:47.689Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (802 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:00:03.554Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (5 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:00:03.563Z | rotation-log | 306 lignes archivées dans phase1-coord-log-2026-12-31-2026-12-31T22-00-03-560Z.md, 1000 conservées (5 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:00:03.566Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:00:03.816Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:00:03.818Z | rotation-log | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:00:03.819Z | synchroniser-registry | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:00:03.819Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:00:03.820Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:00:04.326Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (758 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:00:05.142Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (815 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:00:10.498Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (785 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:00:10.501Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:00:11.282Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (780 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:00:12.093Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (809 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:00:17.692Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (804 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:00:47.627Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (740 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:01:17.653Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (765 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:01:47.656Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (752 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:02:03.868Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:02:04.363Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (762 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:02:17.634Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (727 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:02:47.686Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (775 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:03:03.891Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:03:04.510Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (867 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:03:17.737Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (814 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:03:47.707Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (777 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:04:03.923Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:04:04.496Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (825 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:04:17.718Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (787 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:04:47.724Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (788 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:05:03.714Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (4 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:05:03.946Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (2 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:05:10.465Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (750 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:05:10.467Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:05:11.213Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (744 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:05:11.969Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (754 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:05:17.656Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (716 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:05:47.705Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (757 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:06:03.982Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:06:03.983Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:06:04.545Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (800 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:06:05.378Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (832 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:06:17.812Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (855 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:06:47.797Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (838 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:07:17.868Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (895 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:07:47.758Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (782 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:08:04.031Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:08:04.609Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (798 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:08:17.788Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (811 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:08:47.788Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (812 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:09:04.068Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:09:04.712Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (880 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:09:17.791Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (815 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:09:47.798Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (822 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:10:03.862Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (4 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:10:03.864Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:10:04.108Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:10:04.110Z | synchroniser-registry | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:10:04.111Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:10:04.688Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (822 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:10:10.534Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (811 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:10:10.537Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:10:11.341Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (802 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:10:12.165Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (821 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:10:17.796Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (809 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:10:47.823Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (831 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:11:17.789Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (784 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:11:47.807Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (799 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:12:04.174Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:12:04.175Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:12:04.775Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (882 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:12:05.611Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (834 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:12:17.827Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (805 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:12:47.812Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (776 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:13:17.833Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (789 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:13:47.888Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (831 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:14:04.260Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:14:04.740Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (796 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:14:17.899Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (838 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:14:47.790Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (719 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:15:03.983Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (4 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:15:04.309Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:15:04.310Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:15:04.805Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (820 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:15:10.528Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (797 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:15:10.530Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:15:11.342Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (810 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:15:12.218Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (874 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:15:17.868Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (792 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:15:47.892Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (802 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:16:04.351Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:16:04.810Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (800 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:16:17.888Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (785 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:16:47.970Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (857 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:17:18.054Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (931 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:17:47.953Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (828 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:18:04.409Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:18:04.410Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:18:04.960Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (906 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:18:05.811Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (849 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:18:18.023Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (888 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:18:48.006Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (858 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:19:18.004Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (849 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:19:48.119Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (951 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:20:04.109Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (4 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:20:04.113Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:20:04.481Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:20:04.483Z | synchroniser-registry | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:20:04.484Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:20:05.108Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (992 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:20:10.764Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (1025 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:20:10.766Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:20:11.711Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (943 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:20:12.700Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (987 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:20:18.142Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (960 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:20:48.059Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (865 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:21:04.509Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:21:04.949Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (815 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:21:18.112Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (913 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:21:48.078Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (871 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:22:04.534Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:22:05.022Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (863 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:22:18.168Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (957 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:22:48.141Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (916 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:23:18.101Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (864 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:23:48.102Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (858 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:24:04.590Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:24:04.591Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:24:05.088Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (890 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:24:06.012Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (922 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:24:18.141Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (886 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:24:48.242Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (984 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:25:04.235Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (5 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:25:04.619Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (2 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:25:10.641Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (902 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:25:10.647Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:25:11.549Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (899 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:25:12.458Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (908 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:25:18.131Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (864 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:25:48.223Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (942 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:26:04.642Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:26:05.123Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (855 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:26:18.136Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (848 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:26:48.031Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (729 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:27:04.676Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:27:05.019Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (725 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:27:18.024Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (707 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:27:48.013Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (694 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:28:04.726Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:28:05.129Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (800 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:28:18.067Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (741 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:28:48.072Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (746 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:29:18.098Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (757 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:29:48.109Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (758 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:30:04.393Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (4 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:30:04.396Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:30:04.780Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:30:04.781Z | synchroniser-registry | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:30:04.782Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:30:04.783Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:30:05.204Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (805 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:30:05.988Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (782 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:30:10.508Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (762 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:30:10.510Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:30:11.261Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (750 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:30:12.044Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (781 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:30:18.155Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (796 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:30:48.093Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (733 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:31:18.116Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (741 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:31:50.620Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (3239 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:32:04.834Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:32:05.340Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (884 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:32:18.345Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (949 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:32:48.316Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (912 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:33:04.853Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:33:05.457Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (968 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:33:18.251Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (845 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:33:48.183Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (770 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:34:04.899Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:34:05.240Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (720 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:34:18.149Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (722 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:34:48.222Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (791 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:35:04.551Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (6 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:35:04.941Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:35:10.496Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (741 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:35:10.498Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:35:11.206Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (706 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:35:11.931Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (724 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:35:18.204Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (765 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:35:48.281Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (836 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:36:04.981Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:36:04.983Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:36:05.305Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (734 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:36:06.033Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (727 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:36:18.266Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (816 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:36:48.182Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (721 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:37:18.186Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (719 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:37:48.261Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (790 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:38:05.047Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:38:05.382Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (729 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:38:18.302Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (821 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:38:48.232Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (741 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:39:05.070Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:39:05.435Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (761 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:39:18.217Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (713 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:39:48.279Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (765 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:40:04.711Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (8 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:40:04.715Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:40:05.096Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:40:05.098Z | synchroniser-registry | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:40:05.099Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:40:05.438Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (721 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:40:10.486Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (731 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:40:10.489Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:40:11.228Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (738 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:40:11.994Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (764 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:40:18.246Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (716 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:40:48.329Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (796 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:41:18.251Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (715 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:41:48.284Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (738 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:42:05.170Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:42:05.172Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:42:05.482Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (723 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:42:06.197Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (714 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:42:18.708Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1149 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:42:48.374Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (802 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:43:18.282Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (706 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:43:49.185Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1603 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:44:05.222Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:44:05.574Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (744 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:44:18.295Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (708 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:44:49.544Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1946 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:45:04.867Z | nettoyer-locks | aucun lock « locké » parmi 1 fichier(s) — nettoyage inutile (5 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:45:05.255Z | nettoyer-locks | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:45:05.256Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:45:05.608Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (737 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:45:10.497Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (726 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:45:10.499Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
+| AUTOMATION | 2026-12-31T22:45:11.218Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (717 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T22:45:11.936Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (716 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:45:18.345Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (737 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:45:48.348Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (739 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:46:05.281Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
+| AUTOMATION | 2026-12-31T22:46:05.643Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (741 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:46:18.485Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (871 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:46:48.364Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (745 ms) | ACTION |
+| AUTOMATION | 2026-12-31T22:47:18.357Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (726 ms) | ACTION |

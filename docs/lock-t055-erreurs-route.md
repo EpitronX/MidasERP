@@ -7,7 +7,7 @@
 - périmètre : ① try-catch/`lireCorpsJson` → 400 ② limiteur `limiteur.ts` (modèle session) sur `POST` — source `docs/coord-audit-erreurs-route.md`
 - horodatage : 2026-12-30T21:40:06Z
 - renouvellement : renouvelé par COORD1 2026-12-30T21:40:06Z — tâche EN_COURS, horodatage futur corrigé (2026-12-31T00:05:00+01:00 → 2026-12-30T21:40:06Z) ; mtime de création 21:25:16Z (cause racine : heure locale suffixée Z)
-- statut : locké
+- statut : libéré — libéré le 2026-12-31T07:30:00+01:00 — T-055 FAIT (partie ① en défaut sûr, commit eba8822) ; partie ② limiteur reportée (A2) — voir rapport c411 section VAGUE 17 ; debloque T-061
 - branche : phase-2-conception-design
 - mode : audit lecture seule d'abord
 - QA : lint+test+tsc+build avant commit

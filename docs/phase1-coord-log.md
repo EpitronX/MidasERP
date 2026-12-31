@@ -1228,3 +1228,4 @@ COORD1|BLOCAGE|ESCALADE_P1|2026-12-31T05:59:31Z|GO EXECUTER_OPTION_B_ESCALADE in
 | AUTOMATION | 2026-12-31T06:46:06.230Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (752 ms) | ERREUR |
 | AUTOMATION | 2026-12-31T06:46:08.385Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (758 ms) | ERREUR |
 | AUTOMATION | 2026-12-31T06:46:20.865Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (819 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:46:50.836Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (778 ms) | ERREUR |

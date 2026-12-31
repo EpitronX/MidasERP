@@ -1139,3 +1139,28 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 44 : 1 P1 / 4 P2 / 10 P3 / 21 Info.**
 **Total cumulé (123 audits livrés) : 116 P1 / 304 P2 / 473 P3 / 600 Info.**
+
+## Constats — vague 45 (audits lecture suite)
+
+### Audit 131 — `src/app/utilisateurs/page.tsx` + `[id]/page.tsx` : 2 P1 / 1 P2 / 1 P3 / 7 Info
+
+- **P1 liste** — aucune garde session/rôle (MATRICE `utilisateurs` = admin seul) → tout visiteur (anonyme URL devinée) liste **noms, e-mails, rôles** de tous les comptes. **P1 détail** — même absence sur la fiche (nom/e-mail/role/artisteId sur n'importe quel UUID).
+- P2 — `[id]` non uuid → 500 (`idSchema` jamais utilisé). P3 — liste non bornée/non triée.
+- Info : exclusion `editeur` ✓ ×2, `motDePasseHash` jamais chargé ✓ ×2, `data-openreplay-hidden` redondant ✓, échappement ✓, `.limit(1)` ✓, **API écrites bien gardées** (seule la lecture SSR échappe), `utilisateurs/nouveau` aussi sans garde (hors périmètre, à confirmer).
+
+### Audit 132 — `src/app/parametres-api/page.tsx` : 0 P1 / 3 P2 / 4 P3 / 7 Info
+
+- 0 P1 : aucun secret/hash exposé (affichage 1 seul fois conforme), échappement OK, pas d'accès anonyme.
+- P2-1 nouveau — aucune garde → tout rôle non-admin reçoit la liste des clés API (noms/scopes/statut) alors que l'API refuse (calibration P2 vs critère E06 « bypass MATRICE = P1 » **à arbitrer**). P2-2 doublon A1/B1 — chemin nominal cassé (contrat S2S) = message « indisponible » permanent. P2-3 doublon RIAT — réponse registre castée sans zod (repli D13 absent sur forme invalide).
+- P3 — `Invalid Date` possible, message « momentanément indisponible » ambigu, scopes en brut vs libellés FR, a11y (th vide, aria-label).
+- Info : secret 1× ✓, échappement ✓, état vide ✓, `force-dynamic` ✓, double-clic porté par les composants (GO 43 en attente), lib D13 avec timeout 5 s.
+
+### Audit 133 — `src/app/modules/moderation-modules.tsx` (+ `modules/page.tsx`) : 1 P1 / 2 P2 / 5 P3 / 6 Info
+
+- **P1-1** — aucun `disabled`/état `enCours` sur les 3 actions + `POST /suspendre` non idempotent (toggle) → **double-clic sur « Suspendre » réactive silencieusement le module au catalogue public**.
+- P2 — double-clic Approuver/Rejeter = faux échec (404 « aucune version » après 1er succès), `recharger()` ignore `!ok` (écrans vides silencieux sur session expirée).
+- P3 — corps d'erreur lu incohéremment (409 non préparé), rejet sans motif côté UI (M13), état de capacités résiduel + liste non intersectée `CAPACITES_DISPONIBLES`, pas d'état chargement/vide, enums bruts.
+- Info : garde page admin conforme ✓, échappement ✓, PII déclarée mais jamais rendue, mono-importeur, MATRICE `modulesSignalements` plus large que la page (à trancher), 0 test.
+
+**Total vague 45 : 3 P1 / 6 P2 / 10 P3 / 20 Info.**
+**Total cumulé (126 audits livrés) : 119 P1 / 310 P2 / 483 P3 / 620 Info.**

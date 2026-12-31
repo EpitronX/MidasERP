@@ -2,8 +2,12 @@
 
 - id : `lock-t084v1-whatsapp`
 - owner : `COORD1-vague7`
-- statut : `locké`
+- statut : `libéré`
 - horodatage : 2026-12-31 (création)
+- Libéré : 2026-12-31 — commit `0827e1f`
+  `fix(ui): T-084V1 bouton suppression conditionne au droit whatsapp-groupes (GO COORD1)`
+  (2 cibles + ce lock, ajout explicite).
+  QA : lint ✓, 86 fichiers / 736 tests ✓, `tsc --noEmit` ✓, `build` ✓.
 - Branche : `phase-2-conception-design`
 - Tâche : T-084V1 — passer la prop `peutSupprimer` du droit MATRICE
   `whatsappGroupes`/`suppression` de la page `[id]` au formulaire, puis

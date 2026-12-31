@@ -9,5 +9,7 @@
 - Libéré par: COORD1 — vague 3 (contrôle file vs locks)
 - provenance: créé 2026-12-30T17:50:28Z avant édition ; purgé 2× par le cron `clean-locks` (1re purge = TTL 30 min car `- pris :` non reconnu par `lireDateDuChamp`, 2e = même motif) puis recréé ici au champ `horodatage` reconnu
 - etat: correction livrée (commit `3314ef0`, QA lint/test/tsc/build verte) — lock maintenu `locké` en attente de clôture COORD1
+- statut: libéré
+- clôture COORD1 2026-12-31T03:30:00Z — commit `3314ef0` confirmé (fix(auth): T-007 révocation session + validation payload (GO COORD1), EpitronX, 2026-12-30T19:00:04+01:00 ; touche `src/lib/auth.ts` + `src/lib/auth.test.ts`), lock levé (demande « en attente de clôture COORD1 » satisfaite)
 
 Personne d'autre ne doit éditer `src/lib/auth.ts` tant que ce lock est `locké`.

@@ -34,35 +34,42 @@ Engineering principles derived from the MIDAS ERP project. Reference: `AGENTS.md
 ## Constraints (impératifs)
 
 ### Code qualité
+
 - **Taille**: tout nouveau fichier < 200 lignes (complexité cyclomatique < 10/fonction). Legacy > 200 lignes: gelé, ne pas faire grossir; extraire un module dédié.
 - **Typage**: zéro `any`, zéro `as` forcé dans le code nouveau. TypeScript strict.
 - **Fichiers** < 200 lignes. Legacy > 200 lignes: gelé, ne pas faire grossir; extraire.
 
 ### Argent & financier
+
 - **Argent = entiers en centimes** (ou decimal) pour tout nouveau calcul financier/fiscal; jamais de `float` JS. Ne pas convertir les `numeric` existants en float.
 
 ### API & autorisation
+
 - Chaque route API commence par `const refus = verifierDroit(request, "<table>", "lecture" | "écriture" | "suppression")` (`src/lib/autorisation.ts`) et retourne `refus` tel quel (401/403). La MATRICE est deny-by-default (rôle × table × droit): toute nouvelle table doit y être ajoutée explicitement; ne pas coder de vérification de rôle ad hoc.
 - Valider le corps avec un schéma zod de `src/lib/validation.ts` via `validerCorps(schema, await request.json())` → 400 `{ error }`. Dates au format `AAAA-MM-JJ` (`dateSchema`). Erreurs JSON: `{ error: string }`.
 - Suppression: helper `supprimerParId` (`src/lib/api.ts`) → 204, 404 si absent, 409 si contrainte FK.
 - API publique (`/api/public/*`) : auth Bearer sans session (`verifierDroitApiPublique`, scopes fermés `table:droit` dans `src/lib/api-publique-scopes.ts`), jeton Ed25519 vérifié localement avec contrôle `clientId === CLIENT_ID`.
 
 ### Sécurité & secrets
+
 - **Pas de secret en dur**; nouvelles vars dans `.env.example` (+ compose/provisioning si conteneur client).
 - **Intégrations optionnelles** (Stripe, DeepL, Brevo, VAPID web-push, UniversalSign, WhatsApp, Extism/WASM, registre): **dégradation silencieuse** si les variables manquent (ex. le `cron` de traduction sort sans rien faire). Lever aucune erreur sur une variable optionnelle absente.
 - **Contenu public échappé** (`src/lib/texte-riche.ts`). `/widget` seule exception iframe; caméra uniquement `/billets/scan`.
 - **Pas de dépendance en douce**: vérifier `package.json` avant ajout; pas d'ajout sans justification/GO.
 
 ### RBAC / tenancy
+
 - **Rôles**: `administrateur`, `gestionnaire`, `mc`, `artiste`, `pilotage`, `editeur`. `artiste` n'a aucun droit table-wide: accès scopé par ligne via `/api/moi/*` (jointure `utilisateurs.artiste_id`). `pilotage` = lecture seule (KPI + stats questionnaires). `editeur` = équipe MIDAS, non assignable via l'UI (`utilisateurSchema` l'exclut volontairement).
 - **Isolation tenant**: par infrastructure (chaque client a son conteneur + sa base Postgres), pas par filtres applicatifs. Aucun risque de fuite de données entre clients au niveau applicatif.
 
 ### Erreurs & réponses
+
 - Erreurs JSON: `{ error: string }`.
 - Codes: 400 validation, 401/403 authz, 404 absent, 409 conflit/FK.
 - API publique: `{ error: string }`; 400 validation, 401/403 authz, 404 absent, 409 conflit/FK.
 
 ### Migrations & schéma
+
 - **Additif uniquement**: migrations additives uniquement; jamais modifier une migration déjà appliquée. Pas de suppression de données.
 - Déroulement: `npm run db:generate` (après modification du schéma) / `db:migrate` / `db:seed` / `db:studio`.
 - Une migration appliquée ne se modifie jamais; uniquement des évolutions additives (pas de suppression de données).
@@ -70,6 +77,7 @@ Engineering principles derived from the MIDAS ERP project. Reference: `AGENTS.md
 - `drizzle.config.ts` couvre le registre central et le conteneur client.
 
 ### Langue & contenu
+
 - Code/comments/UI/noms métier en français, vouvoiement.
 - Dire "événement" (jamais "soirée").
 - Tout contenu public échappé avant rendu (cf. `src/lib/texte-riche.ts`).
@@ -80,11 +88,13 @@ Engineering principles derived from the MIDAS ERP project. Reference: `AGENTS.md
 ## Principles (directives transverses)
 
 ### Avant toute modification métier
+
 - **Sécurisation/audit d'abord**: traiter une phase/sous-tâche à la fois, présenter le résultat, attendre le **GO** explicite avant correctif.
 - **Préservation stricte**: conserver bascule Vitrine publique / Espace interne, thèmes Sombre/Clair, accent `#ff2e63`, 4 onglets de base (Événements, Réservations, Trésorerie, Membres). Pas de refonte visuelle non demandée.
 - **Additif uniquement**: migrations additives uniquement; jamais modifier une migration déjà appliquée. Pas de suppression de données.
 
 ### Tests & qualité
+
 - **Unitaires uniquement**, colocalisés `src/**/*.test.ts` (26 fichiers, ~154 tests), environnement Vitest `node`, pas de DB Postgres ni de tests HTTP réels.
 - **Pattern attendu**: mettre la logique testable dans des fonctions pures de `src/lib/` et les tester avec des stubs d'env (`vi.stubEnv`), plutôt que d'improviser des tests d'intégration DB.
 - **Ordre de vérification** (ordre CI): `npm run lint` → `npm test` → `npm run build`.
@@ -92,10 +102,12 @@ Engineering principles derived from the MIDAS ERP project. Reference: `AGENTS.md
 - `npm audit --audit-level=high` avant lint en CI.
 
 ### Dégradation silencieuse
+
 - **Intégrations optionnelles**: Stripe, DeepL, Brevo, VAPID web-push, UniversalSign, WhatsApp, Extism/WASM, registre → dégradation silencieuse si variables manquantes. Aucune erreur bloquante au démarrage.
 - **Nouvelles variables d'environnement**: toujours ajouter dans `.env.example`. Si utiles au conteneur client aussi, ajouter dans `docker-compose.prod.yml` + `scripts/provisionner-client.sh`.
 
 ### Coordination
+
 - Max 2 sous-agents en parallèle, jamais deux sur le même fichier. Validation finale (`lint`, typecheck, `npm test`, build) confiée à `qa-tests`.
 
 ---
@@ -103,16 +115,18 @@ Engineering principles derived from the MIDAS ERP project. Reference: `AGENTS.md
 ## Phases 1-3
 
 ### Phase 1 — Foundation & Architecture
+
 - **Stack initiale**: Next.js 16 App Router + React 19 + TypeScript strict + Drizzle ORM + PostgreSQL.
 - **Schéma de base**: `src/db/schema.ts` (registre central) et `src/db/schema-metier.ts` (métier client) avec 76 tables alignées sur 32 migrations SQL.
 - **Matrice RBAC**: `verifierDroit(request, "<table>", "<droit>")` en première ligne de chaque route API; MATRICE deny-by-default.
 - **Pattern d'authentification**: session HMAC via cookie `session` (12h) dans `src/app/layout.tsx`; navigation filtrée par rôle dans `src/components/barre-navigation.tsx`.
 - **Routes API-types**: chaque route commence par `const refus = verifierDroit(request, "...", "...")`; validation Zod du corps; erreurs JSON `{ error: string }`.
 - **Docker multi-target**: cibles `deps`, `builder`, `migrator`, `cron` (crond à 3h pour `traduire-vitrine.ts`), `runner` standalone.
-- **Volumes**: `uploads_data` → `public/uploads`, `wasm_modules_data` → `/wasm-modules` (jamais servi en statique).
+- **Volumes**: `uploads_data` → `public/uploads`, `wasm_modules_data` → `/app/wasm-modules` (jamais servi en statique).
 - **Seeds & admin**: premier admin via `ADMIN_EMAIL=... ADMIN_MOT_DE_PASSE=... DATABASE_URL=... npm run db:creer-admin`; `npm run db:seed` peuple `paliers_tarifs` + compte Brevo Essentiel.
 
 ### Phase 2 — Core Features & API
+
 - **API Routes**: toutes commencent par vérification `verifierDroit` + validation Zod `validerCorps`.
 - **Argent**: entiers en centimes pour tout nouveau calcul financier; jamais `float` JS.
 - **Seuils de palier**: tarification différenciée association vs PME, seuil ~81 000 €/an de recettes faisant basculer une association vers la tarification PME (D18/D21/D22).
@@ -125,6 +139,7 @@ Engineering principles derived from the MIDAS ERP project. Reference: `AGENTS.md
 - **Feature flags Unleash**: `fonctionnaliteActive("nom-du-flag")`; renvoie toujours `false` si `UNLEASH_URL` non défini; ciblage par `CLIENT_ID`.
 
 ### Phase 3 — UI, Tenant Isolation & Deployment
+
 - **Bascule Vitrine / Espace interne**: thème Sombre/Clair, accent `#ff2e63`, 4 onglets de base (Événements, Réservations, Trésorerie, Membres). Aucun refactoring visuel non demandé.
 - **Pages publiques (vitrine)**: `<sous-domaine>.midaserp.com/vitrine` — annonces visibles sans connexion. Plafonds par palier (pages, photos, expiration 365j gratuits). Renouvellement Stripe à 5 €.
 - **Widget embeddable (`/widget`)**: page compacte (prochaines dates + dernières actus) à coller en iframe — seule exception à `X-Frame-Options: DENY`.

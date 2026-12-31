@@ -93,6 +93,56 @@ Commit : 409cf62 (phase-2-conception-design) — 2 fichiers, QA 4/4.
 
 **Limites / statut file** : `docs/coord-tasks.md:132` basculée **`FAIT`** (QA périmètre 4/4 ci-dessus ; isolement documenté sur les tests globaux). **Commit : `b31001d` (phase-2-conception-design) — 3 fichiers** (`src/components/bouton-deconnexion.tsx`, `src/lib/deconnexion.ts`, `src/lib/deconnexion.test.ts`) ; écart de course lint-staged (Q10) : le commit contient un 4ᵉ fichier tiers `docs/coord-coord-20261230-160429-4b17-report.md` stagé par un autre agent entre mon `reset` et mon `commit` — contenu conservé, aucune réécriture. `src/lib/openreplay.ts` non touché (T-048g), `src/app/layout.tsx` et `src/components/banniere-consentement-suivi.tsx` non touchés (T-046b).
 
+### T-048d — Preuve paiement Stripe
+
+**Statut : FAIT — QA 4/4 complète ; `coord-tasks.md:136` basculée `FAIT` ; lock libéré 2026-12-31T02:48:37Z** (arbitrage **option (a)** approuvé par le parent ; passage éphémère `BLOQUE` posé par COORD1 le 2026-12-30T20:40:00Z pendant la fenêtre d'escalade — le fix n'était pas encore écrit à ce stade — levé par cette livraison). **Commit : `a4fc91e` (phase-2-conception-design) — 2 fichiers** (`src/app/api/store/commandes/[id]/paiement/route.ts`, `src/app/api/store/commandes/[id]/paiement/route.test.ts`) ; **aucun écart de stage** (lint-staged n'a rien stagé d'autre). QA post-commit sur HEAD : lint 0 + tsc 0.
+
+**Faits / preuves AVANT** (`src/app/api/store/commandes/[id]/paiement/route.ts`, 74 lignes) :
+
+- `:62-64` `.set({ statut: "payee", payeeLe })` **sans aucun import `@/lib/stripe`** : n'importe quel appelant `commandes:ecriture` marquait la commande payée sans un centime encaissé (`docs/synthese-p1-2026-12-30.md:73`, audit P1-1/D01).
+- `:51-56` garde d'appartenance **post-lecture seule** (P1-2) ; SELECT sans périmètre (`:41`).
+- `:58-65` garde en lecture + UPDATE borné à l'id seul → TOCTOU, et une commande `remboursee`/`echouee` repassait à `payee` (P2-1).
+- aucun `stripeConfigure()` → clé absente = 500 (P2-4) ; `request.json()` non gardé → 500 (P2-3 / y9ra Info-3).
+
+**Faits / preuves APRÈS** (fichier réécrit, ~190 lignes) :
+
+- `:37-40` `request.json()` gardé → 400 `{ error: "Corps JSON invalide" }` (INFO/y9ra).
+- `:54-66` SELECT **périmétré** `WHERE id AND clientId = session.userId` → hors périmètre = **404 anti-oracle** (P1-2, cohérent GET `commandes/[id]` `:57-67` et clause `commandes/[id]/lignes/route.ts:35`).
+- `:75-83` garde d'appartenance **403** conservée en second recours (défense en profondeur si la clause WHERE est retirée ; comportement figé par le test T7 de la spécification).
+- `:91-95` 409 « Commande déjà payée » inchangé (avant toute lecture Stripe).
+- `:100-106` **P2-4** : `stripeConfigure()` → 503 `Paiement non configuré (STRIPE_SECRET_KEY absent)` (dégradation propre).
+- `:111-118` **P1-1** : `stripeSessionId` absent → **409** « Passage à « payee » refusé : aucune session Stripe associée… » — aucune transition sans preuve (fail-closed).
+- `:126-148` **P1-1** : vérification serveur `obtenirStripe().checkout.sessions.retrieve()` : `payment_status === "paid" || status === "complete"` **+** `metadata.commandeModuleId === commande.id` (anti-substitution, metadata posée par `panier/commander:133`) **+** `amount_total === montantTotalCentimes` (montant cohérent) ; toute erreur réseau/session inconnue → `preuveValide = false` → **409**, jamais de bascule.
+- `:155-171` **P2-1 + P3-2** : UPDATE **atomique** `WHERE id AND statut = "en_attente"` (pattern `stripe/webhook/route.ts:38-48`, étendu pour exclure `remboursee`/`echouee`) ; `.returning()` vide → 409 « Commande déjà traitée (statut modifié entre-temps) » (plus de 200 sans corps).
+- `verifierDroit(request, "commandes", "ecriture")` en tête **inchangé** ; zéro `any`, zéro `console.log`, commentaires FR.
+
+**Test (adaptation minimale, arbitrage option (a))** : flip **sanctionné** du cas JSON (le commentaire du test lui-même dit « le passer en attendu 400 » quand la garde est ajoutée) → 400 `{ error: "Corps JSON invalide" }` ; **stubs Stripe ajoutés** (`vi.mock("@/lib/stripe")` : `stripeConfigure` → `true` par défaut, `obtenirStripe().checkout.sessions.retrieve` → session `paid`/`complete`, `metadata.commandeModuleId` = id, `amount_total` = 5000) + `stripeSessionId` par défaut dans `commandeEnAttente()` → les **2 cas nominaux fournissent une preuve valide** et passent en 200 **sans aucune assertion modifiée** ; **2 cas exigés ajoutés** : « webhook/stripeSessionId absent → non payée » (409, aucun appel Stripe, aucun UPDATE) et « Stripe non configuré → 503 » (`STRIPE_SECRET_KEY`, aucun appel Stripe, aucun UPDATE). **Total : 12 tests** (10 d'origine + 2 ajoutés ; la mention « 10/10 » de l'instruction = les 10 d'origine, tous verts) — **les 8 autres assertions sont intactes, rien d'affaibli**. Aucun `STRIPE_SECRET_KEY` stubé : le module est mocké, la clé réelle n'est jamais lue.
+
+**QA COMPLÈTE séquentielle finale (2026-12-31T02:47-02:48Z, 4/4)** :
+
+1. `npm run lint` → **0** (aucune sortie d'erreur).
+2. `npm test` → **0** — **86 fichiers / 738 tests, TOUS VERTS** (baseline dépassée : les 2 fichiers tiers tolérés `brevo/reserver-envoi` et `commandes/[id]/rembourser` sont eux aussi verts ; **0 échec hors périmètre, aucun STOP**).
+3. `npx tsc --noEmit` → **0** (projet entier).
+4. `npm run build` → **0** (build standalone complet, routes générées).
+   - Ciblé : `npx vitest run src/app/api/store/commandes/[id]/paiement/route.test.ts` → **12/12 verts** (10 d'origine + 2 cas exigés).
+
+**Limites / Q332 / T-049** :
+
+- **#332 ouverte** (« corriger la route ou la désactiver ? ») : la route **n'est pas supprimée** (consigne), seulement sécurisée ; 0 appelant UI confirmé (audit INFO-4).
+- **P1-2 id-space** : `commandes_modules.client_id` → `clients.id` vs `session.userId` → `utilisateurs.id` = UUID disjoints, **aucun mapping existe en base** → en production la clause WHERE ne matche jamais → **404 permanent (fail-closed)** ; la route reste inutilisable tant que #332 n'est pas tranchée. Le test lui-même modélise un monde où `session.userId` est dans l'espace `clients.id` (commentaire `route.test.ts:118-120`) — spec fatale en l'état.
+- **Commandes manuelles** (`store/modules/[slug]/commandes` POST « à encaisser ensuite via …/paiement », sans `stripeSessionId`) : la preuve stricte leur refuse désormais `payee` par cette route → conséquence voulue de P1-D01, à arbitrer avec #332 (le webhook ne les concerne pas non plus).
+- **Non livrés (hors périmètre de la tâche)** : P2-5 (`db.transaction` + `consignerAudit`), P2-6 (validation UUID de `id`), P2-7 (`insert abonnementsModules` — le webhook reste le créateur d'abonnements), P2-2 (schéma zod dédié : le test T5 exige `commandeModuleSchema`, donc non remplacé).
+- **T-049** (`commandes/[id]/route.ts`, lock voisin) : livré par `…-2783` avec la même règle de preuve sur son PATCH → **pas de fix double** sur mes fichiers ; frontière du lock respectée (aucun fichier hors périmètre touché).
+
+### Q-T048d — Arbitrage parent : spécification du test vs livrables P1-1/P2-4 (BLOQUANT)
+
+- **Constat** : `route.test.ts` (spécification « à ne pas réécrire ») est en contradiction **impossible** avec les livrables : ses 2 cas nominaux (`:247`, `:270`) attendent 200 `payee` **sans aucune preuve Stripe** (corps `{sousDomaine, moduleIds}` sans `stripeSessionId`, ligne commande sans `stripeSessionId`, aucun mock `@/lib/stripe`, aucun `STRIPE_SECRET_KEY`), donc P1-1 (preuve stricte) + P2-4 (503) les font échouer **par construction** ; le test « webhook absent → non payée » exigé par `coord-tasks.md:138` est **absent** du fichier.
+- **QCM posé** (outil `question`) → réponse reçue : **« demande à ton parent »** → escalade ici (aucun canal descendant de subagent vers parent).
+- **Options** : (a) **adapter minimalement le test** (recommandé) : flip JSON→400 déjà fait (sanctionné), stubs `STRIPE_SECRET_KEY` + mock `@/lib/stripe`, preuve `stripeSessionId` ajoutée aux 2 cas nominaux, **+ ajout des cas « webhook absent → non payée » et 503** — tous les autres cas intacts ; (b) **ne pas toucher au test** → P1-1/P2-4 non livrables, QA rouge sur 2 cas, STOP + arbitrage ; (c) reconstruire le spec 303 lignes de l'audit (409/503/anti-substitution/insert abonnements — au-delà du périmètre).
+- **Recommandation** : **(a)** — seule voie qui satisfait simultanément QA verte, test « webhook absent → non payée » et correctifs exigés.
+- **Impact si (a)** : `route.test.ts` modifié sur 3 cas (1 flip sanctionné + 2 nominatifs étendus) + 2 cas ajoutés ; rien d'affaibli (toutes les assertions d'origine conservées, seule la preuve manquante est fournie).
+- **RÉSOLU — 2026-12-31T02:48:37Z** : **option (a) APPROUVÉE** par le parent (COORD1 enfant, aucun utilisateur) ; implémentation conforme (détail ci-dessus) ; QA 4/4 + paiement 12/12 ; clôture `FAIT` / lock libéré.
+
 ## Questions pour COORD1
 
 ### Q1 — ACK COORD1 individuel absent
@@ -147,6 +197,16 @@ Commit : 409cf62 (phase-2-conception-design) — 2 fichiers, QA 4/4.
   - **(c)** autre branche.
 - Recommandation : **(b)** — la branche réelle est l'une des deux admises et elle est la référence R8/AGENTS.md ; le commit `409cf62` y est déjà.
 - Impact : si arbitrage pour (a) ou (c), il faudrait **rejouer le commit ailleurs** (cherry-pick/reset) — non fait en autonomie :4 commits d'autres agents sont posés au-dessus et l'historique n'a pas été réécrit.
+
+### Q11 — Veille sans tâche
+
+- Contexte : file verrouillée — **GO A4 (vague B, T-090→T-096 + reserver-envoi) toujours `EN ATTENTE`** (`docs/master-directives.md:373`), locks actifs 9hol (`lock-t098-9hol`, `lock-t099-9hol` : tous deux `libéré` après livraison `e424d99`/`3ab1d9d`, mais GO A4 non délivré) ; **vivier d'audits saturé** — 8e passe ce tour : 227 cibles (`src/app/api/**/route.ts` + `src/lib/*.ts`, hors zones interdites) → **0 cible sans mention**, **0 cible avec ≤ 4 mentions** dans les 374 rapports `docs/*audit*.md` + `docs/coord-*report*.md` (plus faible : `rapprochement-bancaire.ts` = 6 mentions, audit dédié efje) ; **ACK COORD1 toujours absent** (dernière ligne `ACK COORD1` ciblant e9ad = `phase1-coord-log.md:427`, 2026-12-30T20:05:00Z « GO vague 1 » ; aucune relance depuis ; relance ACK format exigé = `master-directives.md:384,417`).
+- Options :
+  - **(a)** **attendre GO A4 / ACK** — session en veille active, aucun lock posé, aucune écriture `src/` ;
+  - **(b)** **ouvrir une tâche** (ex. T-057 `A_FAIRE` harmonisation `204 → 201 { id }`, ou T-041b `echeanceSchema`) — nécessite un GO individuel documenté (règle `master-directives.md:397`), donc impossible sans réponse ;
+  - **(c)** **clôturer** la session (handoff) — perte du slot de veille alors que 3 fixes sont déjà commités (`409cf62`, `b31001d`, `a4fc91e`).
+- Recommandation : **(a)** — défaut sûr documenté (`master-directives.md:378` : « audits lecture seule AUTORISÉS… sans réponse »), le vivier saturé rend tout audit redondant et le GO conditionne toute tâche.
+- Impact : **session en veille sûre** — 0 lock détenu, 0 écriture `src/`, 0 commit ; reprise immédiate dès réception du GO A4 ou de l'ACK.
 
 ## Statut
 

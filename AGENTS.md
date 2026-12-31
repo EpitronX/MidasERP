@@ -58,19 +58,34 @@ Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Dr
 
 ## Règles absolues coordination (COORD1)
 
-| #   | Règle                            | Description                                                  |
-| --- | -------------------------------- | ------------------------------------------------------------ |
-| R1  | THREADS SYSTÉMATIQUES            | 1 thread/task dédié, jamais 2 sur même fichier               |
-| R2  | CONTRÔLE MÉMOIRE OBLIGATOIRE     | `wmic OS get FreePhysicalMemory /Value` AVANT tout lancement |
-| R3  | MAX 10 SOUS-AGENTS PARALLÈLES    | Jamais plus de 10 en simultané (mimo-v2.6-flash)             |
-| R4  | 1 FICHIER = 1 AGENT MAX          | Jamais 2 agents sur même fichier                             |
-| R5  | QCM OBLIGATOIRE                  | Si ambiguïté → 1 question cliquable via outil `question`     |
-| R6  | VALIDATION QA APRÈS CHAQUE ÉTAPE | lint → test → tsc → build                                    |
-| R7  | SÉQUENTIEL ONLY                  | 1 tâche = 1 agent = validation = étape suivante              |
-| R8  | BRANCHE                          | `phase-2-conception-design` (jamais `main` directement)      |
-| R9  | COMMANDES WINDOWS                | `npm.cmd` / `npx.cmd` uniquement                             |
-| R10 | ZERO QUESTIONS UTILISATEUR       | Sauf QCM obligatoire via outil `question`                    |
-| R11 | CALIBRATION TECHNICIENS          | 1 fichier/module par appel task                              |
-| R12 | BASCULE ARCHITECTE               | Si échec outil → @architect immédiatement                    |
+| #   | Règle                            | Description                                                          |
+| --- | -------------------------------- | -------------------------------------------------------------------- |
+| R1  | THREADS SYSTÉMATIQUES            | 1 thread/task dédié, jamais 2 sur même fichier                       |
+| R2  | CONTRÔLE MÉMOIRE OBLIGATOIRE     | `wmic OS get FreePhysicalMemory /Value` AVANT tout lancement         |
+| R3  | MAX 10 SOUS-AGENTS PARALLÈLES    | Jamais plus de 10 en simultané (mimo-v2.6-flash)                     |
+| R4  | 1 FICHIER = 1 AGENT MAX          | Jamais 2 agents sur même fichier                                     |
+| R5  | QCM OBLIGATOIRE                  | Si ambiguïté → 1 question cliquable via outil `question`             |
+| R6  | VALIDATION QA APRÈS CHAQUE ÉTAPE | lint → test → tsc → build                                            |
+| R7  | SÉQUENTIEL ONLY                  | 1 tâche = 1 agent = validation = étape suivante                      |
+| R8  | BRANCHE                          | `phase-2-conception-design` (jamais `main` directement)              |
+| R9  | COMMANDES WINDOWS                | `npm.cmd` / `npx.cmd` uniquement                                     |
+| R10 | ZERO QUESTIONS UTILISATEUR       | Sauf QCM obligatoire via outil `question`                            |
+| R11 | CALIBRATION TECHNICIENS          | 1 fichier/module par appel task                                      |
+| R12 | BASCULE ARCHITECTE               | Si échec outil → @architect immédiatement                            |
+| R13 | SHELL VIA `shell` OU TERMINAUX   | Jamais d'action `code` + `spawn` pour du shell (permission denied)   |
+| R14 | QA SUR HEAD COMMITTÉ             | QA 4/4 UNIQUEMENT sur HEAD committé, jamais sur working tree         |
+| R15 | NETTOYAGE PRÉALABLE              | Fichiers coordination (NUL/conflits) nettoyés avant toute validation |
+| R16 | LOCKS ORPHELINS = DETTE          | Purgés avant tout push                                               |
+| R17 | BOOTSTRAP = CONTRAT              | Bootstrap COORD1 respecté scrupuleusement (contrat vivant)           |
+
+## État final RSI (2026-12-31 — POST RSI FINAL)
+
+**TAUX GLOBAL : 85 %** — Technique 100 % + Coordination 100 % + Livrabilité 0 % = 85 %.
+
+**3 bloqueurs restants :**
+
+1. Migration drizzle 0033/0032 (devops-sec en cours)
+2. Working tree sale : 200 fichiers / 17 commits
+3. 2 P1 sécurité : T-048d (paiement), T-048b (Brevo)
 
 Retourne "OK" si écriture réussie.

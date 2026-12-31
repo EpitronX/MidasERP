@@ -1,18 +1,17 @@
 import { and, eq, ne } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { z } from "zod";
 import { db } from "@/db";
 import { utilisateurs } from "@/db/schema-metier";
 import { estAutorise, type Role } from "@/lib/autorisation";
 import { verifierJetonSession } from "@/lib/auth";
+import { idSchema } from "@/lib/validation";
 import UtilisateurForm from "./utilisateur-form";
 
 export const dynamic = "force-dynamic";
 
-// Segment d'URL attendu : uuid de compte (schéma local, cf. interdiction
-// d'importer idSchema de src/lib/validation.ts — lock t063).
-const idSchema = z.string().uuid();
+// Segment d'URL attendu : uuid de compte (lock T-063 libéré, consolidation
+// T-088 : schéma partagé `idSchema` de src/lib/validation.ts).
 
 export default async function UtilisateurPage({
   params,

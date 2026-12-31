@@ -1,18 +1,17 @@
 import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { z } from "zod";
 import { db } from "@/db";
 import { budget } from "@/db/schema-metier";
 import { estAutorise, type Role } from "@/lib/autorisation";
 import { verifierJetonSession } from "@/lib/auth";
+import { idSchema } from "@/lib/validation";
 import BudgetForm from "../budget-form";
 
 export const dynamic = "force-dynamic";
 
-// Segment d'URL attendu : uuid de ligne de budget (schéma local, cf.
-// interdiction d'importer idSchema de src/lib/validation.ts — lock t063).
-const idLocalSchema = z.string().uuid();
+// Segment d'URL attendu : uuid de ligne de budget (lock T-063 libéré,
+// consolidation T-088 : schéma partagé `idSchema` de src/lib/validation.ts).
 
 export default async function BudgetDetailPage({
   params,
@@ -33,7 +32,7 @@ export default async function BudgetDetailPage({
     redirect("/");
   }
 
-  if (!idLocalSchema.safeParse(id).success) {
+  if (!idSchema.safeParse(id).success) {
     notFound();
   }
 

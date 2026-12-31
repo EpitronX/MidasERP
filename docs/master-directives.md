@@ -92,8 +92,11 @@ Dernière mise à jour: 2026-12-31T00:54:27Z — relais règles v2 + ACK exigé 
 - **Décisions RSI vague 6 : locks de RSI non requis (thread unique) ;**
 - **Requalification COORD1 2026-031 : T-089 requalifiée (0 cible serveur) ; T-085 GO Q123 accordé ; T-088 en cours (2 pages idSchema).**
 - **Décision statuts (COORD1, 2026-031) : T-088 close (24/24 pages idSchema) ; T-090 ouverte (conversion RSC backlog, sous GO).**
+- **Vague T-084 close (V3) : 18/20 sites bouton suppression conditionnés (V0+V1+V2), 2 déflexés lock 4b17.**
 - **`conflits.md` zone polling = état ` M` permanent accepté (propriétaire `scripts/coord-polling.ts`), ne pas le committer.**
 - **Rappel règle anti-course (vague 6)** : stager au plus près du commit — `git add <f>` puis `git commit -- <f>` en 1 opération (aucun étage laissé ouvert entre les deux).
+- **Convention audit** : `audit_log.table` = clé MATRICE (camelCase) pour les nouveaux écrits — arbitrée COORD1 2026-031.
+- **Note process (RSI V3)** : absorptions d'index récurrentes entre sous-agents (budget→artistes `b8d308a`, etc.) : contenu préservé, attribution tracée, aucune réécriture ; scoping `git commit -- <fichiers>` systématique maintenu ; revue des commits `fix` à fichiers hors périmètre = point RSI suivant.
 - **Rappel arbitrages vague 5 (COORD1)** : (1) **E06/Q1** — page servant des données sans garde = **P1** ; (2) **Q-C1** — alignement des pages contacts sur l'API (`clauseResponsable` + `accesAutorise` → 404) **acté** ; (3) **IDs** — la file `docs/coord-tasks.md` fait foi, escalade A4 → **T-079+** (RSI vague 5 : nouvelles tâches T-082→T-085).
 
 ## Questions COORD1 → parent (en attente, 2026-12-30)

@@ -54,10 +54,20 @@ export default async function UtilisateurPage({
     notFound();
   }
 
+  // Le bouton de suppression dépend du droit `utilisateurs/suppression`
+  // (MATRICE deny-by-default : administrateur seul, cf. src/lib/autorisation.ts)
+  // — la suppression serveur est déjà refusée par la route API, on n'affiche
+  // pas un bouton qui échoue. Défense en profondeur T-098 (reprise T-084).
+  const peutSupprimer = estAutorise(
+    session.role as Role,
+    "utilisateurs",
+    "suppression",
+  );
+
   return (
     <main>
       <h1>{utilisateur.nom}</h1>
-      <UtilisateurForm utilisateur={utilisateur} />
+      <UtilisateurForm utilisateur={utilisateur} peutSupprimer={peutSupprimer} />
     </main>
   );
 }

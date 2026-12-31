@@ -56,6 +56,16 @@ export default async function QuestionnairePage({
   const enTetes = await headers();
   const origine = `https://${enTetes.get("host")}`;
 
+  // Le bouton de suppression dépend du droit `questionnaires/suppression`
+  // (MATRICE deny-by-default : administrateur seul — écart avec `lecture`
+  // ouverte à gestionnaire/mc/pilotage) — la suppression serveur est déjà
+  // refusée par la route API, on n'affiche pas un bouton qui échoue.
+  const peutSupprimer = estAutorise(
+    session.role as Role,
+    "questionnaires",
+    "suppression",
+  );
+
   return (
     <main>
       <h1>{questionnaire.titre}</h1>
@@ -63,6 +73,7 @@ export default async function QuestionnairePage({
         questionnaire={questionnaire}
         questionsInitiales={questions}
         lienReponse={`${origine}/repondre/${questionnaire.id}`}
+        peutSupprimer={peutSupprimer}
       />
     </main>
   );

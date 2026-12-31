@@ -1118,3 +1118,24 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 43 : 5 P1 / 5 P2 / 13 P3 / 18 Info.**
 **Total cumulé (121 audits livrés) : 115 P1 / 300 P2 / 463 P3 / 579 Info.**
+
+## Constats — vague 44 (audits lecture suite — famille communauté + vérif)
+
+### Audit 128 — `src/app/communaute/[id]/page.tsx` (+ `formulaire-signalement.tsx`) : 1 P1 / 1 P2 / 4 P3 / 6 Info
+
+- **P1-1 XSS STOCKÉ (motif confirmé)** — `contributionCommunauteSchema.urlRessource = z.url()` en zod 4.6.7 accepte `javascript:`/`data:` (advisory GHSA + issue zod #2353) et `page.tsx:81` rend `<a href>` brut, **y compris sur les statuts non publiés** → un contributeur dépose `javascript:…`, le **modérateur** clique = script en contexte modérateur ; après publication, tout visiteur. **Aucune CSP** dans `next.config.ts`. Correction : filtre `http(s)` AU RENDU (fichier non verrouillé, neutralise les lignes déjà en base) + schéma sous coordination `lock-t063` (owner c411).
+- P2 — `id` non uuid → 500 (`notFound()` jamais atteint ; les routes API font `idSchema.safeParse`).
+- P3 — `motifDecision` (note interne) rendu publiquement sur contribution publiée, écriture `vues+1` sur GET avec `undefined` possible → 500, POST signalement sans limiteur (à réaffecter), session re-dupliquée dans la page.
+- Info : page réellement publique (CHEMINS_PUBLICS) mais garde statut/role correcte + `notFound()` uniforme (pas d'oracle), échappement OK hors `href`, PII absente, `rel=noopener` ne neutralise PAS `javascript:`.
+
+### Audit 129 — `src/app/communaute/nouveau/page.tsx` + `mes-contributions/page.tsx` : 0 P1 / 3 P2 / 6 P3 / 15 Info
+
+- 0 P1 : `mes-contributions` lit la session AVANT toute requête et scrope strict sur `contributeurId` ✓ ; `nouveau` délègue la garde à la route POST (401).
+- P2 (`nouveau`) — fetch sans try/catch, aucun état d'envoi (double-clic → contributions en double, route sans limiteur), **`urlRessource` sans restriction de protocole** (recoupement T13/r3x9/4b17 — ne pas dupliquer le lot ; `validation.ts` locké t063).
+- P3 — `nouveau` : 4 `maxLength` absents, garde session seulement à la soumission, message « rien n'est stocké » inexact ; `mes-contributions` : non borné, gate doux 200 au lieu de `redirect`, `select()` complet (dont `motifDecision` jamais affiché).
+- Info : échappement OK, CSRF `sameSite=lax` ✓, état vide géré, scoping conforme, `communaute/page.tsx` liste déjà auditée 4b17.
+
+### Audit 130 — `src/app/billets/page.tsx` : DÉJÀ COUVERT (audit 80) — pas de ré-audit.
+
+**Total vague 44 : 1 P1 / 4 P2 / 10 P3 / 21 Info.**
+**Total cumulé (123 audits livrés) : 116 P1 / 304 P2 / 473 P3 / 600 Info.**

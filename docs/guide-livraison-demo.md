@@ -239,21 +239,22 @@ docker compose up
 npm run db:seed
 ```
 
-### 4.2 Seed démo (⚠️ AVERTISSEMENT SÉCURITÉ)
+### 4.2 Seed démo (⚠️ AVERTISSEMENT SÉCURITÉ — BACKDOOR ÉLIMINÉE)
 
 ```bash
 npm run db:seed-demo
 ```
 
-**⚠️ NE JAMAIS UTILISER EN PRODUCTION** — `docs/coord-audit-donnees-demo.md` identifie :
+**⚠️ NE JAMAIS UTILISER EN PRODUCTION** — Le seed crée un compte administrateur de démo sur la base ciblée.
 
-- **P1-1** : Compte `administrateur` de démo avec secret public (`demo-midaserp-2026` codé en dur dans `src/lib/donnees-demo.ts:34`), garde contournable (`NODE_ENV` non forcé par `tsx` ni dans `docker-compose*.yml`).
-- **P2-1** : Dérogation `DEMO_AUTORISER_PRODUCTION=oui` = littéral statique sans journal ni interlock « base déjà peuplée ».
-- **P2-2** : Montants de démo insérés comme vraies données financières (billet 15 €, cotisation 20 €, cachet 300 €, mouvement 45 €) → faussent KPI/trésorerie si base réelle.
-- **P3-1** : Variables `DEMO_AUTORISER_PRODUCTION` / `DEMO_MOT_DE_PASSE` absentes de `.env.example` (violente règle AGENTS.md).
-- **P3-3** : Consentement marketing fictif `accepteEmails: true` sur contacts démo → annuaire/exports RGPD faussés.
+**État actuel (commit 429fc76 — backdoor éliminée) :**
+- **P1-1 (RÉSOLUE)** : Plus de secret public codé en dur. Mot de passe **aléatoire ≥32 caractères** généré via `genererMotDePasseDemo()` (crypto.randomBytes) si `DEMO_MOT_DE_PASSE` absente, affiché **une seule fois** en console. Validation minimale 12 caractères (`motDePasseDemoValide`).
+- **P2-1 (RÉSOLUE)** : Garde durcie — en production (`NODE_ENV=production`), le seed est **refusé par défaut** ; autorisation **explicite uniquement** via `DEMO_AUTORISER_PRODUCTION=true` (littéral exact, journalisé). Dérogation `oui`/`false`/autre = refus.
+- **P2-2** : Montants de démo insérés comme vraies données financières → faussent KPI/trésorerie si base réelle (inchangé).
+- **P3-1 (RÉSOLUE)** : Variables `DEMO_AUTORISER_PRODUCTION` / `DEMO_MOT_DE_PASSE` documentées dans `.env.example`.
+- **P3-3** : Consentement marketing fictif `accepteEmails: true` sur contacts démo → annuaire/exports RGPD faussés (inchangé).
 
-> **Usage légitime** : Développement local uniquement, base jetable. Variables désormais documentées dans `.env.example` (correction post-audit).
+> **Usage légitime** : Développement local uniquement, base jetable. En production : `DEMO_AUTORISER_PRODUCTION=true` **explicite requis** + `DEMO_MOT_DE_PASSE` recommandé (sinon généré aléatoirement).
 
 ---
 
@@ -389,7 +390,7 @@ curl -fsS https://registre.midaserp.com/api/health
 | **Pas de tests d'intégration** | Uniquement tests unitaires (Vitest, 723 tests) ; pas de base Postgres de test ni tests HTTP réels                   | Détection régressions API/DB limitée. CI ne couvre que logique pure (`src/lib/`).                                                   |
 | **Pagination absente**         | Listes (Événements, Contacts, etc.) sans pagination ni recherche                                                    | Acceptable volume association ; à revoir si données grossissent.                                                                    |
 | **Volume WASM chown**          | `/app/wasm-modules` (volume `wasm_modules_data`)                                                                    | Après mise à jour : `chown` nécessaire si UID/GID changent (jamais servi en statique).                                              |
-| **Seed démo (P1-1)**           | Compte admin `admin.demo@midaserp.local` / `demo-midaserp-2026` public                                              | **Ne jamais lancer `db:seed-demo` sur base réelle** — backdoor administrateur actif.                                                |
+| **Seed démo (P1-1)**           | Compte admin `admin.demo@midaserp.local` / mot de passe **aléatoire ≥32 car.** (ou `DEMO_MOT_DE_PASSE`) — backdoor **éliminée** (commit 429fc76) | **Ne jamais lancer `db:seed-demo` sur base réelle** — crée un compte admin de démo. En prod : `DEMO_AUTORISER_PRODUCTION=true` explicite requis. |
 | **`db:seed` idempotent**       | Upsert paliers + réutilisation compte Brevo par nom (plus de doublon/UUID régénéré)                                 | Lancer une fois par base neuve par précaution. Plus de doublons ni reset compteur Brevo.                                              |
 | **Secrets central-only**       | `BREVO_QUOTA_CLE_INTERNE`, `API_PUBLIQUE_CLE_PRIVEE`, `STRIPE_WEBHOOK_SECRET` absents de `docker-compose*.yml`      | Injection hors Compose obligatoire (coffre, script init). Lacune documentée README.md.                                              |
 

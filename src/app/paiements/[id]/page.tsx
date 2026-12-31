@@ -35,6 +35,16 @@ export default async function PaiementDetailPage({
     notFound();
   }
 
+  // Le bouton de suppression dépend du droit `paiements/suppression`
+  // (MATRICE deny-by-default : administrateur seul — écart gestionnaire/pilotage)
+  // — la suppression serveur est déjà refusée par la route API, on n'affiche
+  // pas un bouton qui échoue.
+  const peutSupprimer = estAutorise(
+    session.role as Role,
+    "paiements",
+    "suppression",
+  );
+
   const [paiement] = await db
     .select()
     .from(paiements)
@@ -57,6 +67,7 @@ export default async function PaiementDetailPage({
         paiement={paiement}
         evenementsDisponibles={evenementsDisponibles}
         artistesDisponibles={artistesDisponibles}
+        peutSupprimer={peutSupprimer}
       />
       <Chatter entiteType="paiement" entiteId={paiement.id} />
     </main>

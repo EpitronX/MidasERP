@@ -15,10 +15,14 @@ export default function PaiementForm({
   paiement,
   evenementsDisponibles,
   artistesDisponibles,
+  peutSupprimer = true,
 }: {
   paiement?: Paiement;
   evenementsDisponibles: Evenement[];
   artistesDisponibles: Artiste[];
+  /** Droit `paiements/suppression` évalué côté serveur (page [id]) ;
+   *  défaut `true` pour `paiements/nouveau` et tout appelant sans droit. */
+  peutSupprimer?: boolean;
 }) {
   const router = useRouter();
   const [evenementId, setEvenementId] = useState(paiement?.evenementId ?? "");
@@ -146,6 +150,7 @@ export default function PaiementForm({
         <BoutonSuppression
           url={`/api/paiements/${paiement.id}`}
           redirectionApres="/paiements"
+          afficher={peutSupprimer}
         />
       )}
     </form>

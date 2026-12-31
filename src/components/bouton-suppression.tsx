@@ -8,14 +8,21 @@ export default function BoutonSuppression({
   redirectionApres,
   libelle = "Supprimer",
   confirmation = "Confirmez-vous la suppression ?",
+  afficher = true,
 }: {
   url: string;
   redirectionApres: string;
   libelle?: string;
   confirmation?: string;
+  afficher?: boolean;
 }) {
   const router = useRouter();
   const [erreur, setErreur] = useState<string | null>(null);
+
+  // Droit `suppression` calculé côté serveur par la page appelante — T-084
+  if (!afficher) {
+    return null;
+  }
 
   async function supprimer() {
     if (!window.confirm(confirmation)) {

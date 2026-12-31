@@ -8,17 +8,21 @@ import {
   enveloppeListe,
   filtrerChamps,
   reponseProbleme,
-  verifierDroitApiV1,
 } from "@/lib/api-publique-v1";
+import { estAutoriseParScope, obtenirJetonApiPublique } from "@/lib/autorisation";
+import { lireCorpsJson, verifierDebitProbleme } from "@/lib/limiteur-api-publique";
 import {
-  DEFAUT_ECRITURE,
-  lireCorpsJson,
-  verifierDebitProbleme,
-} from "@/lib/limiteur-api-publique";
+  DEFAUT_CLE_API_ECRITURE,
+  DEFAUT_CLE_API_LECTURE,
+  verifierDebitCleApiProbleme,
+} from "@/lib/limiteur-cles-api";
 import { billetSchema, validerCorps } from "@/lib/validation";
 import { declencherWebhook } from "@/lib/webhooks";
 
 // API publique versionnee v1 : billets (lecture paginee par curseur, ecriture).
+// Rate-limit en deux couches (défense en profondeur) :
+// 1. IP-based (limiteur-api-publique.ts) : protège la vérification JWT elle-même
+// 2. Par clé API (limiteur-cles-api.ts) : quota partagé multi-instances par cleId
 const OPTIONS = {
   trisAutorises: ["dateAchat"],
   triParDefaut: "-dateAchat",
@@ -35,11 +39,30 @@ const OPTIONS = {
 } as const;
 
 export async function GET(request: NextRequest) {
-  const debit = verifierDebitProbleme(request, "public:v1:billets:lecture");
-  if (debit) return debit;
+  // Couche 1 : IP-based (protège la vérification Ed25519)
+  const debitIp = verifierDebitProbleme(request, "public:v1:billets:lecture");
+  if (debitIp) return debitIp;
 
-  const refus = await verifierDroitApiV1(request, "billets", "lecture");
-  if (refus) return refus;
+  // Vérification JWT + extraction cleId
+  const jeton = await obtenirJetonApiPublique(request);
+  if (!jeton) {
+    return reponseProbleme(401, "Jeton invalide, expiré ou absent");
+  }
+
+  // Couche 2 : par clé API (quota partagé multi-instances, format RFC 7807)
+  const debitCle = await verifierDebitCleApiProbleme(
+    request,
+    jeton.cleId ?? "inconnue",
+    "billets",
+    "lecture",
+    DEFAUT_CLE_API_LECTURE,
+  );
+  if (debitCle) return debitCle;
+
+  // Vérification des scopes
+  if (!estAutoriseParScope(jeton.scopes, "billets", "lecture")) {
+    return reponseProbleme(403, "Scope insuffisant");
+  }
 
   const requete = analyserRequeteListe(request.nextUrl.searchParams, OPTIONS);
   if (!requete.ok)
@@ -90,15 +113,35 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const debit = verifierDebitProbleme(
+  // Couche 1 : IP-based (protège la vérification Ed25519)
+  const debitIp = verifierDebitProbleme(
     request,
     "public:billets:ecriture",
-    DEFAUT_ECRITURE,
+    // DEFAUT_ECRITURE from limiteur-api-publique is compatible (same values)
+    { maxRequetes: 30, fenetreMs: 60_000 },
   );
-  if (debit) return debit;
+  if (debitIp) return debitIp;
 
-  const refus = await verifierDroitApiV1(request, "billets", "ecriture");
-  if (refus) return refus;
+  // Vérification JWT + extraction cleId
+  const jeton = await obtenirJetonApiPublique(request);
+  if (!jeton) {
+    return reponseProbleme(401, "Jeton invalide, expiré ou absent");
+  }
+
+  // Couche 2 : par clé API (quota partagé multi-instances, format RFC 7807)
+  const debitCle = await verifierDebitCleApiProbleme(
+    request,
+    jeton.cleId ?? "inconnue",
+    "billets",
+    "ecriture",
+    DEFAUT_CLE_API_ECRITURE,
+  );
+  if (debitCle) return debitCle;
+
+  // Vérification des scopes
+  if (!estAutoriseParScope(jeton.scopes, "billets", "ecriture")) {
+    return reponseProbleme(403, "Scope insuffisant");
+  }
 
   const lecture = await lireCorpsJson(request);
   if (!lecture.ok) {

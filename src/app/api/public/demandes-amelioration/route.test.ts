@@ -36,14 +36,18 @@ vi.mock("@/db", () => {
 // src/lib/autorisation : session et jeton sont pilotés par test (voir
 // `beforeEach`) ; `estAutorise` représente l'entrée de la MATRICE
 // (deny-by-default, src/lib/autorisation.ts).
+// Pour le chemin API (jeton), on simule obtenirJetonApiPublique avec cleId
+// et estAutoriseParScope (toujours true car ce canal est ouvert à tout scope).
 vi.mock("@/lib/autorisation", () => ({
   estAutorise: vi.fn(),
   obtenirSession: vi.fn(),
   obtenirJetonApiPublique: vi.fn().mockResolvedValue({
+    cleId: "cle-test-123",
     clientId: "client-test",
     scopes: [] as string[],
     expiresAt: Date.now() + 3_600_000,
   }),
+  estAutoriseParScope: vi.fn().mockReturnValue(true),
 }));
 
 import {

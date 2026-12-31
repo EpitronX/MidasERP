@@ -8,11 +8,11 @@ import {
   obtenirSession,
   type Role,
 } from "@/lib/autorisation";
+import { DEFAUT_ECRITURE, lireCorpsJson, verifierDebit } from "@/lib/limiteur-api-publique";
 import {
-  DEFAUT_ECRITURE,
-  lireCorpsJson,
-  verifierDebit,
-} from "@/lib/limiteur-api-publique";
+  DEFAUT_CLE_API_ECRITURE,
+  verifierDebitCleApi,
+} from "@/lib/limiteur-cles-api";
 import { notifierNouveauFeedback } from "@/lib/notification-feedback";
 import { demandeAmeliorationSchema, validerCorps } from "@/lib/validation";
 
@@ -58,12 +58,13 @@ export async function POST(request: NextRequest) {
   // Canal ouvert (session ou jeton) : quota d'écriture explicite
   // DEFAUT_ECRITURE (30 requêtes / 60 s), plus strict qu'une lecture ;
   // le corps est borné avant parse et avant toute authentification.
-  const debit = verifierDebit(
+  // Couche 1 : IP-based (protège la vérification Ed25519 / lecture corps)
+  const debitIp = verifierDebit(
     request,
     "public:demandes-amelioration:ecriture",
     DEFAUT_ECRITURE,
   );
-  if (debit) return debit;
+  if (debitIp) return debitIp;
 
   const lecture = await lireCorpsJson(request);
   if (!lecture.ok) {
@@ -98,6 +99,17 @@ export async function POST(request: NextRequest) {
         { status: 401 },
       );
     }
+
+    // Couche 2 : par clé API (quota partagé multi-instances) — seulement pour le chemin API
+    const debitCle = await verifierDebitCleApi(
+      request,
+      jeton.cleId ?? "inconnue",
+      "demandes-amelioration",
+      "ecriture",
+      DEFAUT_CLE_API_ECRITURE,
+    );
+    if (debitCle) return debitCle;
+
     origine = "api";
   }
 

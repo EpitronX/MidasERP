@@ -9,10 +9,17 @@ vi.mock("@/db", () => {
   return { db: { select: vi.fn().mockReturnValue(chaine) } };
 });
 
-// src/lib/autorisation : la vérification de jeton est simulée (null =
-// autorisé) pour ne tester ici que le contrôle de débit.
+// src/lib/autorisation : on simule obtenirJetonApiPublique (retourne un jeton
+// valide avec cleId) et estAutoriseParScope (toujours true) pour tester
+// uniquement le contrôle de débit (couche 1 IP + couche 2 cleId).
 vi.mock("@/lib/autorisation", () => ({
-  verifierDroitApiPublique: vi.fn().mockResolvedValue(null),
+  obtenirJetonApiPublique: vi.fn().mockResolvedValue({
+    cleId: "cle-test-123",
+    clientId: "client-test",
+    scopes: ["contacts:lecture"],
+    expiresAt: Date.now() + 3_600_000,
+  }),
+  estAutoriseParScope: vi.fn().mockReturnValue(true),
 }));
 
 import { reinitialiserDebit } from "@/lib/limiteur-api-publique";

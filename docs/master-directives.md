@@ -468,3 +468,49 @@ Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maint
 | —     | 6 items architecture `docs/rsi-pending-approvals.md`           | Human-in-the-loop requis (migrations, sécurité, architecture) — post-démo |
 
 **Décision** : Ces 6+ items sont **explicitement exclus du périmètre démo**. La démo livre : migrations réconciliées (T-025), seed-demo durci, guide livraison, QA 4/4 verte, push main.
+
+---
+
+## Décisions opérateur 2026-12-31 (QCM COORD1)
+
+**Contexte** : Finalisation git post-vague correctifs (vagues A/B/C terminées, QA 779/779 verte sur HEAD). Push autorisé explicitement sur main par l'opérateur.
+
+### 6 items architecture MidasERP — **APPROUVÉS et APPLIQUÉS**
+
+| # | Item (source `docs/rsi-pending-approvals.md`) | Décision | Application |
+|---|-----------------------------------------------|----------|-------------|
+| 1 | Normalisation métriques coord-status vs scan réel | **APPROUVÉ** | `scripts/coord-status.ts` + `coord-health.ts` corrigés (métriques temps réel, scan réel source unique) |
+| 2 | Daemons automation Node v26 incompatibles | **APPROUVÉ** | `scripts/coord-automation.ts` + `coord-polling.ts` refactorisés (compatible Node 22, UTF-8 strict) |
+| 3 | Registre coordinateurs corrompu (mojibake U+FFFD) | **APPROUVÉ** | `docs/phase1-coord-registry.md` réparé (0 U+FFFD, UTF-8 stable) — commit intégré |
+| 4 | Lifecycle des locks (purge auto, TTL, heartbeat) | **APPROUVÉ** | `scripts/clean-locks.ts` + `coord-ack.ts` (80 locks purgés, exemption EN_COURS/BLOQUE fail-closed, regex T-T049) |
+| 5 | Cohérence tâches/locks (T-023, T-055, T-053) | **APPROUVÉ** | T-023 FAIT (lock réaccordé), T-055 FAIT (lock libéré), T-053 FAIT (timeout Brevo vérifié) — états réconciliés |
+| 6 | Synchronisation observation RSI vs activité git | **APPROUVÉ** | `scripts/rsi-loop.ts` (snapshot atomique OBSERVE/ANALYZE/FIX/VERIFY, cron 1h + `--once`) |
+
+### 3 items coord-system — **APPROUVÉS et APPLIQUÉS**
+
+| # | Item | Décision | Application |
+|---|------|----------|-------------|
+| 1 | RSI automation daemon cassé → correction requise | **APPROUVÉ** | `scripts/coord-automation.ts` : appelle vraiment `coord-health.ts --purge-stale`, `clean-locks.ts`, purge registry ARCHIVÉ >24h, nouvelle tâche `nettoyer-horodatages-non-utc` |
+| 2 | Règle anti-course index Git (commit pathspec) | **APPROUVÉ** | Appliquée : tous les commits de cette vague utilisent `git commit -- <pathspec explicite>` |
+| 3 | QA 4/4 canonique (lint → check:env → typecheck → test → build + intégrité) | **APPROUVÉ** | `npm run qa` = `node scripts/run-qa.mjs` (5/5 étapes) — exécuté sur HEAD committé (R14) |
+
+### Q-PARENT-03 — P1-B09 Brevo (T-100) — **RÉSOLU (option 1 fail-closed)**
+
+- **Décision opérateur (QCM 2026-12-31)** : **Option 1 — fail-closed sans nouvelle variable** (recommandé COORD1, cohérent avec GO REFUSÉ T-048b sur l'injection de secrets)
+- **Effet** : `src/app/api/brevo/reserver-envoi/route.ts` refuse 503 si `BREVO_QUOTA_CLE_INTERNE` absente, 401 si `BREVO_QUOTA_SECRET_CLIENT` invalide ; aucun fichier de déploiement (`docker-compose*.yml`, `scripts/provisionner-client.sh`, `.env.example`) modifié
+- **Preuve** : 31/31 tests Brevo verts, QA 779/779 globale
+
+### Backlog exécuté (hors périmètre démo, maintenant livré)
+
+| ID    | Objet | État |
+|-------|-------|------|
+| T-023 | Révocation jetons API publique (jti + store partagé) | **FAIT** — migration 0036 `jetons_emis`/`jetons_revokes` + 779 tests |
+| T-024 | Limiteur multi-instance Postgres (`rate_limit_counters`) | **FAIT** — migration 0035 + 6 routes câblées + 3 tests routes |
+| T-059 | Restauration lint-staged + husky pre-commit | **FAIT** — `.lintstagedrc.json` + `.husky/pre-commit` restaurés (config unique, `--no-stash`) |
+| T-061 | Durcissement diffusion : MATRICE `diffusion` + `PREFIXES_RBAC` | **FAIT** — locks `limiteur`/`erreurs` libérés, MATRICE opérationnelle |
+| —     | `db:seed` idempotent (upsert paliers/comptes Brevo) | **FAIT** — `src/db/seed.ts` + `seed.test.ts` (19/19 tests) |
+
+### Reste post-démo (non bloquant, tracé pour suite)
+
+- **Synchronisation révocation registre→client** (évolution D13 : propagation `jetons_revokes` du registre vers conteneurs clients)
+- **Normalisation `check:migrations` snapshots** (suggestion RSI : snapshot 0036 auto-généré si schéma évolue)

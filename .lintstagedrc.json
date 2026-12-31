@@ -1,7 +1,6 @@
 {
-  "*.{ts,tsx}": [
-    "biome check --write --no-errors-on-unmatched",
-    "eslint --fix",
+  "*.{ts,tsx,js,mjs}": [
+    "eslint --fix --max-warnings=0",
     "vitest related --run --passWithNoTests"
   ]
 }

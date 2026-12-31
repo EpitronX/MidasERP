@@ -1,16 +1,16 @@
-# Statut coordination — 2026-12-31T02:28:02.630Z
+# Statut coordination — 2026-12-31T02:48:03.083Z
 
 | Métrique | Valeur |
 |---|---|
-| RAM libre | 7520 MB |
+| RAM libre | 7546 MB |
 | Slots cible (RAM) | 10 |
 | Slots actifs | 45 / 10 |
-| Locks actifs | 57 |
-| Locks orphelins | 187 |
-| Tâches A_FAIRE libres | 16 |
+| Locks actifs | 59 |
+| Locks orphelins | 191 |
+| Tâches A_FAIRE libres | 17 |
 | ACK manquants | 1 |
 | QA en cours | NON |
-| Dernière MAJ | 2026-12-31T02:28:02.630Z |
+| Dernière MAJ | 2026-12-31T02:48:03.083Z |
 
 > Généré automatiquement par `scripts/coord-status.ts`
 
@@ -19,9 +19,9 @@
 
 | Type | Cible | Détail |
 |---|---|---|
-| `heartbeats-stale` | coord-20261229-192825-3f21, coord-20261229-194423-K7mQ, coord-20261229-233800-h5v2, coord-20261230-001134-q4t9, coord-20261230-013042-0zyw, coord-20261230-025001-9hol, coord-20261230-153132-hdz4, coord-20261230-160427-ff3b, coord-20261230-160428-7k2m, coord-20261230-160429-4b17, coord-20261230-160431-c411, coord-20261230-161304-23VR, coord-20261230-201521-4950, coord-vague1-cloture, phase1-heartbeat-20261230-140512-a1b2, coord-20261230-002801-v8pj, coord-20261230-003650-6135, coord-20261230-004111-3ouu, coord-20261230-004816-k7f2, coord-20261230-004853-y9ra, coord-20261230-005219-77u4, coord-20261230-010210-cvc4, coord-20261230-010218-f7e6, coord-20261230-010236-bng9, coord-20261230-011719-310d, coord-20261230-012939-z4a4, coord-20261230-013042-0zyw, coord-20261230-013608-gqef, coord-20261230-013902-nluo, coord-20261230-013937-LxHq, coord-20261230-014315-Wdr6, coord-20261230-014651-r3x9, coord-20261230-014840-s52k, coord-20261230-014900-w4n7, coord-20261230-014917-e9ad, coord-20261230-014927-l79q, coord-20261230-014953-22s8, coord-20261230-014953-g2xx, coord-20261230-015111-2qh2, coord-20261230-015200-h4d9, coord-20261230-015321-2983, coord-20261230-015455-v0hf, coord-20261230-015524-dkfe, coord-20261230-020354-r9en, coord-20261230-024925-m3r9, coord-20261230-025001-9hol, coord-20261230-025006-m3d7, coord-20261230-025258-k9t4, coord-20261230-125747-k3m9, coord-20261230-130003-4035, coord-20261230-135708-9swh, coord-20261230-140008-m7wq, coord-20261230-144137-efje, coord-coord-20261230-154130-2783 | 54/55 heartbeat(s) sans MAJ depuis 120 s |
+| `heartbeats-stale` | coord-20261229-192825-3f21, coord-20261229-194423-K7mQ, coord-20261229-233800-h5v2, coord-20261230-001134-q4t9, coord-20261230-013042-0zyw, coord-20261230-025001-9hol, coord-20261230-153132-hdz4, coord-20261230-160427-ff3b, coord-20261230-160428-7k2m, coord-20261230-160429-4b17, coord-20261230-160431-c411, coord-20261230-161304-23VR, coord-20261230-201521-4950, coord-vague1-cloture, phase1-heartbeat-20261230-140512-a1b2, coord-20261230-002801-v8pj, coord-20261230-003650-6135, coord-20261230-004111-3ouu, coord-20261230-004816-k7f2, coord-20261230-004853-y9ra, coord-20261230-005219-77u4, coord-20261230-010210-cvc4, coord-20261230-010218-f7e6, coord-20261230-010236-bng9, coord-20261230-011719-310d, coord-20261230-012939-z4a4, coord-20261230-013042-0zyw, coord-20261230-013608-gqef, coord-20261230-013902-nluo, coord-20261230-013937-LxHq, coord-20261230-014315-Wdr6, coord-20261230-014651-r3x9, coord-20261230-014840-s52k, coord-20261230-014900-w4n7, coord-20261230-014917-e9ad, coord-20261230-014927-l79q, coord-20261230-014953-22s8, coord-20261230-014953-g2xx, coord-20261230-015111-2qh2, coord-20261230-015200-h4d9, coord-20261230-015321-2983, coord-20261230-015455-v0hf, coord-20261230-015524-dkfe, coord-20261230-020354-r9en, coord-20261230-024925-m3r9, coord-20261230-025001-9hol, coord-20261230-025006-m3d7, coord-20261230-025258-k9t4, coord-20261230-125747-k3m9, coord-20261230-130003-4035, coord-20261230-133014-az2a, coord-20261230-135708-9swh, coord-20261230-140008-m7wq, coord-20261230-144137-efje, coord-coord-20261230-154130-2783 | 55/55 heartbeat(s) sans MAJ depuis 120 s |
 | `lock-orphelin` | lock-audit-23vr-bouton-revocation-cle.md | owner absent du lock |
-| `lock-orphelin` | lock-audit-4b17-questionnaire-builder.md | owner coord-20261230-160429-4b17 sans heartbeat actif |
+| `lock-orphelin` | lock-audit-4b17-preferences-notifications.md | owner coord-20261230-160429-4b17 sans heartbeat actif |
 | `lock-orphelin` | lock-audit-ff3b-ack-monitor.md | owner absent du lock |
 | `lock-orphelin` | lock-audit-ff3b-pages-publiques.md | owner absent du lock |
 | `lock-orphelin` | lock-c1-modules-page-garde.md | owner `COORD1-vague5` sans heartbeat actif |
@@ -29,7 +29,6 @@
 | `lock-orphelin` | lock-champversion-financement-form.md | owner COORD1-vague4 sans heartbeat actif |
 | `lock-orphelin` | lock-champversion-paiement-form.md | owner COORD1-vague4 sans heartbeat actif |
 | `lock-orphelin` | lock-drizzle.md | owner COORD1 sans heartbeat actif |
-| `lock-orphelin` | lock-fix-webhooks-abonnements-id.md | owner lock-fix-webhooks-abonnements-id sans heartbeat actif |
 | `lock-orphelin` | lock-p1b-materiel-form-version.md | owner COORD1-vague4 sans heartbeat actif |
 | `lock-orphelin` | lock-t024-limiteur-multi-instance.md | owner k3m9 sans heartbeat actif |
 | `lock-orphelin` | lock-t025-migration-doublon-0022.md | owner T-025 sans heartbeat actif |
@@ -37,12 +36,12 @@
 | `lock-orphelin` | lock-t084v1-echanges.md | owner COORD1-vague7 sans heartbeat actif |
 | `lock-orphelin` | lock-t084v1-materiel-lieux.md | owner COORD1-vague7 sans heartbeat actif |
 | `lock-orphelin` | lock-t084v1-pages-publiques.md | owner absent du lock |
+| `lock-orphelin` | lock-t084v2-budget-fin.md | owner COORD1-vague7 sans heartbeat actif |
 | `lock-orphelin` | lock-t085-store-signalements.md | owner coord-20261230-160431-c411 sans heartbeat actif |
 | `lock-orphelin` | lock-t088-idSchema-consolidation.md | owner absent du lock |
 | `lock-orphelin` | lock-t089-gardes-nouveau.md | owner absent du lock |
-| `parallelisme` | phase1-coord-registry.md | 45 agents actifs > slots_cible 10 (RAM 7271 MB) |
-| `horodatage` | phase1-coord-log.md | 9 horodatage(s) non-UTC (ex. T00:50:23+01:00) |
-| `horodatage` | phase1-coord-registry.md | 1 horodatage(s) non-UTC (ex. T03:26:42+01:00) |
+| `parallelisme` | phase1-coord-registry.md | 45 agents actifs > slots_cible 10 (RAM 7457 MB) |
+| `horodatage` | phase1-coord-log.md | 9 horodatage(s) non-UTC (ex. T01:24:41+01:00) |
 | `horodatage` | lock-audit-3ouu-mouvements-route.md | 2 horodatage(s) non-UTC (ex. T19:30:00+01:00) |
 | `horodatage` | lock-audit-c411-adherents-route.md | 3 horodatage(s) non-UTC (ex. T18:10:00+01:00) |
 | `horodatage` | lock-audit-c411-api-docs.md | 2 horodatage(s) non-UTC (ex. T19:10:00+01:00) |
@@ -144,6 +143,7 @@
 | `horodatage` | lock-t084v1-materiel-lieux.md | 3 horodatage(s) non-UTC (ex. T03:23:00+01:00) |
 | `horodatage` | lock-t084v1-mouvements.md | 1 horodatage(s) non-UTC (ex. T03:35:00+01:00) |
 | `horodatage` | lock-t084v1-pages-publiques.md | 1 horodatage(s) non-UTC (ex. T09:00:00+01:00) |
+| `horodatage` | lock-t084v2-artistes.md | 1 horodatage(s) non-UTC (ex. T03:37:00+01:00) |
 | `horodatage` | lock-t085-store-signalements.md | 2 horodatage(s) non-UTC (ex. T07:45:00+01:00) |
 
 <!-- polling:fin -->

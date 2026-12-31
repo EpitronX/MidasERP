@@ -45,10 +45,20 @@ export default async function ArtistePage({
     notFound();
   }
 
+  // Le bouton de suppression dépend du droit `artistes/suppression`
+  // (MATRICE deny-by-default : administrateur seul — écart avec `lecture`
+  // ouverte à gestionnaire) — la suppression serveur est déjà refusée par
+  // la route API, on n'affiche pas un bouton qui échoue.
+  const peutSupprimer = estAutorise(
+    session.role as Role,
+    "artistes",
+    "suppression",
+  );
+
   return (
     <main>
       <h1>{artiste.nom}</h1>
-      <ArtisteForm artiste={artiste} />
+      <ArtisteForm artiste={artiste} peutSupprimer={peutSupprimer} />
       <Chatter entiteType="artiste" entiteId={artiste.id} />
     </main>
   );

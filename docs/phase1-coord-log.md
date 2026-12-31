@@ -959,3 +959,17 @@ HEARTBEAT | 2026-12-30T21:53:34Z | coord-20261230-135708-9swh | docs/coord-coord
 | AUTOMATION | 2026-12-31T02:04:01.683Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (850 ms) | ACTION |
 | REPORT | 2026-12-31T03:03:00+01:00 | coord-20261230-160415-eaa3 | docs/coord-20261230-160415-eaa3-report.md | T-086 stop legitime + etat file (T-057 GO requis, T-082/T-083 livrees, T-084 half-zone) | en attente arbitrage | EN_ATTENTE_ARBITRAGE |
 | AUTOMATION | 2026-12-31T02:05:00.879Z | nettoyer-locks | aucun lock « locké » parmi 236 fichier(s) — nettoyage inutile (17 ms) | INFO |
+| AUTOMATION | 2026-12-31T02:06:01.683Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (796 ms) | ACTION |
+| AUTOMATION | 2026-12-31T02:06:02.483Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — 📊 Active: 1, Stale: 47, Purged: 1 (797 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T02:08:01.710Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (780 ms) | ACTION |
+| AUTOMATION | 2026-12-31T02:09:01.788Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — 📊 Active: 1, Stale: 47, Purged: 1 (836 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T02:10:01.001Z | nettoyer-locks | aucun lock « locké » parmi 236 fichier(s) — nettoyage inutile (17 ms) | INFO |
+| AUTOMATION | 2026-12-31T02:10:01.004Z | synchroniser-registry | registre déjà normalisé (49 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T02:10:01.801Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (794 ms) | ACTION |
+| AUTOMATION | 2026-12-31T02:12:01.965Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (922 ms) | ACTION |
+| AUTOMATION | 2026-12-31T02:12:02.771Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — 📊 Active: 1, Stale: 47, Purged: 1 (804 ms) | ALERTE |
+| REPORT | 2026-12-31T03:12:18+01:00 | coord-20261230-160415-eaa3 | docs/coord-20261230-160415-eaa3-report.md | audit P1 check-adr-index (repli, locks-exemption stop efje) | 1 P1 / 2 P2 / 4 P3 / 4 Info | EN_ATTENTE_ARBITRAGE |
+| AUTOMATION | 2026-12-31T02:14:01.935Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (820 ms) | ACTION |
+| AUTOMATION | 2026-12-31T02:15:01.173Z | nettoyer-locks | aucun lock « locké » parmi 236 fichier(s) — nettoyage inutile (19 ms) | INFO |
+| AUTOMATION | 2026-12-31T02:15:01.932Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — 📊 Active: 1, Stale: 47, Purged: 1 (757 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T02:16:02.019Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (816 ms) | ACTION |

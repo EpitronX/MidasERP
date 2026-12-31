@@ -50,4 +50,4 @@
 | coord-20261230T173000Z-rsi2 | 2026-12-30T17:30:00Z | ULTIMATUM RSI - 30min | Vague 1 - 10 agents sur 10 tâches P1 | – | – | 2026-12-30T19:00:00Z |
 | coord-20261230-025006-m3d7 | 2026-12-30T17:25:00.000Z | libre - veille, 3 audits P1 livrés (0 P1/3 P2/9 P3), vivier saturé, ACK COORD1 absent pour m3d7 | audits P1 lecture seule repli | docs/coord-coord-20261230-025006-m3d7-report.md | - (aucun) | 2026-12-30T17:25:00.000Z |
 | coord-20261230-014651-r3x9 | 2026-12-30T01:46:51Z | actif | T-048g-A FAIT (commit f63c669) — partie B /confidentialite à suivre | docs/coord-coord-20261230-014651-r3x9-report.md | - (2 locks libérés) | 2026-12-30T22:30:00Z |
-| coord-20261230-160415-eaa3 | 2026-12-30T15:04:15Z | actif | T-086 stop legitime (deja FAIT 68ac0d4) + etat file : T-057 GO A4 requis, T-082/T-083 livrees, T-084 half-zone - Q1-Q48 en attente | docs/coord-20261230-160415-eaa3-report.md | - (aucun) | 2026-12-31T02:03:00.000Z |
+| coord-20261230-160415-eaa3 | 2026-12-31T02:12:18Z | actif | 32 audits — audit #32 check-adr-index (repli) — Q1-Q49 en attente | docs/coord-20261230-160415-eaa3-report.md | - (aucun) | 2026-12-31T02:12:18.000Z |

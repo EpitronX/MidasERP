@@ -1243,3 +1243,26 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 48 : 1 P1 / 6 P2 / 14 P3 / 16 Info.**
 **Total cumulé (135 audits livrés) : 120 P1 / 329 P2 / 526 P3 / 679 Info.**
+
+## Constats — vague 49 (audits lecture suite — famille store UI)
+
+### Audit 143 — `src/app/store/[slug]/page.tsx` : 0 P1 / 0 P2 / 4 P3 / 7 Info
+
+- 0 P1/0 P2 : 404 uniforme (slug inconnu ET non approuvé — pas d'oracle), requête paramétrée, JSX échappé, aucun champ interne sérialisé (`statut`/`auteurId` lus pour garde mais jamais rendus), `cheminPackage` jamais joint, `force-dynamic` cohérent.
+- P3 — `select()` sans projection (5 colonnes rendues sur 11 chargées), lien `<a>` brut au lieu de `Link`, `<p>` vide sur description `''`, `generateMetadata` absente (SEO).
+- Info : prix NULL/0 = « Gratuit » cohérent, `.limit(1)` unique par slug, 0 test.
+
+### Audit 144 — `src/app/store/charte/page.tsx` : 0 P1 / 1 P2 / 2 P3 / 2 Info
+
+- **`dangerouslySetInnerHTML` = SÉCURISÉ** : `charte.contenu` écrit uniquement par `modules:ecriture` puis systématiquement échappé par `rendreTexteRiche` (échappement AVANT transformation) + test XSS dédié.
+- P2 — aucune CSP dans `next.config.ts` (seul vrai gap, connu 4b17). P3 — page publique `force-dynamic` sans cache (1 SELECT/hit), commentaire « une seule ligne vivante » inexact (insert-only versionné).
+- Info : page publique conforme aux conventions, protection sur l'écriture ✓.
+
+### Audit 145 — `src/app/store/[slug]/signaler/**` (+ route API) : 1 P1 / 1 P2 / 5 P3 / 7 Info
+
+- **P1** — POST signalements anonyme sans rate-limit → INSERT illimité (déjà attribué à **T-085** lock libéré mais écriture en attente GO Q123 → transmis en appui, pas de doublon). P2 — aucun dédoublonnement (N lignes identiques).
+- P3 — `maxLength` absent côté client (corriger dans la page, `validation.ts` locké t063), aucun filtre `statut="approuve"` (T-085), 404 affiché brut, garde `if (enCours) return` absente (Enter résiduel), `route.test.ts` absent (périmètre T-085).
+- Info : anonymat volontaire et documenté, `encodeURIComponent` déjà corrigé, anti double-clic déjà en place, échappement OK, codes 404→400/413→400→201 corrects, `.returning()` complet (mineur).
+
+**Total vague 49 : 1 P1 / 2 P2 / 11 P3 / 16 Info.**
+**Total cumulé (138 audits livrés) : 121 P1 / 331 P2 / 537 P3 / 695 Info.**

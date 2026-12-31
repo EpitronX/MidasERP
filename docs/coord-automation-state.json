@@ -1,47 +1,47 @@
 {
   "version": 1,
   "demarrage": "2026-12-30T19:55:13.359Z",
-  "dernierTick": "2026-12-31T07:16:08.424Z",
-  "ticks": 2584,
-  "totalExecutions": 746,
-  "totalEchecs": 77,
+  "dernierTick": "2026-12-31T07:38:07.169Z",
+  "ticks": 2672,
+  "totalExecutions": 771,
+  "totalEchecs": 95,
   "dernieresExecutions": {
-    "generer-status": "2026-12-31T07:16",
-    "sante-agents": "2026-12-31T07:15",
-    "nettoyer-locks": "2026-12-31T07:15",
-    "synchroniser-registry": "2026-12-31T07:10",
+    "generer-status": "2026-12-31T07:38",
+    "sante-agents": "2026-12-31T07:36",
+    "nettoyer-locks": "2026-12-31T07:35",
+    "synchroniser-registry": "2026-12-31T07:30",
     "rotation-log": "2026-12-31T07:00"
   },
   "comptes": {
     "generer-status": {
-      "executions": 326,
-      "echecs": 47,
+      "executions": 337,
+      "echecs": 58,
       "duree": 0,
-      "derniereExecution": "2026-12-31T07:16:09.170Z",
-      "derniereDureeMs": 746
+      "derniereExecution": "2026-12-31T07:38:07.945Z",
+      "derniereDureeMs": 776
     },
     "synchroniser-registry": {
-      "executions": 65,
+      "executions": 67,
       "echecs": 0,
-      "derniereExecution": "2026-12-31T07:10:08.267Z",
+      "derniereExecution": "2026-12-31T07:30:06.901Z",
       "derniereDureeMs": 1
     },
     "sante-agents": {
-      "executions": 215,
-      "echecs": 30,
-      "derniereExecution": "2026-12-31T07:15:09.145Z",
-      "derniereDureeMs": 751
+      "executions": 223,
+      "echecs": 37,
+      "derniereExecution": "2026-12-31T07:36:08.586Z",
+      "derniereDureeMs": 741
     },
     "nettoyer-locks": {
-      "executions": 129,
+      "executions": 133,
       "echecs": 0,
-      "derniereExecution": "2026-12-31T07:15:08.392Z",
-      "derniereDureeMs": 6
+      "derniereExecution": "2026-12-31T07:35:07.072Z",
+      "derniereDureeMs": 2
     },
     "rotation-log": {
       "executions": 11,
       "echecs": 0,
-      "derniereExecution": "2026-12-31T07:00:08.004Z",
+      "derniereExecution": "2026-12-31T07:00:05.956Z",
       "derniereDureeMs": 3
     }
   }

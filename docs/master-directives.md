@@ -441,3 +441,30 @@ Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maint
 4. Ajouter tâche `nettoyer-horodatages-non-utc` (appel script dédié)
 
 **Validation** : Après correction, relancer automation daemon → vérifier logs : "purged: 51", "locks purged: 6", "registry entries: 6".
+
+---
+
+## Décisions COORD1 2026-12-31 (délégation opérateur)
+
+**Contexte** : Finalisation git post-vague correctifs (vague A terminée, QA 4/4 validée sur HEAD). Push autorisé explicitement sur main par l'opérateur.
+
+### (i) Q-PARENT-04 — Escalade P1 registre (débloquée techniquement)
+
+- **Cible FK réelle identifiée** : `clesApi.brevoQuotaId` (table `cles_api`, schéma TS `src/db/schema.ts`) — **PAS** `apiKeys.brevoQuotaId` (introuvable dans `src/`, `drizzle/`, historique git).
+- **Migration 0034 journalisée** : `drizzle/0034_add_fk_cles_api_brevo_quota.sql` créée et `drizzle/meta/0034_snapshot.json` générée (trackée via `git add -f`).
+- **Exécution `db:migrate`** : **RESTE AU DÉPLOIEMENT SERVEUR** (service `migrate` dans `docker-compose*.yml`, appliqué au démarrage du conteneur client). Aucune exécution locale, aucune migration lancée sans `DATABASE_URL` cible.
+- **Statut** : Techniquement prêt (schéma + migration + journal cohérents) ; exécution différée au provisioning serveur (runbook §2.4).
+
+### (ii) Backlog post-démo (non bloquant pour la démo)
+
+| ID    | Objet                                                          | Note                                                                      |
+| ----- | -------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| T-023 | Révocation jetons API publique (jti + store partagé)           | Correctif nécessite design GO + colonne/table partagée — post-démo        |
+| T-024 | Limiteur multi-instance Postgres (`rate_limit_counters`)       | Map mémoire = limite connue documentée ; lock orphelin purgé — post-démo  |
+| T-100 | P1-B09 Brevo (fail-closed vs injection env)                    | En attente réponse Q-PARENT-03 (défaut : aucune action) — post-démo       |
+| T-059 | Chatter RLS (escalade A4, renumérotée T-079+)                  | Audit uniquement sans GO — post-démo                                      |
+| T-061 | Durcissement diffusion : MATRICE `diffusion` + `PREFIXES_RBAC` | Condition : locks `limiteur`/`erreurs` libérés — post-démo                |
+| —     | `db:seed` non idempotent                                       | Lancer une seule fois sur base neuve (runbook §2.3) — post-démo           |
+| —     | 6 items architecture `docs/rsi-pending-approvals.md`           | Human-in-the-loop requis (migrations, sécurité, architecture) — post-démo |
+
+**Décision** : Ces 6+ items sont **explicitement exclus du périmètre démo**. La démo livre : migrations réconciliées (T-025), seed-demo durci, guide livraison, QA 4/4 verte, push main.

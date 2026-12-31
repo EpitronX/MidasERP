@@ -1080,3 +1080,110 @@ COORD1|BLOCAGE|ESCALADE_P1|2026-12-31T05:59:31Z|GO EXECUTER_OPTION_B_ESCALADE in
 | AUTOMATION | 2026-12-31T07:15:51.315Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (836 ms) | ERREUR |
 | AUTOMATION | 2026-12-31T07:16:07.190Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (764 ms) | ERREUR |
 | AUTOMATION | 2026-12-31T07:16:09.170Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (746 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:16:21.385Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (900 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:16:51.233Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (735 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:17:21.265Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (756 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:17:51.252Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (742 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:18:07.243Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (755 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:18:07.983Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (738 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:18:09.260Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (775 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:18:10.002Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (740 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:18:21.280Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (760 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:18:46.834Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (739 ms) | ACTION |
+| AUTOMATION | 2026-12-31T07:18:46.837Z | synchroniser-registry | registre synchronisé : 0 doublon(s) fusionné(s), 0 entrée(s) « libre » > 1 h purgée(s), 3 entrées conservées (1 ms) | ACTION |
+| AUTOMATION | 2026-12-31T07:18:47.669Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (830 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:18:48.467Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (797 ms) | ACTION |
+| AUTOMATION | 2026-12-31T07:18:51.270Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (744 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:19:21.295Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (769 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:19:51.249Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (714 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:20:06.570Z | nettoyer-locks | aucun lock « locké » parmi 2 fichier(s) — nettoyage inutile (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:20:06.573Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:20:07.357Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (783 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:20:08.550Z | nettoyer-locks | aucun lock « locké » parmi 2 fichier(s) — nettoyage inutile (5 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:20:08.554Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:20:09.297Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (741 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:20:21.281Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (733 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:20:51.307Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (755 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:21:07.365Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (772 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:21:09.316Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (749 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:21:21.330Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (769 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:21:51.402Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (830 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:22:07.375Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (758 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:22:09.355Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (744 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:22:21.377Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (798 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:22:51.350Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (757 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:23:21.364Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (756 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:23:46.841Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (745 ms) | ACTION |
+| AUTOMATION | 2026-12-31T07:23:46.844Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:23:47.639Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (793 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:23:48.413Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (772 ms) | ACTION |
+| AUTOMATION | 2026-12-31T07:23:51.335Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (728 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:24:07.408Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (727 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:24:08.184Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (774 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:24:09.426Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (755 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:24:10.171Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (743 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:24:21.333Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (720 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:24:51.394Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (776 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:25:06.718Z | nettoyer-locks | aucun lock « locké » parmi 2 fichier(s) — nettoyage inutile (2 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:25:08.696Z | nettoyer-locks | aucun lock « locké » parmi 2 fichier(s) — nettoyage inutile (6 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:25:21.426Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (801 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:25:51.348Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (721 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:26:07.569Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (815 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:26:09.475Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (747 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:26:21.407Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (779 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:26:51.395Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (759 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:27:07.540Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (756 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:27:09.510Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (743 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:27:21.392Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (754 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:27:51.399Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (756 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:28:07.617Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (802 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:28:09.531Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (737 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:28:21.397Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (740 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:28:46.844Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (739 ms) | ACTION |
+| AUTOMATION | 2026-12-31T07:28:46.847Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:28:47.652Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (803 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:28:48.417Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (764 ms) | ACTION |
+| AUTOMATION | 2026-12-31T07:28:51.400Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (739 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:29:21.395Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (730 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:29:51.411Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (731 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:30:06.896Z | nettoyer-locks | aucun lock « locké » parmi 2 fichier(s) — nettoyage inutile (2 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:30:06.901Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:30:07.628Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (724 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:30:08.342Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (712 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:30:08.878Z | nettoyer-locks | aucun lock « locké » parmi 2 fichier(s) — nettoyage inutile (6 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:30:08.881Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:30:09.608Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (724 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:30:10.351Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (741 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:30:21.413Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (729 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:30:51.446Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (747 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:31:21.460Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (756 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:31:51.598Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (887 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:32:07.780Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (811 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:32:09.726Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (784 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:32:21.424Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (714 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:32:51.530Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (817 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:33:07.723Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (730 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:33:09.694Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (732 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:33:21.429Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (707 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:33:46.968Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (862 ms) | ACTION |
+| AUTOMATION | 2026-12-31T07:33:46.970Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:33:47.861Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (889 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:33:49.069Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts execute - [nettoyer-horodatages-non-utc] déjà UTC — 0 horodatage(s) converti(s) (1206 ms) | ACTION |
+| AUTOMATION | 2026-12-31T07:33:51.684Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (955 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:34:07.771Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (744 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:34:09.739Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (731 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:34:21.485Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (743 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:34:51.459Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (716 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:35:07.072Z | nettoyer-locks | aucun lock « locké » parmi 2 fichier(s) — nettoyage inutile (2 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:35:09.047Z | nettoyer-locks | aucun lock « locké » parmi 2 fichier(s) — nettoyage inutile (5 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:35:21.497Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (745 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:35:51.473Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (717 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:36:07.842Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (732 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:36:08.586Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (741 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:36:09.793Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (733 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:36:10.496Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (701 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:36:21.477Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (721 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:36:51.531Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (760 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:37:21.541Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (766 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:37:51.504Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (718 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:38:07.945Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (776 ms) | ERREUR |

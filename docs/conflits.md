@@ -600,7 +600,7 @@ U1 secret S2S conteneur↔registre, U2 import CSV consentements, U3 responsableI
 
 <!-- polling:alertes-debut -->
 
-## Alertes polling — 2026-12-31T07:15:48.923Z
+## Alertes polling — 2026-12-31T07:37:49.167Z
 
 > Généré par `scripts/coord-polling.ts` (observation seule — aucun arbitrage).
 

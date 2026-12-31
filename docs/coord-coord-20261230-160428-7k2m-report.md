@@ -1361,3 +1361,30 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 53 : 3 P1 (DUP) / 4 P2 / 12 P3 / 16 Info (3 périmètres, 1 vide).**
 **Total cumulé (150 audits livrés) : 124 P1 / 353 P2 / 577 P3 / 761 Info.**
+
+## Constats — vague 54 (audits lecture suite)
+
+### Audit 158 — `src/lib/questionnaire-stats.ts` (+ route stats) : 2 P1 / 5 P2 / 5 P3 / 8 Info
+
+- **P1-1 CONFIRMÉ (4b17 inchangé)** — branche texte renvoie les **réponses brutes** dont e-mails/dates des répondants (`TYPES_TEXTE` contient `email`+`date`) aux rôles `mc`/`pilotage` qui ont `questionnaires:lecture` mais PAS `contacts:lecture` → contourne le rôle « KPI agrégés » de `pilotage`. Correction : exclure `email`/`date` du renvoi brut ou restreindre à admin/gestionnaire + aligner le commentaire de la route.
+- **P1-2 CONFIRMÉ** — moyenne d'échelle **non bornée** : `options` jamais lues (`QuestionPourStats` ne les porte pas), POST public sans session accepte `{"<id>":"999999"}` → « Moyenne : 999999.0 » affichée. Correction : lire les bornes et borner + valider côté POST.
+- P2 — `split("\n")` appliqué à `texte_long` (2 réponses pour 1 réponse multi-lignes), fail-open `questionId` orphelin (dégradé de 4b17 P1-3 — FK cascade le rend non atteignable, arbitrer), type inconnu → branche `choix` silencieuse, **route stats sans `idSchema`** (500 22P02), select non borné.
+- P3 — `Number("")=0` pollue la moyenne, décompte non trié, moyenne non arrondie, barres >100 %, `[]` → option fantôme `""`.
+- Info : fonction pure ✓, div. par zéro gérée, PII non transitée par le select (la fuite vient de la branche texte), 5/5 tests verts mais 8 cas manquants, **0 fix depuis 4b17**, route sœur `GET /reponses` renvoie `repondantNom/Email` complets (contexte), artefact `.ts.patch` à vérifier.
+
+### Audit 159 — `src/lib/modeles-questionnaires.ts` (+ `questionnaires/nouveau`) : 2 P1 / 4 P2 / 5 P3 / 7 Info
+
+- **P1-1** — boucle de POST des 5 questions **sans `reponse.ok` ni rollback** puis `router.push` inconditionnel → questionnaire créé à moitié présenté comme réussi (convergent 4b17 P1-1 / c411 M1, inchangé). **P1-2** — invariant des 7 types de question en **triple copie** (TS/zod/pgEnum) jamais réconcilié ni testé → ajout futur = 400 silencieux absorbé par P1-1.
+- P2 — 0 test de fichier, `modele` non validé côté serveur (chaîne libre ≤100), fail-open clé inconnue `?? []`, création non atomique (1 POST + N POST, `ordre` réécrit).
+- P3 — `MODELES` mutable (pas d'`as const`), unicité des `clé` non garantie, page `nouveau` sans garde (défaut systémique des 7 pages `nouveau`, pas isolable), bornes zod non portées par le type, `ordre` sans `.min(0)`.
+- Info : fichier 100 % déclaratif, échappement OK, droits OK sur les routes, validation des modèles conforme aujourd'hui, **numéros de lignes 4b17/c411 périmés**, aucune route API publique des modèles.
+
+### Audit 160 — `src/app/api/modules/guideline/route.ts` (+ `api/store/guideline`) : 0 P1 / 2 P2 / 5 P3 / 3 Info
+
+- 0 P1 : droit admin en 1re instruction + double filet, `lireCorps` T-063 **résolu** (413/400), zod strip, GET public à 4 colonnes, XSS aval neutralisé (`texte-riche`), isolation par base.
+- P2 (confirmés swh/M35/M36) — écriture **sans audit** (`creerAvecAudit` applicable tel quel), **écrasement silencieux** de la charte courante (aucune `UNIQUE(version)` → contenu changé sans changer la chaîne acceptée par l'auteur → consentement vidé de sens ; migration additive requise).
+- P3 — **neuf** : borne corps 64 Ko < borne contenu 20 000 UTF-16 (413 sur contenu non-ASCII légitime), DB sans try/catch (500 non JSON ×2), endpoint write-only orphelin (aucun écran d'édition), départage `misAJourLe` non déterministe, schéma local vs `validation.ts`.
+- Info : 401/403/400/413/201/404 conformes, route sur les 2 déploiements (pas de fuite inter-clients), pas de rate-limit acceptable admin-only, 3 constats swh résolus.
+
+**Total vague 54 : 4 P1 / 11 P2 / 15 P3 / 18 Info.**
+**Total cumulé (153 audits livrés) : 128 P1 / 364 P2 / 592 P3 / 779 Info.**

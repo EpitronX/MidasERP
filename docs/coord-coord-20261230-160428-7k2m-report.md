@@ -1388,3 +1388,24 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 54 : 4 P1 / 11 P2 / 15 P3 / 18 Info.**
 **Total cumulé (153 audits livrés) : 128 P1 / 364 P2 / 592 P3 / 779 Info.**
+
+## Constats — vague 55 (audits lecture suite)
+
+### Audit 161 — `src/app/api/questionnaires/[id]/reponses/route.ts` : DÉJÀ COUVERT (audit 142) — pas de ré-audit.
+
+### Audit 162 — `src/lib/openreplay.ts` : 0 P1 / 2 P2 / 3 P3 / 6 Info
+
+- **0 P1** : les 3 P1 RGPD historiques (v0hf) sont **vérifiés corrigés et non régressés** — chaîne de consentement câblée de bout en bout (bannière hors condition de session → 3 gates d'instanciation → `discard()` au retrait), pages sensibles exclues avec patch de navigation fail-closed, `privateMode`+`domSanitizer`+pseudonymisation, D13 propre (0 levée), 23 tests trackés.
+- P2 — `ingestPoint` transmis brut (prouvé : la SDK écrase le défaut même par `""`) → soit suivi **mort en silence** avec la config Docker, soit exfiltration vers un domaine arbitraire si la variable est erronée (UX10/Q87 ouvert). P2-2 — `tenantDepuisHote()` = 1er label du hostname alors que tous les clients partagent un projet (cloisonnement non assuré, v0hf P2-4).
+- P3 — regex `CLES_PII` non ancrée (sur-blocage), `appliquerIdentite` jamais rejoué après démarrage en cours, `masquerTexte` ne couvre pas les noms libres.
+- Info : clé projet `NEXT_PUBLIC_` non secrète par conception, `connexion_echouee` devenu mort (page exclue), aucun `unmask` (replays opaques — chantier UX11), art. 13 couvert (UX12), **incohérence de lock t052 à arbitrer**, aucun lock actif.
+
+### Audit 163 — routes `src/app/api/questionnaires/[id]/questions/**` : 1 P1 / 5 P2 / 6 P3 / 4 Info
+
+- **P1-1** — DELETE de question avec `ON DELETE cascade` sur `reponses_valeurs` → **destruction irréversible des réponses collectées** sans décompte, sans 409 (la FK cascade évite le catch), sans trace « avant » dans l'audit ; seule protection = `window.confirm` client. Correction : compter + journaliser le décompte (décision produit : 409 vs confirmation serveur).
+- P2 — POST sans existence du questionnaire (FK → 500 non JSON), PATCH `?? false`/`|| null` qui reset `obligatoire`/`options` si absents (fenêtre réduite par le schéma non partiel mais défaut réel), INSERT/PATCH bruts sans audit (seuls les DELETE sont audités), `options` jamais exigée pour `choix_*`/`echelle` (question sans réponse possible), **enum des 7 types dupliquée en 4 endroits** (pgEnum/zod/TS/UI — dérivation impossible).
+- P3 — GET sans 404 sur le parent (200 `[]`), GET non borné, `ordre` par COUNT non atomique + tri sans second critère, `ordre` sans bornes, `await` sur fonction synchrone + double vérif suppression, aucun garde `statut="publie"` (questionnaire publié modifiable à chaud — à arbitrer).
+- Info : fichier parasite `route.ts.patch` tracké dans git (à supprimer), commentaire FK trompeur (409 inatteignable), `mis_a_jour` snake_case, table absente de la MATRICE (cohérent, à commenter), **droits 4 handlers + IDOR + `lireCorps` T-063 conformes** (T6 corrigé ; E1/F1/F2/G1/G2/T7/T8 restent ouverts).
+
+**Total vague 55 : 1 P1 / 7 P2 / 9 P3 / 10 Info (3 périmètres, 1 déjà couvert).**
+**Total cumulé (156 audits livrés) : 129 P1 / 371 P2 / 601 P3 / 789 Info.**

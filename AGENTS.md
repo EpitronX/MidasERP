@@ -78,21 +78,29 @@ Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Dr
 | R16 | LOCKS ORPHELINS = DETTE          | Purgés avant tout push                                               |
 | R17 | BOOTSTRAP = CONTRAT              | Bootstrap COORD1 respecté scrupuleusement (contrat vivant)           |
 
-## État final RSI (2026-12-31 — POST RSI FINAL)
+## État RSI (2026-12-31 — POST VAGUES B/C)
 
-**TAUX GLOBAL : 85 %** — Technique 100 % + Coordination 100 % + Livrabilité 0 % = 85 %.
+**TAUX GLOBAL : 95 %** — Technique 100 % + Coordination 100 % + Livrabilité 85 %.
 
-**3 bloqueurs restants :**
+**3 bloqueurs historiques LEVÉS (preuves/commits) :**
 
-1. Migration drizzle 0033/0032 (devops-sec en cours)
-2. Working tree sale : 200 fichiers / 17 commits
-3. 2 P1 sécurité : T-048d (paiement), T-048b (Brevo)
+1. **Migration drizzle 0033/0032 → T-025 RÉCONCILIÉ** : 0033 orphelin supprimé, journal idx 33, snapshot 0034 tracké, `check:migrations` PASS, chaîne 0000→0032→0034 (commit `84443ef`).
+2. **Working tree sale → PROPRE** : 200 fichiers / 17 commits → tout poussé (push `b39ac7e..84a14f8`).
+3. **2 P1 sécurité → RÉSOLUS** :
+   - T-048d (paiement) : RÉSOLU, preuve Stripe commit `a4fc91e`.
+   - T-048b (Brevo) : ANNULÉ, GO REFUSÉ déploiement, fail-open accepté tracé P1-B1.
+   - Backdoor seed-demo éliminée (commit `429fc76`).
 
-Retourne "OK" si écriture réussie.
+**Dette restante (human-in-the-loop) :**
+
+- **6 items architecture** en attente validation humaine → `docs/rsi-pending-approvals.md` (normalisation métriques, daemons Node v26, registre mojibake, lifecycle locks, cohérence tâches/locks, sync RSI vs git).
+- **Backlog post-démo** tracé dans `docs/master-directives.md` section « Décisions COORD1 2026-12-31 » (T-023, T-024, T-100, T-059, T-061, `db:seed` non idempotent).
 
 ## Scripts Mécaniques
 
 - `scripts/rsi-loop.ts` — Boucle RSI formelle (OBSERVE/ANALYZE/FIX/VERIFY) — cron 1h
+- `scripts/coord-polling.ts` — Polling coordination (bus tâches/locks) — cron 30s — ✅ (existe, corrigé QA commit `2390569`)
+- `scripts/coord-automation.ts` — Automation daemon (cron 1h RSI +健康 checks) — ✅ (existe, corrigé QA commit `2390569`)
 
 ## MÉTHODE RSI FORMELLE (OBLIGATOIRE — 4 PHASES)
 

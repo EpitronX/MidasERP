@@ -1,47 +1,47 @@
 {
   "version": 1,
   "demarrage": "2026-12-30T19:55:13.359Z",
-  "dernierTick": "2026-12-31T06:47:07.656Z",
-  "ticks": 2468,
-  "totalExecutions": 711,
-  "totalEchecs": 53,
+  "dernierTick": "2026-12-31T06:48:05.539Z",
+  "ticks": 2472,
+  "totalExecutions": 713,
+  "totalEchecs": 54,
   "dernieresExecutions": {
-    "generer-status": "2026-12-31T06:46",
-    "sante-agents": "2026-12-31T06:45",
+    "generer-status": "2026-12-31T06:48",
+    "sante-agents": "2026-12-31T06:48",
     "nettoyer-locks": "2026-12-31T06:45",
     "synchroniser-registry": "2026-12-31T06:40",
     "rotation-log": "2026-12-31T06:00"
   },
   "comptes": {
     "generer-status": {
-      "executions": 311,
-      "echecs": 32,
+      "executions": 312,
+      "echecs": 33,
       "duree": 0,
-      "derniereExecution": "2026-12-31T06:46:08.385Z",
-      "derniereDureeMs": 758
+      "derniereExecution": "2026-12-31T06:48:06.466Z",
+      "derniereDureeMs": 927
     },
     "synchroniser-registry": {
       "executions": 62,
       "echecs": 0,
-      "derniereExecution": "2026-12-31T06:40:07.449Z",
+      "derniereExecution": "2026-12-31T06:40:05.331Z",
       "derniereDureeMs": 1
     },
     "sante-agents": {
-      "executions": 205,
+      "executions": 206,
       "echecs": 21,
-      "derniereExecution": "2026-12-31T06:45:08.394Z",
-      "derniereDureeMs": 783
+      "derniereExecution": "2026-12-31T06:45:06.208Z",
+      "derniereDureeMs": 737
     },
     "nettoyer-locks": {
       "executions": 123,
       "echecs": 0,
-      "derniereExecution": "2026-12-31T06:45:07.610Z",
-      "derniereDureeMs": 10
+      "derniereExecution": "2026-12-31T06:45:05.469Z",
+      "derniereDureeMs": 14
     },
     "rotation-log": {
       "executions": 10,
       "echecs": 0,
-      "derniereExecution": "2026-12-31T06:00:06.262Z",
+      "derniereExecution": "2026-12-31T06:00:04.223Z",
       "derniereDureeMs": 3
     }
   }

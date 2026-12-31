@@ -55,6 +55,15 @@ export default async function BilletPage({
   // personnelle.
   const qrDataUrl = await QRCode.toDataURL(billet.id, { margin: 1, width: 240 });
 
+  // Le bouton de suppression dépend du droit `billets/suppression`
+  // (MATRICE deny-by-default : administrateur seul) — la suppression serveur
+  // est déjà refusée par la route API, on n'affiche pas un bouton qui échoue.
+  const peutSupprimer = estAutorise(
+    session.role as Role,
+    "billets",
+    "suppression",
+  );
+
   return (
     <main>
       <h1>Billet</h1>
@@ -62,6 +71,7 @@ export default async function BilletPage({
         billet={billet}
         evenementsDisponibles={evenementsDisponibles}
         contactsDisponibles={contactsDisponibles}
+        peutSupprimer={peutSupprimer}
       />
 
       <section>

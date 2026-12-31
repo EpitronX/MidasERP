@@ -15,10 +15,14 @@ export default function BilletForm({
   billet,
   evenementsDisponibles,
   contactsDisponibles,
+  peutSupprimer = true,
 }: {
   billet?: Billet;
   evenementsDisponibles: Evenement[];
   contactsDisponibles: Contact[];
+  /** Droit `billets/suppression` évalué côté serveur (page [id]) ;
+   *  défaut `true` pour `billets/nouveau` et tout appelant sans droit. */
+  peutSupprimer?: boolean;
 }) {
   const router = useRouter();
   const [evenementId, setEvenementId] = useState(billet?.evenementId ?? "");
@@ -152,6 +156,7 @@ export default function BilletForm({
         <BoutonSuppression
           url={`/api/billets/${billet.id}`}
           redirectionApres="/billets"
+          afficher={peutSupprimer}
         />
       )}
     </form>

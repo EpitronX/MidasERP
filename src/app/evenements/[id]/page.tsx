@@ -46,10 +46,19 @@ export default async function EvenementPage({
     notFound();
   }
 
+  // Le bouton de suppression dépend du droit `evenements/suppression`
+  // (MATRICE deny-by-default : administrateur seul) — la suppression serveur
+  // est déjà refusée par la route API, on n'affiche pas un bouton qui échoue.
+  const peutSupprimer = estAutorise(
+    session.role as Role,
+    "evenements",
+    "suppression",
+  );
+
   return (
     <main>
       <h1>{evenement.nom}</h1>
-      <EvenementForm evenement={evenement} />
+      <EvenementForm evenement={evenement} peutSupprimer={peutSupprimer} />
       <DiffusionChecklist
         evenementId={evenement.id}
         communicationForcee={evenement.communicationForcee}

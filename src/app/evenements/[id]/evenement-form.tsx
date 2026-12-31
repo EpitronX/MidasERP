@@ -8,7 +8,15 @@ import type { evenements } from "@/db/schema-metier";
 
 type Evenement = InferSelectModel<typeof evenements>;
 
-export default function EvenementForm({ evenement }: { evenement: Evenement }) {
+export default function EvenementForm({
+  evenement,
+  peutSupprimer = true,
+}: {
+  evenement: Evenement;
+  /** Droit `evenements/suppression` évalué côté serveur (page [id]) ;
+   *  défaut `true` pour tout appelant sans droit. */
+  peutSupprimer?: boolean;
+}) {
   const router = useRouter();
   const [nom, setNom] = useState(evenement.nom);
   const [date, setDate] = useState(evenement.date);
@@ -81,7 +89,11 @@ export default function EvenementForm({ evenement }: { evenement: Evenement }) {
       </label>
       {erreur && <p role="alert">{erreur}</p>}
       <button type="submit">Enregistrer</button>
-      <BoutonSuppression url={`/api/evenements/${evenement.id}`} redirectionApres="/evenements" />
+      <BoutonSuppression
+        url={`/api/evenements/${evenement.id}`}
+        redirectionApres="/evenements"
+        afficher={peutSupprimer}
+      />
     </form>
   );
 }

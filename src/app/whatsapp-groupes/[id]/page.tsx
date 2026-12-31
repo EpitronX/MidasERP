@@ -29,6 +29,12 @@ export default async function GroupeWhatsappPage({
     redirect("/");
   }
 
+  const peutSupprimer = estAutorise(
+    session.role as Role,
+    "whatsappGroupes",
+    "suppression",
+  );
+
   const { id } = await params;
 
   // IDOR : un identifiant non UUID ne part jamais vers la base, il est
@@ -50,7 +56,7 @@ export default async function GroupeWhatsappPage({
   return (
     <main>
       <h1>{groupe.nom}</h1>
-      <GroupeWhatsappForm groupe={groupe} />
+      <GroupeWhatsappForm groupe={groupe} peutSupprimer={peutSupprimer} />
     </main>
   );
 }

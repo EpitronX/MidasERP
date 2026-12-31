@@ -1,4 +1,8 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { listerModulesSouscritsDistant } from "@/lib/modules-client";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
 import ModuleActif from "./module-actif";
 
 export const dynamic = "force-dynamic";
@@ -7,6 +11,23 @@ export const dynamic = "force-dynamic";
 // structure, avec un point d'entrée pour les lancer (voir
 // src/lib/modules-client.ts et /api/modules-actifs/[slug]/executer).
 export default async function ModulesActifsPage() {
+  // Garde de rôle (défense en profondeur, même principe que /pilotage) :
+  // la liste des modules souscrits dévoile les achats/activations de la
+  // structure, la MATRICE est deny-by-default (table `abonnementsModules` :
+  // admin/gestionnaire/pilotage en lecture, `mc`/`artiste`/`editeur` n'ont
+  // aucun droit). Placée AVANT l'appel au registre distant (D13).
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+
+  if (
+    !session ||
+    !estAutorise(session.role as Role, "abonnementsModules", "lecture")
+  ) {
+    redirect("/");
+  }
+
   const resultat = await listerModulesSouscritsDistant();
 
   return (

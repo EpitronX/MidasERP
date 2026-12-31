@@ -1292,3 +1292,28 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 50 : 0 P1 / 8 P2 / 11 P3 / 17 Info.**
 **Total cumulé (141 audits livrés) : 121 P1 / 339 P2 / 548 P3 / 712 Info.**
+
+## Constats — vague 51 (audits lecture suite)
+
+### Audit 149 — consommateur UI `mes-abonnements` (`modules-actifs/page.tsx` + `module-actif.tsx`) : 0 P1 / 0 P2 / 2 P3 / 6 Info
+
+- 0 P1/0 P2 : garde session + MATRICE AVANT l'appel registre (D13), message « registre injoignable » affiché (jamais d'exception), échappement React intégral, `slug` validé par regex amont (défense à ne pas casser), IDOR trans-tenant du chantier S2S non propagé côté UI.
+- P3 — fallback d'erreur brut non borné (max 200 c. à ajouter), `url_non_https` présenté comme transitoire (message trompeur).
+- Info : états exhaustifs, `catch` réseau avec `role="alert"` + `finally`, `key={slug}` (doublure = warning seulement).
+
+### Audit 150 — `src/app/api/modules/signalements/[id]/route.ts` (PATCH console) : 0 P1 / 4 P2 / 2 P3 / 5 Info
+
+- 0 P1 : droit en tête, `idSchema`, **`lireCorps` T-063 bien appliqué**, 404 via `.returning()` (meilleur que le jumeau store).
+- P2 — verbe de droit divergent console (`modules`) vs store (`modulesSignalements`) + commentaires MATRICE contradictoires → **QCM COORD1 requis** (règle R5) ; aucune machine à états (transition depuis états terminaux acceptée, écrasement `traiteLe/traitePar`) ; écriture non auditée (`consignerAudit` — appeler depuis la route, libs sous lock hdz4) ; 0 test (jumeau store en a 7).
+- P3 — pas de colonne `version` (pas de 409 possible, migration additive), double `obtenirSession` (double HMAC).
+- Info : `lireCorps` conforme, 404 propre, montants sans objet, réponse admin-only.
+
+### Audit 151 — `src/app/api/modules/signalements/route.ts` (GET collection) : 0 P1 / 2 P2 / 4 P3 / 2 Info
+
+- 0 P1 : 100 % authentifié (le POST anonyme vit sur la route store sœur, déjà traitée par T-085 avec rate-limit 5/15min).
+- P2 — **mauvaise table MATRICE** (`modules` au lieu de `modulesSignalements`) + préfixe RBAC absent → entrée MATRICE (gestionnaire/mc/pilotage) **morte**, gestionnaire traite via store mais 403 en console (arbitrage commun avec l'audit 150) ; GET non borné (DUP 4b17/do0t).
+- P3 — PII `emailSignalant` projetée alors que l'UI ne l'affiche jamais, machine à états absente (confirmé nouveau), `traitePar/traiteLe` écrits mais jamais projetés, 0 test.
+- Info : aucun filtre `modules.statut` (doute sémantique déjà posé), `.returning()` complet en PATCH.
+
+**Total vague 51 : 0 P1 / 6 P2 / 9 P3 / 13 Info.**
+**Total cumulé (144 audits livrés) : 121 P1 / 345 P2 / 557 P3 / 725 Info.**

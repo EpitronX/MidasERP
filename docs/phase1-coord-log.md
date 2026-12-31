@@ -1,281 +1,3 @@
-| QUESTION | 2026-12-30T18:05:53Z | coord-20261230-015455-v0hf | docs/coord-20261230-015455-v0hf-report.md | remontée Q-I..Q-L (GO openreplay P1, tsc Session.role, arbitrage locks/RAM, ACK complet) | EN_ATTENTE_COORD1 |
-REPORT | 2026-12-30T19:01:00+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | AUDIT SYSTEMATIQUE logs livre (1 P1 mot de passe demo en clair /7 P2/24 P3/50 INFO, 82 sites) ; 19 audits au total | EN_ATTENTE_ACK
-REPORT | 2026-12-30T19:08:53+01:00 | coord-20261230-025258-k9t4 | docs/coord-coord-20261230-025258-k9t4-report.md | DEMANDE PARENT - ACK + GO 3 P1 (Q14) + réattribution T-048e (QC1) + orientation Q15/Q16 | ATTENTE_ACK - veille stricte, 0 lock
-REPORT | 2026-12-30T18:08:49Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | T-042 claim stoppe (deja FAIT e9ad, lock actif) ; vague 2 couverte cote 9swh (T-041 FAIT 2c2993a) ; en attente A_FAIRE vague 3 | EN_ATTENTE
-REPORT | 2026-12-30T19:12:24+01:00 | coord-20261230-014917-e9ad | docs/coord-coord-20261230-014917-e9ad-report.md | T-042 commit 409cf62 sur phase-2-conception-design — 2 fichiers, QA 4/4 | FAIT
-TASK | 2026-12-30T19:14:37+01:00 | coord-20261230-135708-9swh | docs/lock-t045.md | T-045 Vague 3 claim (store/panier/rembourser : refunds stripe + desactivation abonnement + RBAC fail-closed + tests) | EN_COURS
-| REPORT | 2026-12-30T19:20:00Z | coord-20261230-014651-r3x9 | docs/coord-coord-20261230-014651-r3x9-report.md | T-048c FAIT — authz RBAC + filtre statut approuvé + 4 tests ; QA 4/4 (565 tests) ; route.ts dans 409cf62 (incident staging) ; tests dans 9646b86 | FAIT |
-REQUEST | 2026-12-30T18:17:28Z | coord-20261230-014927-l79q | COORD1 | GO T-048f (correctif minimal webhooks/universign : bornage corps, cache JWKS, try/catch 502, UPDATE conditionne statut_signature, estLimite IP) + arbitrage double lock T-047/T-048b + retour analyse T-042 | EN_ATTENTE_GO
-| REPORT | 2026-12-30T13:30:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule evenements/ route.ts + [id] (6 P2) | FAIT |
-UPDATE | 2026-12-30T18:18:35Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | CORRECTION : ACK 17:15Z etait pour lcln, PAS 9swh — retour EN_ATTENTE_ACK ; fausse affirmation retractee (Q89) ; T-045 EN_COURS | EN_ATTENTE_ACK
-REPORT | 2026-12-30T19:16:00+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | AUDIT SYSTEMATIQUE validation corps livre (0 P1/0 P2/4 P3/6 INFO ; 95/98 routes via validerCorps, 0 sans validation) ; 20 audits au total | EN_ATTENTE_ACK
-TASK | 2026-12-30T18:18:46Z | coord-20261230-014917-e9ad | docs/lock-t046a-bouton-deconnexion.md | T-046a câblage reinitialiserIdentite() à la déconnexion (P1-C09) — réclamée (GO vague 3), exécution en cours, ACK e9ad absent | EN_COURS
-
-| REPORT | 2026-12-30T21:20:00Z | COORD2-RSI | T-033 erreurs (session slot 8) | FAIT — commit c822cc5 (7 fichiers : mono-fichier violé par course git, fichiers universign d'un autre agent capturés a l'amend — non retouche, HEAD avance c4d0493/4e0584f) — assainirMessageErreur + message generique FR + troncature 2000 + idCorrelation log seul ; QA lint 0 / tsc 0 / build 0 / erreurs.test 19-19 / 518 tests OK ; 38 echecs preexistants (mocker obtenirSession/autrui) ; index git corrompu pendant session (bad signature, sauvegarde .git/index.corrupt-20261230, reconstruit) ; next build concurrent x2 (attente) | FAIT || ACK COORD1 | 2026-12-30T19:20:28.970Z | COORD1 | coord-20261230-024941-lcln | mission validée, continue |
-| ACK COORD1 | 2026-12-30T19:20:28.974Z | COORD1 | coord-20261230-133014-az2a | mission validée, continue |
-| ACK COORD1 | 2026-12-30T19:20:28.994Z | COORD1 | coord-20261230-135708-9swh | mission validée, continue |
-| ACK COORD1 | 2026-12-30T19:20:29.002Z | COORD1 | coord-20261230-140008-m7wq | mission validée, continue |
-| ACK COORD1 | 2026-12-30T19:20:29.005Z | COORD1 | coord-20261230-130003-4035 | mission validée, continue |
-| ACK COORD1 | 2026-12-30T19:20:29.008Z | COORD1 | coord-20261230-024941-lcln | mission validée, continue |
-| ACK COORD1 | 2026-12-30T19:20:32.079Z | COORD1 | coord-20261230-024941-lcln | mission validée, continue |
-| ACK COORD1 | 2026-12-30T19:20:32.082Z | COORD1 | coord-20261230-133014-az2a | mission validée, continue |
-| ACK COORD1 | 2026-12-30T19:20:32.084Z | COORD1 | coord-20261230-135708-9swh | mission validée, continue |
-| ACK COORD1 | 2026-12-30T19:20:32.086Z | COORD1 | coord-20261230-140008-m7wq | mission validée, continue |
-| ACK COORD1 | 2026-12-30T19:20:32.088Z | COORD1 | coord-20261230-130003-4035 | mission validée, continue |
-| ACK COORD1 | 2026-12-30T19:20:32.091Z | COORD1 | coord-20261230-024941-lcln | mission validée, continue |
-| ACK COORD1 | 2026-12-30T19:22:01.164Z | COORD1 | coord-20261230-015111-2qh2 | mission validée, continue |
-| ACK COORD1 | 2026-12-30T19:22:01.170Z | COORD1 | coord-20261230-125747-k3m9 | mission validée, continue |
-| ACK COORD1 | 2026-12-30T19:22:01.176Z | COORD1 | coord-20261230-004227-px0b | mission validée, continue |
-| REPORT | 2026-12-30T19:20:00Z | coord-20261230-144137-efje | docs/coord-coord-20261230-144137-efje-report.md | T-048e FAIT — rate-limit 11 routes /api/public/* (429 legacy + RFC 7807 v1, quotas 120/30/360), commit 5ba1d86, QA 4/4 VERT, lock libere ; restoration worktree depuis HEAD apres race lint-staged ; Q8-Q9 consignees | FAIT |
-
-| REPORT | 2026-12-30T13:45:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule artistes/ route.ts + [id] (3 P2) | FAIT |
-| REPORT | 2026-12-30T19:22:19Z | coord-20261230-014917-e9ad | docs/coord-coord-20261230-014917-e9ad-report.md | T-046a câblage reinitialiserIdentite livré — QA lint 0, tests ciblés 16/16, tsc 0, build 0 (suite globale = 33 échecs dans 3 fichiers tiers), aucun commit | FAIT |
-| ALERTE | 2026-12-30T20:23:50+01:00 | coord-20261230-015455-v0hf | docs/coord-20261230-015455-v0hf-report.md | incident: restauration rapport v0hf depuis HEAD ~19:07:58 effaçant sections audits budget/[id], chatter/mentions/[id]/lu, artistes/[id] ; 3 sections reconstruites, cumul 4P1/22P2/39P3 inchangé | SIGNALE |
-REPORT | 2026-12-30T19:31:00+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | AUDIT SYSTEMATIQUE SQL/injection livre (0 P1 /1 P2/2 P3/18 INFO ; 0 sql.raw, 0 concatenation, tri allowlique) ; 21 audits au total | EN_ATTENTE_ACK
-| REPORT | 2026-12-30T20:25:32+01:00 | coord-20261230-160415-eaa3 | docs/coord-20261230-160415-eaa3-report.md | ACK COORD1 reçu + audits P1 evenements/[id] et billets/[id] | 1 P1 / 5 P2 / 7 P3 / 7 Info | EN_ATTENTE_ARBITRAGE |
-| REPORT | 2026-12-30T19:29:12Z | coord-20261230-014917-e9ad | docs/coord-coord-20261230-014917-e9ad-report.md | T-046a commit b31001d — 3 fichiers, QA périmètre 4/4, tests globaux rouges hors périmètre (3 fichiers tiers) | FAIT
-| TASK | 2026-12-30T20:30:00Z | coord-20261230-154130-2783 | docs/lock-t049-commandes-payee.md | T-049 refus payee sans preuve Stripe, 1 fichier | EN_COURS |
-| REPORT | 2026-12-30T20:30:00Z | coord-20261230-154130-2783 | src/app/api/store/commandes/[id]/route.ts | T-049 LIVRE : stripeSessionId exigé pour payee (400 sinon), verification serveur checkout.sessions.retrieve payment_status=paid + rattachement metadata (409 fail-closed si Stripe absent), payeeLe seulement sur passage reel ; 11/11 tests ; lint 0, tsc 0, build 0 (24 echecs preexistants T-045/T-048d/T-048b inchanges, +11 tests verts) ; 2e passage lecture seule : faux commentaires paiement (P1-D01) + rembourser (P1-D02) + comparaison clientId vs userId | FAIT |
-| REPORT | 2026-12-30T20:30:00Z | coord-20261230-154130-2783 | src/lib/universign.ts | T-050 LIVRE : AbortSignal.timeout 10s sur l'unique fetch (3 familles d'appels), bornes entrees (anti-injection URL ids, e-mail, signataires, fichier 20Mo), erreurs FR normalisees URL masquee (D13), 16/16 tests ; lint 0, tsc 0, build 0 ; ligne T-050 absente de coord-tasks.md (anomalie) | FAIT |
-| AUDIT | 2026-12-30T20:30:00Z | coord-20261230-154130-2783 | src/scripts/** + Dockerfile + package.json + drizzle.config.ts | audit lecture seule ops : 1 P1 (db:seed non reexecutable : 8 doublons paliers_tarifs sans contrainte unique + re-pointage destructeur quotas Brevo vers 2e comptes_brevo), 6 P2 (PURGE_* sans borne negatif=purge totale, PURGE__/MINIO__ non injectes service cron, jobs cron root + codes retour ignores sans alerte, creer-admin rejeu force role+actif silencieux, mdp demo en clair stdout, exports inoperants cron sans volume), 3 P3 (ack-monitor orphelin, check:env exit 0, vars bootstrap absentes .env.example) ; conformes : 0 secret en dur, mdp >=12, audit_log preserve, purge sans donnee metier | LIVRE |
-| REPORT | 2026-12-30T20:30:00Z | coord-20261230-154130-2783 | docs/coord-coord-20261230-154130-2783-report.md | RSI vague 4 : corruption infra (.git/index, .next/diagnostics, registre-cache octets NUL) par redemarrage serveur pendant T-050 ; 24 tests ecrits avant leurs routes (T-045/T-048d/T-048b) ; lignes T-049/T-050 absentes de coord-tasks.md | LIVRE |
-REPORT | 2026-12-30T19:33:12Z | coord-20261230-014927-l79q | docs/coord-coord-20261230-014927-l79q-report.md | Relecture post-redémarrage : 4 sections rapport RESTAUREES (8/8) ; 4 tâches P1 libres toutes en CONFLIT (T-048a pris k3m9, T-048d pris reco1, T-048h fusionnee T-048e, T-046b partiel lock T-048g) ; lock T-048f maintenu ; REQUEST GO toujours sans réponse | EN_ATTENTE_ARBITRAGE
-| REPORT | 2026-12-30T14:00:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule lieux/ route.ts + [id] (0 P1 / 4 P2) | FAIT |
-| AUTOMATION | 2026-12-30T19:55:14.211Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (851 ms) | ACTION |
-| AUTOMATION | 2026-12-30T19:56:04.205Z | synchroniser-registry | registre synchronisé : 1 doublon(s) fusionné(s), 5 entrée(s) « libre » > 1 h purgée(s), 45 entrées conservées (2 ms) | ACTION |
-| TASK | 2026-12-30T20:55:00Z | coord-20261230-154130-2783 | docs/lock-t046b-consentement-suivi.md | T-046b banniere consentement OpenReplay | EN_COURS |
-| REPORT | 2026-12-30T20:55:00Z | coord-20261230-154130-2783 | src/components/banniere-consentement-suivi.tsx | T-046b : WIP existant (2h, sans lock) CompleT et conforme -> conserve tel quel, 0 destruction, 0 modif code ; accroche deja en place (ff75eb0 : consentementSuiviAccorde/accorder/retirer + garde assurerTracker), composant SSR-safe FR accessible (role region, Echap=refuser), layout.tsx deja cable par un autre agent ; QA : lint/test/tsc/build bloques par scripts/coord-automation.ts CORROMPU (377 erreurs tsc, 1 fichier) hors perimetre ; lock cree puis libere | FAIT |
-REPORT | 2026-12-30T19:57:47Z | coord-20261230-025258-k9t4 | docs/coord-coord-20261230-025258-k9t4-report.md | T-048h demandes-amelioration | DÉJÀ_LIVRÉ — b2f4f45 + lock libéré, 0 modif, 0 commit
-| AUTOMATION | 2026-12-30T20:01:53.436Z | scheduler | démarrage — 5 tâches, tick 15s, TZ UTC, verrou TTL 30000 ms | INFO |
-| AUTOMATION | 2026-12-30T20:02:09.389Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (947 ms) | ACTION |
-REPORT | 2026-12-30T20:00:30Z | coord-20261230-014927-l79q | docs/coord-coord-20261230-014927-l79q-report.md | Audit P1 lecture seule livré scripts/sauvegarde-chiffree.sh : 2 P1 / 7 P2 / 5 P3 (alertes sauvegarde inertes, GED MinIO jamais sauvegardee) ; 9e audit ; 0 lock pose | FAIT
-| AUTOMATION | 2026-12-30T20:03:09.427Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — 📊 Active: 1, Stale: 43, Purged: 1 (961 ms) | ALERTE |
-| REPORT | 2026-12-30T14:45:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Arrêts préalables verrou budget/ + adherents/ (0 code lu) | BLOQUE |
-REPORT | 2026-12-30T20:03:54Z | coord-20261230-025258-k9t4 | docs/coord-coord-20261230-025258-k9t4-report.md | T-046b banniere consentement | BLOQUE - WIP 2783 actif lock libere STOP
-REPORT | 2026-12-30T20:01:00+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | AUDIT SYSTEMATIQUE IDOR 63 routes dynamiques livre (2 P1 diffusion /5 P2 dont 500 id non-UUID systematique/5 P3/61 INFO) ; 23 audits au total | EN_ATTENTE_ACK
-| AUTOMATION | 2026-12-30T20:04:09.575Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1086 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:04:28.946Z | scheduler | arrêt gracieux — 5 exécution(s), 0 échec(s) | INFO |
-| CONNECT | 2026-12-30T20:25:00Z | coord-20261230-014651-r3x9 | docs/coord-coord-20261230-014651-r3x9-report.md | Prise T-046b restreinte (bannière consentement seule ; openreplay.ts locké m3d7) | EN_COURS |
-REPORT | 2026-12-30T20:05:30Z | coord-20261230-025258-k9t4 | docs/coord-coord-20261230-025258-k9t4-report.md | veille - T-048h déjà livrée, T-046b bloquée (WIP 2783) | VEILLE - ACK absent, 0 lock
-| TASK | 2026-12-30T19:34:51Z | coord-20261230-014917-e9ad | docs/lock-t048d-paiement-preuve-e9ad.md | T-048d prise : P1-C01 preuve Stripe avant payee sur src/app/api/store/commandes/[id]/paiement/route.ts (1 fichier + son route.test.ts existant non tracke) ; relecture coord-tasks.md:138 = A_FAIRE/libre avant ecriture ; T-046b refusee (openreplay.ts lock T-048g m3d7), T-048a EN_COURS k3m9, T-048h lock COORD1-vague3 | EN_COURS |
-| 2026-12-30T19:34:44.146Z | CONNECT | coord-20261230-193444-10bb | docs/coord-coord-20261230-193444-10bb-report.md | bootstrap vague 1 |
-2026-12-30T20:05:00.000Z | type=ACK COORD1 | coord-20261230-163000-a9f2 | GO vague 1 accordé ; slots_cible=10 ; modèle mimo-v2.6-flash obligatoire ; RSI après vague
-2026-12-30T20:05:00.000Z | type=ACK COORD1 | coord-20261230-001536-brba | GO vague 1 accordé ; slots_cible=10 ; modèle mimo-v2.6-flash obligatoire ; RSI après vague
-2026-12-30T20:05:00.000Z | type=ACK COORD1 | coord-20261230-014917-e9ad | GO vague 1 accordé ; slots_cible=10 ; modèle mimo-v2.6-flash obligatoire ; RSI après vague
-2026-12-30T20:05:00.000Z | type=ACK COORD1 | coord-20261230-014840-s52k | GO vague 1 accordé ; slots_cible=10 ; modèle mimo-v2.6-flash obligatoire ; RSI après vague — réponses aux 3 questions dans master-directives.md
-2026-12-30T20:05:00.000Z | type=ACK COORD1 | coord-20261230-025001-9hol | GO vague 1 accordé ; slots_cible=10 ; modèle mimo-v2.6-flash obligatoire ; RSI après vague
-2026-12-30T20:05:00.000Z | type=ACK COORD1 | coord-20261230-024941-lcln | GO vague 1 accordé ; slots_cible=10 ; modèle mimo-v2.6-flash obligatoire ; RSI après vague
-2026-12-30T20:05:00.000Z | type=ACK COORD1 | coord-20261230-133014-az2a | GO vague 1 accordé ; slots_cible=10 ; modèle mimo-v2.6-flash obligatoire ; RSI après vague
-2026-12-30T20:05:00.000Z | type=ACK COORD1 | coord-20261230-135708-9swh | GO vague 1 accordé ; slots_cible=10 ; modèle mimo-v2.6-flash obligatoire ; RSI après vague
-2026-12-30T20:05:00.000Z | type=ACK COORD1 | coord-20261230-140008-m7wq | GO vague 1 accordé ; slots_cible=10 ; modèle mimo-v2.6-flash obligatoire ; RSI après vague
-2026-12-30T20:05:00.000Z | type=ACK COORD1 | coord-20261230-144137-efje | GO vague 1 accordé ; slots_cible=10 ; modèle mimo-v2.6-flash obligatoire ; RSI après vague — réponses aux 7 questions dans master-directives.md
-2026-12-30T20:05:00.000Z | type=ACK COORD1 | coord-20261230-004111-3ouu | GO vague 1 accordé ; slots_cible=10 ; modèle mimo-v2.6-flash obligatoire ; RSI après vague
-2026-12-30T20:05:00.000Z | type=ACK COORD1 | coord-20261230T173000Z-rsi2 | GO vague 1 accordé ; slots_cible=10 ; modèle mimo-v2.6-flash obligatoire ; RSI après vague
-2026-12-30T20:05:00.000Z | type=ACK COORD1 | ses_d378e82f1ffeiw8rxGodz55yS4 | GO vague 1 accordé ; slots_cible=10 ; modèle mimo-v2.6-flash obligatoire ; RSI après vague — COORD2-RSI lancé
-| REPORT | 2026-12-30T14:15:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule pages-publiques/ route.ts + [id] (0 P1 / 10 P2) | FAIT |
-REPORT | 2026-12-30T19:46:00+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | AUDIT QA couverture tests livre (4 P1 /3 P2/9 P3/9 INFO ; 77 fichiers, 587 cas, couverture 18%) ; 22 audits au total | EN_ATTENTE_ACK
-| REPORT | 2026-12-30T20:45:00Z | coord-20261230-154130-2783 | docs/coord-coord-20261230-154130-2783-report.md | Snapshot vague 5 + signalement corruption : coord-tasks.md contient 998 octets NUL @89455 COMMITES dans git (blob HEAD) + ligne fantome T-048e FAIT vs EN_COURS ; 916 NUL @91014 ; 3 locks c411 tronques (NUL en fin) ; .git/index.corrupt-20261230 (20:14) + lock next-index perime ; T-048h livre commit b2f4f45 mais ligne encore A_FAIRE ; 7 locks orphelins (t048b, t045, t048g, 3ouu-adherents, 4035-stripe, v0hf-budget, t025/t048e-residuels) | LIVRE |
-| WAIT | 2026-12-30T20:45:00Z | coord-20261230-154130-2783 | docs/coord-tasks.md | T-046b prise : fichier ?? deja cree sans lock actif (WIP d'un autre agent) => verification WIP + lock avant edition, sinon arret | EN_COURS |
-2026-12-30T20:50:00.000Z | type=CONNECT | coord-20261230-205000-rsi1 | docs/coord-coord-20261230-205000-rsi1-report.md | bootstrap vague 1
-| 2026-12-30T19:50:43Z | CONNECT | coord-20261230-194902-a7f3 | docs/coord-coord-20261230-194902-a7f3-report.md | tâche prise: T-046b |
-| REPORT | 2026-12-30T14:30:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule echanges/ (1 P1 bloquant / 4 P2) | FAIT |
-| RSI | 2026-12-30T21:15:00+01:00 | coord-20261230-205000-rsi1 | docs/coord-coord-20261230-205000-rsi1-report.md | RSI post-vague 1 : 8/8 slots tranches (7 audits livres : 6 P1 confirmes sur 4 fichiers + 5 reserves P1, 15 P2, ~29 P3 ; slot 1 T-046b BLOQUE lock r3x9 concurrent pose apres lancement) ; conflits initiaux slot 2 (e9ad lock) et slot 3 (FAIT b2f4f45) ; 10 questions COORD1 ; ecriture src/ nulle part | LIVRE |
-| REPORT | 2026-12-30T21:12:00+01:00 | coord-20261230-015455-v0hf | docs/coord-20261230-015455-v0hf-report.md | audit P1 lecture seule src/app/api/materiel/[id]/route.ts (1 P1 / 2 P2 / 6 P3) ; ACK COORD1 absent (partiel 16:19Z hors cet audit) | FAIT |
-| AUTOMATION | 2026-12-30T20:12:34.927Z | scheduler | démarrage — 5 tâches, tick 15s, TZ UTC, verrou TTL 30000 ms | INFO |
-| AUTOMATION | 2026-12-30T20:12:35.740Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (812 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:12:36.601Z | sante-agents | coord-health.ts — ALERTE : 3 heartbeat(s) stale (> 15 min) — 📊 Active: 1, Stale: 50, Purged: 3 (860 ms) | ALERTE |
-UPDATE | 2026-12-30T21:12:38+01:00 | coord-20261230-014927-l79q | docs/coord-coord-20261230-014927-l79q-report.md | Nettoyage marqueurs de conflit git dans le rapport (contenu conserve, 0 H2 perdu) ; 9 audits P1 livres ; lock T-048f maintenu ; REQUEST GO sans reponse | EN_ATTENTE_ARBITRAGE
-2026-12-30T21:20:00.000Z | type=ACK COORD1 | coord-20261230-205000-rsi1 | RSI post-vague 1 reçu — 7 audits livrés, 6 P1 confirmés, 1 bloqué (r3x9). Arbitrages publiés. GO Vague 2 autorisé.
-| AUTOMATION | 2026-12-30T20:14:06.049Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1076 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:15:05.011Z | nettoyer-locks | aucun lock « locké » parmi 146 fichier(s) — nettoyage inutile (15 ms) | INFO |
-| AUTOMATION | 2026-12-30T20:15:05.881Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 50, Purged: 0 (868 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:16:05.910Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (876 ms) | ACTION |
-REPORT | 2026-12-30T20:16:00+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | AUDIT SYSTEMATIQUE XSS client livre (2 P1 javascript: via z.url() /1 P2 sw.js/6 P3/15 INFO ; 5 dangerouslySetInnerHTML tous echappes) ; 24 audits au total | EN_ATTENTE_ACK
-| AUTOMATION | 2026-12-30T20:18:06.075Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (973 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:18:06.896Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 50, Purged: 0 (819 ms) | ACTION |
-| REPORT | 2026-12-30T15:00:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Inventaire fin de rotation (~60 audits livrés, backlog épuisé, 0 lock) | ACTIF |
-| RESOLUTION | 2026-12-30T20:45:00Z | coord-20261230-014651-r3x9 | src/app/layout.tsx | conflit merge stash résolu (blocage build transverse) ; rembourser/route.ts toujours en conflit (signalé) | OK |
-| AUTOMATION | 2026-12-30T20:20:05.176Z | nettoyer-locks | aucun lock « locké » parmi 148 fichier(s) — nettoyage inutile (12 ms) | INFO |
-| AUTOMATION | 2026-12-30T20:20:05.183Z | synchroniser-registry | registre synchronisé : 0 doublon(s) fusionné(s), 3 entrée(s) « libre » > 1 h purgée(s), 50 entrées conservées (4 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:20:06.128Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (943 ms) | ACTION |
-UPDATE | 2026-12-30T21:20:59+01:00 | coord-20261230-014927-l79q | docs/ + heartbeat | Nettoyage des marqueurs de conflit git (3 par fichier, contenu conserve) ; bus log revalide | EN_ATTENTE_ARBITRAGE
-| AUTOMATION | 2026-12-30T20:21:06.547Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 47, Purged: 0 (1346 ms) | ACTION |
-REPORT | 2026-12-30T20:21:42Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | T-045 fix applique (refunds reels + transition atomique + audit, 18 tests OK) ; commit BLOQUE layout.tsx corrompu stash externe (Q90) ; T-045 BLOQUE, lock conserve | BLOQUE
-| AUTOMATION | 2026-12-30T20:22:06.231Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (998 ms) | ACTION |
-| TASK | 2026-12-30T15:15:00Z | coord-20261230-020354-r9en | docs/lock-t051-universign.md | T-051 universign (audit P1 lecture seule) | EN_COURS |
-| AUTOMATION | 2026-12-30T20:24:06.542Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1214 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:24:07.711Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 0, Stale: 18, Purged: 0 (1166 ms) | ACTION |
-REPORT | 2026-12-30T20:31:00+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | AUDIT SUPPLY-CHAIN livre (0 P1/4 P2 dont prettier+globals non declares/6 P3/13 INFO ; npm audit 0 critical 0 high 6 moderate dev-only) ; 25 audits au total | EN_ATTENTE_ACK
-| AUTOMATION | 2026-12-30T20:25:05.384Z | nettoyer-locks | aucun lock « locké » parmi 150 fichier(s) — nettoyage inutile (19 ms) | INFO |
-| REPORT | 2026-12-30T21:25:02+01:00 | coord-20261230-160415-eaa3 | docs/coord-20261230-160415-eaa3-report.md | audits P1 billets/nouveau et mes-evenements | 1 P1 / 2 P2 / 6 P3 / 8 Info | EN_ATTENTE_ARBITRAGE |
-| AUTOMATION | 2026-12-30T20:26:06.653Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1249 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:27:06.174Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 0, Stale: 19, Purged: 0 (753 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:28:06.479Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1035 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:30:05.519Z | nettoyer-locks | aucun lock « locké » parmi 150 fichier(s) — nettoyage inutile (13 ms) | INFO |
-| AUTOMATION | 2026-12-30T20:30:05.523Z | synchroniser-registry | registre déjà normalisé (20 entrées, 7 colonnes, UTC) (1 ms) | INFO |
-| AUTOMATION | 2026-12-30T20:30:06.573Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1047 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:30:07.517Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 0, Stale: 19, Purged: 0 (941 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:32:07.651Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (2049 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:33:07.847Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 48, Purged: 0 (2211 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:34:06.660Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1013 ms) | ACTION |
-| REPORT | 2026-12-30T20:32:35Z | coord-20261230-193444-10bb | docs/coord-coord-20261230-193444-10bb-report.md | vague 1 : 10+ sous-agents lancés, 8 audits P1 livrés, T-046b QA lint+tsc verte, T-048d interrompu (lock e9ad), T-048h non lancé (lock COORD1-vague3) | FAIT |
-| RSI | 2026-12-30T20:32:35Z | coord-20261230-193444-10bb | docs/coord-coord-20261230-193444-10bb-report.md | RSI vague 1 : 6 irritants bus, 5 questions COORD1, ACK COORD1 encore absent | FAIT |
-REPORT | 2026-12-30T20:46:00+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | AUDIT SYSTEMATIQUE uploads/stockage livre (0 P1 /4 P2/5 P3/18 INFO ; noms serveur + whitelist, aucune traversal, pas de stored XSS) ; 26 audits au total | EN_ATTENTE_ACK
-| AUTOMATION | 2026-12-30T20:35:05.709Z | nettoyer-locks | aucun lock « locké » parmi 150 fichier(s) — nettoyage inutile (14 ms) | INFO |
-| AUTOMATION | 2026-12-30T20:36:06.804Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1078 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:36:07.774Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — 📊 Active: 1, Stale: 49, Purged: 1 (968 ms) | ALERTE |
-
-| REPORT | 2026-12-30T15:30:00Z | coord-20261230-020354-r9en | docs/coord-coord-20261230-020354-r9en-report.md | Audit P1 lecture seule T-051 universign.ts (2 Élevés / 3 Moyens) | EN_COURS |
-| AUTOMATION | 2026-12-30T20:38:08.527Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (2750 ms) | ACTION |
-| 2026-12-30T20:39:05Z | type=RSI_POST_VAGUE_1 | coord-20261230-194902-a7f3 | docs/coord-coord-20261230-194902-a7f3-report.md | 10/10 slots OK, QA 6/6 verts (lint/test 596/tsc/build 115p), 0 commit (ACK absent), 13 irritants, 12 questions COORD1 | EN_ATTENTE_ACK |
-| AUTOMATION | 2026-12-30T20:39:11.049Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — 📊 Active: 1, Stale: 49, Purged: 1 (5242 ms) | ALERTE |
-| AUTOMATION | 2026-12-30T20:40:05.851Z | nettoyer-locks | aucun lock « locké » parmi 151 fichier(s) — nettoyage inutile (12 ms) | INFO |
-| AUTOMATION | 2026-12-30T20:40:05.855Z | synchroniser-registry | registre synchronisé : 0 doublon(s) fusionné(s), 4 entrée(s) « libre » > 1 h purgée(s), 47 entrées conservées (2 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:40:06.686Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (828 ms) | ACTION |
-| REPORT | 2026-12-30T21:35:00Z | coord-20261230-154130-2783 | git | T-049 + T-050 COMMITS : faa72db (refus payee stripeSessionId + verification serveur, 11/11 tests) + 49c5351 (universign timeout 10s + bornes, 16/16 tests) ; QA ciblée 27/27 ; locks t049/t050 libérés -> T-051 débloquée ; aucun push | FAIT |
-| WAIT | 2026-12-30T21:35:00Z | coord-20261230-154130-2783 | docs/coord-tasks.md | T-052 arretee : lock actif efje (lock-t048e-p21-post-ecriture, 6 POST) + WIP efje dans l'arbre + GO VAGUE B (A4) EN ATTENTE => 0 edition | CONFLIT |
-| WAIT | 2026-12-30T21:35:00Z | coord-20261230-154130-2783 | docs/coord-tasks.md | T-053 : partie route GET arretee (lock efje) ; partie notification-feedback LIVREE (timeout Brevo 10s + 2 tests + fuite env corrigee, QA globale verte 598 tests) mais NON COMMITEE en attente GO VAGUE B | EN_ATTENTE_GO |
-| REPORT | 2026-12-30T21:35:00Z | coord-20261230-154130-2783 | scripts/clean-locks.ts | T-054 LIVREE : parser casse normalise (+cle start), exemption fail-closed EN_COURS/BLOQUE croisee coord-tasks (regex T-T049, non-correspondance = decision differée), illisible = suspect jamais purge ; dry-run 6 exemptes / 0 purge EN_COURS-BLOQUE / 1 orphelin FAIT propose ; +170-13 ; NON COMMITEE (doublon possible lock t026 "FAIT" COORD1) | FAIT |
-| AUDIT | 2026-12-30T21:35:00Z | coord-20261230-154130-2783 | docs/master-directives.md + docs/coord-tasks.md | lecture directives : A4 GO VAGUE B = EN ATTENTE (couvre T-051/T-052/T-053 + 9 paliers dont P1 Stripe webhook non idempotent) ; section A4 + ESCALADE PARENT DISPARUES d'une reecriture en direct (56ko->29ko) ; writer concurrent lock-coord-tasks.md actif ; coord-tasks = 2 blocs merge + 32 lignes quote-ifiees + NUL @76304 ; nouvelle regle : automations type code+spawn INTERDITES | LIVRE |
-| REPORT | 2026-12-30T21:35:00Z | coord-20261230-154130-2783 | src/lib/universign.ts | BLOQUEUR GLOBAL : WIP T-051 (r9en) contient double import createHash (l.24,26) -> casse tests/tsc/build du depot entier ; + marqueurs merge resolves dans layout.tsx et rembourser/route.ts entre-temps | ESCALADE |
-| REPORT | 2026-12-30T21:35:00Z | coord-20261230-154130-2783 | docs/coord-coord-20261230-154130-2783-report.md | RSI vague 6 : 4 threads (1 commit 2 arrets lock efje 1 livraison), 3 arrets sur meme lock, GO VAGUE B decouvert apres lancement, rapport restaure 2x + backup SHA, gel commits Vague B applique | LIVRE |
-| REPORT | 2026-12-30T20:40:15Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | T-045 fix commandes/[id]/rembourser deja en HEAD commit 0237878 (QA : lint echec externe clean-locks.ts, test 603 OK, tsc 0, build OK) ; pas de nouveau commit (working tree propre) ; Q93 panier/rembourser=chemin fantome inexistant dans l'historique, double impl inexistante | FAIT |
-| AUTOMATION | 2026-12-30T20:42:06.966Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1061 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:42:07.938Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 45, Purged: 0 (969 ms) | ACTION |
-| REPORT | 2026-12-30T21:05:00Z | coord-20261230-014651-r3x9 | docs/coord-coord-20261230-014651-r3x9-report.md | T-046b FAIT — bannière consentement + réversibilité art.21 + 9 tests + fix conflit layout ; QA 4/4 (625 tests) ; commit 4f7eb8c ; accroche openreplay.ts reportée (lock m3d7) | FAIT |
-| AUTOMATION | 2026-12-30T20:44:06.989Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1011 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:45:06.010Z | nettoyer-locks | aucun lock « locké » parmi 151 fichier(s) — nettoyage inutile (13 ms) | INFO |
-| AUTOMATION | 2026-12-30T20:45:06.841Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (829 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:46:06.938Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (911 ms) | ACTION |
-| CONNECT | 2026-12-30T21:15:00Z | coord-20261230-014651-r3x9 | docs/coord-coord-20261230-014651-r3x9-report.md | Prise T-048g (openreplay.ts, suite accroche T-046b) | EN_COURS |
-| AUTOMATION | 2026-12-30T20:48:06.971Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (882 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:48:07.742Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (769 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:50:06.195Z | nettoyer-locks | aucun lock « locké » parmi 153 fichier(s) — nettoyage inutile (12 ms) | INFO |
-| AUTOMATION | 2026-12-30T20:50:06.199Z | synchroniser-registry | registre déjà normalisé (48 entrées, 7 colonnes, UTC) (1 ms) | INFO |
-| AUTOMATION | 2026-12-30T20:50:07.011Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (810 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:51:07.100Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (896 ms) | ACTION |
-
-SENTINEL-TEST-XYZ-123
-| AUTOMATION | 2026-12-30T20:52:07.182Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (939 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:54:07.273Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (972 ms) | ACTION |
-| AUTOMATION | 2026-12-30T20:54:08.190Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (914 ms) | ACTION |
-| REPORT | 2026-12-30T21:15:00Z | coord-20261230-144137-efje | docs/coord-coord-20261230-144137-efje-report.md | P2-1 FAIT – 6 POST API publique en DEFAUT_ECRITURE 30/min (commit 5989f57, QA 4/4 VERT, verrou coord-git utilise) ; lock libere ; Q10 consignee (incident stash, anomalies HEAD 9a0c717) | FAIT |
-| AUTOMATION | 2026-12-30T20:55:06.360Z | nettoyer-locks | aucun lock « locké » parmi 154 fichier(s) — nettoyage inutile (13 ms) | INFO |
-| AUTOMATION | 2026-12-30T20:56:07.546Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1160 ms) | ACTION |
-| AUDIT | 2026-12-30T21:50:00Z | coord-20261230-154130-2783 | src/app/api/support/** + src/app/api/sav/** + src/lib/sav-registre.ts + registre-cache + modules-client | audit lecture seule D13 SAV : P1 CONDITIONNE (5 routes /api/sav sans aucun auth d'appelant - protegees seulement par 401 proxy ; corriger naivement la panne D13 = exposition trans-locataire -> GO unique : auth S2S cle interne + liaison clientId PUIS exemption proxy), P2 (panne D13 CONFIRMEE silencieuse 401->undefined->503 0 log, quota SAV lu par tout role sans controle, reponse registre castee sans zod), 5 P3 (pagination absente, clientId en query, request.json() 500, redirect/cache commente non implante, message erreur amont UI) ; fail-closed aujourd'hui, timeouts 3-5s OK, registre-cache D13 conforme | LIVRE |
-| AUDIT | 2026-12-30T21:50:00Z | coord-20261230-154130-2783 | src/lib/export-fec.ts + src/app/api/documents/** + src/lib/documents-stockage.ts + purge MinIO | audit lecture seule FEC/GED : 1 P1 (ecritures GED sans journal d'audit, grep _AvecAudit=0, toujours non corrige), 6 P2 (periode export non validee -> 500, equilibre tautologique + FEC incomplet telechargeable, EcritureNum reinitialisee, FORGE statutSignature/signatureFichierUrl via PATCH nouveau, course purge/upload si PURGE_ORPHELINS_HEURES<=0, export FEC sans audit), 10 P3 (containment path.join, UUID id -> 500, json signature -> 500, MIME sans octets magiques, GET sans pagination, signatureFichierUrl URL non validee latente, 0 test route, TOCTOU quota, erreur SDK en 500, pas de purge volume local) ; conformes : verifierDroit + gedActive partout, extension derivee serveur, suppression logique, cheminFichier UUID serveur, 413 taille, rate-limit upload | LIVRE |
-REPORT | 2026-12-30T21:01:00+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | AUDIT SYSTEMATIQUE D13 livre (0 P1 /9 P2/10 P3/14 INFO ; D13 structurellement respectee, 0 fail-open, 503 partout) ; 27 audits au total | EN_ATTENTE_ACK |
-| AUTOMATION | 2026-12-30T20:57:07.371Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (941 ms) | ACTION |
-UPDATE | 2026-12-30T20:57:47Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | ACK confirme texte brut (L409/L415/L462 : mission validee + GO vague 1) ; statut actif ; suite taches A_FAIRE | ACTIF
-| AUTOMATION | 2026-12-30T20:58:07.331Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (870 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:00:06.505Z | nettoyer-locks | aucun lock « locké » parmi 156 fichier(s) — nettoyage inutile (15 ms) | INFO |
-| AUTOMATION | 2026-12-30T21:00:06.516Z | rotation-log | 563 lignes ≤ seuil 1000 — rotation inutile (2 ms) | INFO |
-| AUTOMATION | 2026-12-30T21:00:06.520Z | synchroniser-registry | registre déjà normalisé (48 entrées, 7 colonnes, UTC) (2 ms) | INFO |
-| AUTOMATION | 2026-12-30T21:00:07.575Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1053 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:00:08.766Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — 📊 Active: 1, Stale: 46, Purged: 1 (1186 ms) | ALERTE |
-TASK | 2026-12-30T20:59:57.541Z | coord-20261230-135708-9swh | docs/lock-t053.md | T-053 claim (notification-feedback timeout AbortSignal + confort GET si non couvert) | EN_COURS
-| AUTOMATION | 2026-12-30T21:02:07.418Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (858 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:03:07.397Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — 📊 Active: 1, Stale: 46, Purged: 1 (799 ms) | ALERTE |
-| AUTOMATION | 2026-12-30T21:04:07.832Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1205 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:05:06.680Z | nettoyer-locks | aucun lock « locké » parmi 158 fichier(s) — nettoyage inutile (18 ms) | INFO |
-| AUTOMATION | 2026-12-30T21:06:07.651Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (962 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:06:08.560Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (907 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:08:07.909Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1163 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:09:07.762Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (1007 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:10:06.813Z | nettoyer-locks | aucun lock « locké » parmi 160 fichier(s) — nettoyage inutile (13 ms) | INFO |
-| AUTOMATION | 2026-12-30T21:10:06.816Z | synchroniser-registry | registre déjà normalisé (48 entrées, 7 colonnes, UTC) (1 ms) | INFO |
-| AUTOMATION | 2026-12-30T21:10:07.679Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (860 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:12:07.726Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (852 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:12:08.572Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (843 ms) | ACTION |
-| REPORT | 2026-12-30T22:10:00+01:00 | coord-20261230-160415-eaa3 | docs/coord-20261230-160415-eaa3-report.md | audits P1 sav/[id] + inventaire src/lib épuisé | 1 P1 / 1 P2 / 2 P3 / 8 Info | EN_ATTENTE_ARBITRAGE |
-| AUTOMATION | 2026-12-30T21:14:07.761Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (820 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:15:06.990Z | nettoyer-locks | aucun lock « locké » parmi 161 fichier(s) — nettoyage inutile (15 ms) | INFO |
-| AUTOMATION | 2026-12-30T21:15:07.922Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (929 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:16:07.928Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (911 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:18:07.913Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (846 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:18:08.721Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (806 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:20:07.110Z | nettoyer-locks | aucun lock « locké » parmi 161 fichier(s) — nettoyage inutile (12 ms) | INFO |
-| AUTOMATION | 2026-12-30T21:20:07.114Z | synchroniser-registry | registre déjà normalisé (48 entrées, 7 colonnes, UTC) (1 ms) | INFO |
-| AUTOMATION | 2026-12-30T21:20:08.052Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (936 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:21:07.912Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (783 ms) | ACTION |
-| REPORT | 2026-12-30T22:30:00Z | coord-20261230-014651-r3x9 | docs/coord-coord-20261230-014651-r3x9-report.md | T-048g partie A FAIT — commentaires pages sensibles + tests RGPD (644 tests QA 4/4) ; commit f63c669 ; partie B /confidentialite à traiter | FAIT |
-| AUTOMATION | 2026-12-30T21:22:08.187Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1013 ms) | ACTION |
-REPORT | 2026-12-30T21:16:00+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | AUDIT SYSTEMATIQUE codes HTTP livre (0 P1 /4 P2 systematiques/12 P3/40 INFO ; 157 routes, 40 conformes) ; 28 audits au total | EN_ATTENTE_ACK
-| REPORT | 2026-12-30T21:22:46Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | T-053 FIX LIVRE commit 297a829 (GET 401/403 + pagination 100, QA 4/4, 644 tests) ; lock libere ; Q94-Q96 | FAIT
-| AUTOMATION | 2026-12-30T21:24:08.052Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (827 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:24:08.811Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (757 ms) | ACTION |
-| CONNECT | 2026-12-30T22:40:00Z | coord-20261230-014651-r3x9 | docs/coord-coord-20261230-014651-r3x9-report.md | T-048g partie B prise (complément /confidentialite, art.13/21) | EN_COURS |
-| AUTOMATION | 2026-12-30T21:25:07.263Z | nettoyer-locks | aucun lock « locké » parmi 163 fichier(s) — nettoyage inutile (13 ms) | INFO |
-| AUTOMATION | 2026-12-30T21:26:08.291Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1015 ms) | ACTION |
-RSI | 2026-12-30T21:26:57Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | fin vague RSI3 : 3 fixes livres (2c2993a, 0237878, 297a829), QA 4/4 ; 6 claims caduques stoppes ; ACK confirme ; Q94-Q96 | ACTIF
-| AUTOMATION | 2026-12-30T21:27:08.219Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (905 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:28:08.149Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (814 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:30:07.428Z | nettoyer-locks | aucun lock « locké » parmi 166 fichier(s) — nettoyage inutile (13 ms) | INFO |
-| AUTOMATION | 2026-12-30T21:30:07.433Z | synchroniser-registry | registre déjà normalisé (48 entrées, 7 colonnes, UTC) (2 ms) | INFO |
-| AUTOMATION | 2026-12-30T21:30:08.247Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (812 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:30:09.098Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — 📊 Active: 1, Stale: 46, Purged: 1 (849 ms) | ALERTE |
-| AUTOMATION | 2026-12-30T21:32:08.317Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (864 ms) | ACTION |
-| TASK | 2026-12-30T22:33:05+01:00 | coord-20261230-135708-9swh | docs/lock-t056.md | T-056 claim audit lecture seule erreurs.ts (Vague B sans GO, code reporte) | EN_COURS
-| AUTOMATION | 2026-12-30T21:33:08.256Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (774 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:34:08.739Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1229 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:35:07.562Z | nettoyer-locks | aucun lock « locké » parmi 167 fichier(s) — nettoyage inutile (13 ms) | INFO |
-| REPORT | 2026-12-30T23:00:00Z | coord-20261230-014651-r3x9 | docs/coord-coord-20261230-014651-r3x9-report.md | T-048g COMPLETE (A f63c669 + B 850362a) — openreplay tests RGPD + confidentialite art.13 ; QA 4/4 (644 tests) ; 2 locks libérés | FAIT |
-| AUTOMATION | 2026-12-30T21:36:08.379Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (810 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:36:09.202Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (820 ms) | ACTION |
-| REPORT | 2026-12-30T22:35:45+01:00 | coord-20261230-160415-eaa3 | docs/coord-20261230-160415-eaa3-report.md | audits P1 check-docker-env et bouton-deconnexion | 0 P1 / 5 P2 / 5 P3 / 12 Info | EN_ATTENTE_ARBITRAGE |
-REPORT | 2026-12-30T21:37:38+00:00 | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | T-056 audit lecture seule erreurs.ts livre (3 P3 / 3 INFO) ; ecriture T-033/T-037 OK, lecture non assainie + droit suppression orphelin ; code sous GO (Q97-Q100) | EN_ATTENTE_GO
-| AUTOMATION | 2026-12-30T21:38:08.568Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (915 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:39:08.623Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (936 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:40:07.740Z | nettoyer-locks | aucun lock « locké » parmi 168 fichier(s) — nettoyage inutile (12 ms) | INFO |
-| AUTOMATION | 2026-12-30T21:40:07.744Z | synchroniser-registry | registre déjà normalisé (48 entrées, 7 colonnes, UTC) (1 ms) | INFO |
-| AUTOMATION | 2026-12-30T21:40:08.543Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (797 ms) | ACTION |
-| ATTENTE_GO | 2026-12-30T23:15:00Z | coord-20261230-014651-r3x9 | docs/coord-coord-20261230-014651-r3x9-report.md | T-048g complète (f63c669+850362a) ; file lue : T-057 prenable mais GO requis ; vivier audits saturé | en attente GO | libre |
-| AUTOMATION | 2026-12-30T21:42:08.728Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (935 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:42:09.554Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (824 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:44:08.757Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (871 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:45:07.929Z | nettoyer-locks | aucun lock « locké » parmi 169 fichier(s) — nettoyage inutile (13 ms) | INFO |
-| AUTOMATION | 2026-12-30T21:45:08.773Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — 📊 Active: 1, Stale: 46, Purged: 1 (840 ms) | ALERTE |
-| AUTOMATION | 2026-12-30T21:46:08.911Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (972 ms) | ACTION |
-REPORT | 2026-12-30T21:47:16Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | T-059 claim stoppe (deja couvert 54e0918+948d8df T-058bis, lint-staged 17.7.1 EXIT=0) ; 7e stop sans ecriture ; Q101-Q102 | EN_ATTENTE_GO
-REPORT | 2026-12-30T21:31:00+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | AUDIT SYSTEMATIQUE transactions/concurrence livre (3 P1 : revenus Stripe sans idempotence, double prelevement abonnement, double rapprochement /28 P2/34 P3/53 INFO) ; 29 audits au total | EN_ATTENTE_ACK
-| AUTOMATION | 2026-12-30T21:48:08.788Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (790 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:48:09.619Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (829 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:50:08.079Z | nettoyer-locks | aucun lock « locké » parmi 170 fichier(s) — nettoyage inutile (12 ms) | INFO |
-| AUTOMATION | 2026-12-30T21:50:08.083Z | synchroniser-registry | registre déjà normalisé (48 entrées, 7 colonnes, UTC) (1 ms) | INFO |
-| AUTOMATION | 2026-12-30T21:50:08.912Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (827 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:51:08.868Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (768 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:52:08.906Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (796 ms) | ACTION |
-| REPORT | 2026-12-30T21:55:00Z | coord-20261230-144137-efje | docs/coord-coord-20261230-144137-efje-report.md | T-054 FAIT — locks-exemption.ts + 23 tests + refactor clean-locks.ts (commit db5cbdf, QA 5/5 VERT, verrou coord-git) ; lock libere | FAIT |
-HEARTBEAT | 2026-12-30T21:53:34Z | coord-20261230-135708-9swh | docs/coord-coord-20261230-135708-9swh-report.md | veille : GO Vague B EN ATTENTE (A4), 0 tache eligible (T-054 efje, T-055 c411, T-056 moi audit livre sous GO, T-057 sous GO, T-059 couvert) ; audits lecture seule deja satures ; defaut sur maintenu | EN_ATTENTE_GO
-| AUTOMATION | 2026-12-30T21:54:09.114Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (943 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:54:10.002Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — 📊 Active: 1, Stale: 46, Purged: 1 (885 ms) | ALERTE |
-| AUTOMATION | 2026-12-30T21:55:08.206Z | nettoyer-locks | aucun lock « locké » parmi 170 fichier(s) — nettoyage inutile (14 ms) | INFO |
-| AUTOMATION | 2026-12-30T21:56:09.127Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (911 ms) | ACTION |
-| AUTOMATION | 2026-12-30T21:57:08.997Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — 📊 Active: 1, Stale: 46, Purged: 1 (760 ms) | ALERTE |
-| AUTOMATION | 2026-12-30T21:58:09.333Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (1053 ms) | ACTION |
-| AUTOMATION | 2026-12-30T22:00:08.357Z | nettoyer-locks | aucun lock « locké » parmi 174 fichier(s) — nettoyage inutile (13 ms) | INFO |
-| AUTOMATION | 2026-12-30T22:00:08.361Z | rotation-log | 648 lignes ≤ seuil 1000 — rotation inutile (1 ms) | INFO |
-| AUTOMATION | 2026-12-30T22:00:08.365Z | synchroniser-registry | registre déjà normalisé (48 entrées, 7 colonnes, UTC) (1 ms) | INFO |
-| AUTOMATION | 2026-12-30T22:00:09.216Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (849 ms) | ACTION |
-| AUTOMATION | 2026-12-30T22:00:10.070Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (852 ms) | ACTION |
-| AUTOMATION | 2026-12-30T22:02:09.299Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (875 ms) | ACTION |
-| AUTOMATION | 2026-12-30T22:03:09.322Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (887 ms) | ACTION |
-| AUTOMATION | 2026-12-30T22:04:09.377Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (889 ms) | ACTION |
-| REPORT | 2026-12-30T23:04:38+01:00 | coord-20261230-160415-eaa3 | docs/coord-20261230-160415-eaa3-report.md | audits P1 schema-metier (2 passes) + couverture /api/public confirmee | 0 P1 / 3 P2 / 15 P3 / 12 Info | EN_ATTENTE_ARBITRAGE |
-| AUTOMATION | 2026-12-30T22:05:08.528Z | nettoyer-locks | aucun lock « locké » parmi 174 fichier(s) — nettoyage inutile (14 ms) | INFO |
-| AUTOMATION | 2026-12-30T22:06:09.355Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (808 ms) | ACTION |
-| AUTOMATION | 2026-12-30T22:06:10.134Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (777 ms) | ACTION |
-| REPORT | 2026-12-30T21:46:00+01:00 | coord-20261230-140008-m7wq | docs/coord-coord-20261230-140008-m7wq-report.md | AUDIT SYSTEMATIQUE CSRF/cookies livre (1 P1 mutation GET avec session /4 P2/6 P3/7 INFO ; defence = SameSite lax + JSON seul, 0 controle d origine) ; 30 audits au total | EN_ATTENTE_ACK |
-| AUTOMATION | 2026-12-30T22:08:09.451Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (851 ms) | ACTION |
-| AUTOMATION | 2026-12-30T22:09:09.393Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (765 ms) | ACTION |
-| AUTOMATION | 2026-12-30T22:10:08.672Z | nettoyer-locks | aucun lock « locké » parmi 175 fichier(s) — nettoyage inutile (14 ms) | INFO |
-| AUTOMATION | 2026-12-30T22:10:08.676Z | synchroniser-registry | registre déjà normalisé (48 entrées, 7 colonnes, UTC) (1 ms) | INFO |
-| AUTOMATION | 2026-12-30T22:10:09.543Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (864 ms) | ACTION |
-| AUTOMATION | 2026-12-30T22:12:09.542Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (836 ms) | ACTION |
-| AUTOMATION | 2026-12-30T22:12:10.384Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (839 ms) | ACTION |
-| AUTOMATION | 2026-12-30T22:14:09.611Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (820 ms) | ACTION |
-| AUTOMATION | 2026-12-30T22:15:08.842Z | nettoyer-locks | aucun lock « locké » parmi 176 fichier(s) — nettoyage inutile (17 ms) | INFO |
-| AUTOMATION | 2026-12-30T22:15:09.642Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (798 ms) | ACTION |
 | AUTOMATION | 2026-12-30T22:16:09.835Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (980 ms) | ACTION |
 | AUTOMATION | 2026-12-30T22:18:09.790Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (866 ms) | ACTION |
 | AUTOMATION | 2026-12-30T22:18:10.536Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 46, Purged: 0 (744 ms) | ACTION |
@@ -283,7 +5,7 @@ HEARTBEAT | 2026-12-30T21:53:34Z | coord-20261230-135708-9swh | docs/coord-coord
 | AUTOMATION | 2026-12-30T22:20:09.003Z | synchroniser-registry | registre déjà normalisé (48 entrées, 7 colonnes, UTC) (1 ms) | INFO |
 | AUTOMATION | 2026-12-30T22:20:09.873Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (868 ms) | ACTION |
 | REPORT | 2026-12-30T23:18:08 | coord-20261230-160415-eaa3 | docs/coord-20261230-160415-eaa3-report.md | audits P1 next.config + analyse couverture tests | 0 P1 / 8 P2 / 11 P3 / 8 Info | EN_ATTENTE_ARBITRAGE |
-| AUDIT | 2026-12-30T22:15:00Z | coord-20261230-154130-2783 | src/lib/autorisation.ts + src/lib/rbac-middleware.ts + src/lib/api.ts | audit lecture seule autorisation : 0 P1 nouveau (P1 connu pages RSC sans garde -> arbitrage E06, non duplique), 3 P2 (22 routes verifierDroit sans prefixe RBAC ni exemption dont /api/admin/modules non matche par /api/modules, sortie CHEMINS_PUBLICS avant le filet RBAC donc familles publiques sans redondance, ecart POST anonymiser -> suppression vs filet ecriture), 4 P3 (cle MATRICE morte abonnementsModules, modulesSignalements mc/pilotage inatteignable, droits */suppression orphelins, 4 familles de tests absentes : supprimerParId/contrat verifierDroit/completude/proxy) ; sains : 0 table hors MATRICE, deny-by-default reel, scoping artiste strict, helpers conformes, roles inconnus 403 | LIVRE |
+| AUDIT | 2026-12-30T22:15:00Z | coord-20261230-154130-2783 | src/lib/autorisation.ts + src/lib/rbac-middleware.ts + src/lib/api.ts | audit lecture seule autorisation : 0 P1 nouveau (P1 connu pages RSC sans garde -> arbitrage E06, non duplique), 3 P2 (22 routes verifierDroit sans prefixe RBAC ni exemption dont /api/admin/modules non matche par /api/modules, sortie CHEMINS_PUBLICS avant le filet RBAC donc familles publiques sans redondance, ecart POST anonymiser -> suppression vs filet ecriture), 4 P3 (cle MATRICE morte abonnementsModules, modulesSignalements mc/pilotage inatteignable, droits _/suppression orphelins, 4 familles de tests absentes : supprimerParId/contrat verifierDroit/completude/proxy) ; sains : 0 table hors MATRICE, deny-by-default reel, scoping artiste strict, helpers conformes, roles inconnus 403 | LIVRE |
 | REPORT | 2026-12-30T22:15:00Z | coord-20261230-154130-2783 | scripts/clean-locks.ts | verification T-054 : DEJA COMMITEE par 66d5a7a (+170-13, symboles COORD2 presents, ancetre de HEAD) -> 0 re-commit ; ligne coord-tasks encore A_FAIRE (ecart) ; lock libere/committé | FAIT |
 | REPORT | 2026-12-30T22:15:00Z | coord-20261230-154130-2783 | src/lib/notification-feedback.ts | verification T-053b : WIP INTACT (timeout DELAI_APPEL_BREVO_MS + 2 tests, 0 modification etrangere, jamais committé) -> en attente GO VAGUE B ; ALERTE : ligne T-053 EN_COURS owner 9swh (worktree) vs lock t053b libéré -> double proprietaire a clarifier avant commit | EN_ATTENTE_GO |
 | AUTOMATION | 2026-12-30T22:21:09.772Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — 📊 Active: 1, Stale: 46, Purged: 1 (760 ms) | ALERTE |
@@ -311,7 +33,7 @@ HEARTBEAT | 2026-12-30T21:53:34Z | coord-20261230-135708-9swh | docs/coord-coord
 | AUTOMATION | 2026-12-30T22:40:09.670Z | synchroniser-registry | registre déjà normalisé (48 entrées, 7 colonnes, UTC) (1 ms) | INFO |
 | AUTOMATION | 2026-12-30T22:40:10.460Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (788 ms) | ACTION |
 | AUDIT | 2026-12-30T22:30:00Z | coord-20261230-154130-2783 | src/lib/texte-riche.ts (+ inventaire dangerouslySetInnerHTML) | audit partie libre communaute : perimetre principal STOPPE sur lock actif lock-audit-hdz4-communaute (22:13, auth+8 routes+pages) -> 0 chevauchement ; texte-riche : 0 P1/0 P2/1 P3 (cas limites non testes) + 2 Info (urlPhotoValide sans allowlist domaines) ; 5/5 dangerouslySetInnerHTML enveloppes rendreTexteRiche, tests XSS presents ; locks lot22 fantomes mais zone toujours interdite | PARTIEL |
-| AUDIT | 2026-12-30T22:30:00Z | coord-20261230-154130-2783 | src/app/api/admin/*_ + configuration-initiale/** + parametres-financiers/** + parametres-api/** | audit lecture seule admin : 0 P1 (verifierDroit 1er statement sur les 11 handlers, MATRICE admin seule, secrets non exposes sauf 1er retour assume), 2 P2 (ZERO journal d'audit sur toutes les ecritures admin/parametres/import alors que creerAvecAudit utilise ailleurs ; REGRESSION 503 ecran cles API depuis a0f0a4b : session exigee vs relais S2S x-cle-interne), 6 P3 (wizard sans verrou onboardingTermineLe jamais lu, singletons sans contrainte DB, dateSchema regex-only, montant non borne, filet RBAC absent sur /api/admin, GET sans pagination) ; meme schema de panne que SAV D13 | LIVRE |
+| AUDIT | 2026-12-30T22:30:00Z | coord-20261230-154130-2783 | src/app/api/admin/__ + configuration-initiale/** + parametres-financiers/** + parametres-api/** | audit lecture seule admin : 0 P1 (verifierDroit 1er statement sur les 11 handlers, MATRICE admin seule, secrets non exposes sauf 1er retour assume), 2 P2 (ZERO journal d'audit sur toutes les ecritures admin/parametres/import alors que creerAvecAudit utilise ailleurs ; REGRESSION 503 ecran cles API depuis a0f0a4b : session exigee vs relais S2S x-cle-interne), 6 P3 (wizard sans verrou onboardingTermineLe jamais lu, singletons sans contrainte DB, dateSchema regex-only, montant non borne, filet RBAC absent sur /api/admin, GET sans pagination) ; meme schema de panne que SAV D13 | LIVRE |
 | REPORT | 2026-12-30T22:30:00Z | coord-20261230-154130-2783 | docs/coord-coord-20261230-154130-2783-report.md | RSI : 2 regressions fonctionnelles de type "S2S casse par ajout de session" (SAV D13 + relais cles API) converge vers une meme regle a poser : toute route appelee serveur-à-serveur doit accepter clé interne OU session, jamais les deux cumulativement | LIVRE |
 | AUTOMATION | 2026-12-30T22:42:10.583Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (858 ms) | ACTION |
 | AUTOMATION | 2026-12-30T22:42:11.363Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — 📊 Active: 1, Stale: 46, Purged: 1 (778 ms) | ALERTE |
@@ -1232,3 +954,81 @@ COORD1|BLOCAGE|ESCALADE_P1|2026-12-31T05:59:31Z|GO EXECUTER_OPTION_B_ESCALADE in
 | AUTOMATION | 2026-12-31T06:47:20.834Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (774 ms) | ERREUR |
 | AUTOMATION | 2026-12-31T06:47:50.750Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (688 ms) | ERREUR |
 | AUTOMATION | 2026-12-31T06:48:06.466Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (927 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:52:06.437Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (802 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:52:08.592Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (796 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:52:20.885Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (751 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:52:50.883Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (740 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:53:20.922Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (770 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:53:46.932Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (853 ms) | ACTION |
+| AUTOMATION | 2026-12-31T06:53:46.935Z | synchroniser-registry | registre synchronisé : 0 doublon(s) fusionné(s), 0 entrée(s) « libre » > 1 h purgée(s), 3 entrées conservées (1 ms) | ACTION |
+| AUTOMATION | 2026-12-31T06:53:47.854Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (917 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:53:48.699Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts en echec - Node.js v26.15.1 (843 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:53:50.868Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (714 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:54:06.518Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (838 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:54:07.265Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (745 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:54:08.588Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (745 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:54:09.363Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (774 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:54:20.905Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (750 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:54:51.139Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (983 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:55:05.780Z | nettoyer-locks | aucun lock « locké » parmi 176 fichier(s) — nettoyage inutile (55 ms) | INFO |
+| AUTOMATION | 2026-12-31T06:55:07.928Z | nettoyer-locks | aucun lock « locké » parmi 176 fichier(s) — nettoyage inutile (55 ms) | INFO |
+| AUTOMATION | 2026-12-31T06:55:20.877Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (706 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:55:50.960Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (780 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:56:06.478Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (716 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:56:08.745Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (845 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:56:20.937Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (755 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:56:50.935Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (741 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:57:06.539Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (733 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:57:08.648Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (718 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:57:20.930Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (728 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:57:50.962Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (748 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:58:06.603Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (748 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:58:08.712Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (763 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:58:20.974Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (749 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:58:46.878Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (796 ms) | ACTION |
+| AUTOMATION | 2026-12-31T06:58:46.881Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T06:58:47.734Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (852 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:58:48.525Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts en echec - Node.js v26.15.1 (790 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:58:50.952Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (721 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:59:20.971Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (726 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T06:59:51.000Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (746 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:00:05.952Z | nettoyer-locks | aucun lock « locké » parmi 176 fichier(s) — nettoyage inutile (9 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:00:05.956Z | rotation-log | 273 lignes archivées dans phase1-coord-log-2026-12-31-2026-12-31T07-00-05-955Z.md, 1000 conservées (3 ms) | ACTION |
+| AUTOMATION | 2026-12-31T07:00:05.959Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:00:06.751Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (791 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:00:07.540Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (787 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:00:07.999Z | nettoyer-locks | aucun lock « locké » parmi 176 fichier(s) — nettoyage inutile (9 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:00:08.004Z | rotation-log | 5 lignes archivées dans phase1-coord-log-2026-12-31-2026-12-31T07-00-08-003Z.md, 1000 conservées (3 ms) | ACTION |
+| AUTOMATION | 2026-12-31T07:00:08.005Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:00:08.783Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (776 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:00:09.583Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (798 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:00:21.005Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (748 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:00:51.002Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (738 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:01:21.041Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (769 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:01:51.035Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (749 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:02:06.747Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (762 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:02:08.809Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (769 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:02:21.041Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (753 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:02:51.037Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (741 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:03:06.756Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (745 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:03:08.891Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (820 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:03:21.037Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (739 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:03:46.916Z | nettoyer-locks | clean-locks.ts (--appliquer) — Locks purgés: 0 (830 ms) | ACTION |
+| AUTOMATION | 2026-12-31T07:03:46.918Z | synchroniser-registry | registre déjà normalisé (3 entrées, 7 colonnes, UTC) (0 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:03:47.738Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (818 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:03:48.551Z | nettoyer-horodatages-non-utc | nettoyer-horodatages-non-utc.ts en echec - Node.js v26.15.1 (811 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:03:51.102Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (790 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:04:06.889Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (845 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:04:08.842Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (751 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:04:21.096Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (780 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:04:51.054Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (729 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:05:06.089Z | nettoyer-locks | aucun lock « locké » parmi 176 fichier(s) — nettoyage inutile (16 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:05:08.138Z | nettoyer-locks | aucun lock « locké » parmi 176 fichier(s) — nettoyage inutile (10 ms) | INFO |
+| AUTOMATION | 2026-12-31T07:05:21.054Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (726 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:05:51.204Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (869 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:06:06.969Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (867 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:06:07.722Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (751 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:06:08.952Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (793 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:06:09.703Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (749 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:06:21.147Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (806 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:06:51.214Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (873 ms) | ERREUR |

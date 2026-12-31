@@ -1338,3 +1338,26 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 52 : 0 P1 / 4 P2 / 8 P3 / 20 Info (3 périmètres, 1 vide).**
 **Total cumulé (147 audits livrés) : 121 P1 / 349 P2 / 565 P3 / 745 Info.**
+
+## Constats — vague 53 (audits lecture suite — 150e audit)
+
+### Audit 155 — `src/app/billets/**` : RIEN À AUDITER (4 pages déjà couvertes : audits 80/123/125/126 ; locks tous libérés).
+
+### Audit 156 — `src/app/confidentialite/page.tsx` + `src/app/mentions-legales/page.tsx` : 3 P1 (DUP c411 PL1/PL2) / 2 P2 / 5 P3 / 7 Info
+
+- **P1-C1/M1 (DUP)** — 7 placeholders d'env (`CLIENT_NOM`, `HEBERGEUR_*`, `EDITEUR_*`…) **jamais injectés** : `docker-compose.prod.yml` n'en injecte aucune et `.env.example` les déclare vides → en prod, l'infolegale RGPD affiche en permanence « à renseigner » (art. 13 non communiqué) et l'éditeur/hébergeur ne sont **pas identifiés** (LCEN art. 5-2). **Correctif unique compose + `provisionner-client.sh` = 3 P1 résolus.**
+- **P1-M2 (DUP)** — `mentions-legales` : section **propriété intellectuelle / droits d'usage absente** (LCEN art. 6) + pas de CGU.
+- P2 — section OpenReplay conditionnée à une env compilée non passée en `build.args` côté client (divergence « tracker actif » vs « déclaration art. 13 »), responsable de la publication = personne morale seule (LCEN exige identité).
+- P3 — transferts hors UE sans garanties nommées (art. 46), conservation sans durées chiffrées (art. 13(2)(a)), droits incomplets (opposition art. 21, délai 1 mois), 0 test, `ASSOCIATION_SIREN` jamais affiché.
+- Info : échappement OK ×2, `force-dynamic`, promesses OpenReplay internes cohérentes, `/mentions-legales` figée depuis le 26/12 (désynchronisée), commentaire « provisionné par le script » contredit par le code.
+- **Ne pas repartir en correction sans révocation des GO c411** (PL1/PL2).
+
+### Audit 157 — pages UI `src/app/questionnaires/**` : 0 P1 / 2 P2 / 7 P3 / 9 Info
+
+- 0 P1 : garde RSC + `idSchema` + `limit(1)` présents sur les 3 pages (T-083J → eaa3/ff3b corrigés), RBAC serveur conforme, 0 XSS, builder déjà audité 4b17 (exclu).
+- P2 (nouveaux) — **en-tête `Host` pilotable** → lien de réponse `/repondre/{id}` fabriqué par l'admin (motif partagé par **5 fichiers** → lot unique), branche `reponses` du composant stats affiche emails/textes bruts à `mc`/`pilotage` (localisation UI du P1 serveur 4b17, ne pas recompter le serveur).
+- P3 — liste non projetée/non bornée (ff3b F2/I2), lien « Nouveau questionnaire » pour rôles lecture seule (F3), état vide absent (F4), `questions` non bornées, fetch stats sans abort, état vide stats, `key` dupliquables, largeur barre >100 %, `enCours` absent sur « Créer » (double-clic = 2 questionnaires), `json()` sans `.catch`.
+- Info : `nouveau` sans garde = **T-089 annulée à rouvrir sous GO**, échappement ✓, `statut` épuisé, aucun PII répondant dans la page.
+
+**Total vague 53 : 3 P1 (DUP) / 4 P2 / 12 P3 / 16 Info (3 périmètres, 1 vide).**
+**Total cumulé (150 audits livrés) : 124 P1 / 353 P2 / 577 P3 / 761 Info.**

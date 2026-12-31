@@ -1,8 +1,9 @@
 # Lock — Audit lecture seule `src/app/api/whatsapp-groupes/**` (ff3b)
 
 - id / owner : `coord-20261230-160427-ff3b`
-- statut : `locké`
-- horodatage : 2026-12-31T04:17:45+01:00
+- statut : `libéré`
+- horodatage : 2026-12-31T04:17:45+01:00 (création) — **libéré le 2026-12-31T04:33:00+01:00**
+- note de libération : "audit livré 0 P1/1 P2/4 P3/5 Info" — livrable `docs/coord-audit-ff3b-api-whatsapp.md`, constats consignés en section dédiée + Q32 dans le rapport ff3b.
 - branche : `phase-2-conception-design`
 - Périmètre : `src/app/api/whatsapp-groupes/**` — **lecture seule** (audit API, aucune modification de code)
   - contexte lecture seule : `src/lib/autorisation.ts`, `src/lib/rbac-middleware.ts`, `src/proxy.ts`,

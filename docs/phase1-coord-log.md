@@ -887,3 +887,5 @@ HEARTBEAT | 2026-12-30T21:53:34Z | coord-20261230-135708-9swh | docs/coord-coord
 2026-12-31T02:05:00+01:00 | ACK COORD1 | coord-20261230-160427-ff3b | règles v2 reçues
 | AUTOMATION | 2026-12-31T01:06:14.874Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (789 ms) | ACTION |
 | AUTOMATION | 2026-12-31T01:06:15.671Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 2, Stale: 46, Purged: 0 (795 ms) | ACTION |
+| REPORT | 2026-12-31T02:08:02+01:00 | coord-20261230-160415-eaa3 | docs/coord-20261230-160415-eaa3-report.md | audit P1 retours-utilisateurs (dedup 4b17) | 0 P1 / 0 P2 / 2 P3 / 1 Info neufs | EN_ATTENTE_ARBITRAGE |
+| AUTOMATION | 2026-12-31T01:08:15.021Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (883 ms) | ACTION |

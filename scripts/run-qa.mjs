@@ -282,6 +282,7 @@ async function verifierIntegriteFichiers() {
   }
 
   const fautifs = [];
+  const absentsDuDisque = [];
   let controles = 0;
 
   for (const chemin of chemins) {
@@ -289,7 +290,12 @@ async function verifierIntegriteFichiers() {
     if (!EXTENSIONS_TEXTUELLES.some((extension) => chemin.endsWith(extension))) continue;
 
     const cheminComplet = join(rootDir, chemin);
-    if (!existsSync(cheminComplet)) continue;
+    // Fichier tracké mais absent du working tree (statut « D ») : non contrôlable,
+    // collecté pour signal non bloquant en fin d'étape plutôt que saut silencieux.
+    if (!existsSync(cheminComplet)) {
+      absentsDuDisque.push(chemin);
+      continue;
+    }
 
     controles++;
     const octets = readFileSync(cheminComplet);
@@ -324,6 +330,13 @@ async function verifierIntegriteFichiers() {
   }
 
   console.log(`✓ Succès (${controles} fichiers texte contrôlés) en ${duration}ms`);
+  if (absentsDuDisque.length > 0) {
+    // Avertissement non bloquant (compteur `avertis`) : n'augmente PAS `failed`.
+    console.log(
+      `⚠ ${absentsDuDisque.length} fichier(s) tracké(s) mais absent(s) du disque (statut D) : ${absentsDuDisque.join(', ')}`
+    );
+    avertis++;
+  }
   passed++;
   return { success: true, output: `${controles} fichiers contrôlés`, error: '', duration };
 }

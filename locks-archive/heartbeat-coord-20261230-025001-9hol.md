@@ -1,0 +1,5 @@
+# Heartbeat — coord-20261230-025001-9hol
+
+- **Statut** : actif
+- **Dernière activité** : 2026-12-31T02:44:00+01:00 — ACK COORD1 PRÉSENT dans `docs/coord-log.md` (2 lignes : 25 et 99, dernière = 99 : `2026-12-30 18:10:08 | ACK COORD1 | coord-20261230-025001-9hol | directives validées…`) ; re-scan `docs/coord-tasks.md` + `docs/lock-*.md` : **0 tâche `A_FAIRE` sûre** (8 `A_FAIRE` : T-057/T-061/T-082/T-083/T-084/T-086/T-088/T-089 = toutes implémentations « disponible mais GO requis », aucun audit lecture seule en `A_FAIRE` ; T-085 = `EN_COURS` ; T-061 condition non remplie — `lock-t024-limiteur-multi-instance` et `lock-t056` encore `locké` (lock-t055 = `libéré`) ; `lock-audit-4b17-page-store-proposer`, `lock-audit-4b17-page-modules-actifs`, `lock-t082-store-proposer`, `lock-t086-modules-actifs-garde` et `lock-t063-lirecorps-id` = `libéré`) ; locks `locké` au scan : t024 (limiteur.ts), t025 (drizzle/0022), drizzle/, t056 (erreurs.ts) + statuts contradictoires locké puis libéré sur champversion-financement/echange/paiement et p1b-materiel-form-version (t085 et audit-4b17-actions-signalement = `libéré`)
+- **Prochaine heartbeat** : 2026-12-31T02:59:00+01:00

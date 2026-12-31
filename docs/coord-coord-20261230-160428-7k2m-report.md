@@ -1317,3 +1317,24 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 51 : 0 P1 / 6 P2 / 9 P3 / 13 Info.**
 **Total cumulé (144 audits livrés) : 121 P1 / 345 P2 / 557 P3 / 725 Info.**
+
+## Constats — vague 52 (audits lecture suite)
+
+### Audit 152 — `src/app/retours-utilisateurs/[id]/page.tsx` : RIEN À AUDITER (page inexistante — seule la liste existe, auditée 135).
+
+### Audit 153 — `src/app/erreurs/page.tsx` : 0 P1 / 2 P2 (déduplés, 0 nouveau) / 1 P3 / 7 Info
+
+- 0 P1 : **modèle de garde conforme** (fail-closed avant le premier `db.select`, `redirect` NEXT_REDIRECT), assainissement à l'écriture (point unique via `enregistrerErreur`), échappement React complet, stacks stockées seulement hors prod.
+- P2 déduplés — littéral `role !== "editeur"` vs `estAutorise` (ff3b :536), e-mail PII rendu en clair vs `retours-utilisateurs` qui le masque (4b17 C10, sous arbitrage `notification-feedback.md`).
+- P3 — `.limit(500)` sans pagination (500 floods masquent les vraies erreurs — partagé avec la route API).
+- Info : 6 nouveaux (ordre de garde conforme, `assainirMessageErreur` OK, échappement OK, fuseau eaa3, `leftJoin` propre, `force-dynamic` requis) ; **recommandation : micro-corriger 1 ligne dans le chantier transverse gardes Q12/Q28**.
+
+### Audit 154 — `src/app/api/communaute/signalements/[id]/route.ts` + `auth/deconnexion/route.ts` : 0 P1 / 2 P2 / 7 P3 / 13 Info
+
+- 0 P1/0 P2 sur la déconnexion ; les 2 routes = **les plus propres du sous-arbre** (verifierModerateur avant le corps, `idSchema`, `lireCorps` T-063, 404 vérifié, révocation T-007bis avant suppression cookie).
+- P2-1 — PATCH décision de modération **sans aucune trace** (ni `consignerAudit`, ni `traitePar/traiteLe`/`version` → migration = lock `drizzle` → **arbitrage COORD1** ; correctif sans migration possible : tx + `consignerAudit`). P2-2 — 0 test sous `communaute/` (calibration interne = P2).
+- P3 — pas de machine à états (signalement déjà clos réécritable), réponse PATCH inclut `signaleParEmail` alors que la page l'exclut, UPDATE sans try/catch, logout CSRF (atténué Lax) + sans rate-limit (appeler `estLimite` sans toucher au lib locké), 0 test déconnexion.
+- Info : **route `deconnexion` sans appelant UI** (Q3 ouverte : instrumentation ou suppression ?), révocation robuste (pas de pollution de la Map), aucun corps lu (constat 500 sans objet), SameSite Lax, jeton partagé ERP (dédup audit 51).
+
+**Total vague 52 : 0 P1 / 4 P2 / 8 P3 / 20 Info (3 périmètres, 1 vide).**
+**Total cumulé (147 audits livrés) : 121 P1 / 349 P2 / 565 P3 / 745 Info.**

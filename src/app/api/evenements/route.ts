@@ -7,7 +7,7 @@ import { creerLignesDiffusionPourEvenement } from "@/lib/diffusion";
 import { creerAvecAudit } from "@/lib/ecriture-auditee";
 import { notifier } from "@/lib/push";
 import { clauseResponsable } from "@/lib/rls";
-import { evenementSchema, validerCorps } from "@/lib/validation";
+import { evenementSchema, lireCorps, validerCorps } from "@/lib/validation";
 import { declencherWebhook } from "@/lib/webhooks";
 
 export async function GET(request: NextRequest) {
@@ -27,7 +27,12 @@ export async function POST(request: NextRequest) {
   const refus = verifierDroit(request, "evenements", "ecriture");
   if (refus) return refus;
 
-  const validation = validerCorps(evenementSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+
+  const validation = validerCorps(evenementSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

@@ -1,16 +1,16 @@
-# Statut coordination — 2026-12-31T03:32:04.332Z
+# Statut coordination — 2026-12-31T03:40:04.673Z
 
 | Métrique              | Valeur                   |
 | --------------------- | ------------------------ |
-| RAM libre             | 8087 MB                  |
+| RAM libre             | 8009 MB                  |
 | Slots cible (RAM)     | 10                       |
-| Slots actifs          | 44 / 10                  |
+| Slots actifs          | 43 / 10                  |
 | Locks actifs          | 60                       |
 | Locks orphelins       | 196                      |
 | Tâches A_FAIRE libres | 20                       |
 | ACK manquants         | 0                        |
 | QA en cours           | NON                      |
-| Dernière MAJ          | 2026-12-31T03:32:04.333Z |
+| Dernière MAJ          | 2026-12-31T03:40:04.674Z |
 
 > Généré automatiquement par `scripts/coord-status.ts`
 

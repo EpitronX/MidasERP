@@ -1431,3 +1431,29 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 56 : 0 P1 / 2 P2 / 9 P3 / 14 Info (3 périmètres, 1 déjà couvert).**
 **Total cumulé (159 audits livrés) : 129 P1 / 373 P2 / 610 P3 / 803 Info.**
+
+## Constats — vague 57 (audits lecture suite — libs d'intégration)
+
+### Audit 167 — `src/lib/notification-feedback.ts` : 1 P1 / 2 P2 / 4 P3 / 5 Info
+
+- **P1-1 (intégrité de livraison)** — le fix timeout T-053b (`AbortSignal.timeout(10s)` + 2 tests) est dans le **working tree non committé** (HEAD ne l'a pas) → aucun état QA valide (R14 interdit de QA sur working tree), `git checkout` perdrait le fix. Correction : commit dédié lib+test avant toute clôture.
+- P2 — réponses Brevo non-OK ignorées (`!res.ok` jamais testé → clé invalide = notification muette à vie), `await` de l'envoi avant la 201 (jusqu'à 10 s de latence sur le POST public).
+- P3 — nom **et e-mail** de l'auteur envoyés à Brevo alors que l'UI n'affiche que nom+rôle (divergence à trancher), sauts de ligne dans le `subject`, quota Brevo contourné (0 appelant de `reserverEnvoiBrevo`, plafond journalier absent — dette T-048b), lacunes de tests.
+- Info : D13 propre (clé absente = early return, aucun throw), non-forçabilité du destinataire, aucun secret logué, env déclarées mais absentes des compose (inerte en Docker conforme), recouvrement `coord-audit-notification-feedback`.
+
+### Audit 168 — `src/lib/traduction.ts` (+ cron) : 0 P1 / 4 P2 / 6 P3 / 4 Info
+
+- 0 P1 : clé cloisonnée au service cron, hôtes codés en dur en HTTPS (pas de SSRF), contenu échappé à l'affichage via `rendreTexteRiche`, D13 conforme sur les chemins requête.
+- P2 — cron nocturne **sans filtrage** (`publie=false`/expirées re-traduites, `onConflictDoUpdate` qui écrase toujours) → quota DeepL 500k car./mois épuisé en quelques nuits, `fetch` **sans `AbortSignal.timeout`** (seul du repo), 429/402/503 non gérés + 1re erreur qui avorte tout le run, **`langueValide()` (gate fail-closed du widget) sans aucun test**.
+- P3 — `DEEPL_API_KEY` en `texte` au lieu de `secret`, `VITRINE_LANGUES_CIBLES=en` par défaut actif sans clé (lien « EN » qui sert toujours du FR), `traduireTexte` lève si clé absente (contraire à la règle optionnelle), réponse non validée = texte FR marqué « traduit », 1 requête par texte (pas de lot), tests sans branche `!ok`/hôte payant.
+- Info : clé non fuite, D13 scripts silencieux, échappement prouvé hors zone vitrine, contenu envoyé à DeepL = fonctionnalité assumée (runbook rotation).
+
+### Audit 169 — `universign*` (lib + webhook + route callback) : 1 P1 / 7 P2 / 5 P3 / 7 Info
+
+- **P1-1** — idempotence du callback **sans claim atomique** et dédup T-051 (`cleWebhookUniversign`…) **jamais importée dans la route** = code mort → re-livraisons concurrentes = double téléchargement + PDF orphelin UUID jamais supprimé. Correction : câbler la dédup + `WHERE ... AND statutSignature <> 'signe'`.
+- P2 — `UNIVERSIGN_API_URL` non validée sur le chemin public du callback (ancien P1-B T-048f), anti-rejeu JWS absent (ancien P1-A, décision d'architecture à escalader), téléchargement sans borne de taille, clé rate-limit sur 1re valeur XFF (chantier transverse #158/#178/#190), pas de garde `universignConfigure()` en tête (instance non configurée → 502 → re-livraison en boucle), échec JWKS transitoire confondu avec signature invalide → 400, chemin nominal `completed` non testé.
+- P3 — DB/`ecrireDocument` hors try, `payload.id` sans pattern (502 au lieu de 400), `signatureFichierUrl` hors garde URL, test XFF absent, dédup mémoire par process à répercuter en README.
+- Info : callback fail-closed correct (alg épinglé PS256, rejet avant tout appel réseau), aucun secret fuité, zod + `ID_RE` + bornure corps 64 Ko + rate-limit avant lecture conformes, 53 tests verts, worktree propre.
+
+**Total vague 57 : 2 P1 / 13 P2 / 15 P3 / 16 Info.**
+**Total cumulé (162 audits livrés) : 131 P1 / 386 P2 / 625 P3 / 819 Info.**

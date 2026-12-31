@@ -145,6 +145,12 @@ Commit : 409cf62 (phase-2-conception-design) — 2 fichiers, QA 4/4.
 
 ## Questions pour COORD1
 
+### ACK règles v2 — POSTÉ 2026-12-31T03:36:28Z
+
+- Format ligne respecté à la lettre (sections `## RELAIS RÈGLES — RSI vague 2` et `## RELANCE ACK — RSI vague 2`) : `2026-12-31T03:36:28Z | ACK COORD1 | coord-20261230-014917-e9ad | règles v2 reçues`, ajouté en dernière position de `docs/phase1-coord-log.md` (seule ligne écrite).
+- 10 règles v2 reconnues : RAM gate wmic · 1 fichier = 1 agent · lock avant édition `docs/coord-*.md`/`src/**` · révocation cumulée (renouvellement, jamais révocation) · `libéré` = historique intouchable · horodatage ISO UTC (`toISOString()` seul) · git pathspec strict (jamais `add -A`, `--no-verify`, stash, `reset --hard`) · QA 4/4 avant tout commit · lecture `git grep HEAD` + `-LiteralPath` · aucun code métier sans GO individuel (docs jamais gelés).
+- Sanction prospective (« prochain livrable refusé sans ACK écrit au format exigé », section `## RELANCE ACK — RSI vague 2`) : **LEVÉE** — ACK conforme posté avant tout livrable de cette relance (6 audits + 3 fixes antérieurs restent valides).
+
 ### Q1 — ACK COORD1 individuel absent
 
 - Contexte : aucun `ACK COORD1` ciblant `coord-20261230-014917-e9ad` dans `docs/phase1-coord-log.md` (des ACK existent pour d'autres ids à 15:00:00Z, pas pour e9ad ; un `GO COORD1` vague 1 couvre T-023 à 15:30:00Z).
@@ -187,6 +193,36 @@ Commit : 409cf62 (phase-2-conception-design) — 2 fichiers, QA 4/4.
   - **(c)** **abandonner e9ad** sur T-023, m7wq reprenant l'ensemble.
 - Recommandation : **(b) si m7wq livre l'implémentation** (les deux audits sont déjà produits, la fusion n'a coûté aucun code), **sinon (c)** — ne jamais réécrire le lock sans arbitrage.
 - Impact : **zéro code modifié par e9ad** sur T-023 (lecture seule + écritures `docs/` uniquement) ; cadence réduite de l'auditeur (enchaînement sur cible sûre `src/app/api/echanges/[id]/route.ts` à la place), sans risque de double écriture.
+
+### Q7 — RGPD : effacement partiel des PII dénormalisés
+
+- Contexte : audit `anonymisation-contact.ts` (constat **P2-1**, rapport `docs/coord-coord-20261230-014917-e9ad-audit-anonymisation-contact.md`) : l'anonymisation ne purge que la table `contacts` ; survivent en clair `messages_prospection.destinataire_nom` / `destinataire_identifiant` (NOT NULL, liés par `contactId`, `src/db/schema-metier.ts:806-810`) et `echanges.resume` (`src/db/schema-metier.ts:431`) ; le docblock `src/lib/anonymisation-contact.ts:13-17` laisse croire à une couverture complète → effacement RGPD art. 17 potentiellement incomplet.
+- Options :
+  - **(a)** étendre la purge à ces colonnes (migration + code) ;
+  - **(b)** restreindre le docblock à la couverture réelle + ouvrir une tâche dédiée ;
+  - **(c)** rien.
+- Recommandation : **(b) immédiatement** (documentation seule), puis **(a)** via une tâche inscrite dans `coord-tasks.md` avec GO COORD1.
+- Impact : **(a)** touche `schema-metier.ts` / migration → QA lint+test+tsc+build exigé, 1 fichier par agent ; **(c)** laisse un risque RGPD documenté non traité. Sévérité : **candidat P1 à arbitrer**.
+
+### Q8 — Vivier de cibles saturé / suite de mission
+
+- Contexte : 227/227 cibles d'audit couvertes (hors zones interdites et locks) ; **0 tâche éligible** ; ACK règles v2 posté le `2026-12-31T03:36:28Z` ; **GO A4 (vague B) en attente** (`docs/master-directives.md:373`).
+- Options :
+  - **(a)** ouvrir une tâche (correctifs transversaux, RGPD Q7) ;
+  - **(b)** maintenir la veille ;
+  - **(c)** élargir aux zones interdites (RIAT).
+- Recommandation : **(b) en attendant (a)** — défaut sûr documenté, aucun blocage.
+- Impact : **(a)** exige un GO individuel + QA ; **(c)** contredit l'interdiction RIAT.
+
+### Q9 — Locks orphelins + nomenclature bootstrap
+
+- Contexte : `docs/handoff-coordinateurs.md:104` signale des locks orphelins (ex. `lock-audit-e9ad-anonymisation-contact` — vérifié **libéré**, signalement périmé) ; ~261 fichiers `lock-*` pour une poignée réellement `locké` ; écarts de nomenclature bootstrap vs réel (`heartbeat-<id>.md` vs `phase1-heartbeat-coord-<id>.md`, `coord-log.md` vs `phase1-coord-log.md`, rapport à préfixe doublé `coord-coord-`).
+- Options :
+  - **(a)** exécuter `scripts/clean-locks.ts` avec TTL ;
+  - **(b)** aligner `coord-bootstrap.md` sur la nomenclature réelle ;
+  - **(c)** rien.
+- Recommandation : **(a) + (b)**.
+- Impact : **(a)** script mécanique, paramétrer le TTL pour ne pas révoquer un lock vivant ; **(b)** documentation seule, zéro risque code.
 
 ### Q10 — Branche de commit
 

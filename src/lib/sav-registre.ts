@@ -63,11 +63,42 @@ export async function listerMesTickets(): Promise<Ticket[] | undefined> {
 export async function obtenirMonTicket(
   id: string,
 ): Promise<(Ticket & { messages: MessageTicket[] }) | undefined> {
+  const resultat = await consulterMonTicket(id);
+  return resultat.statut === "trouve" ? resultat.ticket : undefined;
+}
+
+// Lecture discriminée d'un ticket (audit P2 B2) : « introuvable » (404 du
+// central, ou 403 = ticket rattaché à un autre locataire → on ne révèle pas
+// son existence) se distingue de « indisponible » (registre non configuré,
+// injoignable, timeout, 401 de session, 5xx). /support/[id] affiche alors un
+// 404 local dans le premier cas et le message de panne dans le second, au
+// lieu d'un 404 systématique.
+export type ResultatLectureTicket =
+  | { statut: "trouve"; ticket: Ticket & { messages: MessageTicket[] } }
+  | { statut: "introuvable" }
+  | { statut: "indisponible" };
+
+export async function consulterMonTicket(
+  id: string,
+): Promise<ResultatLectureTicket> {
   const config = configuration();
-  if (!config) return undefined;
-  return appelRegistre<Ticket & { messages: MessageTicket[] }>(
-    `/api/sav/tickets/${id}?clientId=${encodeURIComponent(config.clientId)}`,
-  );
+  if (!config) return { statut: "indisponible" };
+  try {
+    const reponse = await fetch(
+      `${config.urlRegistre}/api/sav/tickets/${encodeURIComponent(id)}?clientId=${encodeURIComponent(config.clientId)}`,
+      { signal: AbortSignal.timeout(5000) },
+    );
+    if (reponse.status === 404 || reponse.status === 403) {
+      return { statut: "introuvable" };
+    }
+    if (!reponse.ok) return { statut: "indisponible" };
+    return {
+      statut: "trouve",
+      ticket: (await reponse.json()) as Ticket & { messages: MessageTicket[] },
+    };
+  } catch {
+    return { statut: "indisponible" };
+  }
 }
 
 export async function obtenirMonQuotaSav(): Promise<QuotaSav | undefined> {
@@ -98,9 +129,12 @@ export async function envoyerMonMessage(
 ): Promise<MessageTicket | undefined> {
   const config = configuration();
   if (!config) return undefined;
-  return appelRegistre<MessageTicket>(`/api/sav/tickets/${ticketId}/messages`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ clientId: config.clientId, ...donnees }),
-  });
+  return appelRegistre<MessageTicket>(
+    `/api/sav/tickets/${encodeURIComponent(ticketId)}/messages`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ clientId: config.clientId, ...donnees }),
+    },
+  );
 }

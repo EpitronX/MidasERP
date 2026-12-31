@@ -1067,3 +1067,26 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 41 : 3 P1 / 6 P2 / 8 P3 / 8 Info.**
 **Total cumulé (115 audits livrés) : 105 P1 / 288 P2 / 441 P3 / 552 Info.**
+
+## Constats — vague 42 (audits lecture suite)
+
+### Audit 122 — `src/app/consentements/[id]/page.tsx` : 2 P1 / 2 P2 / 3 P3 / 4 Info
+- **P1-1** (préexistant ff3b/E06, non recompté) — aucune garde → preuve RGPD rendue à tout rôle hors MATRICE (`pilotage`/`mc`/`artiste`/`editeur`) alors que l'API refuse en 403. **P1-2** — annuaire `contacts` complet sans `where` sérialisé en props du form (PII massive).
+- P2-1 nouveau — `id` non uuid → 500 (`notFound()` inatteignable). P2-2 — form d'édition cassé : PATCH sans `version` → 400 systématique (divergence de grade P1 vs P2 avec ff3b à arbitrer Q-C8).
+- P3 — annuaire non borné, bouton Supprimer affiché au gestionnaire (403 systématique), erreur unique générique.
+- Info : `notFound()` + `.limit(1)` + `force-dynamic` ✓, échappement OK, pas d'accès anonyme (proxy), `select()` sans projection (hygiène).
+
+### Audit 123 — `src/app/billets/nouveau/page.tsx` (+ form) : 1 P1 / 3 P2 / 2 P3 / 4 Info
+- **P1-1** — aucun contrôle avant 2 `db.select()` dont `contacts` → annuaire complet (`id+nom`) à `mc`/`pilotage`/`artiste`/`editeur` (MATRICE `billets:ecriture` = admin+gestionnaire) ; cohérent 4b17, non corrigé. Correction : garde `erreurs/page` + `estAutorise("billets","ecriture")`.
+- P2 — double-clic non neutralisé (pas d'`UNIQUE`, pas d'idempotence, helper anti-sur réservation non appelé → billets en double), sélecteur événements sans filtre `archive`/`statut` (billet sur événement archivé), les 2 sélecteurs non bornés.
+- P3 — `Infinity` possible dans `prix` → 500, `source` sans `maxLength` + messages serveur jetés.
+- Info : échappement OK, garde API correcte, prix libre = choix produit, **motif systémique « module billets sans garde UI » à traiter en vague dédiée** (4b17 I-12).
+
+### Audit 124 — `src/app/materiel/nouveau/page.tsx` (+ form) : 2 P1 / 2 P2 / 4 P3 / 1 Info
+- **P1-1** — garde session/rôle absente (famille « nouveau » : `documents`/`budget`/`cotisations`/`support` ont la garde, pas `materiel`) — atténué : formulaire vide, écriture protégée. **P1-2** — double-clic → doublon `materiel` confirmé (pas d'état `enCours`, pas d'`UNIQUE(nom)`).
+- P2 — message d'erreur générique (corps `{error}` ignoré, 33 formulaires font mieux), fetch sans try/catch.
+- P3 — `force-dynamic` absent sur la page, `maxLength` absent, `?? ""` redondants + import mort, `router.push` non awaité.
+- Info : échappement OK. ⚠️ `materiel-form.tsx` = lock `lock-p1b-materiel-form-version` à **double statut** (5 = locké / 12 = libéré) → ré-acquisition/explicitation COORD1 avant écriture.
+
+**Total vague 42 : 5 P1 / 7 P2 / 9 P3 / 9 Info.**
+**Total cumulé (118 audits livrés) : 110 P1 / 295 P2 / 450 P3 / 561 Info.**

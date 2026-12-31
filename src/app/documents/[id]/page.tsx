@@ -35,6 +35,16 @@ export default async function DocumentPage({
     redirect("/");
   }
 
+  // Droits explicites de la session : suppression réservée à l'administrateur
+  // (MATRICE documents), écriture admin + gestionnaire → conditionnent
+  // respectivement le bouton de retrait et le formulaire de signature.
+  const peutSupprimer = estAutorise(
+    session.role as Role,
+    "documents",
+    "suppression",
+  );
+  const peutEditer = estAutorise(session.role as Role, "documents", "ecriture");
+
   // Gate module (fail-closed) : même écran que la liste quand la GED n'est
   // pas active sur le palier du client.
   const active = await gedActive();
@@ -88,6 +98,7 @@ export default async function DocumentPage({
         <SignatureForm
           documentId={document.id}
           statutSignature={document.statutSignature}
+          peutEditer={peutEditer}
         />
       )}
       <BoutonSuppression
@@ -95,6 +106,7 @@ export default async function DocumentPage({
         redirectionApres="/documents"
         libelle="Retirer"
         confirmation="Confirmez-vous le retrait de ce document ? Il reste archivé mais ne sera plus listé."
+        afficher={peutSupprimer}
       />
     </main>
   );

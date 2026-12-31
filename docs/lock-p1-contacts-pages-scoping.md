@@ -10,3 +10,5 @@
 - **Type** : GO COORD1 arbitrage Q-C1 — alignement des pages sur l'API sœur : `clauseResponsable(session, contacts.responsableId)` sur le select de la liste (miroir `src/app/api/contacts/route.ts:26`) et `accesAutorise(session, contact.responsableId)` → `notFound()` sur la fiche (jamais 403).
 - **Interdits** : pas de `contact-form.tsx`, pas de `chatter`, pas de `src/app/api/*`, pas de `materiel/[id]` (WIP d'autrui).
 - **Libéré** : —
+- statut: libéré
+- format non parsable (gras - **statut** :), ajout de la forme standard - statut: libéré — COORD1 2026-12-31T02:50:36Z

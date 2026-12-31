@@ -17,3 +17,5 @@
 - **correctif** : garde de rôle serveur en tête de handler, AVANT toute requête : `cookies()` → `verifierJetonSession(...)` → `!session || !estAutorise(session.role as Role, "<table>", "<droit>")` → `redirect("/")` (patron `src/app/documents/page.tsx:29-35` / `src/app/budget/[id]/page.tsx` livré `dfea75f`). Tables/droits : `mouvements`/`echeances`/`financements`/`dons` en `lecture` (listes et `[id]`), `dons` en `ecriture` pour `dons/nouveau`. Sur les 4 pages `[id]` : `idSchema.safeParse` → `notFound()` avant le select.
 - **interdits** : `src/lib/validation.ts` (lock T-063), routes API, `*-form.tsx`, `limiteur.ts`, `erreurs.ts`, `drizzle/`.
 - **anti-conflit (étape 0)** : glob `docs/lock-*.md` grep `mouvement|echeance|financement|don` → locks existants ciblent les routes API, les formulaires `*-form.tsx` ou sont `libéré` ; aucun ne couvre les 8 pages. `git status --porcelain --` sur les 8 cibles → vide (pas de WIP chaud) ; mtimes 2026-12-27 (pas chauds).
+- statut: libéré
+- format non parsable (gras - **statut** :), ajout de la forme standard - statut: libéré — COORD1 2026-12-31T02:51:15Z

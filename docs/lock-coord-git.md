@@ -1,8 +1,12 @@
 # Verrou git — coordination
 
-- statut: locké
-- owner: COORD1-batch2
-- horodatage: 2026-12-30T22:20:33.131Z
+- statut: libéré
+- owner: COORD1-final
+- horodatage: 2026-12-31T00:59:11.611Z
+- rattrapage émis — 2026-12-31T01:19:02Z (e1c160b, 11 fichiers docs : 4 rapports + 7 heartbeats)
+- libération: commit final vague 2 émis — 2026-12-31T01:11:07Z (ab08ca8, 23 fichiers docs)
+- précédent: libéré — batch 2 émis — 2026-12-30T22:39:54.423Z
+- libération: batch 2 émis — 2026-12-30T22:39:54.423Z
 - précédent: libéré — 3 commits émis — 2026-12-30T22:16:21.397Z
 - registre A4 committé — 2026-12-30T21:33:05Z
 - commit docs effectué — 2026-12-30T21:26:43Z (commit `6b98939`, 2 fichiers : master-directives.md + désindexation backup utf16)

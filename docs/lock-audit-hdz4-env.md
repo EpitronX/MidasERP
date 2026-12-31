@@ -25,3 +25,5 @@ Interdits pendant le lock :
 - tout rapport dans `docs/` (retour en markdown français dans la réponse uniquement) ;
 - toute question utilisateur ;
 - tout commit / push.
+- statut: libéré
+- format non parsable (gras - **statut** :), ajout de la forme standard - statut: libéré — COORD1 2026-12-31T02:49:54Z

@@ -20,3 +20,5 @@
   `src/app/documents/[id]/signature-form.tsx`, `src/app/documents/document-form.tsx`,
   toute route `/api/documents/*`.
 - **date** : 2026-12-31
+- statut: libéré
+- format non parsable (gras - **statut** :), ajout de la forme standard - statut: libéré — COORD1 2026-12-31T02:50:36Z

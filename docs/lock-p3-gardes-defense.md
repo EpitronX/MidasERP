@@ -19,3 +19,5 @@
 - **patron** : `cookies()` → `verifierJetonSession(...)` → `!session || !estAutorise(session.role as Role, "<table>", "<droit>")` → `redirect("/")`, avant toute requête (modèle `src/app/documents/page.tsx:29-35`).
 - **interdits** : `src/lib/validation.ts` (import `idSchema` OK), routes API, `*-form.tsx`, `limiteur.ts`, `erreurs.ts`, `drizzle/`, `modules-actifs/page.tsx` (lock 4b17 actif).
 - **anti-conflit (étape 0)** : glob `docs/lock-*.md` grep familles → locks `lock-t083d-finance2-garde`, `lock-t083i-metier-garde`, `lock-audit-4b17-page-billets-scan`, `lock-audit-23vr-parametres-api-nouvelle-cle` tous `libéré` ; `git status --porcelain --` sur les 8 cibles → vide ; mtimes 2026-12-27 (pas chauds).
+- statut: libéré
+- format non parsable (gras - **statut** :), ajout de la forme standard - statut: libéré — COORD1 2026-12-31T02:50:36Z

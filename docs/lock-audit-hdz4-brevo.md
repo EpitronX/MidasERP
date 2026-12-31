@@ -14,3 +14,5 @@
 - **statut**: libéré
 - **Libéré** : 2026-12-30T22:26:25Z — constats consolidés dans le rapport
 - **antériorité** : aucun `docs/lock-*.md` **actif** ne couvre ces 4 fichiers (vérifié à la création) — `lock-t032-brevo-quota`, `lock-t036-brevo-quota`, `lock-t029-brevo-reserver`, `lock-audit-brevo-reserver-envoi-postfix`, `lock-t048b-brevo-quota-cle-interne`, `lock-t053`, `lock-t053b-notification-feedback-timeout`, `lock-t048h-audit-d37d292e` sont tous **libérés/annulés** ; locks actifs au scan (`lock-t024`, `lock-t025`, `lock-t055`, `lock-t056`, `lock-coord-git`, `lock-audit-4b17-page-communaute`) ne citent aucun fichier de ce périmètre.
+- statut: libéré
+- format non parsable (gras - **statut** :), ajout de la forme standard - statut: libéré — COORD1 2026-12-31T02:49:54Z

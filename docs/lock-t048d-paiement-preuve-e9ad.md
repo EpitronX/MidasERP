@@ -4,7 +4,8 @@
   (`P1-C01`) sur `src/app/api/store/commandes/[id]/paiement/route.ts`
 - owner : **coord-20261230-014917-e9ad**
 - statut : **libéré (finalisé)**
-- libéré (finalisé) — COORD1 2026-12-30T20:40:00Z : e9ad — fix P1-C01 toujours absent (route.ts:62-64), lock orphelin, réaffectation T-048d
+- libéré (finalisé) — COORD1 2026-12-30T20:40:00Z : e9ad — fix P1-C01 toujours absent (route.ts:62-64), lock orphelin, réaffectation T-048d _(levé ensuite par la livraison e9ad ci-dessous)_
+- libéré (finalisé) — e9ad 2026-12-31T02:48:37Z : **livraison confirmée** (arbitrage option (a) du parent, QA 4/4 : lint 0 · test 738/738 · tsc 0 · build 0 ; `route.test.ts` 12/12 dont les 2 cas exigés « stripeSessionId absent → 409 non payée » et « Stripe non configuré → 503 ») — aucun commit (thread dédié ensuite)
 - horodatage (prise de lock, UTC) : 2026-12-30T19:34:51Z
 - horodatage: 2026-12-30T20:18:09Z
 - horodatage ajouté par COORD1 — champ manquant, valeur = reprise 2026-12-30T20:18:09Z (champ exact `horodatage:` absent ; variante `horodatage ( prise de lock, UTC)` conservée telle quelle)

@@ -35,3 +35,6 @@ Non modifié : `src/lib/validation.ts` (lu seul — `idSchema` exporté l.15, `z
 ## Libération
 
 À libérer (`statut : libéré` + commit `docs(lock):`) après QA vert et commit `refactor(pages): T-088 …`.
+
+- statut: libéré
+- format non parsable (gras - **statut** :), ajout de la forme standard - statut: libéré — COORD1 2026-12-31T02:51:15Z

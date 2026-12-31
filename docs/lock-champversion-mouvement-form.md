@@ -10,3 +10,5 @@
 - **branche** : `phase-2-conception-design`
 - **interdits** : toucher aux routes API, à `validation.ts`, ou à tout autre formulaire `champVersion`
 - **contrôle préalable (étape 1)** : grep `docs/lock-*.md` « mouvement » → aucun lock actif sur `mouvement-form.tsx` (les locks `lock-audit-3ouu-mouvements-route` et `lock-audit-c411-mouvements-route` ciblent `src/app/api/mouvements/route.ts`, fichier distinct) ; `git status --porcelain -- src/app/mouvements/mouvement-form.tsx` → vide (pas de WIP chaud).
+- statut: libéré
+- format non parsable (gras - **statut** :), ajout de la forme standard - statut: libéré — COORD1 2026-12-31T02:49:54Z

@@ -12,3 +12,5 @@
   2. formulaire : prop optionnelle `peutSupprimer?: boolean = true` → forward `afficher={peutSupprimer}` au `<BoutonSuppression>` (~l.130).
      `mouvements/nouveau` inchangé (défaut `true`).
 - **anti-conflit (étape 0)** : grep `mouvement` dans `docs/lock-*.md` → locks citant les cibles tous `libéré` (`lock-t083d-finance2-garde`, `lock-champversion-mouvement-form`, `lock-p3-gardes-defense`, `lock-t084v0-bouton-suppression`) ; aucun lock `locké` actif sur les 2 fichiers (lock `lock-t084v1-contacts` = périmètre contacts distinct). `git status --porcelain -- src/app/mouvements/` → vide (0 ligne, pas de WIP chaud) ; mtimes `[id]/page.tsx` 2026-12-31T01:54, `mouvement-form.tsx` 2026-12-30T23:30 (pas chauds).
+- statut: libéré
+- format non parsable (gras - **statut** :), ajout de la forme standard - statut: libéré — COORD1 2026-12-31T02:51:15Z

@@ -13,3 +13,5 @@
   `BoutonSuppression`, vérifié par grep), routes `/api/documents/*`,
   `src/components/bouton-suppression.tsx` (prérequis V0 `afficher` déjà livré, `eca8d67`).
 - **date** : 2026-12-31
+- statut: libéré
+- format non parsable (gras - **statut** :), ajout de la forme standard - statut: libéré — COORD1 2026-12-31T02:51:15Z

@@ -24,11 +24,17 @@ vi.mock("@/db", () => {
   return { db: d };
 });
 
-// @/lib/limiteur : NON mocke exprès — le vrai compteur en mémoire est
-// exerçé (plafond 5 / 15 min) pour valider le branchement de la route.
-// Chaque test repart d'une clé propre via reinitialiser.
+// @/lib/limiteur : MOCKÉ (API async Postgres) — le vrai module n'est pas
+// testé ici (couvert par src/lib/limiteur.test.ts), on vérifie seulement
+// que la route appelle bien les fonctions avec la bonne clé.
+vi.mock("@/lib/limiteur", () => ({
+  estLimite: vi.fn(),
+  enregistrerEchec: vi.fn(),
+  reinitialiser: vi.fn(),
+}));
+
 import { db } from "@/db";
-import { enregistrerEchec, reinitialiser } from "@/lib/limiteur";
+import { estLimite, enregistrerEchec, reinitialiser } from "@/lib/limiteur";
 import { POST } from "./route";
 
 const dbMock = db as unknown as {
@@ -92,15 +98,16 @@ beforeEach(() => {
     "DATABASE_URL",
     "postgres://midaserp:changeme@localhost:5432/midaserp",
   );
-  // Clé du limiteur propre avant chaque test (compteur en mémoire partagé).
-  reinitialiser(CLE);
+  // Limiteur mocké : par défaut pas limité, pas d'erreur.
+  vi.mocked(estLimite).mockResolvedValue(false);
+  vi.mocked(enregistrerEchec).mockResolvedValue(undefined);
+  vi.mocked(reinitialiser).mockResolvedValue(undefined);
   // Defaut : module approuve trouve, insertion qui retourne la ligne creee.
   vi.mocked(dbMock.limit).mockResolvedValue([MODULE_APPROUVE]);
   vi.mocked(dbMock.returning).mockResolvedValue([SIGNALEMENT_CREE]);
 });
 
 afterEach(() => {
-  reinitialiser(CLE);
   vi.unstubAllEnvs();
 });
 
@@ -183,8 +190,8 @@ describe("POST /api/store/modules/[slug]/signalements", () => {
   });
 
   it("renvoie 429 avec retry-after quand le plafond de l'IP est atteint", async () => {
-    // 5 tentatives deja enregistrees sur la meme IP (plafond du limiteur).
-    for (let i = 0; i < 5; i++) enregistrerEchec(CLE);
+    // Le limiteur mocké renvoie true (plafond atteint).
+    vi.mocked(estLimite).mockResolvedValue(true);
 
     const reponse = await POST(creerRequest(CORPS_VALIDE), params);
 
@@ -196,18 +203,30 @@ describe("POST /api/store/modules/[slug]/signalements", () => {
     expect(dbMock.select).not.toHaveBeenCalled();
     expect(dbMock.limit).not.toHaveBeenCalled();
     expect(dbMock.values).not.toHaveBeenCalled();
+    expect(estLimite).toHaveBeenCalledWith(CLE);
+    expect(enregistrerEchec).not.toHaveBeenCalled();
   });
 
-  it("bloque le 6e envoi apres 5 signalements valides sur la meme IP", async () => {
+  it("compte chaque tentative et bloque au 6e appel (estLimite passe à true)", async () => {
+    // Simuler la progression : 5 premiers appels -> false, 6e -> true
+    let appel = 0;
+    vi.mocked(estLimite).mockImplementation(async () => {
+      appel += 1;
+      return appel > 5;
+    });
+
+    // 5 premiers envois -> 201
     for (let i = 0; i < 5; i++) {
       const reponse = await POST(creerRequest(CORPS_VALIDE), params);
       expect(reponse.status).toBe(201);
     }
 
+    // 6e envoi -> 429
     const sixieme = await POST(creerRequest(CORPS_VALIDE), params);
-
     expect(sixieme.status).toBe(429);
     expect(sixieme.headers.get("retry-after")).toBe("900");
     expect(dbMock.returning).toHaveBeenCalledTimes(5);
+    expect(estLimite).toHaveBeenCalledTimes(6);
+    expect(enregistrerEchec).toHaveBeenCalledTimes(5);
   });
 });

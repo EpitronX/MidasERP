@@ -121,11 +121,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Rate-limit upload par utilisateur (limiteur en mémoire, cf.
+  // Rate-limit upload par utilisateur (limiteur Postgres partagé, cf.
   // src/lib/limiteur.ts) : seul un abus répété (corps trop volumineux)
   // alimente le compteur, un envoi conforme ne le déclenche jamais.
   const cleUpload = `documents:upload:${session?.userId ?? "anonyme"}`;
-  if (estLimite(cleUpload)) {
+  if (await estLimite(cleUpload)) {
     return NextResponse.json(
       { error: "Trop de tentatives d'upload refusées, réessayez plus tard" },
       { status: 429 },
@@ -142,7 +142,7 @@ export async function POST(request: NextRequest) {
     contentLength &&
     Number(contentLength) > maxOctets + MARGE_MULTIPART_OCTETS
   ) {
-    enregistrerEchec(cleUpload);
+    await enregistrerEchec(cleUpload);
     return NextResponse.json(
       {
         error: `Fichier trop volumineux (${maxOctets / (1024 * 1024)} Mo maximum)`,
@@ -178,7 +178,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (fichier.size > maxOctets) {
-    enregistrerEchec(cleUpload);
+    await enregistrerEchec(cleUpload);
     return NextResponse.json(
       {
         error: `Fichier trop volumineux (${maxOctets / (1024 * 1024)} Mo maximum)`,

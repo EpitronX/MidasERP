@@ -41,7 +41,11 @@ export async function POST(request: NextRequest) {
     .set({ derniereUtilisation: new Date() })
     .where(eq(clesApi.id, trouvee.id));
 
-  const { jeton, expiresAt } = signerJetonApiPublique(clientId, trouvee.scopes);
+  const { jeton, expiresAt } = await signerJetonApiPublique(
+    clientId,
+    trouvee.scopes,
+    trouvee.id,
+  );
 
   return NextResponse.json({ jeton, expiresAt, scopes: trouvee.scopes });
 }

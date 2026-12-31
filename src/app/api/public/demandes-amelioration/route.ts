@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
     utilisateurId = session.userId;
     origine = "interne";
   } else {
-    const jeton = obtenirJetonApiPublique(request);
+    const jeton = await obtenirJetonApiPublique(request);
     if (!jeton) {
       return NextResponse.json(
         { error: "Authentification requise (session ou jeton API)" },

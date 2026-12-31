@@ -998,3 +998,27 @@ export const traductionsInterface = pgTable(
   },
   (table) => [unique().on(table.cle, table.langue)],
 );
+
+// Compteurs de rate-limit partagés (T-024) : remplace le limiteur en mémoire
+// par une table Postgres pour supporter plusieurs instances derrière un
+// répartiteur de charge. Clé = identifiant du compteur (ex. "auth:login:ip:email",
+// "webhooks:universign:ip", "brevo:reserver-envoi:ip", "documents:upload:userId",
+// "store:signalement:ip"). La fenêtre glissante de 15 min est gérée par
+// expiration (expireLe) : l'upsert atomique incrémente et renvoie le compteur
+// actuel ; le nettoyage des lignes expirées est paresseux (au prochain accès).
+export const compteursRateLimit = pgTable(
+  "rate_limit_counters",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    cle: text("cle").notNull(),
+    compteur: integer("compteur").notNull().default(1),
+    expireLe: timestamp("expire_le").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    misAJourLe: timestamp("mis_a_jour_le").notNull().defaultNow(),
+  },
+  (table) => [
+    unique().on(table.cle),
+    // Index pour le nettoyage paresseux des lignes expirées.
+    // (Pas d'index sur compteur : lecture ponctuelle par clé uniquement.)
+  ],
+);

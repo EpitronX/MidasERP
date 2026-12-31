@@ -42,13 +42,13 @@ export async function POST(
   // signalements, y compris avec des corps invalides. Dégradation
   // silencieuse impossible ici : le limiteur n'a aucune configuration.
   const cle = `store:signalement:${ipCliente(request)}`;
-  if (estLimite(cle)) {
+  if (await estLimite(cle)) {
     return NextResponse.json(
       { error: "Trop de signalements, réessayez plus tard." },
       { status: 429, headers: { "retry-after": String(DELAI_REPRISE_S) } },
     );
   }
-  enregistrerEchec(cle);
+  await enregistrerEchec(cle);
 
   const [module_] = await db
     .select({ id: modules.id, statut: modules.statut })

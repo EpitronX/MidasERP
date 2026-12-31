@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // src/lib/limiteur : compteur réel partagé entre les tests du fichier —
 // on le simule pour isoler chaque cas (le rate-limit lui-même est vérifié
-// par le test qui force estLimite).
+// par le test qui force estLimite). API async → mockResolvedValue.
 vi.mock("@/lib/limiteur", () => ({
   estLimite: vi.fn(),
   enregistrerEchec: vi.fn(),
@@ -52,7 +52,7 @@ const creerRequest = ({
 };
 
 beforeEach(() => {
-  vi.mocked(estLimite).mockReturnValue(false);
+  vi.mocked(estLimite).mockResolvedValue(false);
   vi.mocked(verifierWebhookUniversign).mockResolvedValue(false);
 });
 
@@ -64,7 +64,7 @@ describe("POST /api/webhooks/universign", () => {
   // --- Débit (P1-C13) -------------------------------------------------------
 
   it("renvoie 429 avant toute lecture du corps quand le limiteur est atteint", async () => {
-    vi.mocked(estLimite).mockReturnValue(true);
+    vi.mocked(estLimite).mockResolvedValue(true);
 
     const reponse = await POST(creerRequest());
 

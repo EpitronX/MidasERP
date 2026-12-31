@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   const debit = verifierDebit(request, "public:billets:lecture");
   if (debit) return debit;
 
-  const refus = verifierDroitApiPublique(request, "billets", "lecture");
+  const refus = await verifierDroitApiPublique(request, "billets", "lecture");
   if (refus) return refus;
 
   const liste = await db
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
   );
   if (debit) return debit;
 
-  const refus = verifierDroitApiPublique(request, "billets", "ecriture");
+  const refus = await verifierDroitApiPublique(request, "billets", "ecriture");
   if (refus) return refus;
 
   const lecture = await lireCorpsJson(request);

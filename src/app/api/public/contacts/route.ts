@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   const debit = verifierDebit(request, "public:contacts:lecture");
   if (debit) return debit;
 
-  const refus = verifierDroitApiPublique(request, "contacts", "lecture");
+  const refus = await verifierDroitApiPublique(request, "contacts", "lecture");
   if (refus) return refus;
 
   const liste = await db.select().from(contacts);

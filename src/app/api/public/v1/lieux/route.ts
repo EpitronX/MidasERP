@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
   const debit = verifierDebitProbleme(request, "public:v1:lieux:lecture");
   if (debit) return debit;
 
-  const refus = verifierDroitApiV1(request, "lieux", "lecture");
+  const refus = await verifierDroitApiV1(request, "lieux", "lecture");
   if (refus) return refus;
 
   const requete = analyserRequeteListe(request.nextUrl.searchParams, OPTIONS);

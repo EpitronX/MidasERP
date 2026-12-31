@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   const debit = verifierDebit(request, "public:lieux:lecture");
   if (debit) return debit;
 
-  const refus = verifierDroitApiPublique(request, "lieux", "lecture");
+  const refus = await verifierDroitApiPublique(request, "lieux", "lecture");
   if (refus) return refus;
 
   const liste = await db.select().from(lieux);

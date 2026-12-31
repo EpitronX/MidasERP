@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
   );
   if (debit) return debit;
 
-  const jeton = obtenirJetonApiPublique(request);
+  const jeton = await obtenirJetonApiPublique(request);
   if (!jeton) {
     return reponseProbleme(401, "Jeton invalide, expire ou absent");
   }

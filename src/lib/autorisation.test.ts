@@ -43,6 +43,34 @@ describe("droits par rôle", () => {
     expect(estAutorise("gestionnaire", "modules", "lecture")).toBe(false);
   });
 
+  it("diffusion : permissions calquées sur evenements", () => {
+    // Administrateur : lecture, écriture, suppression
+    expect(estAutorise("administrateur", "diffusion", "lecture")).toBe(true);
+    expect(estAutorise("administrateur", "diffusion", "ecriture")).toBe(true);
+    expect(estAutorise("administrateur", "diffusion", "suppression")).toBe(true);
+
+    // Gestionnaire : lecture, écriture
+    expect(estAutorise("gestionnaire", "diffusion", "lecture")).toBe(true);
+    expect(estAutorise("gestionnaire", "diffusion", "ecriture")).toBe(true);
+    expect(estAutorise("gestionnaire", "diffusion", "suppression")).toBe(false);
+
+    // MC : lecture seule
+    expect(estAutorise("mc", "diffusion", "lecture")).toBe(true);
+    expect(estAutorise("mc", "diffusion", "ecriture")).toBe(false);
+    expect(estAutorise("mc", "diffusion", "suppression")).toBe(false);
+
+    // Pilotage : lecture seule
+    expect(estAutorise("pilotage", "diffusion", "lecture")).toBe(true);
+    expect(estAutorise("pilotage", "diffusion", "ecriture")).toBe(false);
+    expect(estAutorise("pilotage", "diffusion", "suppression")).toBe(false);
+
+    // Artiste et éditeur : aucun droit (deny-by-default)
+    expect(estAutorise("artiste", "diffusion", "lecture")).toBe(false);
+    expect(estAutorise("artiste", "diffusion", "ecriture")).toBe(false);
+    expect(estAutorise("editeur", "diffusion", "lecture")).toBe(false);
+    expect(estAutorise("editeur", "diffusion", "ecriture")).toBe(false);
+  });
+
   it("tous les rôles internes peuvent écrire une demande d'amélioration", () => {
     expect(estAutorise("mc", "demandesAmelioration", "ecriture")).toBe(true);
     expect(estAutorise("artiste", "demandesAmelioration", "ecriture")).toBe(true);

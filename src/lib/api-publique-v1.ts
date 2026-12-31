@@ -66,12 +66,12 @@ export function reponseProbleme(status: number, title: string, detail?: string):
 // Controle d'acces v1 : jeton Bearer (verifie localement, Ed25519) puis
 // scope "table:droit". Repond en problem+json contrairement a
 // verifierDroitApiPublique (format { error } conserve pour /api/public/*).
-export function verifierDroitApiV1(
+export async function verifierDroitApiV1(
   request: NextRequest,
   table: string,
   droit: "lecture" | "ecriture" | "suppression",
-): NextResponse | null {
-  const jeton = obtenirJetonApiPublique(request);
+): Promise<NextResponse | null> {
+  const jeton = await obtenirJetonApiPublique(request);
   if (!jeton) {
     return reponseProbleme(401, "Jeton invalide, expire ou absent");
   }

@@ -39,7 +39,11 @@ vi.mock("@/db", () => {
 vi.mock("@/lib/autorisation", () => ({
   estAutorise: vi.fn(),
   obtenirSession: vi.fn(),
-  obtenirJetonApiPublique: vi.fn(),
+  obtenirJetonApiPublique: vi.fn().mockResolvedValue({
+    clientId: "client-test",
+    scopes: [] as string[],
+    expiresAt: Date.now() + 3_600_000,
+  }),
 }));
 
 import {
@@ -57,11 +61,8 @@ import { GET, POST } from "./route";
 
 // Le vrai Bearer Ed25519 n'est pas nécessaire : le jeton est simulé par
 // le mock ci-dessus (la route ne lit que sa présence, jamais son contenu).
-const JETON_VALIDE = {
-  clientId: "client-test",
-  scopes: [] as string[],
-  expiresAt: Date.now() + 3_600_000,
-};
+// JETON_VALIDE n'est plus utilisé directement (mocké via vi.mock)
+// const JETON_VALIDE = { ... };
 const SESSION_EDITEUR = {
   userId: "u-test",
   role: "editeur",
@@ -99,7 +100,6 @@ beforeEach(() => {
   // Défauts : sans session, jeton API valide, MATRICE qui autorise —
   // chaque test déborde ce qu'il veut tester.
   vi.mocked(obtenirSession).mockReturnValue(null);
-  vi.mocked(obtenirJetonApiPublique).mockReturnValue(JETON_VALIDE);
   vi.mocked(estAutorise).mockReturnValue(true);
 });
 
@@ -143,7 +143,7 @@ describe("POST /api/public/demandes-amelioration", () => {
   });
 
   it("refuse 401 { error } sans session ni jeton API", async () => {
-    vi.mocked(obtenirJetonApiPublique).mockReturnValue(null);
+    vi.mocked(obtenirJetonApiPublique).mockResolvedValue(null);
     const reponse = await POST(requetePost("198.51.100.3", CORPS_VALIDE));
     expect(reponse.status).toBe(401);
     await expect(reponse.json()).resolves.toEqual({

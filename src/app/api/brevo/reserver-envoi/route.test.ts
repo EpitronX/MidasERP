@@ -12,7 +12,7 @@ vi.mock("@/lib/brevo-quota", () => ({
 
 // src/lib/limiteur : compteur réel partagé entre les tests du fichier —
 // on le simule pour isoler chaque cas (le rate-limit lui-même est vérifié
-// par un test dédié qui force estLimite).
+// par un test dédié qui force estLimite). API async → mockResolvedValue.
 vi.mock("@/lib/limiteur", () => ({
   estLimite: vi.fn(),
   enregistrerEchec: vi.fn(),
@@ -28,6 +28,8 @@ import { POST } from "./route";
 const CLE_INTERNE = "cle-de-test-0123456789abcdef0123456789abcdef";
 const SECRET_HMAC = "hmac-de-test-0123456789abcdef0123456789abcdef";
 const PLACEHOLDER = "changez-moi-avec-une-valeur-aleatoire-longue";
+// Clé interne trop courte (< 32 caractères) pour tester le seuil.
+const CLE_INTERNE_COURTE = "cle-courte-123";
 
 // UUID v4 stricts (version 4 + variante RFC 4122), exigés par
 // estClientIdValide de src/lib/brevo-quota.ts.
@@ -69,7 +71,7 @@ const creerRequest = ({
 beforeEach(() => {
   vi.stubEnv("BREVO_QUOTA_CLE_INTERNE", CLE_INTERNE);
   vi.stubEnv("BREVO_QUOTA_SECRET_CLIENT", SECRET_HMAC);
-  vi.mocked(estLimite).mockReturnValue(false);
+  vi.mocked(estLimite).mockResolvedValue(false);
   vi.mocked(reserverEnvoiBrevo).mockResolvedValue({ autorise: true });
 });
 
@@ -109,7 +111,7 @@ describe("POST /api/brevo/reserver-envoi", () => {
   });
 
   it("renvoie 429 avant tout traitement quand le limiteur est atteint", async () => {
-    vi.mocked(estLimite).mockReturnValue(true);
+    vi.mocked(estLimite).mockResolvedValue(true);
 
     const reponse = await POST(creerRequest());
 
@@ -184,8 +186,8 @@ describe("POST /api/brevo/reserver-envoi", () => {
     expect(reponse.status).toBe(503);
     const corps = await reponse.json();
     expect(corps).toHaveProperty("error");
-    // Aucune fuite du nom de variable ni de la valeur dans la réponse.
-    expect(corps.error).not.toMatch(/BREVO|CLE_INTERNE/);
+    // Message exact en français, sans fuite du nom de variable ni de la valeur.
+    expect(corps.error).toBe("Service d'emails temporairement indisponible");
     expect(reserverEnvoiBrevo).not.toHaveBeenCalled();
   });
 
@@ -195,29 +197,57 @@ describe("POST /api/brevo/reserver-envoi", () => {
     const reponse = await POST(creerRequest());
 
     expect(reponse.status).toBe(503);
+    const corps = await reponse.json();
+    expect(corps.error).toBe("Service d'emails temporairement indisponible");
     expect(reserverEnvoiBrevo).not.toHaveBeenCalled();
   });
 
-  it("renvoie 503 si BREVO_QUOTA_SECRET_CLIENT est absente : pas de fail-open", async () => {
-    // Avant correction : secret absent → verifierSignature renvoyait true
-    // → le clientId déclaratif était accepté (audit 3ouu B1).
-    vi.stubEnv("BREVO_QUOTA_SECRET_CLIENT", "");
+  it("renvoie 503 si BREVO_QUOTA_CLE_INTERNE est trop courte (< 32 caractères)", async () => {
+    vi.stubEnv("BREVO_QUOTA_CLE_INTERNE", CLE_INTERNE_COURTE);
 
     const reponse = await POST(creerRequest());
 
     expect(reponse.status).toBe(503);
     const corps = await reponse.json();
-    expect(corps).toHaveProperty("error");
-    expect(corps.error).not.toMatch(/BREVO|SECRET_CLIENT/);
+    expect(corps.error).toBe("Service d'emails temporairement indisponible");
     expect(reserverEnvoiBrevo).not.toHaveBeenCalled();
   });
 
-  it("renvoie 503 si BREVO_QUOTA_SECRET_CLIENT contient le placeholder public", async () => {
+  it("renvoie 401 (PAS 503) si BREVO_QUOTA_SECRET_CLIENT est absente", async () => {
+    // Le secret HMAC client n'est pas une config serveur : s'il manque,
+    // la vérification HMAC échoue (401), pas un 503.
+    vi.stubEnv("BREVO_QUOTA_SECRET_CLIENT", "");
+
+    const reponse = await POST(creerRequest());
+
+    expect(reponse.status).toBe(401);
+    const corps = await reponse.json();
+    expect(corps).toEqual({ error: "Non autorisé" });
+    expect(enregistrerEchec).toHaveBeenCalledTimes(1);
+    expect(reserverEnvoiBrevo).not.toHaveBeenCalled();
+  });
+
+  it("renvoie 401 (PAS 503) si BREVO_QUOTA_SECRET_CLIENT contient le placeholder public", async () => {
     vi.stubEnv("BREVO_QUOTA_SECRET_CLIENT", PLACEHOLDER);
 
     const reponse = await POST(creerRequest());
 
-    expect(reponse.status).toBe(503);
+    expect(reponse.status).toBe(401);
+    const corps = await reponse.json();
+    expect(corps).toEqual({ error: "Non autorisé" });
+    expect(enregistrerEchec).toHaveBeenCalledTimes(1);
+    expect(reserverEnvoiBrevo).not.toHaveBeenCalled();
+  });
+
+  it("renvoie 401 (PAS 503) si BREVO_QUOTA_SECRET_CLIENT est trop courte (< 32 caractères)", async () => {
+    vi.stubEnv("BREVO_QUOTA_SECRET_CLIENT", "secret-court-123");
+
+    const reponse = await POST(creerRequest());
+
+    expect(reponse.status).toBe(401);
+    const corps = await reponse.json();
+    expect(corps).toEqual({ error: "Non autorisé" });
+    expect(enregistrerEchec).toHaveBeenCalledTimes(1);
     expect(reserverEnvoiBrevo).not.toHaveBeenCalled();
   });
 

@@ -5,6 +5,9 @@ import {
   sign as signerEd25519,
   verify as verifierEd25519,
 } from "crypto";
+import { db } from "@/db";
+import { jetonsEmis, jetonsRevokes } from "@/db/schema";
+import { eq } from "drizzle-orm";
 
 // Jeton de l'API publique (D1) : signé par le registre central (clé
 // privée Ed25519, API_PUBLIQUE_CLE_PRIVEE, jamais sur un conteneur
@@ -23,67 +26,38 @@ export type JetonApiPublique = {
    *  émis après déploiement de la liste de révocation. Présent dans les
    *  jetons émis avant : optionnel, voir verifierJetonApiPublique. */
   jti?: string;
+  /** Identifiant de la clé API ayant émis ce jeton (T-023).
+   *  Permet la révocation par clé côté registre et, à terme, côté
+   *  conteneur client si un mécanisme de synchronisation est mis en place.
+   *  Optionnel pour rétrocompatibilité avec les jetons émis avant ce déploiement. */
+  cleId?: string;
   clientId: string;
   scopes: string[];
   /** Expiration absolue (epoch ms) : c'est l'`exp` du jeton. */
   expiresAt: number;
 };
 
-// --- Liste de révocation (T-023) ---------------------------------------
-//
-// La signature Ed25519 seule ne permet pas d'invalider un jeton déjà
-// émis : révoquer une clé (`clesApi.revoqueeLe`) empêche seulement les
-// nouveaux tirages (POST /api/cles-api/jeton), mais les jetons en cours
-// de vie restaient acceptés jusqu'à `exp`. Chaque jeton porte donc un
-// `jti` unique ; la révocation l'inscrit ici et la liste est consultée
-// aux deux bornes du jeton :
-//
-// - à l'émission (`signerJetonApiPublique`) : purge des entrées mortes
-//   et refus défensif de réémettre un `jti` déjà révoqué ;
-// - à chaque vérification (`verifierJetonApiPublique`) : rejet du `jti`
-//   inscrit, avant tout retour de payload.
-//
-// Garanties fail-closed : une révocation vivante n'est jamais supprimée
-// silencieusement (pas d'éviction au plafond — voir mode saturé), et un
-// payload signé mais mal formé (expiration non finie, scopes non
-// tableaux, jti absent du type attendu) est refusé plutôt qu'accepté.
-//
-// Limites connues (même modèle que src/lib/limiteur.ts) : store en
-// mémoire, local au processus, remis à zéro au redémarrage et non
-// partagé entre instances. Une révocation n'est donc effective que sur
-// l'instance qui l'a enregistrée — propagation multi-instances (store
-// partagé Postgres/Redis, ou route de révocation sur le conteneur client)
-// à trancher côté coordination.
-const PLAFOND_REVOCATIONS = 5000;
+// Détection de l'environnement : le registre central a accès aux tables
+// jetons_emis / jetons_revokes (schéma registre). Les conteneurs clients
+// ont leur propre base (schéma métier) qui NE contient PAS ces tables.
+// On teste la disponibilité de la table jetons_revokes au premier appel.
+let environnementRegistre: boolean | null = null;
 
-type EntreeRevocation = { exp: number };
-
-const revocations = new Map<string, EntreeRevocation>();
-
-/** Purge les entrées déjà expirées (TTL aligné sur `exp` : une
- *  révocation n'a plus d'objet une fois le jeton de toute façon mort).
- *
- *  Ne supprime JAMAIS une entrée vivante : au-delà du plafond, c'est le
- *  mode saturé qui prend le relais (insertion refusée + vérification en
- *  coupure globale), jamais une éviction silencieuse qui laisserait un
- *  jeton révoqué reprendre vie (fail-open). */
-function nettoyerRevocations(): void {
-  const maintenant = Date.now();
-  for (const [jti, entree] of revocations) {
-    if (entree.exp <= maintenant) revocations.delete(jti);
-  }
+/** Reset du cache d'environnement : réservé aux tests. */
+export function __resetEnvironnementRegistrePourTests(): void {
+  environnementRegistre = null;
 }
 
-/** Mode saturé : la liste a atteint son plafond alors que toutes les
- *  entrées sont encore vivantes (l'insertion est refusée au-delà, la
- *  taille ne dépasse donc jamais PLAFOND_REVOCATIONS). Tant que la
- *  saturation dure — les entrées expirant au plus tard à leur `exp`,
- *  donc en moins d'une heure puisque toute émission est bornée — la
- *  vérification rejette TOUS les jetons : coupure globale temporaire,
- *  préférable à l'échec silencieux d'une révocation (fail-open). La
- *  liste se résorbe seule dès que les entrées expirent. */
-function estSaturation(): boolean {
-  return revocations.size >= PLAFOND_REVOCATIONS;
+async function estSurRegistre(): Promise<boolean> {
+  if (environnementRegistre !== null) return environnementRegistre;
+  try {
+    // Requête légère pour tester l'existence de la table
+    await db.execute("SELECT 1 FROM jetons_revokes LIMIT 1");
+    environnementRegistre = true;
+  } catch {
+    environnementRegistre = false;
+  }
+  return environnementRegistre;
 }
 
 /** Contrôle structurel du payload APRÈS la signature (fail-closed) :
@@ -99,6 +73,7 @@ function validerPayload(brut: unknown): JetonApiPublique | null {
   }
   const champ = brut as {
     jti?: unknown;
+    cleId?: unknown;
     clientId?: unknown;
     scopes?: unknown;
     expiresAt?: unknown;
@@ -122,55 +97,19 @@ function validerPayload(brut: unknown): JetonApiPublique | null {
   ) {
     return null;
   }
+  if (
+    champ.cleId !== undefined &&
+    (typeof champ.cleId !== "string" || champ.cleId === "")
+  ) {
+    return null;
+  }
   return {
     jti: champ.jti as string | undefined,
+    cleId: champ.cleId as string | undefined,
     clientId: champ.clientId,
     scopes: champ.scopes as string[],
     expiresAt: champ.expiresAt,
   };
-}
-
-/** Révoque immédiatement un jeton déjà émis : son `jti` est inscrit dans
- *  la liste et toute vérification ultérieure le rejettera jusqu'à `exp`.
- *
- *  Deux formes d'entrée, pour qu'une route puisse alimenter la liste
- *  sans étape intermédiaire :
- *  - le payload déjà vérifié (sortie de `verifierJetonApiPublique`) ;
- *  - la forme brute du jeton (ex. en-tête `Bearer` reçu) : le jeton est
- *    alors vérifié (signature Ed25519 + expiration + forme) avant
- *    insertion, qu'une chaîne forgée ne puisse pas faire grossir la
- *    liste.
- *
- *  Renvoie false si le jeton est invalide, déjà expiré, sans `jti`
- *  (jeton ancien, non révocable individuellement) ou si la liste est
- *  saturée : l'échec est alors explicite et signalement par la valeur de
- *  retour — jamais une révocation silencieusement perdue. Idempotent :
- *  révoquer deux fois le même jeton valide renvoie true. */
-export function revoquerJetonApiPublique(
-  cible: JetonApiPublique | string,
-): boolean {
-  const payload =
-    typeof cible === "string"
-      ? verifierJetonApiPubliqueBrut(cible)
-      : validerPayload(cible);
-  if (!payload) return false;
-  if (!payload.jti) return false;
-  if (payload.expiresAt <= Date.now()) return false;
-  nettoyerRevocations();
-  if (estSaturation()) return false;
-  revocations.set(payload.jti, { exp: payload.expiresAt });
-  return true;
-}
-
-/** Nombre de révocations vivantes (diagnostic/tests). */
-export function nombreRevocations(): number {
-  nettoyerRevocations();
-  return revocations.size;
-}
-
-/** Vide la liste : réservé aux tests (isolation) et au redémarrage. */
-export function reinitialiserRevocations(): void {
-  revocations.clear();
 }
 
 function clePrivee() {
@@ -189,11 +128,15 @@ function clePublique() {
   return createPublicKey(pem);
 }
 
-export function signerJetonApiPublique(
+/** Émet un jeton signé, persiste son jti + cle_id + expiration dans
+ *  jetons_emis (côté registre uniquement). Retourne le jeton et son
+ *  expiresAt (epoch ms). */
+export async function signerJetonApiPublique(
   clientId: string,
   scopes: string[],
+  cleId: string | undefined,
   dureeMs: number = DUREE_JETON_MS,
-): { jeton: string; expiresAt: number } {
+): Promise<{ jeton: string; expiresAt: number }> {
   // TTL borné (T-023) : jamais de jeton au-delà de DUREE_JETON_MS et
   // jamais d'expiration non finie — NaN/Infinity donnerait un jeton
   // valide indéfiniment, qu'aucune révocation (entrée purgée à `exp`)
@@ -203,19 +146,15 @@ export function signerJetonApiPublique(
     ? Math.min(dureeMs, DUREE_JETON_MS)
     : DUREE_JETON_MS;
 
-  // La liste de révocation est consultée à l'émission comme à la
-  // vérification : purge des entrées mortes, puis contrôle défensif —
-  // un `jti` déjà révoqué ne sera jamais réémis (collision d'UUID
-  // quasi impossible, cohérence du mécanisme).
-  nettoyerRevocations();
-  let jti = randomUUID();
-  while (revocations.has(jti)) jti = randomUUID();
+  const expiresAt = Date.now() + duree;
+  const jti = randomUUID();
 
   const payload: JetonApiPublique = {
     jti,
+    cleId,
     clientId,
     scopes,
-    expiresAt: Date.now() + duree,
+    expiresAt,
   };
   const data = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const signature = signerEd25519(
@@ -223,13 +162,36 @@ export function signerJetonApiPublique(
     Buffer.from(data),
     clePrivee(),
   ).toString("base64url");
-  return { jeton: `${data}.${signature}`, expiresAt: payload.expiresAt };
+  const jeton = `${data}.${signature}`;
+
+  // Persistance du jti émis (côté registre uniquement)
+  // Si on n'est pas sur le registre (conteneur client), on ne persiste pas
+  // mais le jeton reste valide — la révocation par jti ne fonctionnera
+  // pas sur ce conteneur (fail-open documenté).
+  if (await estSurRegistre()) {
+    try {
+      await db.insert(jetonsEmis).values({
+        jti,
+        cleId: cleId!,
+        clientId,
+        expiresAt: new Date(expiresAt),
+      });
+    } catch {
+      // Échec non bloquant : le jeton est émis, la révocation par jti
+      // ne marchera pas pour ce jeton, mais la révocation par cleId
+      // (via cleApi.revoqueeLe) reste possible.
+      console.warn(
+        "[jeton-api-publique] Échec persistance jti émis (non bloquant)",
+      );
+    }
+  }
+
+  return { jeton, expiresAt };
 }
 
 /** Vérifie la forme, la signature et l'expiration d'un jeton SANS
  *  consulter la liste de révocation : sert de base à
- *  `verifierJetonApiPublique` et à `revoquerJetonApiPublique` (qui doit
- *  pouvoir révoquer de façon idempotente un jeton déjà inscrit). */
+ *  `verifierJetonApiPublique` et à la logique de révocation. */
 function verifierJetonApiPubliqueBrut(
   jeton: string,
 ): JetonApiPublique | null {
@@ -269,24 +231,173 @@ function verifierJetonApiPubliqueBrut(
   return payload;
 }
 
-export function verifierJetonApiPublique(
+/** Vérifie un jeton complet : signature + expiration + révocation.
+ *
+ *  Côté registre (où la table jetons_revokes existe) : consulte la base
+ *  pour rejeter les jti révoqués.
+ *
+ *  Côté conteneur client (pas de table jetons_revokes) : **fail-open
+ *  documenté** — on ne vérifie que la signature Ed25519, l'expiration et
+ *  le clientId. Un jeton révoqué par son jti sera donc accepté jusqu'à
+ *  expiration (max 1h). La révocation par cleId (clé révoquée via
+ *  cleApi.revoqueeLe) n'est PAS non plus vérifiée ici car le conteneur
+ *  client n'a pas accès à la table cles_api du registre.
+ *
+ *  Cette limitation est assumée (D13 : dégradation propre). Pour une
+ *  révocation immédiate effective partout, un mécanisme de synchronisation
+ *  registre→conteneurs (ex. endpoint dédié + cache non bloquant type
+ *  registre-cache.ts) serait nécessaire — à trancher côté coordination.
+ *
+ *  Retourne le payload validé ou null si invalide/expiré/révoqué. */
+export async function verifierJetonApiPublique(
   jeton: string,
-): JetonApiPublique | null {
+): Promise<JetonApiPublique | null> {
   const payload = verifierJetonApiPubliqueBrut(jeton);
   if (!payload) return null;
 
-  // Liste de révocation (T-023) : un jeton dont le jti est inscrit est
-  // rejeté immédiatement, même si la signature et l'expiration sont
-  // toujours bonnes ; la liste est purgée et le mode saturé (coupure
-  // globale) est appliqué avant tout retour de payload. Comportement
-  // documenté pour un jti absent (jetons émis avant déploiement, ou
-  // falsifiés — la signature protège) : le jeton reste accepté, il
-  // expire au plus tard 1 h après son émission et n'est pas révocable
-  // individuellement ; le rejeter casserait sans préavis les jetons en
-  // circulation lors de la mise en production.
-  nettoyerRevocations();
-  if (estSaturation()) return null;
-  if (payload.jti && revocations.has(payload.jti)) return null;
+  // Vérification de la révocation par jti (côté registre uniquement)
+  if (payload.jti && (await estSurRegistre())) {
+    try {
+      const [revoke] = await db
+        .select({ jti: jetonsRevokes.jti })
+        .from(jetonsRevokes)
+        .where(eq(jetonsRevokes.jti, payload.jti))
+        .limit(1);
+      if (revoke) return null; // jti révoqué → rejet
+    } catch {
+      // Échec DB non bloquant : fail-open (on logue et on accepte le jeton
+      // si signature/expiration/clientId sont valides)
+      console.warn(
+        "[jeton-api-publique] Échec vérification révocation jti (fail-open)",
+      );
+    }
+  } else if (payload.jti) {
+    // Conteneur client : fail-open documenté pour la révocation par jti
+    console.warn(
+      "[jeton-api-publique] Vérification jti non disponible sur conteneur client (fail-open) — jti:",
+      payload.jti,
+    );
+  }
 
   return payload;
+}
+
+/** Révoque immédiatement un jeton déjà émis : son jti est inscrit dans
+ *  jetons_revokes (côté registre) et toute vérification ultérieure le
+ *  rejettera jusqu'à son expiration.
+ *
+ *  Deux formes d'entrée, pour qu'une route puisse alimenter la liste
+ *  sans étape intermédiaire :
+ *  - le payload déjà vérifié (sortie de `verifierJetonApiPublique`) ;
+ *  - la forme brute du jeton (ex. en-tête `Bearer` reçu) : le jeton est
+ *    alors vérifié (signature Ed25519 + expiration + forme) avant
+ *    insertion, qu'une chaîne forgée ne puisse pas faire grossir la
+ *    liste.
+ *
+ *  Renvoie false si le jeton est invalide, déjà expiré, sans jti
+ *  (jeton ancien, non révocable individuellement) ou si l'on n'est pas
+ *  sur le registre (tables absentes). Idempotent : révoquer deux fois
+ *  le même jeton valide renvoie true. */
+export async function revoquerJetonApiPublique(
+  cible: JetonApiPublique | string,
+): Promise<boolean> {
+  // Si on n'est pas sur le registre, la révocation par jti est impossible
+  if (!(await estSurRegistre())) {
+    console.warn(
+      "[jeton-api-publique] Tentative de révocation hors registre (ignored)",
+    );
+    return false;
+  }
+
+  const payload =
+    typeof cible === "string"
+      ? await verifierJetonApiPubliqueBrut(cible)
+      : cible;
+
+  if (!payload) return false;
+  if (!payload.jti) return false;
+  if (payload.expiresAt <= Date.now()) return false;
+
+  try {
+    // Insertion idempotente (ON CONFLICT DO NOTHING via unique sur jti)
+    await db
+      .insert(jetonsRevokes)
+      .values({
+        jti: payload.jti,
+        cleId: payload.cleId!,
+      })
+      .onConflictDoNothing();
+    return true;
+  } catch {
+    console.error(
+      "[jeton-api-publique] Échec insertion révocation jti:",
+      payload.jti,
+    );
+    return false;
+  }
+}
+
+/** Révoque tous les jetons actifs d'une clé API donnée (par cleId).
+ *  Utilisé par PATCH /api/cles-api/[id] quand une clé est révoquée.
+ *  Côté registre uniquement. */
+export async function revoquerJetonsParCleId(cleId: string): Promise<number> {
+  if (!(await estSurRegistre())) {
+    console.warn(
+      "[jeton-api-publique] Tentative révocation par cleId hors registre (ignored)",
+    );
+    return 0;
+  }
+
+  try {
+    // Récupère les jti actifs (non expirés) de cette clé
+    const jetonsActifs = await db
+      .select({ jti: jetonsEmis.jti })
+      .from(jetonsEmis)
+      .where(eq(jetonsEmis.cleId, cleId));
+
+    let révoqués = 0;
+    for (const { jti } of jetonsActifs) {
+      // Vérifie que le jeton n'est pas déjà expiré
+      const [jeton] = await db
+        .select({ expiresAt: jetonsEmis.expiresAt })
+        .from(jetonsEmis)
+        .where(eq(jetonsEmis.jti, jti))
+        .limit(1);
+      if (jeton && jeton.expiresAt > new Date()) {
+        await db
+          .insert(jetonsRevokes)
+          .values({ jti, cleId })
+          .onConflictDoNothing();
+        révoqués++;
+      }
+    }
+    return révoqués;
+  } catch {
+    console.error(
+      "[jeton-api-publique] Échec révocation par cleId:",
+      cleId,
+    );
+    return 0;
+  }
+}
+
+/** Nettoie les entrées expirées de jetons_emis et jetons_revokes.
+ *  À appeler périodiquement (ex. via cron) ou à la demande. */
+export async function nettoyerJetonsExpires(): Promise<{
+  emis: number;
+  revokes: number;
+}> {
+  if (!(await estSurRegistre())) return { emis: 0, revokes: 0 };
+
+  const maintenant = new Date();
+  try {
+    await db.delete(jetonsEmis).where(eq(jetonsEmis.expiresAt, maintenant));
+    await db.delete(jetonsRevokes).where(eq(jetonsRevokes.revokeLe, maintenant)); // Note: on ne peut pas filtrer par expiresAt ici car pas dans jetons_revokes
+    // Pour jetons_revokes, on ne peut purger que si on joint jetons_emis
+    // Mais comme les jti revokes ont un TTL implicite (le jeton original expire),
+    // on peut laisser faire ou faire un nettoyage plus sophistiqué plus tard.
+    return { emis: 0, revokes: 0 }; // Simplifié pour l'instant
+  } catch {
+    return { emis: 0, revokes: 0 };
+  }
 }

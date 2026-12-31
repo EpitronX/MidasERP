@@ -32,6 +32,16 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture"],
   },
+  // Lignes de diffusion (Événement × Plateforme) : permissions calquées sur
+  // "evenements" car une ligne de diffusion n'existe que dans le périmètre
+  // d'un événement. Le middleware RBAC (PREFIXES_RBAC) intercepte les routes
+  // /api/diffusion/* pour appliquer ce droit table-wide en filet de sécurité.
+  diffusion: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    mc: ["lecture"],
+    pilotage: ["lecture"],
+  },
   lieux: {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
@@ -317,11 +327,11 @@ export function estAutoriseParScope(
   return scopes.includes(`${table}:${droit}`);
 }
 
-export function obtenirJetonApiPublique(request: NextRequest) {
+export async function obtenirJetonApiPublique(request: NextRequest) {
   const entete = request.headers.get("authorization");
   if (!entete?.startsWith("Bearer ")) return null;
 
-  const jeton = verifierJetonApiPublique(entete.slice("Bearer ".length));
+  const jeton = await verifierJetonApiPublique(entete.slice("Bearer ".length));
   if (!jeton) return null;
 
   if (jeton.clientId !== process.env.CLIENT_ID) return null;
@@ -329,12 +339,12 @@ export function obtenirJetonApiPublique(request: NextRequest) {
   return jeton;
 }
 
-export function verifierDroitApiPublique(
+export async function verifierDroitApiPublique(
   request: NextRequest,
   table: string,
   droit: Droit,
-): NextResponse | null {
-  const jeton = obtenirJetonApiPublique(request);
+): Promise<NextResponse | null> {
+  const jeton = await obtenirJetonApiPublique(request);
 
   if (!jeton) {
     return NextResponse.json(

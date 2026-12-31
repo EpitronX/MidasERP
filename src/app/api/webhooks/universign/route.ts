@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
     request.headers.get("x-real-ip") ||
     "inconnu";
   const cleLimiteur = `webhooks:universign:${source}`;
-  if (estLimite(cleLimiteur)) {
+  if (await estLimite(cleLimiteur)) {
     return NextResponse.json(
       { error: "Trop de requêtes, réessayez plus tard." },
       { status: 429 },
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
   }
   if (!authentique) {
     // Compteur du rate-limit : seul un échec de signature consomme un crédit.
-    enregistrerEchec(cleLimiteur);
+    await enregistrerEchec(cleLimiteur);
     return NextResponse.json(
       { error: "Signature webhook invalide" },
       { status: 400 },

@@ -239,6 +239,20 @@
       "when": 1798697116113,
       "tag": "0034_add_fk_cles_api_brevo_quota",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798700716113,
+      "tag": "0035_fantastic_flatman",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798704316113,
+      "tag": "0036_ajoute_revocation_jetons_api_publique",
+      "breakpoints": true
     }
   ]
 }

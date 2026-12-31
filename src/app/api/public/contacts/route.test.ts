@@ -12,7 +12,7 @@ vi.mock("@/db", () => {
 // src/lib/autorisation : la vérification de jeton est simulée (null =
 // autorisé) pour ne tester ici que le contrôle de débit.
 vi.mock("@/lib/autorisation", () => ({
-  verifierDroitApiPublique: vi.fn().mockReturnValue(null),
+  verifierDroitApiPublique: vi.fn().mockResolvedValue(null),
 }));
 
 import { reinitialiserDebit } from "@/lib/limiteur-api-publique";

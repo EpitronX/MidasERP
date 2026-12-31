@@ -63,7 +63,7 @@ vi.mock("@/db", () => ({
 vi.mock("@/lib/autorisation", () => ({
   verifierDroit: vi.fn(),
   obtenirSession: vi.fn(),
-  obtenirJetonApiPublique: vi.fn(),
+  obtenirJetonApiPublique: vi.fn().mockResolvedValue(null),
 }));
 
 import { db } from "@/db";
@@ -108,7 +108,7 @@ beforeEach(() => {
     role: "administrateur",
     expiresAt: Date.now() + 100000,
   });
-  obtenirJetonApiPubliqueMock.mockReturnValue(null);
+  obtenirJetonApiPubliqueMock.mockResolvedValue(null);
   verifierDroitMock.mockReturnValue(null);
 });
 

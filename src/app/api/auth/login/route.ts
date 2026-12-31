@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
   const { email, motDePasse } = validation.donnees;
   const cle = `${ipCliente(request)}:${email}`;
 
-  if (estLimite(cle)) {
+  if (await estLimite(cle)) {
     return NextResponse.json(
       { error: "Trop de tentatives, réessayez plus tard." },
       { status: 429 },
@@ -63,14 +63,14 @@ export async function POST(request: NextRequest) {
   );
 
   if (!utilisateur || !utilisateur.actif || !motDePasseValide) {
-    enregistrerEchec(cle);
+    await enregistrerEchec(cle);
     return NextResponse.json(
       { error: "Identifiants invalides" },
       { status: 401 },
     );
   }
 
-  reinitialiser(cle);
+  await reinitialiser(cle);
 
   const jeton = creerJetonSession(utilisateur.id, utilisateur.role);
 

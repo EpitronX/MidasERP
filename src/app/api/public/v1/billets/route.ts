@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
   const debit = verifierDebitProbleme(request, "public:v1:billets:lecture");
   if (debit) return debit;
 
-  const refus = verifierDroitApiV1(request, "billets", "lecture");
+  const refus = await verifierDroitApiV1(request, "billets", "lecture");
   if (refus) return refus;
 
   const requete = analyserRequeteListe(request.nextUrl.searchParams, OPTIONS);
@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
   );
   if (debit) return debit;
 
-  const refus = verifierDroitApiV1(request, "billets", "ecriture");
+  const refus = await verifierDroitApiV1(request, "billets", "ecriture");
   if (refus) return refus;
 
   const lecture = await lireCorpsJson(request);

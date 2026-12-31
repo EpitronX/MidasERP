@@ -22,6 +22,7 @@ const PREFIXES_RBAC: ReadonlyArray<{ prefix: string; table: string }> = [
   { prefix: "/api/consentements", table: "consentements" },
   { prefix: "/api/contacts", table: "contacts" },
   { prefix: "/api/cotisations", table: "cotisations" },
+  { prefix: "/api/diffusion", table: "diffusion" },
   { prefix: "/api/documents", table: "documents" },
   { prefix: "/api/echanges", table: "echanges" },
   { prefix: "/api/echeances", table: "echeances" },

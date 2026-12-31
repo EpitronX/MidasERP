@@ -36,6 +36,31 @@ describe("RBAC centralise (filet du middleware)", () => {
     ).toBeNull();
   });
 
+  it("applique le RBAC sur /api/diffusion (table diffusion, miroir evenements)", () => {
+    // GET -> lecture : autorisé pour administrateur, gestionnaire, mc, pilotage
+    expect(verifierRbacCentralise(requete("GET", "/api/diffusion"), "administrateur")).toBeNull();
+    expect(verifierRbacCentralise(requete("GET", "/api/diffusion"), "gestionnaire")).toBeNull();
+    expect(verifierRbacCentralise(requete("GET", "/api/diffusion"), "mc")).toBeNull();
+    expect(verifierRbacCentralise(requete("GET", "/api/diffusion"), "pilotage")).toBeNull();
+    // Refusé pour artiste, editeur
+    expect(verifierRbacCentralise(requete("GET", "/api/diffusion"), "artiste")?.status).toBe(403);
+    expect(verifierRbacCentralise(requete("GET", "/api/diffusion"), "editeur")?.status).toBe(403);
+
+    // PATCH -> écriture : autorisé pour administrateur, gestionnaire
+    expect(verifierRbacCentralise(requete("PATCH", "/api/diffusion/123"), "administrateur")).toBeNull();
+    expect(verifierRbacCentralise(requete("PATCH", "/api/diffusion/123"), "gestionnaire")).toBeNull();
+    // Refusé pour mc, pilotage, artiste, editeur
+    expect(verifierRbacCentralise(requete("PATCH", "/api/diffusion/123"), "mc")?.status).toBe(403);
+    expect(verifierRbacCentralise(requete("PATCH", "/api/diffusion/123"), "pilotage")?.status).toBe(403);
+    expect(verifierRbacCentralise(requete("PATCH", "/api/diffusion/123"), "artiste")?.status).toBe(403);
+    expect(verifierRbacCentralise(requete("PATCH", "/api/diffusion/123"), "editeur")?.status).toBe(403);
+
+    // DELETE -> suppression : autorisé seulement pour administrateur
+    expect(verifierRbacCentralise(requete("DELETE", "/api/diffusion/123"), "administrateur")).toBeNull();
+    expect(verifierRbacCentralise(requete("DELETE", "/api/diffusion/123"), "gestionnaire")?.status).toBe(403);
+    expect(verifierRbacCentralise(requete("DELETE", "/api/diffusion/123"), "mc")?.status).toBe(403);
+  });
+
   it("exclut les routes a acces scope (mentions, fichier de document)", () => {
     expect(
       verifierRbacCentralise(requete("GET", "/api/utilisateurs/mentionnables"), "mc"),

@@ -1,6 +1,10 @@
 // coord-automation.ts — Automatisation daemons coordination
 // Projet : MidasERP
 
+// Forcer l'encodage UTF-8 sur stdout/stderr (prévention mojibake capture console Windows cp1252)
+process.stdout.setEncoding('utf8');
+process.stderr.setEncoding('utf8');
+
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { checkHealth } from "./coord-health";

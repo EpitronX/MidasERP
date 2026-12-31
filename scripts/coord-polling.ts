@@ -1,6 +1,10 @@
 // coord-polling.ts — Polling bus de coordination
 // Projet : MidasERP
 
+// Forcer l'encodage UTF-8 sur stdout/stderr (prévention mojibake capture console Windows cp1252)
+process.stdout.setEncoding('utf8');
+process.stderr.setEncoding('utf8');
+
 // Configuration inline (remplace le module .coord/core/config-loader absent)
 const config = {
   coordination: {

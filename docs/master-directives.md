@@ -596,3 +596,22 @@ Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maint
 | 3 | Tests d'intégration | Convention : unitaires uniquement (948 tests) |
 
 **Décision** : Intégration git autorisée (mission H2). Push `origin/main` explicite. QA 5/5 sur HEAD committé obligatoire avant push (R14).
+
+---
+## Décisions COORD1 clôture (2026-12-31)
+
+### (i) Verdict diagnostic daemons
+- **Erreurs Node v26 HISTORIQUES** : Période 18:42–19:03 (avant fix `d3398d2` commité 20:26). Daemons stables depuis — exécutions manuelles `coord-status.ts` / `coord-health.ts` = succès (exit 0).
+- **Requalification** : Pattern « daemon_node26_incompatibility » → **HISTORIQUE** (plus d'erreur depuis fix). Ne pas compter dans métriques actuelles.
+
+### (ii) Fix encodage logger `phase1-coord-log.md`
+- **Cause racine** : Écriture du log par processus daemons (TUI/shell) sans forçage code page UTF-8 — PowerShell `Get-Content` lit en cp1252 → affichage mojibake (`exAccutAc`, `rAcgAcnAcrAc`, `dAcjA�`). Fichier **écrit en UTF-8 valide** (vérifié Node.js `readFileSync(..., 'utf8')`).
+- **Correctif** : Ajout `process.stdout.setEncoding('utf8'); process.stderr.setEncoding('utf8');` en tête des 4 scripts daemons (`coord-automation.ts`, `coord-polling.ts`, `coord-status.ts`, `coord-health.ts`) + rotation log déjà UTF-8 (`rotate-coord-log.ts`).
+- **Preuve** : Lignes post-fix (23:03+) lisibles correctement en UTF-8 — « coord-status.ts exécuté — docs/coord-status.md régénéré (775 ms) ».
+
+### (iii) Recommandations opérateur
+1. **Tuer les processus daemons en doublon** : 3 instances `coord-automation.ts` + 2 instances `coord-polling.ts` actives (constatées via `wmic process where "name like '%node%'" get CommandLine`). Laisser une seule instance par daemon.
+2. **Basculer Node local sur 22 LTS** : `nvm use 22` (`.nvmrc` + `package.json#engines` déjà pin 22). Lèverait la pénalité livrabilité Node 26.
+3. **Synchroniser repo `coord-system`** : S'il est déployé ailleurs, appliquer les patterns v26 (setTimeout récursif + `unref()`, UTF-8 explicite, snapshot atomique RSI).
+
+---

@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { abonnements, optionsAbonnement } from "@/db/schema";
 import { refuserSiCleInterneInvalide } from "@/lib/cle-interne";
 import { validerCorps } from "@/lib/validation";
+import { QUOTA_LICENCE_VERIFIER, verifierDebitCleApi } from "@/lib/limiteur-cles-api";
 
 // Appelé par chaque conteneur client (D13 : vérification non bloquante,
 // le client doit tolérer une absence de réponse). Inclut les options
@@ -29,6 +30,12 @@ import { validerCorps } from "@/lib/validation";
 // accessibles aux seuls appelants authentifiés : elles sont nécessaires
 // au fail-closed D13 du consommateur (`registre-cache` classe tout
 // non-2xx en refus → désactivation immédiate de l'option).
+//
+// Rate-limit partagé multi-instances via Postgres (T-024) : remplace
+// l'ancien quota en mémoire (600 requêtes / minute). La clé de comptage
+// est fixe (`licence:verifier`) car l'appelant est déjà authentifié par
+// la clé interne partagée. Fail-open documenté : si la DB est indisponible,
+// la requête passe (ne pas bloquer les conteneurs légitimes).
 const schemaRequeteLicence = z.object({
   clientId: z.string().uuid("clientId invalide"),
 });
@@ -39,56 +46,23 @@ const schemaRequeteLicence = z.object({
 // fail-closed).
 const STATUTS_ACTIFS = new Set(["essai", "actif"]);
 
-// Quota en mémoire (T-028) : borne le nombre de vérifications de
-// licences par fenêtre glissante simple. Compteur local au processus —
-// perdu au redémarrage, non partagé entre instances derrière un
-// répartiteur (limite connue, même modèle que `src/lib/limiteur.ts`).
-//
-// Placé APRÈS la garde S2S, jamais avant : un appelant anonyme est
-// refusé par la garde sans consommer d'unité, donc un flux sans clé (qui
-// ne reçoit qu'un 401 uniforme, sans oracle) ne peut pas épuiser le quota
-// des conteneurs légitimes — sinon le rate-limit deviendrait lui-même un
-// vecteur de déni de service sur la licence. Seules les vérifications
-// effectives (clé valide) sont bornées.
-//
-// Seuil généreux : chaque conteneur client n'émet qu'environ 2 requêtes
-// / 5 min (TTL du cache `registre-cache` × 2 vérificateurs : portfolio
-// vitrine et GED), donc 600/min couvre plus de 1000 conteneurs légitimes
-// tout en bornant la charge exploratoire, y compris si la clé partagée
-// est compromise.
-const FENETRE_QUOTA_MS = 60_000;
-const LIMITE_VERIFICATIONS = 600;
-let debutFenetreQuota = 0;
-let verificationsDansFenetre = 0;
-
-function consommerVerification(): boolean {
-  const maintenant = Date.now();
-  if (maintenant - debutFenetreQuota >= FENETRE_QUOTA_MS) {
-    debutFenetreQuota = maintenant;
-    verificationsDansFenetre = 0;
-  }
-  if (verificationsDansFenetre >= LIMITE_VERIFICATIONS) return false;
-  verificationsDansFenetre += 1;
-  return true;
-}
-
 export async function GET(request: NextRequest) {
   // Garde S2S en tout premier : aucun renseignement (ni existence de
   // clientId) ne sort avant l'authentification.
   const refus = refuserSiCleInterneInvalide(request, "CLES_API_CLE_INTERNE");
   if (refus) return refus;
 
-  // Quota 429 uniforme, sans aucune information sur l'état d'une
-  // licence. `retry-after` borne l'attente légitime avant nouvel essai.
-  if (!consommerVerification()) {
-    return NextResponse.json(
-      { error: "Trop de vérifications, réessayez plus tard." },
-      {
-        status: 429,
-        headers: { "retry-after": String(Math.ceil(FENETRE_QUOTA_MS / 1000)) },
-      },
-    );
-  }
+  // Quota partagé multi-instances via Postgres (600 requêtes / minute).
+  // Clé fixe car l'authentification S2S précède : un appelant sans clé
+  // interne valide est refusé avant sans consommer de quota.
+  const refusQuota = await verifierDebitCleApi(
+    request,
+    "systeme", // cleId fixe pour la vérification de licence (S2S)
+    "licence",
+    "verifier",
+    QUOTA_LICENCE_VERIFIER,
+  );
+  if (refusQuota) return refusQuota;
 
   const clientIdBrut = request.nextUrl.searchParams.get("clientId");
   if (!clientIdBrut) {

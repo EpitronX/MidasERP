@@ -8,6 +8,7 @@ import {
 import { db } from "@/db";
 import { jetonsEmis, jetonsRevokes } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { synchroniserRevocations, verifierRevocationSync } from "./jetons-registre";
 
 // Jeton de l'API publique (D1) : signé par le registre central (clé
 // privée Ed25519, API_PUBLIQUE_CLE_PRIVEE, jamais sur un conteneur
@@ -236,17 +237,16 @@ function verifierJetonApiPubliqueBrut(
  *  Côté registre (où la table jetons_revokes existe) : consulte la base
  *  pour rejeter les jti révoqués.
  *
- *  Côté conteneur client (pas de table jetons_revokes) : **fail-open
- *  documenté** — on ne vérifie que la signature Ed25519, l'expiration et
- *  le clientId. Un jeton révoqué par son jti sera donc accepté jusqu'à
- *  expiration (max 1h). La révocation par cleId (clé révoquée via
- *  cleApi.revoqueeLe) n'est PAS non plus vérifiée ici car le conteneur
- *  client n'a pas accès à la table cles_api du registre.
+ *  Côté conteneur client : utilise la liste de révocation synchronisée
+ *  depuis le registre (via jetons-registre.ts, TTL ~5 min, non bloquant D13).
+ *  Si le registre est joignable et la sync réussie, la vérification se fait
+ *  contre le cache local. Si le registre est injoignable, on retombe sur le
+ *  cache (borné par TTL + grâce) + console.warn. Le fail-open pur (accepter
+ *  sans aucune vérification de révocation) ne devient plus le chemin nominal
+ *  quand le registre est joignable.
  *
- *  Cette limitation est assumée (D13 : dégradation propre). Pour une
- *  révocation immédiate effective partout, un mécanisme de synchronisation
- *  registre→conteneurs (ex. endpoint dédié + cache non bloquant type
- *  registre-cache.ts) serait nécessaire — à trancher côté coordination.
+ *  Jeton sans jti (émis avant 0036) : comportement inchangé (non révocable
+ *  individuellement, warning conservé pour observabilité).
  *
  *  Retourne le payload validé ou null si invalide/expiré/révoqué. */
 export async function verifierJetonApiPublique(
@@ -255,8 +255,16 @@ export async function verifierJetonApiPublique(
   const payload = verifierJetonApiPubliqueBrut(jeton);
   if (!payload) return null;
 
-  // Vérification de la révocation par jti (côté registre uniquement)
-  if (payload.jti && (await estSurRegistre())) {
+  // Jeton sans jti : non révocable individuellement (rétrocompat)
+  if (!payload.jti) {
+    console.warn(
+      "[jeton-api-publique] Jeton sans jti (rétrocompat) — non révocable individuellement",
+    );
+    return payload;
+  }
+
+  // Côté registre : vérification directe en base (source de vérité)
+  if (await estSurRegistre()) {
     try {
       const [revoke] = await db
         .select({ jti: jetonsRevokes.jti })
@@ -265,20 +273,32 @@ export async function verifierJetonApiPublique(
         .limit(1);
       if (revoke) return null; // jti révoqué → rejet
     } catch {
-      // Échec DB non bloquant : fail-open (on logue et on accepte le jeton
-      // si signature/expiration/clientId sont valides)
       console.warn(
         "[jeton-api-publique] Échec vérification révocation jti (fail-open)",
       );
     }
-  } else if (payload.jti) {
-    // Conteneur client : fail-open documenté pour la révocation par jti
-    console.warn(
-      "[jeton-api-publique] Vérification jti non disponible sur conteneur client (fail-open) — jti:",
-      payload.jti,
-    );
+    return payload;
   }
 
+  // Côté conteneur client : vérification via cache synchronisé
+  // On tente une sync (non bloquante, respecte TTL/cache)
+  await synchroniserRevocations();
+
+  const estRevoque = verifierRevocationSync(payload.jti);
+  if (estRevoque === true) {
+    // jti trouvé dans la liste synchronisée → rejet
+    return null;
+  }
+  if (estRevoque === false) {
+    // jti non trouvé dans le cache : autorisé (signature/expiration déjà validés)
+    return payload;
+  }
+
+  // estRevoque === null ne devrait pas arriver ici (jti présent), mais par sécurité :
+  console.warn(
+    "[jeton-api-publique] Vérification révocation inattendue (null) — jti:",
+    payload.jti,
+  );
   return payload;
 }
 

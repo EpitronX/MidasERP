@@ -81,4 +81,4 @@
 > | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-31 01:25 | 27 audits livrés | docs/coord-20261230-160415-eaa3-report.md |
 > | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-31 01:44 | 29 audits livrés | docs/coord-20261230-160415-eaa3-report.md |
 > | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-31 02:08 | 30 audits livrés | docs/coord-20261230-160415-eaa3-report.md |
-> | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-31 02:38 | 31 audits + RSI checkpoint 2 | docs/coord-20261230-160415-eaa3-report.md |
+> | coord-20261230-160415-eaa3 | actif | 2026-12-30 16:04 | 2026-12-31 03:03 | T-086 stop legitime + etat file - Q45-Q48 en attente | docs/coord-20261230-160415-eaa3-report.md |

@@ -935,3 +935,27 @@ HEARTBEAT | 2026-12-30T21:53:34Z | coord-20261230-135708-9swh | docs/coord-coord
 | AUTOMATION | 2026-12-31T01:44:01.058Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (809 ms) | ACTION |
 | AUTOMATION | 2026-12-31T01:45:00.287Z | nettoyer-locks | aucun lock « locké » parmi 233 fichier(s) — nettoyage inutile (16 ms) | INFO |
 | AUTOMATION | 2026-12-31T01:45:01.106Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 47, Purged: 0 (816 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:46:01.238Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (929 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:48:01.142Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (784 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:48:01.883Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — 📊 Active: 1, Stale: 47, Purged: 1 (739 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T01:50:00.435Z | nettoyer-locks | aucun lock « locké » parmi 233 fichier(s) — nettoyage inutile (16 ms) | INFO |
+| AUTOMATION | 2026-12-31T01:50:00.439Z | synchroniser-registry | registre déjà normalisé (49 entrées, 7 colonnes, UTC) (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T01:50:01.231Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (790 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:51:01.302Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 47, Purged: 0 (873 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:52:01.312Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (859 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:54:01.314Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (802 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:54:02.158Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 47, Purged: 0 (842 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:55:00.576Z | nettoyer-locks | aucun lock « locké » parmi 235 fichier(s) — nettoyage inutile (19 ms) | INFO |
+| AUTOMATION | 2026-12-31T01:56:01.485Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (902 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:57:01.493Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 47, Purged: 0 (882 ms) | ACTION |
+| AUTOMATION | 2026-12-31T01:58:01.596Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (960 ms) | ACTION |
+| AUTOMATION | 2026-12-31T02:00:00.702Z | nettoyer-locks | aucun lock « locké » parmi 236 fichier(s) — nettoyage inutile (19 ms) | INFO |
+| AUTOMATION | 2026-12-31T02:00:00.705Z | rotation-log | 952 lignes ≤ seuil 1000 — rotation inutile (1 ms) | INFO |
+| AUTOMATION | 2026-12-31T02:00:00.709Z | synchroniser-registry | registre déjà normalisé (49 entrées, 7 colonnes, UTC) (2 ms) | INFO |
+| AUTOMATION | 2026-12-31T02:00:01.505Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (794 ms) | ACTION |
+| AUTOMATION | 2026-12-31T02:00:02.257Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — 📊 Active: 0, Stale: 48, Purged: 1 (749 ms) | ALERTE |
+| AUTOMATION | 2026-12-31T02:02:01.553Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (785 ms) | ACTION |
+| AUTOMATION | 2026-12-31T02:03:01.563Z | sante-agents | coord-health.ts — tous les heartbeats à jour — 📊 Active: 1, Stale: 47, Purged: 0 (754 ms) | ACTION |
+| AUTOMATION | 2026-12-31T02:04:01.683Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (850 ms) | ACTION |
+| REPORT | 2026-12-31T03:03:00+01:00 | coord-20261230-160415-eaa3 | docs/coord-20261230-160415-eaa3-report.md | T-086 stop legitime + etat file (T-057 GO requis, T-082/T-083 livrees, T-084 half-zone) | en attente arbitrage | EN_ATTENTE_ARBITRAGE |
+| AUTOMATION | 2026-12-31T02:05:00.879Z | nettoyer-locks | aucun lock « locké » parmi 236 fichier(s) — nettoyage inutile (17 ms) | INFO |

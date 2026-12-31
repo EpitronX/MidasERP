@@ -1078,3 +1078,5 @@ COORD1|BLOCAGE|ESCALADE_P1|2026-12-31T05:59:31Z|GO EXECUTER_OPTION_B_ESCALADE in
 | AUTOMATION | 2026-12-31T07:15:09.145Z | sante-agents | coord-health.ts en échec — Node.js v26.15.1 (751 ms) | ERREUR |
 | AUTOMATION | 2026-12-31T07:15:21.236Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (764 ms) | ERREUR |
 | AUTOMATION | 2026-12-31T07:15:51.315Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (836 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:16:07.190Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (764 ms) | ERREUR |
+| AUTOMATION | 2026-12-31T07:16:09.170Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (746 ms) | ERREUR |

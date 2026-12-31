@@ -14,6 +14,7 @@ import {
   importSoldeMaterielSchema,
   importSoldeOuvertureRequestSchema,
   importSoldeTresorerieSchema,
+  lireCorps,
   validerCorps,
 } from "@/lib/validation";
 
@@ -30,9 +31,13 @@ export async function POST(request: NextRequest) {
   if (refus) return refus;
   const session = obtenirSession(request)!;
 
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
   const validationRequete = validerCorps(
     importSoldeOuvertureRequestSchema,
-    await request.json(),
+    lecture.corps,
   );
   if (!validationRequete.succes) {
     return NextResponse.json({ error: validationRequete.erreur }, { status: 400 });

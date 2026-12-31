@@ -3,7 +3,11 @@ import { asc } from "drizzle-orm";
 import { db } from "@/db";
 import { diffusionPlateformes } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
-import { diffusionPlateformeSchema, validerCorps } from "@/lib/validation";
+import {
+  diffusionPlateformeSchema,
+  lireCorps,
+  validerCorps,
+} from "@/lib/validation";
 
 // Liste des plateformes de diffusion, paramétrable (D1) : un administrateur
 // ajoute ou retire une plateforme ici plutôt que dans le code. Changer
@@ -25,10 +29,12 @@ export async function POST(request: NextRequest) {
   const refus = verifierDroit(request, "diffusionPlateformes", "ecriture");
   if (refus) return refus;
 
-  const validation = validerCorps(
-    diffusionPlateformeSchema,
-    await request.json(),
-  );
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+
+  const validation = validerCorps(diffusionPlateformeSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

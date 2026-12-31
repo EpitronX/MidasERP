@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { auteursModules, modules, modulesVersions } from "@/db/schema";
 import { verifierDroit } from "@/lib/autorisation";
 import {
+  lireCorps,
   moduleAdminMajSchema,
   soumissionModuleSchema,
   validerCorps,
@@ -45,7 +46,15 @@ export async function POST(request: NextRequest) {
   const refus = verifierDroit(request, "modules", "ecriture");
   if (refus) return refus;
 
-  const validation = validerCorps(soumissionModuleSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json(
+      { error: lecture.erreur },
+      { status: lecture.statut },
+    );
+  }
+
+  const validation = validerCorps(soumissionModuleSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
@@ -111,7 +120,15 @@ export async function PATCH(request: NextRequest) {
   const refus = verifierDroit(request, "modules", "ecriture");
   if (refus) return refus;
 
-  const validation = validerCorps(moduleAdminMajSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json(
+      { error: lecture.erreur },
+      { status: lecture.statut },
+    );
+  }
+
+  const validation = validerCorps(moduleAdminMajSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

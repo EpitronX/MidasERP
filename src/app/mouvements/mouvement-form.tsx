@@ -10,8 +10,12 @@ type Mouvement = InferSelectModel<typeof mouvements>;
 
 export default function MouvementForm({
   mouvement,
+  peutSupprimer = true,
 }: {
   mouvement?: Mouvement;
+  /** Droit `mouvements/suppression` évalué côté serveur (page [id]) ;
+   *  défaut `true` pour `mouvements/nouveau` et tout appelant sans droit. */
+  peutSupprimer?: boolean;
 }) {
   const router = useRouter();
   const [date, setDate] = useState(mouvement?.date ?? "");
@@ -130,6 +134,7 @@ export default function MouvementForm({
         <BoutonSuppression
           url={`/api/mouvements/${mouvement.id}`}
           redirectionApres="/mouvements"
+          afficher={peutSupprimer}
         />
       )}
     </form>

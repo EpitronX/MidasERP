@@ -32,6 +32,15 @@ export default async function MouvementDetailPage({
     notFound();
   }
 
+  // Le bouton de suppression dépend du droit `mouvements/suppression`
+  // (MATRICE deny-by-default : administrateur seul) — la suppression serveur
+  // est déjà refusée par la route API, on n'affiche pas un bouton qui échoue.
+  const peutSupprimer = estAutorise(
+    session.role as Role,
+    "mouvements",
+    "suppression",
+  );
+
   const [mouvement] = await db
     .select()
     .from(mouvements)
@@ -45,7 +54,7 @@ export default async function MouvementDetailPage({
   return (
     <main>
       <h1>Mouvement du {mouvement.date}</h1>
-      <MouvementForm mouvement={mouvement} />
+      <MouvementForm mouvement={mouvement} peutSupprimer={peutSupprimer} />
     </main>
   );
 }

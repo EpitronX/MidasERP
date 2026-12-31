@@ -88,7 +88,7 @@ Dernière mise à jour: 2026-12-31T00:54:27Z — relais règles v2 + ACK exigé 
 - **Vague 3 close (RSI) : T-007/T-047/T-048e/T-048f/T-048h FAIT** (arbitrage COORD1 2026-12-30 ; commits `3314ef0`, `4e0584f`, `cc33dd3`, `b9b01d7`, `bc9659c`, `5ba1d86`, `c822cc5`, `48b7135`, `b2f4f45`, `e17cf48`).
 - **Vague 4 close (RSI) : 9 formulaires champVersion + P1-1 diffusion ; 0 thread COORD1 actif.**
 - **Vague 5 close (RSI) : 6 audits + 9 correctifs ; 0 thread actif**
-- **Vague 6 close (RSI) : T-083 — ~44 pages RSC gardées, 1 famille en attente (modules-actifs)**
+- **Vague 6 close (RSI) : T-083 — ~44 pages RSC gardées, 11/11 familles (dernière : modules-actifs, T-086 `68ac0d4`)**
 - **Décisions RSI vague 6 : locks de RSI non requis (thread unique) ;**
 - **`conflits.md` zone polling = état ` M` permanent accepté (propriétaire `scripts/coord-polling.ts`), ne pas le committer.**
 - **Rappel règle anti-course (vague 6)** : stager au plus près du commit — `git add <f>` puis `git commit -- <f>` en 1 opération (aucun étage laissé ouvert entre les deux).

@@ -1071,18 +1071,21 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 ## Constats — vague 42 (audits lecture suite)
 
 ### Audit 122 — `src/app/consentements/[id]/page.tsx` : 2 P1 / 2 P2 / 3 P3 / 4 Info
+
 - **P1-1** (préexistant ff3b/E06, non recompté) — aucune garde → preuve RGPD rendue à tout rôle hors MATRICE (`pilotage`/`mc`/`artiste`/`editeur`) alors que l'API refuse en 403. **P1-2** — annuaire `contacts` complet sans `where` sérialisé en props du form (PII massive).
 - P2-1 nouveau — `id` non uuid → 500 (`notFound()` inatteignable). P2-2 — form d'édition cassé : PATCH sans `version` → 400 systématique (divergence de grade P1 vs P2 avec ff3b à arbitrer Q-C8).
 - P3 — annuaire non borné, bouton Supprimer affiché au gestionnaire (403 systématique), erreur unique générique.
 - Info : `notFound()` + `.limit(1)` + `force-dynamic` ✓, échappement OK, pas d'accès anonyme (proxy), `select()` sans projection (hygiène).
 
 ### Audit 123 — `src/app/billets/nouveau/page.tsx` (+ form) : 1 P1 / 3 P2 / 2 P3 / 4 Info
+
 - **P1-1** — aucun contrôle avant 2 `db.select()` dont `contacts` → annuaire complet (`id+nom`) à `mc`/`pilotage`/`artiste`/`editeur` (MATRICE `billets:ecriture` = admin+gestionnaire) ; cohérent 4b17, non corrigé. Correction : garde `erreurs/page` + `estAutorise("billets","ecriture")`.
 - P2 — double-clic non neutralisé (pas d'`UNIQUE`, pas d'idempotence, helper anti-sur réservation non appelé → billets en double), sélecteur événements sans filtre `archive`/`statut` (billet sur événement archivé), les 2 sélecteurs non bornés.
 - P3 — `Infinity` possible dans `prix` → 500, `source` sans `maxLength` + messages serveur jetés.
 - Info : échappement OK, garde API correcte, prix libre = choix produit, **motif systémique « module billets sans garde UI » à traiter en vague dédiée** (4b17 I-12).
 
 ### Audit 124 — `src/app/materiel/nouveau/page.tsx` (+ form) : 2 P1 / 2 P2 / 4 P3 / 1 Info
+
 - **P1-1** — garde session/rôle absente (famille « nouveau » : `documents`/`budget`/`cotisations`/`support` ont la garde, pas `materiel`) — atténué : formulaire vide, écriture protégée. **P1-2** — double-clic → doublon `materiel` confirmé (pas d'état `enCours`, pas d'`UNIQUE(nom)`).
 - P2 — message d'erreur générique (corps `{error}` ignoré, 33 formulaires font mieux), fetch sans try/catch.
 - P3 — `force-dynamic` absent sur la page, `maxLength` absent, `?? ""` redondants + import mort, `router.push` non awaité.
@@ -1090,3 +1093,28 @@ Info-1..8 — convention 400 `{error}` respectée, éviction `editeur` cohérent
 
 **Total vague 42 : 5 P1 / 7 P2 / 9 P3 / 9 Info.**
 **Total cumulé (118 audits livrés) : 110 P1 / 295 P2 / 450 P3 / 561 Info.**
+
+## Constats — vague 43 (audits lecture suite)
+
+### Audit 125 — `src/app/billets/[id]/page.tsx` (+ `billet-form.tsx`) : 3 P1 / 1 P2 / 2 P3 / 4 Info
+
+- **P1-1** — aucune session ni garde de rôle (layout ne redirige jamais, pas de middleware) → anonyme et rôles deny (`artiste`/`editeur`) lisent la fiche billet. **P1-2** — aucun contrôle par ligne (`contacts.responsableId`) alors que le détail API le fait → IDOR inter-portefeuille pour `mc`/`gestionnaire`. **P1-3** — annuaire `contacts {id,nom}` complet rendu sans filtre (PII protégée ailleurs) — motif systémique 4b17 I-12.
+- P2 — `id` non uuid → 500 (API répond 400). P3 — boutons d'écriture rendus à tout visiteur (serveur refuse), QR recalculé à chaque rendu.
+- Info : échappement OK, écritures serveur protégées, **divergence API** `pilotage` vue globale vs `rls.ts` à ne pas copier, `billet-form.tsx` partagé `[id]`+`nouveau` (coordination R4), lock page libéré (ré-acquisition avant correction).
+
+### Audit 126 — `src/app/billets/scan/page.tsx` (+ `scanner-billets.tsx`) : 1 P1 / 3 P2 / 4 P3 / 5 Info
+
+- **P1-1** — page de scan sans session ni garde → anonyme déclenche la permission caméra sur le domaine de l'ERP (surface phishing), scans en 401 silencieux.
+- P2 — 401/403/500 masqués derrière « QR non valide » (opérateur re-scanne en boucle), **fuite caméra + boucle rAF infinie** si démontage pendant la permission (2 lignes à corriger), arbitrage produit : `ecriture` exclut `mc` de la porte (cohérent nav/API, à trancher).
+- P3 — route qui re-copie `verifierDroit` au lieu de l'appeler, id non uuid → 500, `dejaScanne` en 200 au lieu de 409, lookahead `next.config` qui exclut tout préfixe `billets/scan*` des en-têtes communs.
+- Info : exception caméra correctement bornée (`camera=(self)` + `DENY` conservé), échappement OK, pas de fuite de donnée, anti-abus (UUID + debounce 3 s), **`/billets` liste déjà auditée (audit 80)**.
+
+### Audit 127 — `src/app/communaute/moderation/page.tsx` (+ actions) : 1 P1 / 1 P2 / 7 P3 / 9 Info
+
+- **P1 XSS STOCKÉ** — `<a href={contribution.urlRessource}>` sans contrôle de schéma, **zod 4.6.7 accepte `javascript:`** (vérifié) → tout inscrit dépose une fiche, le modérateur clique = **script exécuté origine MidasERP** (cookies `session_communaute` + `session` ERP) → takeover de session modérateur. Correction : refine `http/https` + affichage conditionnel.
+- P2 — motif de rejet non obligatoire ni client ni serveur (label sans enforcement).
+- P3 — session recodée à la main, refus en 200 (révèle l'existence de la file), `select()` complet, duplication page/API, listes non bornées, fetch sans try/catch, décisions en 1 clic sans confirmation.
+- Info : contrôle rôle EFFECTIF (vérifié avant toute requête), scoping stricts, `signaleParEmail` exclu de la projection ✓, échappement ✓ (hors `href`), PATCH sûr (pas d'escalade), CSRF `sameSite=lax` ✓, états vides ✓, **même motif `href` dans `communaute/[id]/page.tsx:81` (même lot)**.
+
+**Total vague 43 : 5 P1 / 5 P2 / 13 P3 / 18 Info.**
+**Total cumulé (121 audits livrés) : 115 P1 / 300 P2 / 463 P3 / 579 Info.**

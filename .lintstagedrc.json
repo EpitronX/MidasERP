@@ -1,0 +1,7 @@
+{
+  "*.{ts,tsx}": [
+    "biome check --write --no-errors-on-unmatched",
+    "eslint --fix",
+    "vitest related --run --passWithNoTests"
+  ]
+}

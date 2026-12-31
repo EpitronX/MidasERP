@@ -32,6 +32,15 @@ export default async function EcheanceDetailPage({
     notFound();
   }
 
+  // Le bouton de suppression dépend du droit `echeances/suppression`
+  // (MATRICE deny-by-default : administrateur seul) — la suppression serveur
+  // est déjà refusée par la route API, on n'affiche pas un bouton qui échoue.
+  const peutSupprimer = estAutorise(
+    session.role as Role,
+    "echeances",
+    "suppression",
+  );
+
   const [echeance] = await db
     .select()
     .from(echeances)
@@ -45,7 +54,7 @@ export default async function EcheanceDetailPage({
   return (
     <main>
       <h1>{echeance.libelle}</h1>
-      <EcheanceForm echeance={echeance} />
+      <EcheanceForm echeance={echeance} peutSupprimer={peutSupprimer} />
     </main>
   );
 }

@@ -35,6 +35,15 @@ export default async function AdherentDetailPage({
     notFound();
   }
 
+  // Le bouton de suppression dépend du droit `adherents/suppression`
+  // (MATRICE deny-by-default : administrateur seul) — la suppression serveur
+  // est déjà refusée par la route API, on n'affiche pas un bouton qui échoue.
+  const peutSupprimer = estAutorise(
+    session.role as Role,
+    "adherents",
+    "suppression",
+  );
+
   const [adherent] = await db
     .select()
     .from(adherents)
@@ -55,6 +64,7 @@ export default async function AdherentDetailPage({
       <AdherentForm
         adherent={adherent}
         contactsDisponibles={contactsDisponibles}
+        peutSupprimer={peutSupprimer}
       />
       <Chatter entiteType="adherent" entiteId={adherent.id} />
     </main>

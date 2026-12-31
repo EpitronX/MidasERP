@@ -8,7 +8,15 @@ import BoutonSuppression from "@/components/bouton-suppression";
 
 type Echeance = InferSelectModel<typeof echeances>;
 
-export default function EcheanceForm({ echeance }: { echeance?: Echeance }) {
+export default function EcheanceForm({
+  echeance,
+  peutSupprimer = true,
+}: {
+  echeance?: Echeance;
+  /** Droit `echeances/suppression` évalué côté serveur (page [id]) ;
+   *  défaut `true` pour `echeances/nouveau` et tout appelant sans droit. */
+  peutSupprimer?: boolean;
+}) {
   const router = useRouter();
   const [libelle, setLibelle] = useState(echeance?.libelle ?? "");
   const [dateEcheance, setDateEcheance] = useState(
@@ -123,6 +131,7 @@ export default function EcheanceForm({ echeance }: { echeance?: Echeance }) {
         <BoutonSuppression
           url={`/api/echeances/${echeance.id}`}
           redirectionApres="/echeances"
+          afficher={peutSupprimer}
         />
       )}
     </form>

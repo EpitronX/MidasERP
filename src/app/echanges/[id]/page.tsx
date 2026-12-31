@@ -27,6 +27,10 @@ export default async function EchangeDetailPage({
     redirect("/");
   }
 
+  // Droit de suppression réel (MATRICE : administrateur seul sur `echanges`)
+  // — la page `nouveau` n'a pas de bouton et garde le défaut `true` du formulaire.
+  const peutSupprimer = estAutorise(session.role as Role, "echanges", "suppression");
+
   const { id } = await params;
 
   // Segment d'URL attendu : uuid d'échange (idSchema, cf. src/lib/validation.ts).
@@ -51,7 +55,11 @@ export default async function EchangeDetailPage({
   return (
     <main>
       <h1>Échange</h1>
-      <EchangeForm echange={echange} contactsDisponibles={contactsDisponibles} />
+      <EchangeForm
+        echange={echange}
+        contactsDisponibles={contactsDisponibles}
+        peutSupprimer={peutSupprimer}
+      />
     </main>
   );
 }

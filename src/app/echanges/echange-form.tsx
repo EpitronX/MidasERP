@@ -12,9 +12,12 @@ type Contact = Pick<InferSelectModel<typeof contacts>, "id" | "nom">;
 export default function EchangeForm({
   echange,
   contactsDisponibles,
+  peutSupprimer = true,
 }: {
   echange?: Echange;
   contactsDisponibles: Contact[];
+  /** Droit `echanges:suppression` du session (défaut `true` : page `nouveau`). */
+  peutSupprimer?: boolean;
 }) {
   const router = useRouter();
   const [contactId, setContactId] = useState(echange?.contactId ?? "");
@@ -78,6 +81,7 @@ export default function EchangeForm({
       <button type="submit">Enregistrer</button>
       {echange && (
         <BoutonSuppression
+          afficher={peutSupprimer}
           url={`/api/echanges/${echange.id}`}
           redirectionApres="/echanges"
         />

@@ -54,13 +54,45 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Generate Drizzle migrations (if schema changed)
-        run: npm run db:generate
+      - name: Wait for PostgreSQL to be ready for DDL
+        shell: bash
+        run: |
+          for i in {1..60}; do
+            if psql -h localhost -U test -d test_ledger -c "SELECT 1" > /dev/null 2>&1; then
+              echo "PostgreSQL ready for DDL (attempt $i)"
+              exit 0
+            fi
+            echo "Waiting for PostgreSQL to be ready for DDL... (attempt $i/60)"
+            sleep 1
+          done
+          echo "ERROR: PostgreSQL not ready for DDL after 60s"
+          exit 1
         env:
-          DATABASE_URL: postgresql://test:test@localhost:5432/test_ledger
+          PGPASSWORD: test
 
       - name: Run database migrations (autocommit for ALTER TYPE)
-        run: npx tsx scripts/appliquer-migrations-autocommit.ts
+        shell: bash
+        run: |
+          MIG_EXIT=0
+          npx tsx scripts/appliquer-migrations-autocommit.ts > /tmp/integ-out.txt 2>&1 || MIG_EXIT=$?
+          {
+            echo "## 📦 Migrations output (code $MIG_EXIT — last 60 lines)"
+            echo '```'
+            tail -n 60 /tmp/integ-out.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/integ-out.txt
+          # Annotate last 60 lines unconditionally (visible without auth)
+          tail -n 60 /tmp/integ-out.txt | while IFS= read -r line; do
+            safe=$(printf '%s' "$line" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400)
+            echo "::notice title=migrations-tail::$safe"
+          done
+          # Extended grep (post-migration keywords)
+          grep -nEi "ERROR|FATAL|failed|kill|exited|SIGKILL|SIGTERM|timeout|exception|constraint|foreign key|duplicate|deadlock" /tmp/integ-out.txt | head -40 | while IFS= read -r line; do
+            safe=$(printf '%s' "$line" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400)
+            echo "::warning title=migrations-err::$safe"
+          done
+          exit $MIG_EXIT
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test_ledger
 

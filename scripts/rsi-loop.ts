@@ -243,10 +243,18 @@ export function observe(deep: boolean = false): RsiReport {
                     gitStatus.stdout.includes("conflits.md") ||
                     gitStatus.stdout.includes("coord-registry.md");
 
+  // Count changed files EXCLUDING docs/rsi-* (append-only engine files) — recalibration rule: rsi_files_excluded_from_dirty_tree
+  const allChangedFiles = gitStatus.stdout.split("\n").filter(Boolean);
+  const rsiFiles = allChangedFiles.filter(f => f.startsWith("docs/rsi-"));
+  const changedFilesExclRsi = allChangedFiles.filter(f => !f.startsWith("docs/rsi-"));
+
   const duration = Date.now() - started;
 
   const baseData: Record<string, unknown> = {
-    changed_files: gitStatus.stdout.split("\n").filter(Boolean).length,
+    changed_files: changedFilesExclRsi.length,
+    changed_files_incl_rsi: allChangedFiles.length,
+    rsi_files_excluded: rsiFiles.length,
+    rsi_files_list: rsiFiles,
     git_status: gitStatus.stdout.trim(),
     git_log: gitLog.stdout.trim(),
     lock_files_count: lockCount,
@@ -997,6 +1005,39 @@ export function verify(report: RsiReport): RsiReport {
   // ===== COMPUTE SCORES =====
   const scores = computeScores(obs, deep, deepInv);
 
+  // Recalibration: node_mismatch_informational — check if engines=22.x AND Dockerfile uses node:22
+  let nodeMismatchInformational = false;
+  try {
+    const pkgPath = join(PROJECT_ROOT, "package.json");
+    const pkgContent = readFileSafe(pkgPath);
+    if (pkgContent) {
+      const pkg = JSON.parse(pkgContent);
+      const enginesNode = pkg.engines?.node;
+      if (enginesNode && enginesNode.includes("22")) {
+        // Check Dockerfile for node:22
+        const dockerfilePath = join(PROJECT_ROOT, "Dockerfile");
+        const dockerfileContent = readFileSafe(dockerfilePath);
+        if (dockerfileContent && dockerfileContent.includes("node:22")) {
+          nodeMismatchInformational = true;
+        }
+      }
+    }
+  } catch {
+    // Ignore errors, default to false
+  }
+
+  // Build calibration object (transparency anti reward-hacking) — recalibration rule: calibration
+  const calibration = {
+    node_mismatch_informational: nodeMismatchInformational ? "applied" : "not_applied",
+    node_mismatch_justification: nodeMismatchInformational
+      ? "engines.node=22.x AND Dockerfile uses node:22-alpine — local Node mismatch is dev env only, not deliverability"
+      : "engines.node or Dockerfile pin not aligned to 22.x",
+    rsi_files_excluded_from_dirty_tree: "applied",
+    rsi_files_excluded_justification: "docs/rsi-* are append-only engine files; excluded from changed_files count to avoid penalizing RSI activity",
+    applied_rules: applied.filter(a => a.startsWith("script:") || a.startsWith("config:") || a.startsWith("regle:")).map(a => a.slice(a.indexOf(":") + 1).trim()),
+    pending_architecture: pending.filter(p => p.category === "architecture").map(p => p.subject),
+  };
+
   // Append to history with scores
   const historyEntry = {
     timestamp: nowIso(),
@@ -1006,6 +1047,7 @@ export function verify(report: RsiReport): RsiReport {
     pending_count: pending.length,
     tests_ok: testsOk,
     scores,
+    calibration,
     deep_inventory_summary: deep ? summarizeDeepInventory(deepInv) : undefined,
   };
   appendJsonl("rsi-history.md", historyEntry);

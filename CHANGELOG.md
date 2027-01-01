@@ -40,7 +40,9 @@ Vague 1 « Noyau Vital » + jalons de documentation du 2027-01-01.
   Postgres seul > Redis/BullMQ/NATS) et **ADR 0005** (périmètre Section 1
   de `a-faire.txt` : Vague 1 « Noyau Vital »).
 - **Environnement démo isolé** : `docker-compose.demo.yml` (db, migrate, app, seed-demo, cron ; placeholders secrets, DEMO_MODE, volumes/network isolés) + `docs/guide-demo.md` (runbook ≤3 clics/parcours R22 UX : vitrine, inscription, don, admin).
-- **Drill restauration backup** : `docs/runbooks/backup-restore-test.md` (pg_dump → container jetable → pg_restore → vérifs <20min, journal drill) + `scripts/drill-restauration.mjs` (automatisation cross-platform, mode manuel, exit codes).
+- **Drill restauration réel documenté** : `docs/runbooks/backup-restore-test.md` journal drill complété (Docker indisponible sur poste actuel → procédure manuelle pas-à-pas générée par `scripts/drill-restauration.mjs` mode manuel, journal §3 rempli, commandes exactes, pré-requis pour lever le blocage sur CI/VPS avec Docker) + `scripts/drill-restauration.mjs` (automatisation cross-platform, mode manuel, exit codes).
+- **Audit sécurité dépendances** : `docs/audit-securite-dependances.md` (13 moderate vulns transitives/dev, 0 high/critical, gate CI `npm audit --audit-level=high` PASS, recommandations supply-chain : Dependabot, workflow audit hebdo, Socket.dev, licences).
+- **Reset quotas SAV mensuel (cron)** : `src/lib/sav-quota-reset.ts` (helper pur testable, 28 tests) + `src/scripts/reset-quotas-sav.ts` (script cron 1er du mois 00:00, fenêtre mois précédent, log JSON structuré) + Dockerfile cron entry (`0 0 1 * *`) + `src/lib/sav-quota-reset.test.ts` (28 tests PASS).
 - **Monitoring déployable** : `docker-compose.monitoring.yml` (Prometheus/Grafana/Alertmanager/Node Exporter/Postgres Exporter/cAdvisor/Blackbox) + `monitoring/` configs corrigées (alerting-rules uniques, inhibition rules, file_sd clients) + `docs/runbooks/monitoring-deploiement.md` (pas-à-pas, test alerte, maintenance).
 - **Tests de charge k6** : `loadtests/` (vitrine p95<500ms, API p95<300ms, login p95<400ms) + `docs/runbooks/load-testing.md` (prérequis, calibration, CI GitHub/GitLab).
 

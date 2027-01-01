@@ -115,6 +115,7 @@ vi.mock("@/db", () => {
 import { db } from "@/db";
 import {
   creerEcriture,
+  creerEcritureProrata,
   validerEcriture,
   getEcriture,
   getEcrituresByOrigine,
@@ -126,7 +127,8 @@ import {
   creerEcritureDepuisDon,
   creerEcritureDepuisMouvement,
 } from "./ledger";
-import type { CreerEcritureParams } from "./ledger";
+import type { CreerEcritureParams, CreerEcritureProrataParams } from "./ledger";
+import { calculerProrataJournalier, calculerProrataMensuel } from "./prorata";
 
 const dbMock = db as unknown as {
   select: ReturnType<typeof vi.fn>;
@@ -1214,5 +1216,170 @@ describe("Intégration : flux complet paiement -> écriture -> validation -> sol
     const solde = await getSoldeCompte(compteBanque);
     expect(solde.soldeDebit).toBe(20000);
     expect(solde.soldeNet).toBe(20000);
+  });
+});
+
+// ============================================================================
+// TESTS : creerEcritureProrata
+// ============================================================================
+
+describe("creerEcritureProrata", () => {
+  type LigneValeurInsert = {
+    compteId: string;
+    sens: string;
+    montant: string;
+    ordre: number;
+  };
+
+  const paramsBase: CreerEcritureProrataParams = {
+    montantTotal: 30000, // 300 € en centimes
+    dateDebut: "2024-01-15",
+    dateFin: "2024-02-15",
+    mode: "mensuel",
+    compteDebitId: "compte-1",
+    compteCreditId: "compte-2",
+    reference: "PRORATA-2024-001",
+    libelle: "Prorata janvier-février",
+    journal: "VENTES",
+    origineType: "manuel",
+    origineId: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+  };
+
+  // Installe les mocks db pour N créations (N écritures + N séries de lignes)
+  // : par sous-période, 1 select (comptes actifs trouvés) puis 1 select
+  // (référence libre), puis 1 insert (écriture) et 1 insert (lignes).
+  function setupMocks(ids: string[]) {
+    const valeursInserts: Array<Record<string, unknown>> = [];
+    let insertCall = 0;
+    dbMock.insert.mockImplementation(() => {
+      const index = insertCall++;
+      const chain = {
+        insert: vi.fn().mockReturnThis(),
+        values: vi.fn((v: unknown) => {
+          valeursInserts.push(v as Record<string, unknown>);
+          return chain;
+        }),
+        returning: vi.fn().mockResolvedValue(index % 2 === 0 ? [{ id: ids[index / 2] }] : []),
+      };
+      return chain;
+    });
+    const selects: unknown[][] = [];
+    for (let i = 0; i < ids.length; i++) {
+      selects.push([{ id: "compte-1" }, { id: "compte-2" }]); // comptes actifs
+      selects.push([]); // aucune référence existante
+    }
+    dbMock.__setSelectResults(selects);
+    return valeursInserts;
+  }
+
+  it("échec : montantTotal non entier ou non strictement positif", async () => {
+    await expect(creerEcritureProrata({ ...paramsBase, montantTotal: 100.5 })).rejects.toThrow(
+      "montantTotal doit être un entier strictement positif (centimes)"
+    );
+    await expect(creerEcritureProrata({ ...paramsBase, montantTotal: 0 })).rejects.toThrow(
+      "montantTotal doit être un entier strictement positif (centimes)"
+    );
+  });
+
+  it("échec : dateFin doit être postérieure à dateDebut", async () => {
+    await expect(creerEcritureProrata({ ...paramsBase, dateFin: "2024-01-15" })).rejects.toThrow(
+      "doit contenir au moins un jour"
+    );
+  });
+
+  it("échec : date au format invalide", async () => {
+    await expect(creerEcritureProrata({ ...paramsBase, dateDebut: "2024-1-15" })).rejects.toThrow(
+      'Format de date invalide : "2024-1-15" (attendu AAAA-MM-JJ)'
+    );
+  });
+
+  it("échec : mode invalide", async () => {
+    const paramsModeInvalide = {
+      ...paramsBase,
+      mode: "trimestriel" as unknown as CreerEcritureProrataParams["mode"],
+    };
+    await expect(creerEcritureProrata(paramsModeInvalide)).rejects.toThrow(
+      'Mode invalide : "trimestriel". Attendu : journalier | mensuel | annuel'
+    );
+  });
+
+  it("échec : compte introuvable ou inactif", async () => {
+    dbMock.__setSelectResults([[{ id: "compte-1" }]]);
+    await expect(creerEcritureProrata(paramsBase)).rejects.toThrow(
+      "Comptes introuvables ou inactifs : compte-2"
+    );
+  });
+
+  it("échec : première écriture a une référence déjà utilisée", async () => {
+    dbMock.__setSelectResults([
+      [{ id: "compte-1" }, { id: "compte-2" }],
+      [{ id: "existante" }],
+    ]);
+    await expect(creerEcritureProrata(paramsBase)).rejects.toThrow(
+      'Une écriture avec la référence "PRORATA-2024-001_P0" existe déjà'
+    );
+  });
+
+  it("succès : mode mensuel → une écriture par sous-période (2 mois)", async () => {
+    const idsAttendus = ["ecriture-prorata-1", "ecriture-prorata-2"];
+    const valeursInserts = setupMocks(idsAttendus);
+
+    const ids = await creerEcritureProrata(paramsBase);
+
+    expect(ids).toEqual(idsAttendus);
+    expect(dbMock.insert).toHaveBeenCalledTimes(2 * idsAttendus.length);
+    // Références : suffixe _P{index}
+    expect(valeursInserts[0]?.reference).toBe("PRORATA-2024-001_P0");
+    expect(valeursInserts[2]?.reference).toBe("PRORATA-2024-001_P1");
+    // Montants = sous-périodes (somme = montantTotal)
+    const periodes = calculerProrataMensuel(300, "2024-01-15", "2024-02-15");
+    expect(periodes).toHaveLength(2);
+    let sommeCentimes = 0;
+    for (let i = 0; i < periodes.length; i++) {
+      const centimesAttendus = Math.round(periodes[i].montant * 100);
+      sommeCentimes += centimesAttendus;
+      const lignes = valeursInserts[2 * i + 1] as unknown as LigneValeurInsert[];
+      expect(lignes).toHaveLength(2);
+      expect(lignes[0]?.compteId).toBe("compte-1");
+      expect(lignes[0]?.sens).toBe("DEBIT");
+      expect(lignes[0]?.montant).toBe(String(centimesAttendus));
+      expect(lignes[1]?.compteId).toBe("compte-2");
+      expect(lignes[1]?.sens).toBe("CREDIT");
+      expect(lignes[1]?.montant).toBe(String(centimesAttendus));
+    }
+    expect(sommeCentimes).toBe(30000);
+  });
+
+  it("succès : mode journalier → une écriture par jour (3 jours)", async () => {
+    const paramsJournalier: CreerEcritureProrataParams = {
+      ...paramsBase,
+      mode: "journalier",
+      dateDebut: "2024-01-01",
+      dateFin: "2024-01-04",
+      montantTotal: 10000, // 100 € en centimes
+    };
+    const idsAttendus = [
+      "ecriture-journalier-1",
+      "ecriture-journalier-2",
+      "ecriture-journalier-3",
+    ];
+    const valeursInserts = setupMocks(idsAttendus);
+
+    const ids = await creerEcritureProrata(paramsJournalier);
+
+    expect(ids).toEqual(idsAttendus);
+    expect(dbMock.insert).toHaveBeenCalledTimes(2 * idsAttendus.length);
+    const periodes = calculerProrataJournalier(100, "2024-01-01", "2024-01-04");
+    expect(periodes).toHaveLength(3);
+    let sommeCentimes = 0;
+    for (let i = 0; i < periodes.length; i++) {
+      const centimesAttendus = Math.round(periodes[i].montant * 100);
+      sommeCentimes += centimesAttendus;
+      expect(valeursInserts[2 * i]?.reference).toBe(`PRORATA-2024-001_P${i}`);
+      const lignes = valeursInserts[2 * i + 1] as unknown as LigneValeurInsert[];
+      expect(lignes[0]?.montant).toBe(String(centimesAttendus));
+      expect(lignes[1]?.montant).toBe(String(centimesAttendus));
+    }
+    expect(sommeCentimes).toBe(10000);
   });
 });

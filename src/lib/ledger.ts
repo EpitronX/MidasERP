@@ -25,6 +25,13 @@ import {
   utilisateurs,
 } from "@/db/schema-metier";
 import { eq, and, gte, lte, sum, sql, desc } from "drizzle-orm";
+import {
+  calculerProrataAnnuelle,
+  calculerProrataJournalier,
+  calculerProrataMensuel,
+  type ModeProrata,
+  type PeriodeProrata,
+} from "./prorata";
 
 // Types d'entrée (d'après la spécification)
 export type LigneEcritureInput = {
@@ -196,6 +203,112 @@ export async function creerEcriture(params: CreerEcritureParams): Promise<string
   );
 
   return ecriture.id;
+}
+
+// ---------------------------------------------------------------------------
+// CRÉATION D'ÉCRITES PRORATA (répartition d'un montant total)
+// ---------------------------------------------------------------------------
+
+export type CreerEcritureProrataParams = {
+  montantTotal: number; // en centimes (entier strictement positif)
+  dateDebut: string; // AAAA-MM-JJ
+  dateFin: string; // AAAA-MM-JJ (exclue de la période)
+  mode: ModeProrata; // "journalier" | "mensuel" | "annuel"
+  compteDebitId: string; // compte du débit (1ère ligne)
+  compteCreditId: string; // compte du crédit (2ème ligne)
+  reference: string;
+  libelle: string;
+  journal: "VENTES" | "ACHATS" | "BANQUE" | "OD";
+  origineType: "paiement" | "cotisation" | "don" | "mouvement" | "manuel";
+  origineId: string;
+};
+
+function validerModeProrata(mode: ModeProrata): void {
+  if (mode !== "journalier" && mode !== "mensuel" && mode !== "annuel") {
+    throw new Error(`Mode invalide : "${mode}". Attendu : journalier | mensuel | annuel`);
+  }
+}
+
+/**
+ * Calcule les sous-périodes d'un événement unique selon le mode
+ * ("journalier" : une sous-période par jour ; "mensuel" : une par mois ;
+ * "annuel" : une par année). Les helpers de `prorata.ts` attendent le
+ * montantTotal en € (unités) ; on le convertit depuis les centimes.
+ */
+function periodesProrataPourMode(
+  mode: ModeProrata,
+  montantTotalCentimes: number,
+  dateDebut: string,
+  dateFin: string,
+): PeriodeProrata[] {
+  const montantTotalEuros = montantTotalCentimes / 100;
+  switch (mode) {
+    case "journalier":
+      return calculerProrataJournalier(montantTotalEuros, dateDebut, dateFin);
+    case "mensuel":
+      return calculerProrataMensuel(montantTotalEuros, dateDebut, dateFin);
+    case "annuel":
+      return calculerProrataAnnuelle(montantTotalEuros, dateDebut, dateFin);
+  }
+}
+
+/**
+ * Crée les écritures ledger équilibrées pour un événement proratisé :
+ * le montant total est réparti sur les sous-périodes (journaux, mois ou
+ * années selon `mode`) ; chaque sous-période donne UNE écriture avec
+ * débit = crédit = montant de la sous-période.
+ *
+ * Les références des écritures enfant portent le suffixe `_P{index}`
+ * (ex. `FAC-001` → `FAC-001_P0`, `FAC-001_P1`...). La somme des montants
+ * de toutes les écritures = montantTotal (NF525).
+ *
+ * @param params Paramètres (montantTotal en centimes, période, mode,
+ * compteDébit/compteCrédit, référence, libellé, journal, origine)
+ * @returns IDs des écritures créées (une par sous-période)
+ * @throws Error si règles métier violées (montantTotal, mode, dates,
+ * journal, comptes, unicité de référence…)
+ */
+export async function creerEcritureProrata(
+  params: CreerEcritureProrataParams,
+): Promise<string[]> {
+  // Validations métier
+  if (!Number.isInteger(params.montantTotal) || params.montantTotal <= 0) {
+    throw new Error("montantTotal doit être un entier strictement positif (centimes)");
+  }
+  validerModeProrata(params.mode);
+
+  // Calcule les sous-périodes (les helpers valident le format des dates
+  // et la période non vide : dateFin doit être postérieure à dateDebut).
+  const periodes = periodesProrataPourMode(
+    params.mode,
+    params.montantTotal,
+    params.dateDebut,
+    params.dateFin,
+  );
+
+  // Une écriture équilibrée par sous-période :
+  // ligne 1 (débit) = montant de la sous-période sur le compte débit,
+  // ligne 2 (crédit) = même montant sur le compte crédit.
+  const ids: string[] = [];
+  for (let index = 0; index < periodes.length; index++) {
+    const periode = periodes[index];
+    const centimes = Math.round(periode.montant * 100); // centimes de la sous-période
+    const id = await creerEcriture({
+      reference: `${params.reference}_P${index}`,
+      libelle: `${params.libelle} — ${periode.periodeDebut}..${periode.periodeFin}`,
+      dateEcriture: periode.periodeDebut,
+      journal: params.journal,
+      origineType: params.origineType,
+      origineId: params.origineId,
+      lignes: [
+        { compteId: params.compteDebitId, sens: "DEBIT", montant: centimes, ordre: 1 },
+        { compteId: params.compteCreditId, sens: "CREDIT", montant: centimes, ordre: 2 },
+      ],
+    });
+    ids.push(id);
+  }
+
+  return ids;
 }
 
 // ---------------------------------------------------------------------------

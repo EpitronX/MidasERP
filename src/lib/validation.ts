@@ -802,6 +802,44 @@ export const listEcrituresQuerySchema = z.object({
   offset: z.coerce.number().int().nonnegative().default(0),
 });
 
+// --- Création d'écritures prorata (POST /api/comptabilite/ecritures-prorata) ---
+
+// Mode de prorata : granularité des sous-périodes (jour, mois ou année).
+const modeProrataSchema = z.enum(["journalier", "mensuel", "annuel"]);
+
+// Corps de la route d'écritures prorata. `mode` et `modeProrata` sont deux
+// noms possibles pour la même valeur : au moins un est requis, et s'ils
+// sont tous les deux présents ils doivent être identiques.
+export const creerEcritureProrataSchema = z
+  .object({
+    montantTotal: z
+      .number()
+      .int()
+      .positive("montantTotal doit être un entier strictement positif (centimes)"),
+    dateDebut: dateSchema,
+    dateFin: dateSchema,
+    mode: modeProrataSchema.optional(),
+    compteDebitId: z.string().uuid("Compte débit requis (uuid)"),
+    compteCreditId: z.string().uuid("Compte crédit requis (uuid)"),
+    reference: z.string().min(1).max(100),
+    libelle: z.string().min(1).max(500),
+    journal: z.enum(["VENTES", "ACHATS", "BANQUE", "OD"]),
+    origineType: z.enum(["paiement", "cotisation", "don", "mouvement", "manuel"]),
+    origineId: z.string().uuid(),
+    modeProrata: modeProrataSchema.optional(),
+  })
+  .refine(
+    (donnees) => donnees.mode !== undefined || donnees.modeProrata !== undefined,
+    { message: "mode ou modeProrata est requis (journalier | mensuel | annuel)" },
+  )
+  .refine(
+    (donnees) =>
+      donnees.mode === undefined ||
+      donnees.modeProrata === undefined ||
+      donnees.mode === donnees.modeProrata,
+    { message: "mode et modeProrata doivent être identiques" },
+  );
+
 // --- Lecture de corps JSON bornée (T-063) -------------------------------
 // Borne appliquée AVANT parse (P1-C15/ReDoS) : même garde-fou que
 // lireCorpsJson (src/lib/limiteur-api-publique.ts, dédié à l'API publique),

@@ -19,7 +19,17 @@ export default async function globalSetup() {
     throw new Error("SESSION_SECRET doit être défini pour lancer les tests Playwright.");
   }
 
-  execSync("npx drizzle-kit migrate", { stdio: "inherit" });
+  // Attendre que la base soit prête (GitHub Actions : le service postgres peut
+  // passer le health check sans être tout à fait prêt pour les connexions).
+  for (let i = 0; i < 30; i++) {
+    try {
+      execSync("npx drizzle-kit migrate", { stdio: "inherit" });
+      break;
+    } catch {
+      if (i === 29) throw new Error("Base de données non prête après 30 tentatives");
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
 
   const motDePasseHash = hasherMotDePasse(ADMIN_MOT_DE_PASSE);
   const [existant] = await db

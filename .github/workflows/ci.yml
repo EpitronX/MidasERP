@@ -58,7 +58,18 @@ jobs:
       - run: npm run build
       # Tests de non-régression sur les parcours métiers critiques
       # (connexion, événement, vente de billet) : voir e2e/.
-      - run: npm run test:e2e
+      - name: Run npm run test:e2e (diagnostic public)
+        shell: bash
+        run: |
+          npm run test:e2e > /tmp/e2e-out.txt 2>&1; E2E_EXIT=$?
+          {
+            echo "## 🎭 Sortie tests e2e (code $E2E_EXIT — derniers 80 Ko)"
+            echo '```'
+            tail -c 80000 /tmp/e2e-out.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/e2e-out.txt
+          exit $E2E_EXIT
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

@@ -67,7 +67,7 @@ Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Dr
 | R5  | QCM OBLIGATOIRE                  | Si ambiguïté → 1 question cliquable via outil `question`             |
 | R6  | VALIDATION QA APRÈS CHAQUE ÉTAPE | lint → test → tsc → build                                            |
 | R7  | SÉQUENTIEL ONLY                  | 1 tâche = 1 agent = validation = étape suivante                      |
-| R8  | BRANCHE                          | `phase-2-conception-design` (jamais `main` directement)              |
+| R8  | BRANCHE                          | Décision opérateur (2026-12-31, réitérée 2027-01-01) : main EST la branche de travail autorisée (commit/push/pull directs) ; phase-2-conception-design = historique (mergée e81e513). AUCUN agent ne switch de branche ni ne pousse ailleurs sans décision COORD1 explicite |
 | R9  | COMMANDES WINDOWS                | `npm.cmd` / `npx.cmd` uniquement                                     |
 | R10 | ZERO QUESTIONS UTILISATEUR       | Sauf QCM obligatoire via outil `question`                            |
 | R11 | CALIBRATION TECHNICIENS          | 1 fichier/module par appel task                                      |
@@ -81,6 +81,7 @@ Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Dr
 | R19 | RECHERCHE EN LIGNE OBLIGATOIRE | Toute RSI doit être étayée par recherche en ligne — chaque passe RSI cite ses sources (axes : méthodologies RSI/auto-amélioration, production-readiness SaaS, Next.js/Docker/CI-CD, sécurité multi-tenant, billing/licence SaaS, estimation projet) ; synthèses dans docs/rsi-recherches/ |
 | R20 | RSI EN COUCHES | Protocole RSI en couches : fichier par fichier (src/+scripts/+drizzle exhaustif, par vagues) → fonctionnalité par fonctionnalité → module par module → RSI global MidasERP → RSI des bootstraps. Chaque couche s'appuie sur la précédente + recherche en ligne |
 | R21 | DIMENSION TEMPORELLE TÂCHES | coord-tasks porte Taille (S/M/L), Heures prévues/réelles, Début/Fin, ETA cumulées, Méthode (analogique/PERT) — migration effectuée 2027-01-01 (cf. docs/coord-protocol.md §9 et docs/estimation-methodologie.md) |
+| R22 | USER FLOW OPTIMISATION | Toute interface/composant/fonctionnalité applique la charte UX (docs/charte-ux-userflow.md) : chemin le plus court (Happy Path, clics/écrans évalués AVANT code), Loi de Hick (champs strictement nécessaires, options avancées repliables), validation inline temps réel sans impasse ni perte de saisie, raccourcis/modales/actions groupées |
 
 ## État RSI (2026-12-31 — POST VAGUES B/C)
 

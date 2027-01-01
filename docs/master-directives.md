@@ -685,3 +685,38 @@ Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maint
 **Daemons coordination** : lancés via terminaux manuels (`npx.cmd tsx scripts/coord-polling.ts` + `npx.cmd tsx scripts/coord-automation.ts`) ou `opencode run --standalone` — **jamais** `automation.create` avec `action.type: "code"` + `spawn` (runtime sandboxé).
 
 ---
+
+## Directive opérateur 2027-01-01 (n°4) — UX User Flow
+
+**Contexte** : Incident de branche (switch non autorisé `main` → `phase-2-conception-design`, commit UX poussé sur branche historique). Récupération `main` (HEAD ea4f35c+), restauration AGENTS.md (R18-R21, Nemotron, 948 tests), ajout R22 + mise à jour R8, restauration `docs/charte-ux-userflow.md`.
+
+### 4 règles absolues (verbatim)
+
+1. **Chemin le plus court (Happy Path)** : clics/écrans évalués **AVANT** code — toute interface doit permettre d'atteindre l'objectif principal en un minimum d'étapes, sans détour.
+2. **Loi de Hick** : champs **strictement nécessaires** en vue ; options avancées **repliables** (progressive disclosure) — réduire la charge cognitive, pas la fonctionnalité.
+3. **Validation inline temps réel** : retour immédiat sans impasse ni perte de saisie — erreur = correction sur place, jamais redirection vers page d'erreur.
+4. **Raccourcis / modales / actions groupées** : opérations fréquentes accessibles sans navigation (Ctrl/Cmd+K, clic droit, bulk actions) — regrouper ce qui va ensemble.
+
+**Référence** : `docs/charte-ux-userflow.md` (charte complète, métriques, exemples, checklists).
+
+---
+
+## Réponses opérateur QCM #4 (2027-01-01)
+
+### (i) Clés réelles (Stripe, DeepL, Brevo, age/S3)
+**AUCUNE fournie** → tests vraies clés en liste « attente opérateur » (traçabilité : `docs/livraison-checklist-operateur.md` § Clés). Intégrations optionnelles restent en dégradation silencieuse.
+
+### (ii) Déploiement serveur
+**L'OPÉRATEUR déploie lui-même** — préparer repo (tag, rapport, runbook à jour, checklist). Aucune action de déploiement par agents.
+
+### (iii) Acceptation R18 (100 %)
+**100 % du PÉRIMÈTRE AUTONOME = livrable** ; items opérateur **exclus du dénominateur** + tracés dans une checklist « attentes opérateur » (`docs/livraison-checklist-operateur.md` à créer) :
+- Clés Stripe / Brevo / DeepL / age-S3
+- Validation grilles tarifaires 3 segments (`auto_entrepreneur`, `comedy_club`, `autre` — réplique association en place) + plafonds SAV (cf. `docs/sav-modele-operatoire.md` §3)
+- Accord gérant Ça Geth'z pour tout connecteur externe
+- Déploiement VPS
+
+### (iv) Grilles / provisionnelles SAV
+**Provisoires maintenus** jusqu'à validation opérateur (seed 20 paliers = 5×4 en place, réplique association).
+
+---

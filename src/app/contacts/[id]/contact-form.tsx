@@ -2,11 +2,12 @@
 
 import type { InferSelectModel } from "drizzle-orm";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import BoutonSuppression from "@/components/bouton-suppression";
 import type { contacts } from "@/db/schema-metier";
 import { suivreEvenementMetier } from "@/lib/openreplay";
 import type { CandidatEntreprise } from "@/lib/recherche-entreprises";
+import { normaliserTelephoneFR, getTypeTelephoneFR } from "@/lib/telephone-fr";
 
 type Contact = InferSelectModel<typeof contacts>;
 
@@ -29,6 +30,12 @@ export default function ContactForm({
   const [accepteEmails, setAccepteEmails] = useState(contact.accepteEmails);
   const [erreur, setErreur] = useState<string | null>(null);
   const [erreurRgpd, setErreurRgpd] = useState<string | null>(null);
+
+  // Validation téléphone France temps réel
+  const telephoneValidation = useMemo(() => normaliserTelephoneFR(telephone), [telephone]);
+  const telephoneValide = telephoneValidation.valide;
+  const telephoneType = telephoneValide ? getTypeTelephoneFR(telephone) : null;
+  const telephoneAffiche = telephoneValidation.national; // format lisible 0X XX XX XX XX
 
   const [candidats, setCandidats] = useState<CandidatEntreprise[]>([]);
   const [rechercheEnCours, setRechercheEnCours] = useState(false);
@@ -148,7 +155,24 @@ export default function ContactForm({
       </label>
       <label>
         Téléphone
-        <input value={telephone} onChange={(e) => setTelephone(e.target.value)} />
+        <input
+          value={telephone}
+          onChange={(e) => setTelephone(e.target.value)}
+          placeholder="06 12 34 56 78 ou +33 6 12 34 56 78"
+          aria-describedby={telephone ? "tel-feedback" : undefined}
+        />
+        {telephone && (
+          <p id="tel-feedback" role="status" style={{ fontSize: "0.85em", marginTop: "0.25rem" }}>
+            {telephoneValide ? (
+              <>
+                <span style={{ color: "#15803d" }}>✓ Valide</span>{" "}
+                ({telephoneType === "mobile" ? "Mobile" : "Fixe"}) — Format : {telephoneAffiche}
+              </>
+            ) : (
+              <span style={{ color: "#b91c1c" }}>{telephoneValidation.erreur || "Format invalide"}</span>
+            )}
+          </p>
+        )}
       </label>
       <label>
         SIRET

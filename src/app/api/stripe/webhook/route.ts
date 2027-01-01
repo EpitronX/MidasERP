@@ -9,7 +9,7 @@ import {
   modules,
   revenusAuteursModules,
 } from "@/db/schema";
-import { cotisations, dons, pagesPubliques } from "@/db/schema-metier";
+import { cotisations, dons, pagesPubliques, webhooksStripeTraites } from "@/db/schema-metier";
 import { calculerExpiration } from "@/lib/expiration-pages";
 import { obtenirStripe } from "@/lib/stripe";
 import { reserverBilletAvecGestionCapacite } from "@/lib/billetterie-anti-surreservation";
@@ -168,6 +168,29 @@ export async function POST(request: NextRequest) {
       { error: "Erreur webhook Stripe" },
       { status: 500 },
     );
+  }
+
+  // Idempotence : vérifier si l'event_id a déjà été traité
+  // (race condition possible : deux webhooks parallèles pour le même événement).
+  try {
+    await db.insert(webhooksStripeTraites).values({
+      eventId: evenement.id,
+      type: evenement.type,
+      payload: evenement.data.object as unknown as Record<string, unknown>,
+    });
+  } catch (err) {
+    // Code 23505 = violation de contrainte UNIQUE (event_id déjà présent).
+    // Dans ce cas, l'événement a déjà été traité par une requête concurrente :
+    // on répond 200 sans le retraiter.
+    if (
+      err instanceof Error &&
+      "code" in err &&
+      (err as { code?: string }).code === "23505"
+    ) {
+      return NextResponse.json({ received: true, duplicate: true });
+    }
+    // Autre erreur DB : on la laisse remonter (500).
+    throw err;
   }
 
   if (evenement.type === "checkout.session.completed") {

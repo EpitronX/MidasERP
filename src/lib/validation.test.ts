@@ -256,3 +256,63 @@ describe("idSchema (T-063)", () => {
     expect(idSchema.safeParse("").success).toBe(false);
   });
 });
+
+// P0 RSI ③a : la capacité d'événement (jauge anti-surréservation) doit être
+// exposée en validation (optionnelle, entière, >= 0, nullable).
+describe("evenementSchema — capacite (P0 anti-surréservation)", () => {
+  it("accepte un événement sans capacite (jauge non configurée)", () => {
+    const resultat = validerCorps(evenementSchema, {
+      nom: "Soirée",
+      date: "2027-01-15",
+    });
+    expect(resultat.succes).toBe(true);
+  });
+
+  it("accepte une capacite nulle (pas de limite)", () => {
+    const resultat = validerCorps(evenementSchema, {
+      nom: "Soirée",
+      date: "2027-01-15",
+      capacite: null,
+    });
+    expect(resultat.succes).toBe(true);
+  });
+
+  it("accepte une capacite entière positive", () => {
+    const resultat = validerCorps(evenementSchema, {
+      nom: "Soirée",
+      date: "2027-01-15",
+      capacite: 150,
+    });
+    expect(resultat.succes).toBe(true);
+  });
+
+  it("accepte une capacite à 0 (liste d'attente immédiate)", () => {
+    const resultat = validerCorps(evenementSchema, {
+      nom: "Soirée",
+      date: "2027-01-15",
+      capacite: 0,
+    });
+    expect(resultat.succes).toBe(true);
+  });
+
+  it("rejette une capacite négative", () => {
+    const resultat = validerCorps(evenementSchema, {
+      nom: "Soirée",
+      date: "2027-01-15",
+      capacite: -1,
+    });
+    expect(resultat.succes).toBe(false);
+    if (!resultat.succes) {
+      expect(resultat.erreur).toContain("négative");
+    }
+  });
+
+  it("rejette une capacite décimale", () => {
+    const resultat = validerCorps(evenementSchema, {
+      nom: "Soirée",
+      date: "2027-01-15",
+      capacite: 10.5,
+    });
+    expect(resultat.succes).toBe(false);
+  });
+});

@@ -72,6 +72,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       archive: d.archive,
       communicationLancee: d.communicationLancee,
       communicationForcee: d.communicationForcee,
+      capacite: d.capacite,
       responsableId: d.responsableId,
     },
     clauseResponsable(session, evenements.responsableId),

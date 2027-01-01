@@ -2,8 +2,9 @@ import { count, desc } from "drizzle-orm";
 import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { billets } from "@/db/schema-metier";
+import { consignerAudit } from "@/lib/audit";
 import { verifierDroit } from "@/lib/autorisation";
-import { creerAvecAudit } from "@/lib/ecriture-auditee";
+import { reserverBilletAvecGestionCapacite } from "@/lib/billetterie-anti-surreservation";
 import { lirePagination } from "@/lib/pagination";
 import { notifier } from "@/lib/push";
 import { billetSchema, lireCorps, validerCorps } from "@/lib/validation";
@@ -52,22 +53,42 @@ async function postBillet(request: NextRequest) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
-  const cree = await creerAvecAudit(request, billets, "billets", {
+  const reservation = await reserverBilletAvecGestionCapacite({
     evenementId: validation.donnees.evenementId,
     contactId: validation.donnees.contactId ?? null,
-    prix: validation.donnees.prix.toString(),
+    prix: validation.donnees.prix,
     source: validation.donnees.source ?? null,
   });
 
+  if (!reservation) {
+    return NextResponse.json({ error: "Événement introuvable" }, { status: 404 });
+  }
+
+  const cree = reservation.billet;
+
+  await consignerAudit(db, request, {
+    action: "creation",
+    table: "billets",
+    entiteId: cree.id,
+    apres: cree,
+  });
+
   await notifier("billetterie", {
-    titre: "Nouveau billet vendu",
-    corps: `Billet à ${cree.prix} € enregistré.`,
+    titre: reservation.misEnListeAttente
+      ? "Nouveau billet en liste d'attente"
+      : "Nouveau billet vendu",
+    corps: reservation.misEnListeAttente
+      ? `Billet à ${cree.prix} € enregistré en liste d'attente (rang ${cree.rangListeAttente ?? "?"}).`
+      : `Billet à ${cree.prix} € enregistré.`,
     url: `/billets/${cree.id}`,
   });
 
   await declencherWebhook("billets.cree", cree);
 
-  return NextResponse.json(cree, { status: 201 });
+  return NextResponse.json(
+    { ...cree, misEnListeAttente: reservation.misEnListeAttente },
+    { status: 201 },
+  );
 }
 
 export const POST = avecIdempotence(postBillet, { requis: true });

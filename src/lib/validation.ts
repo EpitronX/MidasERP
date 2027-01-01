@@ -42,6 +42,14 @@ export const evenementSchema = z.object({
   nom: z.string().trim().min(1, "Le nom est requis").max(200),
   date: dateSchema,
   lieuId: z.string().uuid().nullable().optional(),
+  // Jauge de réservation (anti-surréservation billetterie) : NULL/absent =
+  // aucune limite de capacité.
+  capacite: z
+    .number()
+    .int("La capacité doit être un nombre entier")
+    .min(0, "La capacité ne peut pas être négative")
+    .nullable()
+    .optional(),
   // Sécurité granulaire (RLS) : gestionnaire responsable de cet événement,
   // voir src/lib/rls.ts. NULL/absent = pas encore assigné.
   responsableId: z.string().uuid().nullable().optional(),

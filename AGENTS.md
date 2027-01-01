@@ -77,6 +77,7 @@ Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Dr
 | R15 | NETTOYAGE PRÉALABLE              | Fichiers coordination (NUL/conflits) nettoyés avant toute validation |
 | R16 | LOCKS ORPHELINS = DETTE          | Purgés avant tout push                                               |
 | R17 | BOOTSTRAP = CONTRAT              | Bootstrap COORD1 respecté scrupuleusement (contrat vivant)           |
+| R22 | USER FLOW OPTIMISATION | Toute interface/composant/fonctionnalité applique la charte UX (docs/charte-ux-userflow.md) : chemin le plus court (Happy Path, clics/écrans évalués AVANT code), Loi de Hick (champs strictement nécessaires, options avancées repliables), validation inline temps réel sans impasse ni perte de saisie, raccourcis/modales/actions groupées |
 
 ## État final RSI (2026-12-31 — POST RSI FINAL)
 

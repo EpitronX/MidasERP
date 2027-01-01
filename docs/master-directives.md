@@ -441,3 +441,18 @@ Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maint
 4. Ajouter tâche `nettoyer-horodatages-non-utc` (appel script dédié)
 
 **Validation** : Après correction, relancer automation daemon → vérifier logs : "purged: 51", "locks purged: 6", "registry entries: 6".
+
+---
+
+## Directive opérateur 2027-01-01 (n°4) — UX User Flow
+
+**Directive verbatim** :
+> « Lorsque tu conçois ou modifies une interface, un composant ou une fonctionnalité de cet ERP, intègre systématiquement l'optimisation du chemin utilisateur (User Flow) selon les règles suivantes :
+> 1. **Réduction des clics et des écrans** : Privilégie toujours le chemin le plus court (Happy Path) pour accomplir une tâche métier (ex. : modales d'édition rapide, actions groupées, raccourcis clavier, auto-complétion) afin d'éviter les changements de page inutiles.
+> 2. **Évaluation de la complexité** : Avant de proposer le code d'un parcours, précise brièvement le nombre de clics et d'écrans requis pour finaliser l'action, et signale si une étape peut être fusionnée ou automatisée.
+> 3. **Limitation de la charge cognitive (Loi de Hick)** : N'affiche à l'écran que les champs et boutons strictement nécessaires à l'étape en cours ; masque les options avancées ou secondaires dans des menus repliables.
+> 4. **Prévention des impasses** : Gère les cas d'erreur en ligne (validation en temps réel des formulaires) sans réinitialiser la saisie ni forcer un retour en arrière. »
+
+**Guide d'application** : `docs/charte-ux-userflow.md` (exemples par module, métrique clics/écrans ≤ 3 pour actions fréquentes, synergie §23 roadmap, intégration RSI couches R20).
+
+**Application par les COORDN enfants** : B1 (src/), B2 (coord-tasks/roadmap), B3 (adr/CHANGELOG/rsi-checklist) — via prompt direct + gravée R22 dans AGENTS.md.

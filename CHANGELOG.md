@@ -44,7 +44,16 @@ Vague 1 « Noyau Vital » + jalons de documentation du 2027-01-01.
 - **Audit sécurité dépendances** : `docs/audit-securite-dependances.md` (13 moderate vulns transitives/dev, 0 high/critical, gate CI `npm audit --audit-level=high` PASS, recommandations supply-chain : Dependabot, workflow audit hebdo, Socket.dev, licences).
 - **Reset quotas SAV mensuel (cron)** : `src/lib/sav-quota-reset.ts` (helper pur testable, 28 tests) + `src/scripts/reset-quotas-sav.ts` (script cron 1er du mois 00:00, fenêtre mois précédent, log JSON structuré) + Dockerfile cron entry (`0 0 1 * *`) + `src/lib/sav-quota-reset.test.ts` (28 tests PASS).
 - **Monitoring déployable** : `docker-compose.monitoring.yml` (Prometheus/Grafana/Alertmanager/Node Exporter/Postgres Exporter/cAdvisor/Blackbox) + `monitoring/` configs corrigées (alerting-rules uniques, inhibition rules, file_sd clients) + `docs/runbooks/monitoring-deploiement.md` (pas-à-pas, test alerte, maintenance).
-- **Tests de charge k6** : `loadtests/` (vitrine p95<500ms, API p95<300ms, login p95<400ms) + `docs/runbooks/load-testing.md` (prérequis, calibration, CI GitHub/GitLab).
+- **Tests de charge k6 — baseline locale documentée** : `loadtests/`
+  (vitrine, API publique, login) + `docs/runbooks/load-testing.md`.
+  - Baseline locale : Docker indisponible sur le poste d'exécution →
+    procédure VPS pas-à-pas documentée (§11 du runbook) avec commandes
+    exactes, prérequis et capture des résultats.
+  - Scripts k6 prêts : vitrine (p95 < 500 ms), API publique (p95 < 300 ms,
+    nécessite un jeton Ed25519 réel), login (p95 < 400 ms, mot de passe
+    seed-demo).
+  - Seuils go-live documentés : p95 vitrine < 500 ms, API < 300 ms, login
+    < 400 ms, 0 erreur 5xx, taux d'erreur < 1 %.
 
 ### Modifié
 

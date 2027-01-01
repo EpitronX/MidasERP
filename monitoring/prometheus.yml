@@ -1,0 +1,157 @@
+# Configuration Prometheus — MidasERP
+#
+# Fichier monté dans le conteneur prometheus à /etc/prometheus/prometheus.yml
+# Rechargement à chaud : POST http://prometheus:9090/-/reload
+# Validation : promtool check config monitoring/prometheus.yml
+#
+# Jobs de scrape :
+#   - app            : métriques applicatives Next.js (port 3000/metrics)
+#   - node           : node-exporter (hôte)
+#   - postgres       : postgres-exporter (base de données)
+#   - cadvisor       : métriques conteneurs (Docker)
+#   - traefik        : métriques Traefik (port 8080/metrics)
+#   - blackbox       : probes HTTP /api/health (via blackbox_exporter)
+#   - alertmanager   : auto-surveillance Alertmanager
+#   - unleash        : métriques Unleash (feature flags)
+#   - glitchtip      : métriques GlitchTip (erreurs)
+
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+  external_labels:
+    environment: 'production'
+    project: 'midaserp'
+
+# Règles d'alerte (fichier séparé, monté à /etc/prometheus/rules/)
+rule_files:
+  - "rules/*.yml"
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+scrape_configs:
+  # ------------------------------------------------------------------
+  # Application MidasERP (registre + clients) — métriques /metrics
+  # ------------------------------------------------------------------
+  - job_name: 'app'
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+    scrape_timeout: 10s
+    # Découverte via labels Docker : traefik.enable=true + label personnalisé
+    # midaserp.metrics=true (à ajouter sur les services app dans docker-compose.yml / prod)
+    # Pour l'instant, configuration statique des cibles connues
+    static_configs:
+      - targets: ['host.docker.internal:3000']  # Registre central
+        labels:
+          instance: 'registre'
+          environment: 'production'
+      # Les conteneurs clients seront ajoutés dynamiquement via docker_sd_config
+      # ou provisionnés par scripts/provisionner-client.sh
+    # Alternative : docker_sd_config (nécessite accès à docker.sock)
+    # docker_sd_configs:
+    #   - host: unix:///var/run/docker.sock
+    #     filters:
+    #       - name: label
+    #         values: ['midaserp.metrics=true']
+
+  # ------------------------------------------------------------------
+  # Node Exporter — métriques hôte (CPU, RAM, disque, réseau)
+  # ------------------------------------------------------------------
+  - job_name: 'node'
+    static_configs:
+      - targets: ['node-exporter:9100']
+        labels:
+          instance: 'host'
+
+  # ------------------------------------------------------------------
+  # Postgres Exporter — métriques PostgreSQL
+  # ------------------------------------------------------------------
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+        labels:
+          instance: 'registre-db'
+          datname: 'midaserp'
+    # Pour les bases clients : provisionner des targets additionnelles
+    # via file_sd_config ou service discovery
+
+  # ------------------------------------------------------------------
+  # cAdvisor — métriques conteneurs (CPU, RAM, réseau, disque par conteneur)
+  # ------------------------------------------------------------------
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets: ['cadvisor:8080']
+        labels:
+          instance: 'host'
+
+  # ------------------------------------------------------------------
+  # Traefik — métriques reverse-proxy (requêtes, latence, TLS, routers)
+  # ------------------------------------------------------------------
+  - job_name: 'traefik'
+    static_configs:
+      - targets: ['traefik:8080']
+        labels:
+          instance: 'traefik'
+
+  # ------------------------------------------------------------------
+  # Blackbox Exporter — probes HTTP /api/health (registre + clients)
+  # ------------------------------------------------------------------
+  - job_name: 'blackbox'
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - https://registre.midaserp.com/api/health
+        labels:
+          instance: 'registre'
+          endpoint: '/api/health'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  # ------------------------------------------------------------------
+  # Alertmanager — auto-surveillance
+  # ------------------------------------------------------------------
+  - job_name: 'alertmanager'
+    static_configs:
+      - targets: ['alertmanager:9093']
+        labels:
+          instance: 'alertmanager'
+
+  # ------------------------------------------------------------------
+  # Unleash — feature flags
+  # ------------------------------------------------------------------
+  - job_name: 'unleash'
+    static_configs:
+      - targets: ['unleash:4242']
+        labels:
+          instance: 'unleash'
+
+  # ------------------------------------------------------------------
+  # GlitchTip — erreurs (optionnel, si exposé)
+  # ------------------------------------------------------------------
+  - job_name: 'glitchtip'
+    static_configs:
+      - targets: ['glitchtip-web:8000']
+        labels:
+          instance: 'glitchtip'
+    # Nécessite que GlitchTip expose /metrics (pas par défaut)
+    # À activer si GlitchTip est déployé avec l'option metrics
+
+  # ------------------------------------------------------------------
+  # Service Discovery pour les conteneurs clients (file-based)
+  # Les fichiers sont générés par scripts/provisionner-client.sh
+  # ------------------------------------------------------------------
+  - job_name: 'clients'
+    file_sd_configs:
+      - files:
+          - 'targets/clients/*.json'
+        refresh_interval: 30s
+    metrics_path: '/metrics'

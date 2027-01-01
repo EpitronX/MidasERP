@@ -1,0 +1,11 @@
+[
+  {
+    "targets": ["client-example.midaserp_web:3000"],
+    "labels": {
+      "instance": "client-example",
+      "job": "clients",
+      "environment": "production",
+      "client_id": "REPLACE_WITH_CLIENT_UUID"
+    }
+  }
+]

@@ -13,6 +13,7 @@ export default tseslint.config(
       "public/sw.js",
       "infra/**",
       "docs/**",
+      "loadtests/**",
     ],
   },
   {

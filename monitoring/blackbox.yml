@@ -1,0 +1,77 @@
+# Configuration Blackbox Exporter — MidasERP
+#
+# Fichier monté dans blackbox-exporter à /etc/blackbox/blackbox.yml
+# Modules de probe HTTP pour /api/health et endpoints critiques
+
+modules:
+  # Module par défaut : HTTP 2xx, timeout 10s, suivre les redirections
+  http_2xx:
+    prober: http
+    timeout: 10s
+    http:
+      valid_http_versions: ["HTTP/1.1", "HTTP/2"]
+      valid_status_codes: [200]
+      method: GET
+      follow_redirects: true
+      preferred_ip_protocol: "ip4"
+      tls_config:
+        insecure_skip_verify: false
+      headers:
+        User-Agent: "MidasERP-Blackbox/1.0"
+
+  # Module pour health check plus strict (vérifier le body JSON)
+  http_health_json:
+    prober: http
+    timeout: 10s
+    http:
+      valid_http_versions: ["HTTP/1.1", "HTTP/2"]
+      valid_status_codes: [200]
+      method: GET
+      follow_redirects: true
+      preferred_ip_protocol: "ip4"
+      tls_config:
+        insecure_skip_verify: false
+      headers:
+        User-Agent: "MidasERP-Blackbox/1.0"
+      # Note: Blackbox ne valide pas le body JSON nativement
+      # Pour valider {"statut":"ok"}, utiliser un script custom ou l'alerte Prometheus sur probe_success
+
+  # Module pour vérifier les certificats TLS (expiration)
+  http_tls_check:
+    prober: http
+    timeout: 10s
+    http:
+      valid_http_versions: ["HTTP/1.1", "HTTP/2"]
+      valid_status_codes: [200, 301, 302]
+      method: GET
+      follow_redirects: true
+      preferred_ip_protocol: "ip4"
+      tls_config:
+        insecure_skip_verify: false
+
+  # Module TCP simple (pour DB, Redis, etc.)
+  tcp_connect:
+    prober: tcp
+    timeout: 5s
+    tcp:
+      preferred_ip_protocol: "ip4"
+      # Optionnel: envoyer une chaîne et attendre une réponse
+      # tls: false
+
+  # Module pour check DNS
+  dns_check:
+    prober: dns
+    timeout: 5s
+    dns:
+      transport_protocol: "udp"
+      preferred_ip_protocol: "ip4"
+      query_name: "midaserp.com"
+      query_type: "A"
+      valid_rcodes: [0]  # NOERROR
+
+  # Module ICMP (ping) - nécessite privilèges NET_RAW
+  icmp_ping:
+    prober: icmp
+    timeout: 5s
+    icmp:
+      preferred_ip_protocol: "ip4"

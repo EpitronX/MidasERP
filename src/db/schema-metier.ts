@@ -3,6 +3,7 @@ import {
   boolean,
   date,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
@@ -1103,3 +1104,18 @@ export const lignesEcriture = pgTable(
     unique().on(table.ecritureId, table.ordre),
   ],
 );
+
+// Idempotence des appels API : une ligne par clé d'idempotence déjà
+// traitée, pour rejouer une requête sans effet double. La clé est unique ;
+// `corps_requete_hash` lie la réponse mémorisée au corps exact envoyé.
+export const clefsIdempotence = pgTable("clefs_idempotence", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  clef: text("clef").notNull().unique(),
+  methode: text("methode").notNull(),
+  chemin: text("chemin").notNull(),
+  corpsRequeteHash: text("corps_requete_hash").notNull(),
+  reponseStatus: integer("reponse_status"),
+  reponseBody: jsonb("reponse_body"),
+  utiliseeLe: timestamp("utilisee_le").notNull().defaultNow(),
+  expireLe: timestamp("expire_le").notNull(),
+}, () => []);

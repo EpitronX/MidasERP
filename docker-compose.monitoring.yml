@@ -1,0 +1,312 @@
+# Stack Monitoring complète — MidasERP
+#
+# Déploiement : docker compose -f docker-compose.monitoring.yml up -d
+# Arrêt : docker compose -f docker-compose.monitoring.yml down
+# Logs : docker compose -f docker-compose.monitoring.yml logs -f <service>
+#
+# Services :
+#   - prometheus        : TSDB + règles d'alerte (port 9090)
+#   - alertmanager      : Gestion des alertes, dédoublonnage, routage (port 9093)
+#   - grafana           : Dashboards, provisioning (port 3001)
+#   - node-exporter     : Métriques hôte (port 9100)
+#   - postgres-exporter : Métriques PostgreSQL (port 9187)
+#   - cadvisor          : Métriques conteneurs (port 8080)
+#   - blackbox-exporter : Probes HTTP (port 9115)
+#   - traefik           : Reverse-proxy (déjà déployé via infra/, scrape seulement)
+#   - unleash           : Feature flags (déjà déployé via infra/, scrape seulement)
+#   - glitchtip         : Erreurs (déployé via docker-compose.observabilite.yml, scrape optionnel)
+#
+# Volumes persistants :
+#   - prometheus_data   : Données Prometheus (rétention 15j par défaut)
+#   - grafana_data      : Dashboards, utilisateurs, config Grafana
+#   - alertmanager_data : Silences, configuration Alertmanager
+#
+# Réseau :
+#   - monitoring-network : Réseau isolé pour la stack monitoring
+#
+# Variables d'environnement requises (voir .env.example) :
+#   - ALERT_EMAIL_DEST, ALERT_EMAIL_P1, ALERT_EMAIL_P2, ALERT_EMAIL_P3, ALERT_EMAIL_INFRA
+#   - ALERT_WEBHOOK_URL, ALERT_WEBHOOK_TOKEN
+#   - SLACK_WEBHOOK_URL, SLACK_BOT_TOKEN
+#   - PAGERDUTY_SERVICE_KEY
+#   - ALERTMANAGER_SMTP_USER, ALERTMANAGER_SMTP_PASS
+#   - GF_SECURITY_ADMIN_USER, GF_SECURITY_ADMIN_PASSWORD
+#   - GF_SERVER_DOMAIN, GF_SERVER_ROOT_URL
+#   - POSTGRES_EXPORTER_DATABASE_URL (pour le registre + clients)
+#
+# Prérequis :
+#   - Réseau `midaserp_web` existe (créé par infra/docker-compose.yml)
+#   - Les services app (registre + clients) exposent /metrics
+#   - Traefik expose :8080/metrics (déjà configuré dans infra/docker-compose.yml)
+#   - Unleash expose :4242/metrics (déjà configuré dans infra/docker-compose.yml)
+
+version: '3.8'
+
+services:
+  # ==================================================================
+  # PROMETHEUS — Time Series Database + Alert Rules
+  # ==================================================================
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: midaserp-prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+      - '--storage.tsdb.retention.size=10GB'
+      - '--web.enable-lifecycle'  # Permet POST /-/reload
+      - '--web.enable-admin-api'  # Permet DELETE /api/v1/admin/tsdb/delete_series
+      - '--web.route-prefix=/'
+      - '--web.external-url=http://prometheus.midaserp.com/'
+    ports:
+      - "9090:9090"
+    volumes:
+      - prometheus_data:/prometheus
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerting-rules.yml:/etc/prometheus/rules/alerting-rules.yml:ro
+      - ./monitoring/targets:/etc/prometheus/targets:ro  # File-based service discovery pour clients
+    networks:
+      - monitoring-network
+      - midaserp_web  # Pour scraper Traefik, Unleash, app via noms de service
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=midaserp_web"
+      - "traefik.http.routers.prometheus.rule=Host(`prometheus.${DOMAINE_RACINE:-midaserp.com}`)"
+      - "traefik.http.routers.prometheus.entrypoints=websecure"
+      - "traefik.http.routers.prometheus.tls.certresolver=midaserp"
+      - "traefik.http.services.prometheus.loadbalancer.server.port=9090"
+      - "traefik.http.routers.prometheus.middlewares=prometheus-auth@file"  # Auth basique via middleware Traefik (à définir)
+
+  # ==================================================================
+  # ALERTMANAGER — Alert routing, deduplication, inhibition
+  # ==================================================================
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: midaserp-alertmanager
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+      - '--web.enable-lifecycle'  # Permet POST /-/reload
+      - '--web.route-prefix=/'
+      - '--web.external-url=http://alertmanager.midaserp.com/'
+    ports:
+      - "9093:9093"
+    volumes:
+      - alertmanager_data:/alertmanager
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./monitoring/templates:/etc/alertmanager/templates:ro
+    networks:
+      - monitoring-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9093/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=midaserp_web"
+      - "traefik.http.routers.alertmanager.rule=Host(`alertmanager.${DOMAINE_RACINE:-midaserp.com}`)"
+      - "traefik.http.routers.alertmanager.entrypoints=websecure"
+      - "traefik.http.routers.alertmanager.tls.certresolver=midaserp"
+      - "traefik.http.services.alertmanager.loadbalancer.server.port=9093"
+      - "traefik.http.routers.alertmanager.middlewares=alertmanager-auth@file"
+
+  # ==================================================================
+  # GRAFANA — Dashboards, provisioning, alerting UI
+  # ==================================================================
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: midaserp-grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GF_SECURITY_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD:-admin}
+      - GF_SERVER_DOMAIN=${GF_SERVER_DOMAIN:-grafana.midaserp.com}
+      - GF_SERVER_ROOT_URL=%(protocol)s://%(domain)s/
+      - GF_SERVER_SERVE_FROM_SUB_PATH=false
+      - GF_INSTALL_PLUGINS=grafana-piechart-panel,grafana-worldmap-panel
+      - GF_AUTH_ANONYMOUS_ENABLED=false
+      - GF_AUTH_BASIC_ENABLED=true
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_USERS_AUTO_ASSIGN_ORG_ROLE=Viewer
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/midaserp-root.json
+      - GF_LOG_LEVEL=info
+      - GF_LOG_MODE=console
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana-dashboards.json:/var/lib/grafana/dashboards/midaserp-root.json:ro
+      - ./monitoring/grafana-provisioning:/etc/grafana/provisioning:ro
+    networks:
+      - monitoring-network
+      - midaserp_web  # Pour accéder à Prometheus via http://prometheus:9090
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=midaserp_web"
+      - "traefik.http.routers.grafana.rule=Host(`grafana.${DOMAINE_RACINE:-midaserp.com}`)"
+      - "traefik.http.routers.grafana.entrypoints=websecure"
+      - "traefik.http.routers.grafana.tls.certresolver=midaserp"
+      - "traefik.http.services.grafana.loadbalancer.server.port=3000"
+      - "traefik.http.routers.grafana.middlewares=grafana-auth@file"
+    depends_on:
+      prometheus:
+        condition: service_healthy
+
+  # ==================================================================
+  # NODE EXPORTER — Host metrics (CPU, RAM, disk, network)
+  # ==================================================================
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: midaserp-node-exporter
+    command:
+      - '--path.rootfs=/host'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc|run|var/lib/docker/overlay2|var/lib/docker/containers)($$|/)'
+      - '--collector.systemd'
+      - '--collector.processes'
+      - '--no-collector.buddyinfo'
+      - '--no-collector.edac'
+      - '--no-collector.infiniband'
+      - '--no-collector.ipvs'
+      - '--no-collector.nfs'
+      - '--no-collector.nfsd'
+      - '--no-collector.softnet'
+      - '--no-collector.tapestats'
+      - '--no-collector.textfile'
+      - '--no-collector.xfs'
+      - '--no-collector.zfs'
+    ports:
+      - "9100:9100"
+    volumes:
+      - "/:/host:ro,rslave"
+      - "/proc:/host/proc:ro"
+      - "/sys:/host/sys:ro"
+      - "/etc/hostname:/etc/hostname:ro"
+    networks:
+      - monitoring-network
+    restart: unless-stopped
+    pid: "host"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9100/metrics"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ==================================================================
+  # POSTGRES EXPORTER — PostgreSQL metrics
+  # ==================================================================
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: midaserp-postgres-exporter
+    environment:
+      # URL de connexion à la base du registre (depuis .env.registre ou .env)
+      DATA_SOURCE_NAME: "${POSTGRES_EXPORTER_DATABASE_URL:-postgres://midaserp:password@db:5432/midaserp?sslmode=disable}"
+      # Queries personnalisées (optionnel)
+      # PG_EXPORTER_EXTEND_QUERY_PATH: /etc/postgres-exporter/queries.yaml
+      # Pour scraper plusieurs bases (clients), utiliser plusieurs instances
+      # ou un pgbouncer en amont. Ici on scrape la base du registre.
+    ports:
+      - "9187:9187"
+    networks:
+      - monitoring-network
+      - midaserp_web  # Pour atteindre db (registre) et db des clients
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9187/metrics"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      - prometheus
+
+  # ==================================================================
+  # CADVISOR — Container metrics
+  # ==================================================================
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: midaserp-cadvisor
+    command:
+      - '--housekeeping_interval=30s'
+      - '--docker_only=true'
+      - '--enable_metrics=1'
+    ports:
+      - "8080:8080"
+    volumes:
+      - "/:/rootfs:ro"
+      - "/var/run:/var/run:ro"
+      - "/sys:/sys:ro"
+      - "/var/lib/docker/:/var/lib/docker:ro"
+      - "/dev/disk/:/dev/disk:ro"
+    networks:
+      - monitoring-network
+    restart: unless-stopped
+    privileged: true
+    devices:
+      - "/dev/kmsg:/dev/kmsg"  # Pour les logs kernel
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ==================================================================
+  # BLACKBOX EXPORTER — HTTP/HTTPS probes
+  # ==================================================================
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.25.0
+    container_name: midaserp-blackbox-exporter
+    command:
+      - '--config.file=/etc/blackbox/blackbox.yml'
+    ports:
+      - "9115:9115"
+    volumes:
+      - ./monitoring/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+    networks:
+      - monitoring-network
+      - midaserp_web  # Pour atteindre les services via DNS interne
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9115/metrics"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+# ==================================================================
+# VOLUMES
+# ==================================================================
+volumes:
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
+  alertmanager_data:
+    driver: local
+
+# ==================================================================
+# NETWORKS
+# ==================================================================
+networks:
+  monitoring-network:
+    name: midaserp_monitoring
+    driver: bridge
+  # Réseau partagé avec l'infra (Traefik, Unleash, apps)
+  # Doit exister déjà (créé par infra/docker-compose.yml)
+  midaserp_web:
+    name: midaserp_web
+    external: true

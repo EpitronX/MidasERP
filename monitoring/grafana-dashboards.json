@@ -1,27 +1,341 @@
 {
-  "_commentaires": [
-    "Tableaux de bord Grafana — MidasERP (Phase 7).",
-    "Format : liste d'objets dashboard prêts à provisionner dans",
-    "  /var/lib/grafana/dashboards/ (provisioning dashboards.yml) ou à",
-    "  importer à la main (Import → Upload JSON).",
-    "Source de données : variable ${DS_PROMETHEUS} (type datasource),",
-    "  à sélectionner au premier affichage.",
-    "Seuils alignés sur monitoring/alerting-rules.yml et docs/alerting-runbook.md.",
-    "Métriques manquantes = panneaux vides, jamais d'erreur : c'est attendu",
-    "  tant que les exporters (node_exporter, postgres_exporter) ne sont pas montés."
-  ],
-  "annotations": { "list": [] },
+  "annotations": {
+    "list": []
+  },
   "editable": true,
   "graphTooltip": 1,
   "links": [
-    { "title": "Runbook alertes", "url": "docs/alerting-runbook.md", "type": "link", "tags": [] },
-    { "title": "On-call", "url": "docs/on-call.md", "type": "link", "tags": [] },
-    { "title": "Scaling", "url": "docs/runbooks/scaling.md", "type": "link", "tags": [] },
-    { "title": "Backup / restore", "url": "docs/runbooks/backup-restore.md", "type": "link", "tags": [] }
+    {
+      "title": "Runbook alertes",
+      "url": "https://github.com/MidasERP/docs/blob/main/alerting-runbook.md",
+      "type": "link",
+      "tags": []
+    },
+    {
+      "title": "On-call",
+      "url": "https://github.com/MidasERP/docs/blob/main/on-call.md",
+      "type": "link",
+      "tags": []
+    },
+    {
+      "title": "Scaling",
+      "url": "https://github.com/MidasERP/docs/blob/main/runbooks/scaling.md",
+      "type": "link",
+      "tags": []
+    },
+    {
+      "title": "Backup / restore",
+      "url": "https://github.com/MidasERP/docs/blob/main/runbooks/backup-restore.md",
+      "type": "link",
+      "tags": []
+    }
   ],
-  "panels": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "MIDAS ERP — Vue d'ensemble",
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "options": {
+        "content": "# MIDAS ERP — Monitoring Overview\n\nBienvenue sur le tableau de bord principal MIDAS ERP.\n\n## Dashboards disponibles\n\n| Dashboard | Description | Seuils d'alerte |\n|-----------|-------------|-----------------|\n| [Traefik](dashboard/midaserp-traefik) | Trafic, latence, erreurs 5xx, certificats TLS | `monitoring/alerting-rules.yml` §1-2 |\n| [Application](dashboard/midaserp-app) | Santé, auth, store, webhooks, sauvegardes | `monitoring/alerting-rules.yml` §1,5 |\n| [Base de données](dashboard/midaserp-db) | Connexions, requêtes, deadlocks, taille | `monitoring/alerting-rules.yml` §4 |\n| [Unleash](dashboard/midaserp-unleash) | Feature flags, clients, erreurs API | `monitoring/alerting-rules.yml` §7 |\n\n## Priorités d'alerte\n\n- **P1** (rouge) : Service down, données menacées — Ack < 5 min\n- **P2** (orange) : Dégradation marquée — Ack < 30 min\n- **P3** (jaune) : Anomalie sans impact — Ack < 4 h\n\n## Liens utiles\n\n- [Runbook Alerting](https://github.com/MidasERP/docs/blob/main/alerting-runbook.md)\n- [On-call](https://github.com/MidasERP/docs/blob/main/on-call.md)\n- [Rollback](https://github.com/MidasERP/docs/blob/main/runbooks/rollback.md)\n- [Postmortem Template](https://github.com/MidasERP/docs/blob/main/postmortem-template.md)\n\n---\n*Dernière mise à jour : 2027-01-01*",
+        "mode": "markdown"
+      },
+      "pluginVersion": "11.1.0"
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Prometheus UP",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 4
+      },
+      "targets": [
+        {
+          "expr": "up{job=\"prometheus\"}",
+          "legendFormat": "Prometheus",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Alertmanager UP",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 4
+      },
+      "targets": [
+        {
+          "expr": "up{job=\"alertmanager\"}",
+          "legendFormat": "Alertmanager",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Grafana UP",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 4
+      },
+      "targets": [
+        {
+          "expr": "up{job=\"grafana\"}",
+          "legendFormat": "Grafana",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Alertes actives (P1/P2/P3)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 4
+      },
+      "targets": [
+        {
+          "expr": "count(ALERTS{alertstate=\"firing\"})",
+          "legendFormat": "Total",
+          "refId": "A"
+        },
+        {
+          "expr": "count(ALERTS{alertstate=\"firing\",severity=\"p1\"})",
+          "legendFormat": "P1",
+          "refId": "B"
+        },
+        {
+          "expr": "count(ALERTS{alertstate=\"firing\",severity=\"p2\"})",
+          "legendFormat": "P2",
+          "refId": "C"
+        },
+        {
+          "expr": "count(ALERTS{alertstate=\"firing\",severity=\"p3\"})",
+          "legendFormat": "P3",
+          "refId": "D"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "orange",
+                "value": 5
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "P1"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        }
+      }
+    }
+  ],
   "schemaVersion": 39,
-  "tags": ["midaserp"],
+  "tags": ["midaserp", "overview"],
   "templating": {
     "list": [
       {
@@ -29,7 +343,10 @@
         "label": "Prometheus",
         "type": "datasource",
         "query": "prometheus",
-        "current": {},
+        "current": {
+          "text": "Prometheus",
+          "value": "prometheus"
+        },
         "hide": 0,
         "regex": "",
         "options": [],
@@ -39,620 +356,29 @@
         "name": "instance",
         "label": "Instance",
         "type": "query",
-        "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
         "query": "label_values(up, instance)",
         "includeAll": true,
         "multi": true,
         "allValue": ".*",
-        "current": { "text": "All", "value": "$__all" },
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
         "refresh": 2,
         "sort": 1
       }
     ]
   },
-  "time": { "from": "now-6h", "to": "now" },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
   "timezone": "browser",
-  "title": "MIDAS ERP — Dashboards (Traefik, App, DB, Unleash)",
-  "version": 1,
-  "uid": "midaserp-root",
-  "dashboards": [
-    {
-      "uid": "midaserp-traefik",
-      "title": "MIDAS ERP — Traefik (trafic, latence, TLS)",
-      "description": "Requêtes/s, taux d'erreur, P95, certificats. Seuils : monitoring/alerting-rules.yml.",
-      "tags": ["midaserp", "traefik"],
-      "timezone": "browser",
-      "schemaVersion": 39,
-      "version": 1,
-      "editable": true,
-      "graphTooltip": 1,
-      "time": { "from": "now-6h", "to": "now" },
-      "annotations": { "list": [] },
-      "links": [],
-      "templating": { "list": [] },
-      "panels": [
-        {
-          "id": 1,
-          "type": "stat",
-          "title": "Requêtes / seconde (global)",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
-          "targets": [
-            {
-              "expr": "sum(rate(traefik_service_requests_total[$__rate_interval]))",
-              "legendFormat": "req/s",
-              "refId": "A"
-            }
-          ],
-          "fieldConfig": { "defaults": { "unit": "reqps", "decimals": 1 }, "overrides": [] },
-          "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
-        },
-        {
-          "id": 2,
-          "type": "stat",
-          "title": "Taux 5xx (5 min)",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 6, "w": 6, "x": 6, "y": 0 },
-          "targets": [
-            {
-              "expr": "sum(rate(traefik_service_requests_total{code=~\"5..\"}[5m])) / sum(rate(traefik_service_requests_total[5m]))",
-              "legendFormat": "5xx",
-              "refId": "A"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percentunit",
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  { "color": "green", "value": null },
-                  { "color": "orange", "value": 0.01 },
-                  { "color": "red", "value": 0.03 }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
-        },
-        {
-          "id": 3,
-          "type": "stat",
-          "title": "Latence P95 (5 min)",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 6, "w": 6, "x": 12, "y": 0 },
-          "targets": [
-            {
-              "expr": "histogram_quantile(0.95, sum by (le) (rate(traefik_service_request_duration_seconds_bucket[5m])))",
-              "legendFormat": "p95",
-              "refId": "A"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "s",
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  { "color": "green", "value": null },
-                  { "color": "orange", "value": 0.2 },
-                  { "color": "red", "value": 1 }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
-        },
-        {
-          "id": 4,
-          "type": "stat",
-          "title": "Routers Traefik actifs",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 6, "w": 6, "x": 18, "y": 0 },
-          "targets": [
-            {
-              "expr": "count(traefik_router_info)",
-              "legendFormat": "routers",
-              "refId": "A"
-            }
-          ],
-          "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
-          "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } }
-        },
-        {
-          "id": 5,
-          "type": "timeseries",
-          "title": "Débit par code de réponse (req/s)",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 9, "w": 12, "x": 0, "y": 6 },
-          "targets": [
-            {
-              "expr": "sum by (code) (rate(traefik_service_requests_total[$__rate_interval]))",
-              "legendFormat": "{{code}}",
-              "refId": "A"
-            }
-          ],
-          "fieldConfig": { "defaults": { "unit": "reqps", "custom": { "fillOpacity": 10 } }, "overrides": [] },
-          "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi" } }
-        },
-        {
-          "id": 6,
-          "type": "timeseries",
-          "title": "Latence par quantile (p50 / p95 / p99)",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 9, "w": 12, "x": 12, "y": 6 },
-          "targets": [
-            {
-              "expr": "histogram_quantile(0.50, sum by (le) (rate(traefik_service_request_duration_seconds_bucket[$__rate_interval])))",
-              "legendFormat": "p50",
-              "refId": "A"
-            },
-            {
-              "expr": "histogram_quantile(0.95, sum by (le) (rate(traefik_service_request_duration_seconds_bucket[$__rate_interval])))",
-              "legendFormat": "p95",
-              "refId": "B"
-            },
-            {
-              "expr": "histogram_quantile(0.99, sum by (le) (rate(traefik_service_request_duration_seconds_bucket[$__rate_interval])))",
-              "legendFormat": "p99",
-              "refId": "C"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "s",
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 0.2 }]
-              }
-            },
-            "overrides": []
-          },
-          "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi" } }
-        },
-        {
-          "id": 7,
-          "type": "timeseries",
-          "title": "Débit par service (registre, unleash, clients)",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 9, "w": 12, "x": 0, "y": 15 },
-          "targets": [
-            {
-              "expr": "sum by (service) (rate(traefik_service_requests_total[$__rate_interval]))",
-              "legendFormat": "{{service}}",
-              "refId": "A"
-            }
-          ],
-          "fieldConfig": { "defaults": { "unit": "reqps", "custom": { "fillOpacity": 10 } }, "overrides": [] },
-          "options": { "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["mean", "max"] }, "tooltip": { "mode": "multi" } }
-        },
-        {
-          "id": 8,
-          "type": "table",
-          "title": "Certificats TLS (expire dans < 15 j = alerte)",
-          "description": "Nécessite un exporter TLS (ssl_exporter ou lecture de /letsencrypt/acme.json) : panneau vide sinon.",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 9, "w": 12, "x": 12, "y": 15 },
-          "targets": [
-            {
-              "expr": "traefik_tls_cert_not_after - time()",
-              "legendFormat": "{{subject}}",
-              "instant": true,
-              "refId": "A"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "s",
-              "custom": {},
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1296000 }]
-              }
-            },
-            "overrides": [
-              { "matcher": { "id": "byName", "options": "Value" }, "properties": [{ "id": "unit", "value": "s" }] }
-            ]
-          },
-          "options": { "showHeader": true }
-        }
-      ]
-    },
-    {
-      "uid": "midaserp-app",
-      "title": "MIDAS ERP — Application (santé, auth, store, webhooks)",
-      "description": "Santé, connexions, activité store et file webhooks. Seuils : monitoring/alerting-rules.yml.",
-      "tags": ["midaserp", "app"],
-      "timezone": "browser",
-      "schemaVersion": 39,
-      "version": 1,
-      "editable": true,
-      "graphTooltip": 1,
-      "time": { "from": "now-6h", "to": "now" },
-      "annotations": { "list": [] },
-      "links": [],
-      "templating": { "list": [] },
-      "panels": [
-        {
-          "id": 1,
-          "type": "stat",
-          "title": "Health check /api/health",
-          "description": "probe_success du blackbox sur /api/health (registre + clients).",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 6, "w": 8, "x": 0, "y": 0 },
-          "targets": [
-            {
-              "expr": "min(probe_success{job=\"blackbox\", endpoint=~\"/api/health\"})",
-              "legendFormat": "min",
-              "refId": "A"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "mappings": [{ "type": "value", "options": { "0": { "text": "HORS LIGNE", "color": "red" }, "1": { "text": "OK", "color": "green" } } }],
-              "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] }
-            },
-            "overrides": []
-          },
-          "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } }
-        },
-        {
-          "id": 2,
-          "type": "stat",
-          "title": "Taux d'erreur app (5 min)",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 6, "w": 8, "x": 8, "y": 0 },
-          "targets": [
-            {
-              "expr": "sum(rate(traefik_service_requests_total{code=~\"5..\"}[5m])) / sum(rate(traefik_service_requests_total[5m]))",
-              "legendFormat": "5xx",
-              "refId": "A"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percentunit",
-              "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 0.01 }, { "color": "red", "value": 0.03 }] }
-            },
-            "overrides": []
-          },
-          "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
-        },
-        {
-          "id": 3,
-          "type": "stat",
-          "title": "Sauvegarde dernière OK",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 6, "w": 8, "x": 16, "y": 0 },
-          "targets": [
-            {
-              "expr": "min(midaserp_sauvegarde_derniere_succes)",
-              "legendFormat": "succès",
-              "refId": "A"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "mappings": [{ "type": "value", "options": { "0": { "text": "ÉCHEC", "color": "red" }, "1": { "text": "OK", "color": "green" } } }],
-              "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] }
-            },
-            "overrides": []
-          },
-          "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } }
-        },
-        {
-          "id": 4,
-          "type": "timeseries",
-          "title": "Connexions / sessions créées (auth)",
-          "description": "Connexions réussies vs tentatives échouées (pics = attaque ou secret cassé).",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 9, "w": 12, "x": 0, "y": 6 },
-          "targets": [
-            {
-              "expr": "sum(rate(midaserp_auth_connexions_reussies_total[$__rate_interval]))",
-              "legendFormat": "connexions ok/s",
-              "refId": "A"
-            },
-            {
-              "expr": "sum(rate(midaserp_auth_connexions_echouees_total[$__rate_interval]))",
-              "legendFormat": "échecs/s",
-              "refId": "B"
-            }
-          ],
-          "fieldConfig": { "defaults": { "unit": "ops", "custom": { "fillOpacity": 10 } }, "overrides": [] },
-          "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi" } }
-        },
-        {
-          "id": 5,
-          "type": "timeseries",
-          "title": "Store : commandes et revenus",
-          "description": "Commandes créées/s et montants (paliers, modules).",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 9, "w": 12, "x": 12, "y": 6 },
-          "targets": [
-            {
-              "expr": "sum(rate(midaserp_store_commandes_creees_total[$__rate_interval]))",
-              "legendFormat": "commandes/s",
-              "refId": "A"
-            },
-            {
-              "expr": "sum(increase(midaserp_store_montant_centimes_total[$__rate_interval])) / 100",
-              "legendFormat": "€ / intervalle",
-              "refId": "B"
-            }
-          ],
-          "fieldConfig": { "defaults": { "unit": "short", "custom": { "fillOpacity": 10 } }, "overrides": [] },
-          "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi" } }
-        },
-        {
-          "id": 6,
-          "type": "timeseries",
-          "title": "Webhooks : en attente et erreurs",
-          "description": "> 100 en attente 15 min = alerte CronJobEchoue/WebhooksEnRetard (idempotence : docs/webhooks-idempotence.md).",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 9, "w": 12, "x": 0, "y": 15 },
-          "targets": [
-            {
-              "expr": "sum(midaserp_webhooks_en_attente)",
-              "legendFormat": "en attente",
-              "refId": "A"
-            },
-            {
-              "expr": "sum(rate(midaserp_webhooks_echecs_total[$__rate_interval]))",
-              "legendFormat": "échecs/s",
-              "refId": "B"
-            }
-          ],
-          "fieldConfig": { "defaults": { "unit": "short", "custom": { "fillOpacity": 10 } }, "overrides": [] },
-          "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi" } }
-        },
-        {
-          "id": 7,
-          "type": "timeseries",
-          "title": "Erreurs applicatives (GlitchTip/erreursApplication)",
-          "description": "Taux d'erreurs remontées par le SDK et par la table erreursApplication (/erreurs).",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 9, "w": 12, "x": 12, "y": 15 },
-          "targets": [
-            {
-              "expr": "sum(rate(midaserp_erreurs_application_total[$__rate_interval]))",
-              "legendFormat": "erreurs/s",
-              "refId": "A"
-            },
-            {
-              "expr": "sum(rate(glitchtip_events_total[$__rate_interval]))",
-              "legendFormat": "events GlitchTip/s",
-              "refId": "B"
-            }
-          ],
-          "fieldConfig": { "defaults": { "unit": "ops", "custom": { "fillOpacity": 10 } }, "overrides": [] },
-          "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi" } }
-        }
-      ]
-    },
-    {
-      "uid": "midaserp-db",
-      "title": "MIDAS ERP — Base de données (connexions, requêtes, taille)",
-      "description": "postgres_exporter, une instance par client (labels d'instance).",
-      "tags": ["midaserp", "postgres"],
-      "timezone": "browser",
-      "schemaVersion": 39,
-      "version": 1,
-      "editable": true,
-      "graphTooltip": 1,
-      "time": { "from": "now-6h", "to": "now" },
-      "annotations": { "list": [] },
-      "links": [],
-      "templating": { "list": [] },
-      "panels": [
-        {
-          "id": 1,
-          "type": "gauge",
-          "title": "Connexions utilisées / max_connections",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 7, "w": 8, "x": 0, "y": 0 },
-          "targets": [
-            {
-              "expr": "100 * sum(pg_stat_database_numbackends) / max(pg_settings_max_connections)",
-              "legendFormat": "utilisation",
-              "refId": "A"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percent",
-              "max": 100,
-              "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 80 }, { "color": "red", "value": 90 }] }
-            },
-            "overrides": []
-          },
-          "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "showThresholdLabels": false, "showThresholdMarkers": true }
-        },
-        {
-          "id": 2,
-          "type": "stat",
-          "title": "Transactions actives",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 7, "w": 8, "x": 8, "y": 0 },
-          "targets": [
-            { "expr": "sum(pg_stat_database_numbackends)", "legendFormat": "actives", "refId": "A" },
-            { "expr": "sum(pg_stat_activity_count{state=\"idle in transaction\"})", "legendFormat": "idle in txn", "refId": "B" }
-          ],
-          "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
-          "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
-        },
-        {
-          "id": 3,
-          "type": "stat",
-          "title": "Taille totale des bases",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 7, "w": 8, "x": 16, "y": 0 },
-          "targets": [
-            { "expr": "sum(pg_database_size_bytes)", "legendFormat": "total", "refId": "A" }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "bytes",
-              "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 53687091200 }, { "color": "red", "value": 107374182400 }] }
-            },
-            "overrides": []
-          },
-          "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
-        },
-        {
-          "id": 4,
-          "type": "timeseries",
-          "title": "Connexions (avec max_connections)",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 9, "w": 12, "x": 0, "y": 7 },
-          "targets": [
-            { "expr": "sum(pg_stat_database_numbackends)", "legendFormat": "utilisées", "refId": "A" },
-            { "expr": "max(pg_settings_max_connections)", "legendFormat": "max", "refId": "B" }
-          ],
-          "fieldConfig": { "defaults": { "unit": "short", "custom": { "fillOpacity": 10 } }, "overrides": [] },
-          "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi" } }
-        },
-        {
-          "id": 5,
-          "type": "timeseries",
-          "title": "Débit de transactions et lectures/écritures",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 9, "w": 12, "x": 12, "y": 7 },
-          "targets": [
-            { "expr": "sum(rate(pg_stat_database_xact_commit[$__rate_interval])) + sum(rate(pg_stat_database_xact_rollback[$__rate_interval]))", "legendFormat": "txn/s", "refId": "A" },
-            { "expr": "sum(rate(pg_stat_database_blks_read[$__rate_interval]))", "legendFormat": "blks read/s", "refId": "B" },
-            { "expr": "sum(rate(pg_stat_database_blks_hit[$__rate_interval]))", "legendFormat": "blks hit/s", "refId": "C" }
-          ],
-          "fieldConfig": { "defaults": { "unit": "ops", "custom": { "fillOpacity": 10 } }, "overrides": [] },
-          "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi" } }
-        },
-        {
-          "id": 6,
-          "type": "timeseries",
-          "title": "Deadlocks, conflits, temps d'attente",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 9, "w": 12, "x": 0, "y": 16 },
-          "targets": [
-            { "expr": "sum(increase(pg_stat_database_deadlocks[$__rate_interval]))", "legendFormat": "deadlocks", "refId": "A" },
-            { "expr": "sum(increase(pg_stat_database_conflicts_total[$__rate_interval]))", "legendFormat": "conflits", "refId": "B" },
-            { "expr": "sum(rate(pg_stat_database_temp_bytes[$__rate_interval]))", "legendFormat": "temp bytes/s", "refId": "C" }
-          ],
-          "fieldConfig": { "defaults": { "unit": "short", "custom": { "fillOpacity": 10 } }, "overrides": [] },
-          "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi" } }
-        },
-        {
-          "id": 7,
-          "type": "timeseries",
-          "title": "Taille par base (croissance = fuite ?)",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 9, "w": 12, "x": 12, "y": 16 },
-          "targets": [
-            { "expr": "pg_database_size_bytes", "legendFormat": "{{datname}}", "refId": "A" }
-          ],
-          "fieldConfig": { "defaults": { "unit": "bytes", "custom": { "fillOpacity": 10, "showPoints": "auto" } }, "overrides": [] },
-          "options": { "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "mean"] }, "tooltip": { "mode": "multi" } }
-        }
-      ]
-    },
-    {
-      "uid": "midaserp-unleash",
-      "title": "MIDAS ERP — Unleash (flags, clients)",
-      "description": "Feature flags : activation progressive des améliorations UI partagées entre clients.",
-      "tags": ["midaserp", "unleash"],
-      "timezone": "browser",
-      "schemaVersion": 39,
-      "version": 1,
-      "editable": true,
-      "graphTooltip": 1,
-      "time": { "from": "now-6h", "to": "now" },
-      "annotations": { "list": [] },
-      "links": [],
-      "templating": { "list": [] },
-      "panels": [
-        {
-          "id": 1,
-          "type": "stat",
-          "title": "Unleash joignable",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 6, "w": 8, "x": 0, "y": 0 },
-          "targets": [
-            { "expr": "max(probe_success{job=\"blackbox\", instance=~\".*unleash.*\"})", "legendFormat": "up", "refId": "A" }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "mappings": [{ "type": "value", "options": { "0": { "text": "INDISPONIBLE (flags à false)", "color": "orange" }, "1": { "text": "OK", "color": "green" } } }],
-              "thresholds": { "mode": "absolute", "steps": [{ "color": "orange", "value": null }, { "color": "green", "value": 1 }] }
-            },
-            "overrides": []
-          },
-          "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } }
-        },
-        {
-          "id": 2,
-          "type": "stat",
-          "title": "Flags créés",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 6, "w": 8, "x": 8, "y": 0 },
-          "targets": [
-            { "expr": "count(unleash_features_total) or count(unleash_feature_enabled_total)", "legendFormat": "flags", "refId": "A" }
-          ],
-          "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
-          "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } }
-        },
-        {
-          "id": 3,
-          "type": "stat",
-          "title": "Appels API / seconde",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 6, "w": 8, "x": 16, "y": 0 },
-          "targets": [
-            { "expr": "sum(rate(unleash_api_requests_total[$__rate_interval]))", "legendFormat": "req/s", "refId": "A" }
-          ],
-          "fieldConfig": { "defaults": { "unit": "reqps", "decimals": 2 }, "overrides": [] },
-          "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
-        },
-        {
-          "id": 4,
-          "type": "timeseries",
-          "title": "Évaluations de flags par client",
-          "description": "Qui consomme des flags (segment = conteneur client), pour dimensionner le rollout.",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 9, "w": 12, "x": 0, "y": 6 },
-          "targets": [
-            { "expr": "sum by (client) (rate(unleash_feature_enabled_total[$__rate_interval]))", "legendFormat": "{{client}}", "refId": "A" }
-          ],
-          "fieldConfig": { "defaults": { "unit": "ops", "custom": { "fillOpacity": 10 } }, "overrides": [] },
-          "options": { "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["mean", "max"] }, "tooltip": { "mode": "multi" } }
-        },
-        {
-          "id": 5,
-          "type": "timeseries",
-          "title": "Flags activés / désactivés",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 9, "w": 12, "x": 12, "y": 6 },
-          "targets": [
-            { "expr": "sum(unleash_feature_enabled_total)", "legendFormat": "activés", "refId": "A" },
-            { "expr": "count(unleash_features_total) - sum(unleash_feature_enabled_total)", "legendFormat": "désactivés", "refId": "B" }
-          ],
-          "fieldConfig": { "defaults": { "unit": "short", "custom": { "fillOpacity": 10, "stacking": { "mode": "normal" } } }, "overrides": [] },
-          "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi" } }
-        },
-        {
-          "id": 6,
-          "type": "timeseries",
-          "title": "Erreurs API Unleash",
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-          "gridPos": { "h": 9, "w": 24, "x": 0, "y": 15 },
-          "targets": [
-            { "expr": "sum(rate(unleash_api_requests_total{status=~\"5..\"}[$__rate_interval]))", "legendFormat": "5xx/s", "refId": "A" },
-            { "expr": "sum(rate(unleash_api_requests_total{status=~\"4..\"}[$__rate_interval]))", "legendFormat": "4xx/s", "refId": "B" }
-          ],
-          "fieldConfig": { "defaults": { "unit": "ops", "custom": { "fillOpacity": 10 } }, "overrides": [] },
-          "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi" } }
-        }
-      ]
-    }
-  ]
+  "title": "MIDAS ERP — Overview",
+  "uid": "midaserp-overview",
+  "version": 1
 }

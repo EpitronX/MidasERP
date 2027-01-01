@@ -1,6 +1,7 @@
 ﻿/**
  * Flash seat release (liste d'attente) — annulation <3h → notif simultanés premiers N liste d'attente
  * Helper PUR — logique classement/première-valide
+ * CI trigger: force fresh run after BOM fix
  */
 
 export type PlaceLiberee = {

@@ -55,7 +55,7 @@ export type ResultatSplit = {
   erreurs: string[];
 };
 
-const ARRONDI_CENTIMES = 2;
+const _ARRONDI_CENTIMES = 2;
 
 /**
  * Arrondit à 2 décimales (centimes)
@@ -216,8 +216,8 @@ export function splitFacture(source: FactureSource, payeurs: PayeurSplit[]): Res
   }
   
   // Vérification somme = total
-  const sommeHT = factures.reduce((s, f) => s + f.montantHT, 0);
-  const sommeTVA = factures.reduce((s, f) => s + f.montantTVA, 0);
+  const _sommeHT = factures.reduce((s, f) => s + f.montantHT, 0);
+  const _sommeTVA = factures.reduce((s, f) => s + f.montantTVA, 0);
   const sommeTTC = factures.reduce((s, f) => s + f.montantTTC, 0);
   
   const ecartArrondi = arrondir(sommeTTC - totalTTC);

@@ -64,7 +64,7 @@ describe('rendu-monnaie — caisse : détail billets/pièces + raccourcis', () =
   describe('raccourcis 10/20/50/100€', () => {
     it('30€ → raccourci 1× 20€ + 1× 10€', () => {
       const res = calculerRenduMonnaie(30);
-      const racc = res.raccourcis.find(r => r.montant === 30 || r.montant === 20 || r.montant === 10);
+      const _racc = res.raccourcis.find(r => r.montant === 30 || r.montant === 20 || r.montant === 10);
       // Au moins un raccourci pour 10, 20, 30
       expect(res.raccourcis.length).toBeGreaterThan(0);
     });

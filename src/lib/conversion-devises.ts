@@ -84,7 +84,7 @@ const JOURS_FERIES_BCE = new Set([
  * Trouve le dernier jour ouvré BCE (lundi-vendredi, hors fériés)
  */
 function trouverJourOuvréBCE(dateISO: string): string {
-  let d = new Date(dateISO + 'T12:00:00');
+  const d = new Date(dateISO + 'T12:00:00');
   
   for (let i = 0; i < 10; i++) { // max 10 jours recul
     const jourSemaine = d.getDay(); // 0=dim, 6=sam

@@ -27,7 +27,7 @@ export type LiensCalendrier = {
 /**
  * Formate une date AAAA-MM-JJ + HH:MM en timestamp UTC pour URLs (YYYYMMDDTHHMMSSZ)
  */
-function formaterPourURL(date: string, heure: string, fuseau: string): string {
+function formaterPourURL(date: string, heure: string, _fuseau: string): string {
   // Crée date locale puis convertit en UTC
   const dt = new Date(`${date}T${heure}:00`);
   if (isNaN(dt.getTime())) return '';

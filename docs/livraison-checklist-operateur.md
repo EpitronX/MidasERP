@@ -1,6 +1,8 @@
 # Checklist livraison — Attentes opérateur (QCM #4, 2027-01-01)
 
 > **Règle R18** : 100 % du **périmètre autonome** = livrable. Les items ci-dessous sont **exclus du dénominateur** R18 (validation opérateur requise). Chaque item doit être coché par l'opérateur avant livraison v1.0.0.
+>
+> **Consolidation finale v1.0.0 (2027-01-01)** : sections A–E (QCM #4) + section F (livraison technique). Tag cible : `9e447d7`.
 
 ---
 
@@ -60,7 +62,7 @@
 | Étape | Description | Statut |
 |-------|-------------|--------|
 | 1 | Tag release `v1.0.0` (semver) | ⬜ Attente |
-| 2 | Rapport QA 5/5 sur HEAD committé (R14) | ⬜ Attente |
+| 2 | Rapport QA 5/5 sur HEAD committé (R14) | ✅ FAIT | QA 5/5 PASS 2027-01-01 (HEAD committé `9e447d7`, lint+tsc+tests+build+check:migrations) |
 | 3 | Runbook à jour (`docs/guide-administration.md`, `infra/`) | ⬜ Attente |
 | 4 | Checklist présente (ce fichier) complétée | ⬜ Attente |
 | 5 | Provisioning registre central (Traefik, DB, secrets) | ⬜ Opérateur |
@@ -71,7 +73,20 @@
 
 ---
 
-## 6. Signatures
+## 6. Livraison technique v1.0.0
+
+- [ ] Création GitHub Release v1.0.0 (API auth requise côté opérateur OU UI github.com) — tag `9e447d7`
+- [ ] Intégration workflow run 9 VERT (step 8 tests migration sans BOM) — dette connue si rouge
+- [ ] Nettoyage log bus `phase1-coord-log.md` NUL-corrompu (7825 octets) — nettoyage destructif = **décision opérateur**
+- [ ] Nettoyage stashes 6 (5 legacy phase-2) — nettoyage = **décision opérateur**
+- [ ] Clés réelles en production (Stripe, Brevo, DeepL, age/S3) — configuration opérateur
+- [ ] Grilles tarifaires 3 segments validées (entreprise définitives) — validation opérateur
+- [ ] Plafonds SAV 3 paliers validés — validation opérateur
+- [ ] Accord gérant Ça Geth'z signé (4 connecteurs : Banque, Stripe, UniversalSign, WhatsApp) — validation opérateur
+
+---
+
+## 7. Signatures
 
 | Rôle | Nom | Date | Signature |
 |------|-----|------|-----------|
@@ -82,4 +97,4 @@
 
 ---
 
-*Généré automatiquement suite QCM #4 (2027-01-01) — Directive opérateur n°4 UX User Flow.*
+*Généré automatiquement suite QCM #4 (2027-01-01) — Directive opérateur n°4 UX User Flow. Consolidation finale section F ajoutée 2027-01-01 (agent architect).*

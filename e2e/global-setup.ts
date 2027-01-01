@@ -10,6 +10,64 @@ import { ADMIN_EMAIL, ADMIN_MOT_DE_PASSE } from "./fixtures";
 // migrations Drizzle sur la base de test (DATABASE_URL), puis crée (ou
 // réinitialise) le compte administrateur de test. Idempotent : peut être
 // relancé sans risque sur une base déjà migrée/seedée.
+
+async function preExecuterAlterTypes(connectionString: string) {
+  console.log("[e2e-setup] Pré-exécution des ALTER TYPE problématiques (autocommit)...");
+  const client = postgres(connectionString, {
+    max: 1,
+    idle_timeout: 5,
+    connect_timeout: 10,
+  });
+
+  const alterTypes: Array<{ label: string; sql: string }> = [
+    {
+      label: "0011 role + pilotage",
+      sql: "ALTER TYPE \"public\".\"role\" ADD VALUE IF NOT EXISTS 'pilotage'",
+    },
+    {
+      label: "0013 role + editeur",
+      sql: "ALTER TYPE \"public\".\"role\" ADD VALUE IF NOT EXISTS 'editeur'",
+    },
+    {
+      label: "0024 type_document + devis",
+      sql: "ALTER TYPE \"public\".\"type_document\" ADD VALUE IF NOT EXISTS 'devis' BEFORE 'releve_bancaire'",
+    },
+    {
+      label: "0037 profil_organisation + pme",
+      sql: "ALTER TYPE \"public\".\"profil_organisation\" ADD VALUE IF NOT EXISTS 'pme'",
+    },
+    {
+      label: "0037 profil_organisation + tiers_lieu",
+      sql: "ALTER TYPE \"public\".\"profil_organisation\" ADD VALUE IF NOT EXISTS 'tiers_lieu'",
+    },
+    {
+      label: "0037 profil_organisation + auto_entrepreneur",
+      sql: "ALTER TYPE \"public\".\"profil_organisation\" ADD VALUE IF NOT EXISTS 'auto_entrepreneur'",
+    },
+    {
+      label: "0037 profil_organisation + comedy_clubs",
+      sql: "ALTER TYPE \"public\".\"profil_organisation\" ADD VALUE IF NOT EXISTS 'comedy_clubs'",
+    },
+  ];
+
+  try {
+    for (const { label, sql } of alterTypes) {
+      try {
+        await client.unsafe(sql);
+        console.log(`[e2e-setup] OK: ${label}`);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        // Valeur déjà existante ou type absent : on ignore pour ne pas bloquer la migration.
+        console.warn(`[e2e-setup] IGNORÉ: ${label} (${message})`);
+      }
+    }
+  } finally {
+    await client.end({ timeout: 5 }).catch(() => {});
+  }
+
+  console.log("[e2e-setup] Pré-exécution des ALTER TYPE terminée.");
+}
+
 export default async function globalSetup() {
   if (!process.env.DATABASE_URL) {
     throw new Error(
@@ -41,6 +99,11 @@ export default async function globalSetup() {
     }
   }
   if (!dbReady) throw new Error("Base de données non prête (inattendu)");
+
+  // Pré-exécuter les ALTER TYPE problématiques en autocommit avant drizzle-kit migrate.
+  // Certaines migrations ajoutent des valeurs d'enum puis les utilisent dans la même
+  // transaction : sur PG, ADD VALUE doit être committé hors transaction.
+  await preExecuterAlterTypes(connectionString);
 
   // Appliquer les migrations (idempotent).
   try {

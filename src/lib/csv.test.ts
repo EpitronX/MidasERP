@@ -22,6 +22,37 @@ describe("parserCsv", () => {
       ["ligne1\nligne2"],
     ]);
   });
+
+  it("retourne vide pour une entrée vide ou une ligne vide unique", () => {
+    expect(parserCsv("")).toEqual([]);
+    expect(parserCsv("\n")).toEqual([]);
+  });
+
+  it("normalise CRLF et CR isolé", () => {
+    expect(parserCsv("a,b\r\n1,2\r\n")).toEqual([
+      ["a", "b"],
+      ["1", "2"],
+    ]);
+    expect(parserCsv("a,b\r1,2")).toEqual([
+      ["a", "b"],
+      ["1", "2"],
+    ]);
+  });
+
+  it("gère un champ cité non fermé en fin de fichier (parse best-effort)", () => {
+    expect(parserCsv('a,b\n"ouvert,ferme')).toEqual([
+      ["a", "b"],
+      ["ouvert,ferme"],
+    ]);
+  });
+
+  it("préserve les champs vides et une colonne finale manquante", () => {
+    expect(parserCsv("a,b,c\n1,,3\n4")).toEqual([
+      ["a", "b", "c"],
+      ["1", "", "3"],
+      ["4"],
+    ]);
+  });
 });
 
 describe("genererCsv", () => {
@@ -76,6 +107,32 @@ describe("genererCsv", () => {
       "nom,email\r\nAlice,a@b.fr\r\n",
     );
   });
+
+  it("sérialise null/undefined/nombres/booléens et champs vides", () => {
+    expect(genererCsv(["a", "b", "c", "d", "e"], [[null, undefined, 42, false, ""]])).toBe(
+      "a,b,c,d,e\r\n,,42,false,\r\n",
+    );
+  });
+
+  it("conserve une ligne vide de données comme ligne CSV vide", () => {
+    expect(genererCsv(["a", "b"], [[]])).toBe("a,b\r\n\r\n");
+  });
+
+  it("round-trip sur des cas limites (guillemets, virgules, retours ligne, formule)", () => {
+    const entetes = ["nom", "note"];
+    const lignes = [
+      ['Dupont, "Jean"', "ligne1\nligne2"],
+      ["=SUM(A1:A2)", "valeur;safe"],
+      ["", "simple"],
+    ];
+    const csv = genererCsv(entetes, lignes);
+    const parse = parserCsv(csv);
+    expect(parse[0]).toEqual(entetes);
+    // La formule est neutralisée par une apostrophe à l'écriture (comportement voulu).
+    expect(parse[1]).toEqual(['Dupont, "Jean"', "ligne1\nligne2"]);
+    expect(parse[2]).toEqual(["'=SUM(A1:A2)", "valeur;safe"]);
+    expect(parse[3]).toEqual(["", "simple"]);
+  });
 });
 
 describe("validerLignesCsv", () => {
@@ -95,5 +152,40 @@ describe("validerLignesCsv", () => {
     expect(rapport.erreurs).toEqual([
       { ligne: 3, message: "ligne 3 : nom requis" },
     ]);
+  });
+
+  it("retourne un rapport vide quand il n'y a aucune ligne", () => {
+    expect(validerLignesCsv([], () => ({ objet: { x: 1 }, erreur: null }))).toEqual({
+      totalLignes: 0,
+      valides: [],
+      erreurs: [],
+    });
+  });
+
+  it("trim les entêtes/valeurs et mappe les colonnes manquantes à chaîne vide", () => {
+    const rapport = validerLignesCsv<{ nom: string; age: string }>(
+      [[" nom ", "age"], ["  Alice  ", " 30 "], ["Bob"]],
+      (ligne) => ({ objet: { nom: ligne.nom, age: ligne.age }, erreur: null }),
+    );
+
+    expect(rapport.erreurs).toEqual([]);
+    expect(rapport.valides).toEqual([
+      { nom: "Alice", age: "30" },
+      { nom: "Bob", age: "" },
+    ]);
+  });
+
+  it("ignore une ligne sans objet ni erreur (contrat défensif)", () => {
+    const rapport = validerLignesCsv<{ nom: string }>(
+      [["nom"], ["skip"], ["ok"]],
+      (ligne) => {
+        if (ligne.nom === "skip") return { objet: null, erreur: null };
+        return { objet: { nom: ligne.nom }, erreur: null };
+      },
+    );
+
+    expect(rapport.totalLignes).toBe(2);
+    expect(rapport.valides).toEqual([{ nom: "ok" }]);
+    expect(rapport.erreurs).toEqual([]);
   });
 });

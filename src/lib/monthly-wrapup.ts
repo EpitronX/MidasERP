@@ -106,7 +106,8 @@ export function genererMonthlyWrapUp(
   mois: string,                    // AAAA-MM
   tresorerie: TresorerieMensuelle,
   evenements: EvenementMensuel[],
-  echeances: EcheanceMensuelle[]
+  echeances: EcheanceMensuelle[],
+  now: Date = new Date()
 ): MonthlyWrapUp {
   // 1. Carte trésorerie
   const variation = tresorerie.soldeFin - tresorerie.soldeDebut;
@@ -181,7 +182,7 @@ export function genererMonthlyWrapUp(
   }
 
   // 4. Carte prochaine échéance
-  const aujourdhui = new Date();
+  const aujourdhui = new Date(now);
   aujourdhui.setHours(0, 0, 0, 0);
   
   const echeancesFutures = echeances
@@ -229,7 +230,7 @@ export function genererMonthlyWrapUp(
     carteMeilleurEvent: meilleurEvent,
     carteTauxRemplissage,
     carteProchaineEcheance,
-    genereLe: new Date().toISOString(),
+    genereLe: now.toISOString(),
   };
 }
 
@@ -240,9 +241,10 @@ export function getCartesWrapUp(
   mois: string,
   tresorerie: TresorerieMensuelle,
   evenements: EvenementMensuel[],
-  echeances: EcheanceMensuelle[]
+  echeances: EcheanceMensuelle[],
+  now: Date = new Date()
 ): MonthlyWrapUp['carteTresorerie'] & MonthlyWrapUp['carteMeilleurEvent'] & MonthlyWrapUp['carteTauxRemplissage'] & MonthlyWrapUp['carteProchaineEcheance'] {
-  const wrap = genererMonthlyWrapUp(mois, tresorerie, evenements, echeances);
+  const wrap = genererMonthlyWrapUp(mois, tresorerie, evenements, echeances, now);
   return {
     ...wrap.carteTresorerie,
     ...wrap.carteMeilleurEvent,

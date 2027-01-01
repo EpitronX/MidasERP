@@ -173,24 +173,27 @@ function controlerDates(facture: FacturePreflight): ControlePreflight[] {
         champ: 'dateEcheance',
         valeur: facture.dateEcheance,
       });
-    } else if (dateEcheance < aujourdhui) {
-      controles.push({
-        code: 'PREFLIGHT_ECHEANCE_DEPASSEE',
-        passe: false,
-        severite: 'avertissement',
-        message: `Échéance dépassée depuis ${Math.ceil((aujourdhui.getTime() - dateEcheance.getTime()) / 86400000)} jour(s) (${facture.dateEcheance})`,
-        champ: 'dateEcheance',
-        valeur: facture.dateEcheance,
-      });
-    } else if (dateEcheance < dateEmission) {
-      controles.push({
-        code: 'PREFLIGHT_ECHEANCE_AVANT_EMISSION',
-        passe: false,
-        severite: 'bloquant',
-        message: `Échéance (${facture.dateEcheance}) antérieure à l'émission (${facture.dateEmission})`,
-        champ: 'dateEcheance',
-        valeur: facture.dateEcheance,
-      });
+    } else {
+      if (dateEcheance < dateEmission) {
+        controles.push({
+          code: 'PREFLIGHT_ECHEANCE_AVANT_EMISSION',
+          passe: false,
+          severite: 'bloquant',
+          message: `Échéance (${facture.dateEcheance}) antérieure à l'émission (${facture.dateEmission})`,
+          champ: 'dateEcheance',
+          valeur: facture.dateEcheance,
+        });
+      }
+      if (dateEcheance < aujourdhui) {
+        controles.push({
+          code: 'PREFLIGHT_ECHEANCE_DEPASSEE',
+          passe: false,
+          severite: 'avertissement',
+          message: `Échéance dépassée depuis ${Math.ceil((aujourdhui.getTime() - dateEcheance.getTime()) / 86400000)} jour(s) (${facture.dateEcheance})`,
+          champ: 'dateEcheance',
+          valeur: facture.dateEcheance,
+        });
+      }
     }
   } else {
     controles.push({

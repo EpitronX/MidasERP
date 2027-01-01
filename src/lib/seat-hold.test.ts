@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { 
-  creerHold, 
-  confirmerHold, 
-  libererHold, 
+import {
+  creerHold,
+  confirmerHold,
+  libererHold,
   nettoyerHoldsExpir,
   getHoldsActifs,
   estHoldExpire,
@@ -66,14 +66,19 @@ describe('seat-hold — réservation temporaire places (72h défaut)', () => {
   describe('confirmerHold / libererHold — transitions', () => {
     it('confirme hold actif → confirme', () => {
       const hold = creerHold(siegeId, {}, undefined, maintenant);
-      const confirme = confirmerHold(hold);
+      const confirme = confirmerHold(hold, maintenant);
       expect(confirme.statut).toBe('confirme');
       expect(confirme.holdId).toBe(hold.holdId);
     });
 
     it('erreur si hold pas actif', () => {
       const hold = { ...creerHold(siegeId, {}, undefined, maintenant), statut: 'expire' as const };
-      expect(() => confirmerHold(hold)).toThrow('expiré');
+      expect(() => confirmerHold(hold, maintenant)).toThrow('Impossible de confirmer un hold expire');
+    });
+
+    it('erreur si hold expiré', () => {
+      const hold = creerHold(siegeId, { dureeMinutes: 60 }, undefined, maintenant);
+      expect(() => confirmerHold(hold, new Date('2025-06-15T11:01:00Z'))).toThrow('Hold expiré');
     });
 
     it('libère hold actif → libere', () => {
@@ -94,7 +99,7 @@ describe('seat-hold — réservation temporaire places (72h défaut)', () => {
       const hold1 = creerHold('A-1', { dureeMinutes: 60 }, undefined, maintenant); // expire à 11h
       const hold2 = creerHold('A-2', { dureeMinutes: 120 }, undefined, maintenant); // expire à 12h
       const holds = [hold1, hold2];
-      
+
       const nettoyes = nettoyerHoldsExpir(holds, new Date('2025-06-15T11:30:00Z'));
       expect(nettoyes[0].statut).toBe('expire');
       expect(nettoyes[1].statut).toBe('actif');

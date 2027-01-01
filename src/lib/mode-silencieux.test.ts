@@ -18,39 +18,39 @@ describe('mode-silencieux — bascule alertes sonores pendant événements', () 
 
   describe('evaluerModeSilencieux — fenêtres actives', () => {
     it('dans fenêtre 14:00-16:00 + marges → actif', () => {
-      const maintenant = new Date('2025-06-15T14:30:00'); // dimanche
+      const maintenant = new Date(2025, 5, 15, 14, 30, 0); // dimanche
       const res = evaluerModeSilencieux(configBase, maintenant);
       expect(res.actif).toBe(true);
       expect(res.raison).toContain('14:00-16:00');
     });
 
     it('15 min avant début (13:45) → actif (marge)', () => {
-      const maintenant = new Date('2025-06-15T13:45:00');
+      const maintenant = new Date(2025, 5, 15, 13, 45, 0);
       const res = evaluerModeSilencieux(configBase, maintenant);
       expect(res.actif).toBe(true);
     });
 
     it('15 min après fin (16:15) → actif (marge)', () => {
-      const maintenant = new Date('2025-06-15T16:15:00');
+      const maintenant = new Date(2025, 5, 15, 16, 15, 0);
       const res = evaluerModeSilencieux(configBase, maintenant);
       expect(res.actif).toBe(true);
     });
 
     it('juste avant marge (13:44) → inactif', () => {
-      const maintenant = new Date('2025-06-15T13:44:00');
+      const maintenant = new Date(2025, 5, 15, 13, 44, 0);
       const res = evaluerModeSilencieux(configBase, maintenant);
       expect(res.actif).toBe(false);
     });
 
     it('juste après marge (16:16) → inactif', () => {
-      const maintenant = new Date('2025-06-15T16:16:00');
+      const maintenant = new Date(2025, 5, 15, 16, 16, 0);
       const res = evaluerModeSilencieux(configBase, maintenant);
       expect(res.actif).toBe(false);
     });
 
     it('fenêtre ven/sam seulement → actif ven, inactif dim', () => {
-      const ven = new Date('2025-06-13T21:00:00'); // vendredi
-      const dim = new Date('2025-06-15T21:00:00'); // dimanche
+      const ven = new Date(2025, 5, 13, 21, 0, 0); // vendredi
+      const dim = new Date(2025, 5, 15, 21, 0, 0); // dimanche
       expect(evaluerModeSilencieux(configBase, ven).actif).toBe(true);
       expect(evaluerModeSilencieux(configBase, dim).actif).toBe(false);
     });
@@ -58,7 +58,7 @@ describe('mode-silencieux — bascule alertes sonores pendant événements', () 
 
   describe('evaluerModeSilencieux — prochaine fenêtre', () => {
     it('retourne prochaine fenêtre future', () => {
-      const maintenant = new Date('2025-06-15T10:00:00'); // dimanche matin
+      const maintenant = new Date(2025, 5, 15, 10, 0, 0); // dimanche matin
       const res = evaluerModeSilencieux(configBase, maintenant);
       expect(res.actif).toBe(false);
       expect(res.prochaineFenetre).not.toBeNull();
@@ -67,7 +67,7 @@ describe('mode-silencieux — bascule alertes sonores pendant événements', () 
     });
 
     it('après dernière fenêtre aujourd\'hui → fenêtre demain', () => {
-      const maintenant = new Date('2025-06-15T17:00:00'); // après 16:15
+      const maintenant = new Date(2025, 5, 15, 17, 0, 0); // après 16:15
       const res = evaluerModeSilencieux(configBase, maintenant);
       expect(res.prochaineFenetre).not.toBeNull();
     });
@@ -75,11 +75,11 @@ describe('mode-silencieux — bascule alertes sonores pendant événements', () 
 
   describe('estModeSilencieuxActif — raccourci booléen', () => {
     it('true si actif', () => {
-      expect(estModeSilencieuxActif(configBase, new Date('2025-06-15T14:30:00'))).toBe(true);
+      expect(estModeSilencieuxActif(configBase, new Date(2025, 5, 15, 14, 30, 0))).toBe(true);
     });
 
     it('false si inactif', () => {
-      expect(estModeSilencieuxActif(configBase, new Date('2025-06-15T10:00:00'))).toBe(false);
+      expect(estModeSilencieuxActif(configBase, new Date(2025, 5, 15, 10, 0, 0))).toBe(false);
     });
   });
 

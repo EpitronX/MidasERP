@@ -97,7 +97,7 @@ export function evaluerMeteoEvenement(
     if (prevision.ventKmh >= 80) {
       niveau = 'rouge';
       action = 'annuler';
-    } else if (prevision.ventKmh >= 65 && niveau !== 'rouge') {
+    } else if (prevision.ventKmh >= 65) {
       niveau = 'orange';
       action = 'repli';
     } else if (niveau === 'vert') {

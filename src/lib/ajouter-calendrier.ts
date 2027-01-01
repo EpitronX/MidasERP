@@ -27,7 +27,7 @@ export type LiensCalendrier = {
 /**
  * Formate une date AAAA-MM-JJ + HH:MM en timestamp UTC pour URLs (YYYYMMDDTHHMMSSZ)
  */
-function formaterPourURL(date: string, heure: string, fuseauHoraire: string): string {
+function formaterPourURL(date: string, heure: string, fuseauHoraire: string = 'Europe/Paris'): string {
   // Crée date locale puis convertit en UTC (fuseauHoraire conservé pour signature/évolution)
   void fuseauHoraire;
   const dt = new Date(`${date}T${heure}:00`);
@@ -52,7 +52,7 @@ function encoderURL(str: string): string {
 /**
  * Génère le contenu .ics (iCalendar RFC 5545)
  */
-function genererICS(ev: EvenementCalendrier): string {
+export function genererICS(ev: EvenementCalendrier): string {
   const uid = ev.uid || `midas-${Date.now()}-${Math.random().toString(36).slice(2)}@midas-erp`;
   const maintenant = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
   
@@ -112,8 +112,8 @@ export function genererLiensCalendrier(ev: EvenementCalendrier): LiensCalendrier
   })();
   const fuseau = ev.fuseauHoraire || 'Europe/Paris';
   
-  const debutUTC = formaterPourURL(dateDebut, heureDebut);
-  const finUTC = formaterPourURL(dateFin, heureFin);
+  const debutUTC = formaterPourURL(dateDebut, heureDebut, fuseau);
+  const finUTC = formaterPourURL(dateFin, heureFin, fuseau);
   
   const params = new URLSearchParams();
   params.set('action', 'TEMPLATE');

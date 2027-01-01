@@ -30,9 +30,9 @@ function genererHoldId(): string {
 /**
  * Calcule la date d'expiration
  */
-function calculerExpiration(dureeMinutes: number): string {
-  const date = new Date();
-  date.setMinutes(date.getMinutes() + dureeMinutes);
+function calculerExpiration(dureeMinutes: number, baseDate: Date = new Date()): string {
+  const date = new Date(baseDate);
+  date.setUTCMinutes(date.getUTCMinutes() + dureeMinutes);
   return date.toISOString();
 }
 
@@ -51,16 +51,19 @@ export function creerHold(
   siegeId: string,
   config: Partial<ConfigSeatHold> = {},
   clientId?: string,
-  metadata?: Record<string, unknown>
+  metadataOrMaintenant?: Record<string, unknown> | Date,
+  maintenant?: Date
 ): SiegeHold {
+  const baseDate =
+    maintenant ?? (metadataOrMaintenant instanceof Date ? metadataOrMaintenant : new Date());
+  const metadata = metadataOrMaintenant instanceof Date ? undefined : metadataOrMaintenant;
   const duree = config.dureeMinutes ?? DUREE_DEFAUT_MINUTES;
-  const maintenant = new Date();
-  
+
   return {
     siegeId,
     holdId: genererHoldId(),
-    dateDebut: maintenant.toISOString(),
-    dateExpiration: calculerExpiration(duree),
+    dateDebut: baseDate.toISOString(),
+    dateExpiration: calculerExpiration(duree, baseDate),
     statut: 'actif',
     clientId,
     metadata,
@@ -70,11 +73,11 @@ export function creerHold(
 /**
  * Confirme un hold (transforme en réservation définitive)
  */
-export function confirmerHold(hold: SiegeHold): SiegeHold {
+export function confirmerHold(hold: SiegeHold, maintenant: Date = new Date()): SiegeHold {
   if (hold.statut !== 'actif') {
     throw new Error(`Impossible de confirmer un hold ${hold.statut}`);
   }
-  if (estHoldExpire(hold)) {
+  if (estHoldExpire(hold, maintenant)) {
     throw new Error('Hold expiré');
   }
   return { ...hold, statut: 'confirme' };
@@ -92,9 +95,9 @@ export function libererHold(hold: SiegeHold): SiegeHold {
  * Nettoie les holds expirés (passe en 'expire')
  */
 export function nettoyerHoldsExpires(holds: SiegeHold[], maintenant: Date = new Date()): SiegeHold[] {
-  return holds.map(h => 
-    h.statut === 'actif' && estHoldExpire(h, maintenant) 
-      ? { ...h, statut: 'expire' } 
+  return holds.map((h) =>
+    h.statut === 'actif' && estHoldExpire(h, maintenant)
+      ? { ...h, statut: 'expire' }
       : h
   );
 }
@@ -103,7 +106,7 @@ export function nettoyerHoldsExpires(holds: SiegeHold[], maintenant: Date = new 
  * Filtre les holds actifs non expirés
  */
 export function getHoldsActifs(holds: SiegeHold[], maintenant: Date = new Date()): SiegeHold[] {
-  return holds.filter(h => h.statut === 'actif' && !estHoldExpire(h, maintenant));
+  return holds.filter((h) => h.statut === 'actif' && !estHoldExpire(h, maintenant));
 }
 
 /**
@@ -119,15 +122,20 @@ export function tempsRestantMinutes(hold: SiegeHold, maintenant: Date = new Date
  * Vérifie si une place est disponible (pas de hold actif)
  */
 export function siegeDisponible(siegeId: string, holds: SiegeHold[], maintenant: Date = new Date()): boolean {
-  return !holds.some(h => h.siegeId === siegeId && h.statut === 'actif' && !estHoldExpire(h, maintenant));
+  return !holds.some((h) => h.siegeId === siegeId && h.statut === 'actif' && !estHoldExpire(h, maintenant));
 }
 
 /**
  * Trouve le hold actif pour une place
  */
 export function trouverHoldActif(siegeId: string, holds: SiegeHold[], maintenant: Date = new Date()): SiegeHold | null {
-  return holds.find(h => h.siegeId === siegeId && h.statut === 'actif' && !estHoldExpire(h, maintenant)) || null;
+  return holds.find((h) => h.siegeId === siegeId && h.statut === 'actif' && !estHoldExpire(h, maintenant)) || null;
 }
+
+/**
+ * Alias compat (nom attendu par certains tests)
+ */
+export const nettoyerHoldsExpir = nettoyerHoldsExpires;
 
 /**
  * Configuration par défaut exportée

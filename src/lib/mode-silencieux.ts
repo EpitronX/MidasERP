@@ -150,7 +150,7 @@ export function genererConfigDepuisEvenements(
     joursSemaine: ev.recurrente ? undefined : [new Date(ev.dateDebut + 'T00:00:00').getDay()],
   }));
   
-  return { fenetres };
+  return { fenetres, margeAvantMinutes: 15, margeApresMinutes: 15 };
 }
 
 /**

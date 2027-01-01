@@ -35,6 +35,7 @@ export type ResultatBreakeven = {
     recettesBilletteriePrevisionnelles: number;
     recettesBuvettePrevisionnelles: number;
     recettesAutresPrevisionnelles: number;
+    capaciteTotale: number;
   };
 };
 
@@ -112,6 +113,7 @@ export function calculerBreakeven(
       recettesBilletteriePrevisionnelles: Math.round(recettesBilletteriePrevisionnelles * 100) / 100,
       recettesBuvettePrevisionnelles: Math.round(recettesBuvettePrevisionnelles * 100) / 100,
       recettesAutresPrevisionnelles: Math.round(recettesAnnexesFixes * 100) / 100,
+      capaciteTotale,
     },
   };
 }
@@ -120,9 +122,10 @@ export function calculerBreakeven(
  * Formate un résultat breakeven pour affichage UI
  */
 export function formaterBreakeven(res: ResultatBreakeven): string {
+  const impossible = res.pointMortBillets > res.details.capaciteTotale;
   const lignes = [
-    `Point mort : ${res.pointMortBillets > res.details.recettesBilletteriePrevisionnelles ? 'IMPOSSIBLE' : res.pointMortBillets} billets`,
-    `Billets restants pour équilibre : ${res.billetsRestantsPourEquilibre > 9999 ? 'IMPOSSIBLE' : res.billetsRestantsPourEquilibre}`,
+    `Point mort : ${impossible ? 'IMPOSSIBLE' : res.pointMortBillets} billets`,
+    `Billets restants pour équilibre : ${impossible ? 'IMPOSSIBLE' : res.billetsRestantsPourEquilibre}`,
     `Marge actuelle : ${res.margeSecurite >= 0 ? '+' : ''}${res.margeSecurite.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €`,
     `Taux remplissage cible : ${(res.tauxRemplissageCible * 100).toFixed(1)}%`,
     `Statut : ${res.rentable ? '✅ Rentable' : '⚠️ Déficitaire'}`,

@@ -60,13 +60,13 @@ describe('split-facture — split billing multi-payeurs', () => {
     it('fixes exacts → parts respectées', () => {
       const payeurs = [
         { id: 'P1', nom: 'Fixe 1000', type: 'fixe' as const, valeur: 1000 },
-        { id: 'P2', nom: 'Fixe 800', type: 'fixe' as const, valeur: 800 },
+        { id: 'P2', nom: 'Fixe 1400', type: 'fixe' as const, valeur: 1400 },
       ];
       const res = splitFacture(sourceBase, payeurs);
       
       expect(res.valide).toBe(true);
       expect(res.factures[0].montantTTC).toBe(1000);
-      expect(res.factures[1].montantTTC).toBe(800);
+      expect(res.factures[1].montantTTC).toBe(1400);
     });
 
     it('fixes + pourcent → fixes d\'abord puis % sur reste', () => {

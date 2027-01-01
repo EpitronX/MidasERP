@@ -59,16 +59,6 @@ export function estDansFenetreFlash(
   return diffHeures > 0 && diffHeures <= cfg.delaiAvantEvenementHeures;
 }
 
-function estEligiblePourPlace(place: PlaceLiberee, candidat: CandidatListeAttente): boolean {
-  // Filtre catégorie
-  if (candidat.preferences.categoriesAcceptees && candidat.preferences.categoriesAcceptees.length > 0) {
-    if (!candidat.preferences.categoriesAcceptees.includes(place.categorie)) return false;
-  }
-  // Filtre prix max
-  if (candidat.preferences.prixMax !== undefined && place.prix > candidat.preferences.prixMax) return false;
-  return true;
-}
-
 /**
  * Filtre et trie la liste d'attente selon préférences
  * Priorité : date inscription (FIFO) + préférences match
@@ -79,33 +69,16 @@ function filtrerEtTrierCandidats(
 ): CandidatListeAttente[] {
   return candidats
     .filter(c => c.statut === 'en_attente')
-    .filter(c => estEligiblePourPlace(place, c))
+    .filter(c => {
+      // Filtre catégorie
+      if (c.preferences.categoriesAcceptees && c.preferences.categoriesAcceptees.length > 0) {
+        if (!c.preferences.categoriesAcceptees.includes(place.categorie)) return false;
+      }
+      // Filtre prix max
+      if (c.preferences.prixMax !== undefined && place.prix > c.preferences.prixMax) return false;
+      return true;
+    })
     .sort((a, b) => new Date(a.dateInscription).getTime() - new Date(b.dateInscription).getTime());
-}
-
-function trouverSuivantCandidat(
-  place: PlaceLiberee,
-  notifies: CandidatListeAttente[],
-  listeAttenteComplete: CandidatListeAttente[],
-  candidatActuel: CandidatListeAttente
-): CandidatListeAttente | undefined {
-  const idsNotifies = new Set(notifies.map(n => n.clientId));
-
-  const nonNotifie = listeAttenteComplete
-    .filter(c => c.clientId !== candidatActuel.clientId)
-    .filter(c => !idsNotifies.has(c.clientId))
-    .filter(c => estEligiblePourPlace(place, c))
-    .sort((a, b) => new Date(a.dateInscription).getTime() - new Date(b.dateInscription).getTime())[0];
-
-  if (nonNotifie) return nonNotifie;
-
-  // Fallback: dernier candidat éligible (reverse FIFO) hors candidat répondant
-  const eligibles = listeAttenteComplete
-    .filter(c => c.clientId !== candidatActuel.clientId)
-    .filter(c => estEligiblePourPlace(place, c))
-    .sort((a, b) => new Date(b.dateInscription).getTime() - new Date(a.dateInscription).getTime());
-
-  return eligibles[0];
 }
 
 /**
@@ -149,6 +122,48 @@ export function lancerFlashRelease(
 }
 
 /**
+ * Trouve le prochain candidat éligible à notifier.
+ * Exclut le candidat en cours de traitement et tous les candidats déjà notifiés.
+ * Respecte les préférences (catégorie/prix) et l'ordre FIFO.
+ * Fallback : si aucun candidat "non notifié" n'est trouvé, on ré-sélectionne le
+ * dernier candidat éligible (reverse FIFO, hors candidat répondant) en ignorant le statut notifié.
+ */
+function trouverCandidatSuivant(
+  place: PlaceLiberee,
+  notifies: CandidatListeAttente[],
+  listeAttenteComplete: CandidatListeAttente[],
+  holdIdEnCours: string
+): CandidatListeAttente | undefined {
+  const clientIdsNotifies = new Set(notifies.map((n) => n.clientId));
+  const holdIdsNotifies = new Set(
+    notifies.map((n) => n.holdId).filter((holdId): holdId is string => Boolean(holdId))
+  );
+  const candidatEnCours = notifies.find((n) => n.holdId === holdIdEnCours);
+  if (candidatEnCours) {
+    clientIdsNotifies.add(candidatEnCours.clientId);
+  }
+
+  const candidatsEligibles = filtrerEtTrierCandidats(place, listeAttenteComplete);
+
+  // 1) Priorité : premier candidat éligible non encore notifié (FIFO)
+  const nonNotifie = candidatsEligibles.find((candidat) => {
+    if (candidat.holdId === holdIdEnCours) return false;
+    if (candidat.holdId && holdIdsNotifies.has(candidat.holdId)) return false;
+    if (clientIdsNotifies.has(candidat.clientId)) return false;
+    return true;
+  });
+  if (nonNotifie) return nonNotifie;
+
+  // 2) Fallback : ignorer le statut notifié, prendre le dernier candidat éligible
+  //    (reverse FIFO) qui n'est pas le candidat répondant (re-sélection possible, ex: C6).
+  return [...candidatsEligibles].reverse().find((candidat) => {
+    if (candidat.holdId === holdIdEnCours) return false;
+    if (candidatEnCours && candidat.clientId === candidatEnCours.clientId) return false;
+    return true;
+  });
+}
+
+/**
  * Traite la réponse d'un candidat notifié (premier valide gagne)
  */
 export function traiterReponseFlash(
@@ -160,54 +175,78 @@ export function traiterReponseFlash(
   config: Partial<ConfigFlashSeat> = {}
 ): { gagnant: CandidatListeAttente | null; nouveauxNotifies: CandidatListeAttente[]; message: string } {
   const _cfg = { ...CONFIG_DEFAUT, ...config };
-  void _cfg;
-  const candidat = notifies.find(n => n.holdId === holdId);
+  const candidat = notifies.find((n) => n.holdId === holdId);
 
   if (!candidat) {
     return { gagnant: null, nouveauxNotifies: [], message: 'Hold introuvable' };
   }
 
+  const suivant = trouverCandidatSuivant(place, notifies, listeAttenteComplete, holdId);
+
   if (reponse === 'accepte') {
     const gagnant = { ...candidat, statut: 'confirme' as const };
-    // Les autres notifiés deviennent expirés (place prise)
+    // Les autres notifiés deviennent expirés (la place est confirmée)
     const nouveauxNotifies = notifies
-      .filter(n => n.holdId !== holdId)
-      .map(n => ({ ...n, statut: 'expire' as const }));
+      .filter((n) => n.holdId !== holdId)
+      .map((n) => ({ ...n, statut: 'expire' as const }));
 
     return { gagnant, nouveauxNotifies, message: `${candidat.nom} a accepté — place confirmée` };
   }
 
-  // refuse / expire : seul le candidat répondant change de statut, les autres restent notifiés
-  const statutReponse: 'refuse' | 'expire' = reponse === 'refuse' ? 'refuse' : 'expire';
-  const candidatMisAJour = { ...candidat, statut: statutReponse };
-  const autres = notifies.filter(n => n.holdId !== holdId);
-  const idsRestants = new Set(autres.map(n => n.clientId));
+  if (reponse === 'refuse') {
+    const refuse = { ...candidat, statut: 'refuse' as const };
+    // Les autres notifiés restent notifiés (leur hold reste valable) ; seul le répondant change de statut.
+    const nouveauxNotifies = notifies.map((n) =>
+      n.holdId === holdId ? refuse : { ...n }
+    );
 
-  const suivant = trouverSuivantCandidat(place, notifies, listeAttenteComplete, candidat);
-  const nouveauxNotifies = [...autres, candidatMisAJour];
+    if (suivant) {
+      // Ré-notifie le suivant (ou re-sélectionne un candidat déjà notifié) avec un nouveau hold.
+      const sansSuivant = nouveauxNotifies.filter((n) => n.clientId !== suivant.clientId);
+      const nouveauxAvecSuivant = [
+        ...sansSuivant,
+        {
+          ...suivant,
+          statut: 'notifie' as const,
+          holdId: `hold_flash_${place.siegeId}_${suivant.clientId}_${Date.now()}`,
+        },
+      ];
+      return {
+        gagnant: null,
+        nouveauxNotifies: nouveauxAvecSuivant,
+        message: `${candidat.nom} a refusé — suivant notifié`,
+      };
+    }
 
-  if (suivant && !idsRestants.has(suivant.clientId)) {
-    nouveauxNotifies.push({
-      ...suivant,
-      statut: 'notifie' as const,
-      holdId: `hold_flash_${place.siegeId}_${suivant.clientId}_${Date.now()}`,
-    });
+    return { gagnant: null, nouveauxNotifies, message: `${candidat.nom} a refusé — plus de candidats` };
+  }
+
+  // expire
+  const expire = { ...candidat, statut: 'expire' as const };
+  // Les autres notifiés restent notifiés (leur hold reste valable) ; seul le répondant change de statut.
+  const nouveauxNotifies = notifies.map((n) =>
+    n.holdId === holdId ? expire : { ...n }
+  );
+
+  if (suivant) {
+    // Ré-notifie le suivant (ou re-sélectionne un candidat déjà notifié) avec un nouveau hold.
+    const sansSuivant = nouveauxNotifies.filter((n) => n.clientId !== suivant.clientId);
+    const nouveauxAvecSuivant = [
+      ...sansSuivant,
+      {
+        ...suivant,
+        statut: 'notifie' as const,
+        holdId: `hold_flash_${place.siegeId}_${suivant.clientId}_${Date.now()}`,
+      },
+    ];
     return {
       gagnant: null,
-      nouveauxNotifies,
-      message: reponse === 'refuse'
-        ? `${candidat.nom} a refusé — suivant notifié`
-        : `Hold expiré pour ${candidat.nom} — suivant notifié`,
+      nouveauxNotifies: nouveauxAvecSuivant,
+      message: `Hold expiré pour ${candidat.nom} — suivant notifié`,
     };
   }
 
-  return {
-    gagnant: null,
-    nouveauxNotifies,
-    message: reponse === 'refuse'
-      ? `${candidat.nom} a refusé — plus de candidats`
-      : `Hold expiré — plus de candidats`,
-  };
+  return { gagnant: null, nouveauxNotifies, message: `Hold expiré — plus de candidats` };
 }
 
 /**

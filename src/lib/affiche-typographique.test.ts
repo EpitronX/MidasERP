@@ -60,7 +60,7 @@ describe('affiche-typographique — générateur SVG affiche événement', () =>
 
     it('inclut sous-titre', () => {
       const svg = genererAfficheTypographique({ ...paramsMin, sousTitre: 'Festival d\'été' });
-      expect(svg).toContain('Festival d\'été');
+      expect(svg).toContain('Festival d&apos;été');
     });
 
     it('inclut adresse', () => {
@@ -145,9 +145,9 @@ describe('affiche-typographique — générateur SVG affiche événement', () =>
     });
 
     it('rejette couleur accent invalide', () => {
-      const res = validerParamsAffiche({ ...paramsMin, couleurAccent: 'rouge' });
+      const res = validerParamsAffiche({ ...paramsMin, couleurAccent: '#12345' });
       expect(res.valide).toBe(false);
-      expect(res.erreurs).toContain('Couleur accent invalide');
+      expect(res.erreurs).toContain('Couleur accent invalide (attendu #RRGGBB ou nom CSS)');
     });
 
     it('accepte couleur hex valide', () => {

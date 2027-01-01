@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { genererLiensCalendrier, genererICS, genererBoutonCalendrier } from './ajouter-calendrier';
 
+/** Décode le data URI .ics retourné par genererLiensCalendrier pour inspecter le contenu iCalendar. */
+function decoderICSDataURI(dataURI: string): string {
+  const prefix = 'data:text/calendar;charset=utf-8,';
+  expect(dataURI.startsWith(prefix)).toBe(true);
+  return decodeURIComponent(dataURI.slice(prefix.length));
+}
+
 describe('ajouter-calendrier — liens Google/Apple/Outlook + .ics', () => {
   const evBase = {
     titre: 'Concert Jazz',
@@ -48,30 +55,35 @@ describe('ajouter-calendrier — liens Google/Apple/Outlook + .ics', () => {
 
     it('.ics : data URI valide avec contenu iCalendar', () => {
       const liens = genererLiensCalendrier(evBase);
-      expect(liens.ics).toContain('BEGIN:VCALENDAR');
-      expect(liens.ics).toContain('BEGIN:VEVENT');
-      expect(liens.ics).toContain('SUMMARY:Concert Jazz');
-      expect(liens.ics).toContain('END:VEVENT');
-      expect(liens.ics).toContain('END:VCALENDAR');
+      expect(liens.ics).toContain('data:text/calendar');
+      const ics = decoderICSDataURI(liens.ics);
+      expect(ics).toContain('BEGIN:VCALENDAR');
+      expect(ics).toContain('BEGIN:VEVENT');
+      expect(ics).toContain('SUMMARY:Concert Jazz');
+      expect(ics).toContain('END:VEVENT');
+      expect(ics).toContain('END:VCALENDAR');
     });
 
     it('gère dateFin manquante = dateDebut', () => {
       const ev = { ...evBase, dateFin: undefined, heureFin: undefined };
       const liens = genererLiensCalendrier(ev);
       expect(liens.google).toContain('dates=');
-      expect(liens.ics).toContain('DTEND');
+      const ics = decoderICSDataURI(liens.ics);
+      expect(ics).toContain('DTEND');
     });
 
     it('gère heureFin manquante = +2h', () => {
       const ev = { ...evBase, heureFin: undefined };
       const liens = genererLiensCalendrier(ev);
       // Vérifie que fin = debut + 2h environ
-      expect(liens.ics).toContain('DTEND');
+      const ics = decoderICSDataURI(liens.ics);
+      expect(ics).toContain('DTEND');
     });
 
     it('inclut URL billet dans .ics', () => {
       const liens = genererLiensCalendrier(evBase);
-      expect(liens.ics).toContain('URL:https://midas-erp.fr/billets/ABC123');
+      const ics = decoderICSDataURI(liens.ics);
+      expect(ics).toContain('URL:https://midas-erp.fr/billets/ABC123');
     });
 
     it('UID unique généré si non fourni', () => {

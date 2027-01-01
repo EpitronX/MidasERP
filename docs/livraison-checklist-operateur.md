@@ -67,6 +67,7 @@
 | 6 | Provisioning conteneur client type (Docker, migrate, seed) | ⬜ Opérateur |
 | 7 | Smoke tests post-déploiement (scripts/smoke-tests.sh) | ⬜ Opérateur |
 | 8 | Drill restauration backup RÉEL sur VPS (`scripts/drill-restauration.mjs` + runbook `docs/runbooks/backup-restore-test.md`) — bloqué localement 2027-01-01 (Docker indisponible machine dev ; doctrine : backup jamais restauré ne compte pas) | ⬜ Opérateur |
+| 9 | Exécution k6 sur VPS (procédure `docs/runbooks/load-testing.md` §11, remplir §10.1 p95/débit/erreurs) | ⬜ Opérateur |
 
 ---
 

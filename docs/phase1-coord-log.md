@@ -347,6 +347,7 @@
 | AUTOMATION | 2026-12-31T19:50:14.987Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
 | AUTOMATION | 2026-12-31T19:50:15.595Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (757 ms) | ACTION |
 | AUTOMATION | 2026-12-31T19:50:45.762Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (765 ms) | ACTION |
+| B1 | 2027-01-01T00:00:00.000Z | COMMIT ledger | feat(ledger): service comptable + fix coord-automation | commits: 0b51aef, 19b87a7 | QA 5/5 OK | avancement: Bloc 1 schéma + service faits, prochain: API routes + tests + intégration flux |
 | AUTOMATION | 2026-12-31T19:51:14.992Z | sante-agents | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
 | AUTOMATION | 2026-12-31T19:51:15.008Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
 | AUTOMATION | 2026-12-31T19:51:15.614Z | sante-agents | coord-health.ts — ALERTE : 1 heartbeat(s) stale (> 15 min) — } (748 ms) | ALERTE |
@@ -1257,3 +1258,4 @@
 | AUTOMATION | 2027-01-01T04:49:33.181Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (812 ms) | ACTION |
 | AUTOMATION | 2027-01-01T04:50:03.244Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (873 ms) | ACTION |
 | AUTOMATION | 2027-01-01T04:50:33.362Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (977 ms) | ACTION |
+B2 | 2027-01-01T04:57:00Z | Commit format 14 colonnes R21 | hash: 759f9e8 | pushed: main | tâches T-102→T-117 migrées vers 14 colonnes

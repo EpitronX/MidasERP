@@ -64,7 +64,7 @@ export async function POST(
   const nomFichier = `${randomUUID()}.${extension}`;
   await mkdir(DOSSIER_CHATTER, { recursive: true });
   await writeFile(
-    path.join(DOSSIER_CHATTER, nomFichier),
+    path.join(/*turbopackIgnore: true*/ DOSSIER_CHATTER, nomFichier),
     Buffer.from(await fichier.arrayBuffer()),
   );
 

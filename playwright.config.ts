@@ -25,13 +25,15 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run start -- -p ${PORT}`,
+    // output: "standalone" nécessite d'utiliser le serveur standalone directement
+    command: `node .next/standalone/server.js`,
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
     env: {
       DATABASE_URL: process.env.DATABASE_URL ?? "",
       SESSION_SECRET: process.env.SESSION_SECRET ?? "",
+      PORT: PORT,
     },
   },
 });

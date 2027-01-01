@@ -45,6 +45,24 @@ export const typeQuestionEnum = pgEnum("type_question", [
   "email",
 ]);
 
+// --- Grand Livre Immuable (partie double) ---
+export const typeCompteEnum = pgEnum("type_compte", [
+  "ACTIF",
+  "PASSIF",
+  "PRODUIT",
+  "CHARGE",
+]);
+
+export const sensNormalEnum = pgEnum("sens_normal", [
+  "DEBIT",
+  "CREDIT",
+]);
+
+export const sensEcritureEnum = pgEnum("sens_ecriture", [
+  "DEBIT",
+  "CREDIT",
+]);
+
 export const utilisateurs = pgTable("utilisateurs", {
   id: uuid("id").primaryKey().defaultRandom(),
   nom: text("nom").notNull(),
@@ -155,8 +173,8 @@ export const evenements = pgTable("evenements", {
 // ajouter, en retirer ou changer son caractère obligatoire sans toucher au
 // code. "obligatoire" ici ne fixe que la valeur par défaut donnée à une
 // nouvelle ligne de diffusion (diffusionPlateformeObligatoire ci-dessous) :
-// changer ce réglage plus tard ne modifie jamais les lignes déjà créées,
-// pour ne pas réécrire l'historique des événements passés.
+// changer ce réglage plus tard ne modifie jamais les lignes déjà créées, pour
+// ne pas réécrire l'historique des événements passés.
 export const diffusionPlateformes = pgTable("diffusion_plateformes", {
   id: uuid("id").primaryKey().defaultRandom(),
   nom: text("nom").notNull().unique(),
@@ -901,6 +919,7 @@ export const chatterMentions = pgTable("chatter_mentions", {
   luLe: timestamp("lu_le"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
 // Setup Wizard (Onboarding, D1 : assistant web guidé complet) : une seule
 // ligne (singleton), l'entité juridique de l'association. Sert aussi de
 // "entité facturante" affichée sur les PDF générés (factures, attestations,
@@ -1022,5 +1041,65 @@ export const compteursRateLimit = pgTable(
     unique().on(table.cle),
     // Index pour le nettoyage paresseux des lignes expirées.
     // (Pas d'index sur compteur : lecture ponctuelle par clé uniquement.)
+  ],
+);
+
+// ============================================================================
+// GRAND LIVRE IMMUABLE (partie double) — append-only, aucune suppression
+// ============================================================================
+
+// Plan comptable : numérotation libre (ex. "411", "512", "606"), hiérarchie
+// via parent_id, type comptable et sens normal (débit/crédit) pour
+// validation cohérente des écritures.
+export const comptesComptables = pgTable("comptes_comptables", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  numero: text("numero").notNull().unique(),
+  nom: text("nom").notNull(),
+  type: typeCompteEnum("type").notNull(),
+  sensNormal: sensNormalEnum("sens_normal").notNull(),
+  parentId: uuid("parent_id").references((): AnyPgColumn => comptesComptables.id),
+  actif: boolean("actif").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+// Journal immuable append-only : aucune mise à jour ni suppression autorisée
+// (service + test). Chaque écriture est validée (validee) par un
+// comptable avant d'être prise en compte dans les balances.
+export const ecrituresComptables = pgTable("ecritures_comptables", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  reference: text("reference").notNull(),
+  libelle: text("libelle").notNull(),
+  dateEcriture: date("date_ecriture").notNull(),
+  journal: text("journal").notNull(),
+  origineType: text("origine_type").notNull(),
+  origineId: uuid("origine_id").notNull(),
+  validee: boolean("validee").notNull().default(false),
+  valideePar: uuid("validee_par").references(() => utilisateurs.id),
+  valideeLe: timestamp("validee_le"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Lignes débit/crédit (partie double) : chaque écriture doit avoir au
+// moins 1 débit et 1 crédit, sommes égales (vérifié au niveau service).
+// ordre : ordonnancement des lignes dans l'écriture (ex. 1, 2, 3...).
+export const lignesEcriture = pgTable(
+  "lignes_ecriture",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ecritureId: uuid("ecriture_id")
+      .notNull()
+      .references(() => ecrituresComptables.id, { onDelete: "restrict" }),
+    compteId: uuid("compte_id")
+      .notNull()
+      .references(() => comptesComptables.id),
+    sens: sensEcritureEnum("sens").notNull(),
+    montant: numeric("montant", { precision: 15, scale: 2 }).notNull(),
+    ordre: integer("ordre").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    // Unicité de l'ordre au sein d'une écriture
+    unique().on(table.ecritureId, table.ordre),
   ],
 );

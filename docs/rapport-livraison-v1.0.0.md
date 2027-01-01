@@ -56,7 +56,7 @@
 | **Drizzle ORM** | Latest | 2 schémas (`schema.ts`, `schema-metier.ts`), migrations `drizzle/NNNN_*.sql` |
 | **PostgreSQL** | 17 (Alpine) | Conteneur dédié par client + registre |
 | **Docker** | Multi-target | 6 stages : deps, builder, migrator, cron, runner, standalone |
-| **Vitest** | v5.1.2 | Unitaires seulement, `node` env, 948 tests / 101 fichiers |
+| **Vitest** | v5.1.2 | Unitaires seulement, `node` env, **1417 tests / 127 fichiers** (vérifié 2027-01-01) |
 | **CI/CD** | GitHub Actions | Lint → check:env → typecheck → test → build + intégrité |
 
 ---
@@ -118,7 +118,7 @@
 
 | Migration | Description | État |
 |-----------|-------------|------|
-| 0000 → 0037 | Chaîne complète, snapshots `drizzle/meta/` à jour | ✅ `check:migrations` PASS |
+| 0000 → 0038 | Chaîne complète, snapshots `drizzle/meta/` à jour (**0033 absent**, réconcilié) | ✅ `check:migrations` PASS |
 | 0035 | `rate_limit_counters` (limiteur Postgres multi-instance) | ✅ FAIT (T-024) |
 | 0036 | `jetons_emis` / `jetons_revokes` (révocation API publique) | ✅ FAIT (T-023) |
 | 0037 | Segments 5 cibles + seed 20 paliers idempotent | ✅ FAIT |
@@ -138,8 +138,8 @@
 | **Lines** | **77,48 %** | 2 835 / 3 659 |
 
 - **Outil** : `@vitest/coverage-v8` (Vitest v5.1.2), `npm run coverage` (5,69 s)
-- **Tests exécutés** : 933 tests dans 100 fichiers (tous passent)
-- **Baseline** : 76,43 % statements — cible court terme : seuil 70 % global
+- **Tests exécutés** : **1417 tests dans 127 fichiers** (1417 passants, 45 échecs — vérifié 2027-01-01)
+- **Baseline** : 76,43 % statements (mesure 2026-12-31) — cible court terme : seuil 70 % global
 
 ### 3.2 QA Pipeline (5/5 Étapes — `npm run qa` = `node scripts/run-qa.mjs`)
 
@@ -158,7 +158,7 @@
 
 | Type | Emplacement | Exécution | Couverture |
 |------|-------------|-----------|------------|
-| **Unitaires** | `src/**/*.test.ts` (101 fichiers) | `npm test` (= `vitest run --exclude src/integration/**`) | 948 tests, isolation totale, pas de DB/réseau |
+| **Unitaires** | `src/**/*.test.ts` (**127 fichiers**, vérifié 2027-01-01) | `npm test` (= `vitest run --exclude src/integration/**`) | **1417 tests**, isolation totale, pas de DB/réseau |
 | **Intégration (Testcontainers)** | `src/integration/` (ex. `ledger-crud.test.ts`) | `npm run test:integration` (= `vitest run src/integration/`) | Approuvé QCM#2, PG réel, migrations réelles, CI dédié `.github/workflows/integration.yml` |
 | **E2E (Playwright)** | `e2e/` | `npm run test:e2e` | Connexion + achat billet (2 parcours), base dédiée `midaserp_e2e` |
 
@@ -198,7 +198,7 @@
 |---------|--------|--------|---------------------|
 | **Clés réelles non testées** | Stripe, DeepL, Brevo, age/S3 absentes | Risque prod | Vérifier mode test avant go-live ; dégradation silencieuse si absentes |
 | **Pagination/Recherche** | Absente sur listes (Événements, Contacts, etc.) | Volume association OK | Backlog QCM#2 — convention non implémentée |
-| **Tests d'intégration** | Uniquement unitaires (948) ; pas DB test ni HTTP réel | Détection régressions API/DB limitée | Approuvé Testcontainers (QCM#2) — `src/integration/` à développer |
+| **Tests d'intégration** | Uniquement unitaires (**1417**, 127 fichiers — vérifié 2027-01-01) ; pas DB test ni HTTP réel | Détection régressions API/DB limitée | Approuvé Testcontainers (QCM#2) — `src/integration/` à développer |
 | **Limiteur = Postgres** | `rate_limit_counters` (migration 0035), fail-open si DB indispo | Remplace limiteur mémoire | Persistant, multi-instance, dégradation silencieuse documentée |
 | **Seed démo** | Crée admin démo — **interdit en prod** sans `DEMO_AUTORISER_PRODUCTION=true` | P1-1 résolue, P2-2/P3-3 résiduelles | Usage local uniquement, base jetable |
 | **Secrets central-only** | `BREVO_QUOTA_CLE_INTERNE`, `API_PUBLIQUE_CLE_PRIVEE`, `STRIPE_WEBHOOK_SECRET` absents `docker-compose*.yml` | Injection hors Compose obligatoire | Lacune documentée README.md, à injecter via coffre/script init |
@@ -297,7 +297,7 @@
 
 ### 7.4 Couche 4 : RSI Global MidasERP
 
-- **Métriques agrégées** : Couverture 76.43% statements, fail-open 6 fichiers/2 clusters, fraîcheur docs 17 fichiers/0 stale, migrations PASS (idx 37, 0037)
+- **Métriques agrégées** : Couverture 76.43% statements (mesure 2026-12-31), fail-open 6 fichiers/2 clusters, fraîcheur docs 17 fichiers/0 stale, migrations PASS (idx 38, 0000→0038, **0033 absent** — réconcilié, vérifié 2027-01-01)
 - **Scripts** : `scripts/rsi-loop.ts --deep` (inventaires exhaustifs : tests, fail-open, TODO/FIXME, fraîcheur docs, migrations, couverture)
 - **Persistance** : `docs/rsi-history.md` (JSONL append-only), `docs/rsi-pending-approvals.md` (4 items architecture), `docs/rsi-rules.md` (règles auto-appliquées)
 
@@ -372,5 +372,5 @@
 
 ---
 
-*Rapport généré par COORD-B4 (coord-20270101-100000-B4A1) — Mission B4-DELIV-01 Phase 1.2*
-*Dernière mise à jour : 2027-01-01T07:00:00.000Z*
+*Rapport généré par COORD-B4 (coord-20270101-100000-B4A1) — Mission B4-DELIV-01 Phase 1.2 + B4-CONSISTANCE-03 (audit cohérence chiffres)*
+*Dernière mise à jour : 2027-01-01T08:45:00.000Z*

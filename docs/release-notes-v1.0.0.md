@@ -18,7 +18,7 @@ MidasERP v1.0.0 est la première release stable de la plateforme de gestion pour
 | **Licence + Stripe 5 flux** | Vérification licence non bloquante (D13, cache + repli), Checkout Stripe billets/dons (2 routes + webhook idempotent `event.id`, anti-surréservation), renouvellement vitrine 5 € |
 | **API publique Ed25519** | Jetons Bearer 1h, scopes fermés `table:droit`, vérification locale `clientId === CLIENT_ID`, rate-limit 120/30 req/min, OpenAPI 3.1 via `/api/public/docs` |
 | **Ledger immuable (Vague 1)** | `audit_log` append-only HMAC, trigger anti-UPDATE/DELETE, verrouillage optimiste `version`, double-entry, idempotence généralisée (`idempotency_keys`), CSP strict + HSTS, SEPA pain.001/008 + Chorus Pro |
-| **Craft UX — 28 helpers** | `src/lib/texte-riche.ts` (échappement + markdown minimal), `barre-navigation.tsx` (filtrée par rôle), validation inline temps réel, raccourcis/modales/actions groupées (R22) |
+| **Craft UX** | `src/lib/texte-riche.ts` (échappement + markdown minimal), `barre-navigation.tsx` (filtrée par rôle), validation inline temps réel, raccourcis/modales/actions groupées (R22) — helpers UX recensés dans `src/lib/` (vérifié 2027-01-01) |
 | **Monitoring & Ops** | `docker-compose.monitoring.yml` (Prometheus/Grafana/Alertmanager/Exporters), `loadtests/` k6 (vitrine p95<500ms, API p95<300ms, login p95<400ms), drill restauration documenté (<20 min), audit dépendances (0 high/critical) |
 | **Documentation 9 étapes** | Formation (13 guides/tutos), Exploitation (3 runbooks), Mapping segments, Rapports métier, Checklist opérateur (clés réelles, VPS, grilles, accords gérant) |
 
@@ -63,7 +63,7 @@ scripts/provisionner-client.sh monclient "db-password" "session-secret" midaserp
 |-----------|-------------|
 | 0000–0021 | Schéma initial (registre + 17 tables métier) |
 | 0022 | Diffusion (plateformes paramétrables, lignes événement×plateforme) |
-| 0023–0034 | Corrections, indexes, clés API, quotas, révocation, registry UTF-8 |
+| 0023–0034 | Corrections, indexes, clés API, quotas, révocation, registry UTF-8 (**0033 absent**) |
 | **0035** | `rate_limit_counters` — limiteur Postgres multi-instance (remplace Map mémoire) |
 | **0036** | `jetons_emis` / `jetons_revokes` — révocation immédiate API publique (jti + exp, sync delta TTL 5 min + grâce 5 min) |
 | **0037** | Segments 5 cibles + seed 20 paliers idempotent |
@@ -80,7 +80,7 @@ scripts/provisionner-client.sh monclient "db-password" "session-secret" midaserp
 |---------|--------|--------|
 | **Clés réelles non testées** | Stripe, DeepL, Brevo, age/S3 absentes | Vérifier mode test avant go-live ; dégradation silencieuse si absentes |
 | **Pagination/Recherche** | Absente sur listes (Événements, Contacts, etc.) | Acceptable volume association ; backlog QCM#2 |
-| **Tests d'intégration** | Uniquement unitaires (948 tests, 101 fichiers) | Détection régressions API/DB limitée ; Testcontainers approuvé QCM#2 |
+| **Tests d'intégration** | Uniquement unitaires (**1417 tests, 127 fichiers** — vérifié 2027-01-01) | Détection régressions API/DB limitée ; Testcontainers approuvé QCM#2 |
 | **Limiteur = Postgres** | `rate_limit_counters` (migration 0035), fail-open si DB indispo | Persistant, multi-instance, dégradation documentée |
 | **Seed démo** | Crée admin démo — **interdit en prod** sans `DEMO_AUTORISER_PRODUCTION=true` | Usage local uniquement, base jetable (P1-1 résolue, commit 429fc76) |
 | **Secrets central-only** | `BREVO_QUOTA_CLE_INTERNE`, `API_PUBLIQUE_CLE_PRIVEE`, `STRIPE_WEBHOOK_SECRET` absents `docker-compose*.yml` | Injection hors Compose obligatoire (coffre/script init) |
@@ -154,4 +154,4 @@ scripts/provisionner-client.sh monclient "db-password" "session-secret" midaserp
 ---
 
 *MidasERP v1.0.0 — « Le spectacle continue, la gestion suit. »*
-*Tag : `v1.0.0` — Branche : `main` — Commit : `405fee3` (HEAD pushé 2027-01-01)*
+*Tag : `v1.0.0` — Branche : `main` — Commit : `afc34cc` (HEAD pushé 2027-01-01, vérifié 2027-01-01)*

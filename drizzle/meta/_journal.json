@@ -267,6 +267,13 @@
       "when": 1798779865919,
       "tag": "0038_grand_livre_immuable",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798829231379,
+      "tag": "0039_clefs_idempotence",
+      "breakpoints": true
     }
   ]
 }

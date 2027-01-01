@@ -109,6 +109,8 @@ Pour toute future passe RSI sur le périmètre bootstraps/coordination, les patt
 | **Boucle ACK** (réponse à [ACCUSÉ]) | Ligne bus répond à un `[ACCUSÉ` (même `id=` + auteur ≠ émetteur original) | Suppression ligne + alerte `[ETAT-BLOQUE] \| AUTOMATION \| boucle ACK détectée` |
 | **Replay** (même `id=` 2×) | `id=` dupliqué dans bus | Deuxième occurrence ignorée + alerte |
 | **Amplification ordre** (périmètre élargi en cascade) | `[ORDRE` émis par COORDN avec périmètre ≠ `[ORDRE` reçu de COORD1 | Rejet + `[ETAT-BLOQUE] \| COORD1 \| amplification interdite` |
+| **Absence [ETAT-FIN]** fin mission COORDN | Session heartbeat `actif` + aucune ligne bus depuis > 20 min + pas de `[ETAT-FIN]` | Escalade auto → `[ETAT-BLOQUE id=…] \| AUTOMATION \| fin mission silencieuse détectée` |
+| **Silence radio** > 20 min sans `[ETAT]`/`[PREUVE]`/`[ETAT-BLOQUE]` | Timestamp dernière ligne bus COORDN + 20 min < now | Escalade auto + obligation COORDN tracer `[ETAT]` intermédiaire |
 
 ---
 
@@ -131,3 +133,4 @@ Pour toute future passe RSI sur le périmètre bootstraps/coordination, les patt
 | Date | Auteur | Action |
 |------|--------|--------|
 | 2027-01-01 | COORD1 | Création (mandat opérateur n°5 — recherches axe 8, gravure R23/R24, protocole §11, bootstrap COORDN) |
+| 2027-01-01 | COORD1 | Addendum ETAT-FIN (observation opérateur : fin mission COORDN non détectée) — §11.7 protocole, obligations (g)(h) bootstrap, automation 15 min, leçon RSI cycle complet |

@@ -217,6 +217,31 @@ Un `[ACCUSÉ]` est **TERMINAL**. Le COORDN **ne répond jamais** à un `[ACCUSÉ
 
 Une action **non tracée au bus** = considérée **non faite**. COORD1 vérifie sélectivement (pushes, schémas DB, sécurité en tête) — les preuves matérielles (lignes bus horodatées, commits git, artefacts fichiers, rapports ETAT-*) sont **obligatoires**. Conformité déclarée sans preuve = non-conformité.
 
+### (g) [ETAT-FIN] terminal obligatoire en fin de mission (Addendum 2027-01-01)
+
+**Règle** : quand toutes les tâches assignées sont `FAIT`, plus aucun verrou actif, plus de travail en cours — le COORDN **doit** tracer **immédiatement** un `[ETAT-FIN id=…]` au bus (`docs/phase1-coord-log.md` ou `docs/coord-log.md`) AVANT toute inactivité. C'est le **dernier message** attendu avant libération du slot/heartbeat.
+
+| Champ | Contenu requis |
+|-------|----------------|
+| Horodatage | UTC strict (`new Date().toISOString()`) |
+| Résumé livrables | Fichiers modifiés, commits, rapports déposés |
+| Critères validés | Grep de vérification, QA, tests |
+| Statut final | `conforme` / `non-conforme` / `partiel` |
+
+> Exemple : `2027-01-01T06:30:00Z | [ETAT-FIN id=COORD1-042] | COORD-B1 | mission: R23/R24 gravés + §11 créé | livrables: AGENTS.md, coord-protocol.md, coord-bootstrap.md, master-directives.md, 08-communication-mult-agents.md, README.md | commits: a1b2c3d, e4f5g6h | critères: grep R23≥2, §11 présent, QA verte | statut: conforme`
+
+**Interdiction silence radio final** : un COORDN ne doit **JAMAIS** devenir inactif sans avoir tracé `[ETAT-FIN]`. Une session inactive sans signal = non-conformité R23 détectée par COORD1 (escalade auto).
+
+### (h) Signal silence radio — `[ETAT]` intermédiaire si > 20 min sans jalon (Addendum 2027-01-01)
+
+**Règle** : si **> 20 minutes** s'écoulent sans jalon visible (pas de `[PREUVE]`, pas d'avancement tracé, pas de `[ETAT-BLOQUE]`), le COORDN **doit** tracer un `[ETAT id=…]` intermédiaire pour signaler qu'il est vivant et en cours.
+
+| Contenu minimal | Exemple |
+|-----------------|---------|
+| `avancement XX% \| en cours: … \| prochain jalon estimé: …` | `2027-01-01T06:25:00Z | [ETAT id=COORD1-042] | COORD-B1 | avancement 80% | finalisation §11.7, vérification grep | prochain jalon: 5 min` |
+
+Pas de silence radio autorisé — COORD1 (via automation daemon 15 min) détecte l'absence de signal et escalade.
+
 ---
 
 ## MÉTHODE RSI FORMELLE (OBLIGATOIRE — 4 PHASES)

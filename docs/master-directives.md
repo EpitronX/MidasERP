@@ -765,3 +765,27 @@ Synthèse documentée dans `docs/rsi-recherches/08-communication-mult-agents.md`
 | `docs/rsi-recherches/README.md` | Index | Ligne axe 08 ajoutée |
 
 **Prochaine étape** : RSI en couches (R20) sur le périmètre bootstraps mis à jour — `npx.cmd tsx scripts/rsi-loop.ts COORD1` → commit + push.
+
+---
+
+### Addendum ETAT-FIN (2027-01-01 — observation opérateur)
+
+**Constat** : un COORDN a terminé sa mission sans tracer `[ETAT-FIN]`, COORD1 ne l'a pas détecté — gap R23/R24 réel.
+
+#### Règles intégrées
+
+| Fichier | Section | Règles ajoutées |
+|---------|---------|-----------------|
+| `docs/coord-protocol.md` | §11.7 « Détection de fin de mission — [ETAT-FIN] terminal » | (1) Obligation COORDN `[ETAT-FIN]` terminal immédiat fin mission ; (2) Obligation COORD1 détection active à chaque cycle automation (15 min) ; (3) Non-détection = non-conformité R23 COORD1 ; (4) Escalade session inactive SANS signal > 20 min ; (5) Leçon RSI 2027-01-01 cycle complet |
+| `docs/coord-bootstrap.md` | Obligations COORDN (g) + (h) | (g) `[ETAT-FIN]` terminal obligatoire format minimal ; (h) `[ETAT]` intermédiaire si > 20 min sans jalon (silence radio interdit) |
+| `scripts/coord-automation.ts` | Cron (à armer) | Intervalle réduit **15 min** + détection `[ETAT-FIN]` + escalade silence radio > 20 min |
+
+#### Leçon RSI 2027-01-01 (extrait §11.7.4)
+
+> **OBSERVE** : fin de mission COORDN non détectée par COORD1 (observation opérateur 2027-01-01) — absence `[ETAT-FIN]` au bus, pas de push channel enfant→COORD1, polling passif trop lent (5 min).
+>
+> **ANALYZE** : pattern `session_silent_fin_mission` — cause racine : pas d'obligation explicite `[ETAT-FIN]` terminal + pas de détection active COORD1 + intervalle automation trop long pour détection temps réel.
+>
+> **FIX** : (1) §11.7 ajout obligation `[ETAT-FIN]` terminal COORDN + signal silence radio 20 min ; (2) automation daemon intervalle réduit 15 min + détection active `[ETAT-FIN]` + escalade silence radio ; (3) obligation COORDN `[ETAT]` intermédiaire si > 20 min sans jalon.
+>
+> **VERIFY** : détection au prochain cycle automation (15 min) — `[ETAT-FIN]` tracé → consolidation immédiate ; silence radio > 20 min → escalade auto.

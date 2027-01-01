@@ -286,6 +286,46 @@ Escalade = ligne `[ETAT-BLOQUE id=…] \| AUTOMATION \| escalade auto: …` + no
 
 ---
 
+### 11.7 Détection de fin de mission — [ETAT-FIN] terminal (Addendum 2027-01-01)
+
+**Contexte** : observation opérateur 2027-01-01 — un COORDN a terminé sa mission sans tracer `[ETAT-FIN]`, COORD1 ne l'a pas détecté (gap R23/R24 réel).
+
+#### 11.7.1 [ETAT-FIN] = signal TERMINAL de fin de mission COORDN
+
+| Règle | Description |
+|-------|-------------|
+| **Obligation COORDN** | Tout COORDN qui termine sa mission (toutes tâches `FAIT`, plus de verrou actif, plus de travail en cours) **doit** tracer immédiatement un `[ETAT-FIN id=…]` au bus (`docs/phase1-coord-log.md` ou `docs/coord-log.md`) contenant : horodatage UTC, résumé des livrables (fichiers, commits, rapports), critères validés, statut final (`conforme` / `non-conforme` / `partiel`). |
+| **Interdiction silence radio** | Une session enfant ne doit **JAMAIS** rester inactive sans signal. `[ETAT-FIN]` est le **dernier message** attendu d'un COORDN avant libération de son slot/heartbeat. |
+| **Format minimal** | `2027-01-01T06:30:00Z \| [ETAT-FIN id=COORD1-042] \| COORD-B1 \| mission: R23/R24 gravés + §11 créé \| livrables: AGENTS.md, coord-protocol.md, coord-bootstrap.md, master-directives.md, 08-communication-mult-agents.md, README.md \| commits: a1b2c3d, e4f5g6h \| critères: grep R23≥2, §11 présent, QA verte \| statut: conforme` |
+
+#### 11.7.2 Obligation COORD1 (R23 appliquée) — détection active
+
+| Règle | Description |
+|-------|-------------|
+| **Lecture bus à CHAQUE cycle consolidation** | COORD1 lit le bus à **chaque cycle d'automatisation** (intervalle réduit à **15 min** par décision opérateur — `scripts/coord-automation.ts` cron) et détecte les `[ETAT-FIN]` nouveaux. |
+| **Action immédiate sur [ETAT-FIN]** | Détection → action immédiate : (1) consolidation livrable (commit/push/QA si pas fait), (2) nouvelle mission assignée, OU (3) clôture session (heartbeat `statut=terminé`, lock libéré). |
+| **Non-détection = non-conformité R23 COORD1** | Une fin de mission non détectée par COORD1 = **non-conformité R23 côté COORD1** (vérification déléguée échouée). Traçée dans `master-directives.md` + escalade si récurrente. |
+| **Escalade « session inactive SANS signal »** | Si un COORDN a heartbeat `statut=actif` mais **aucune ligne bus** (ni `[ETAT]`, ni `[ETAT-FIN]`, ni `[ETAT-BLOQUE]`) depuis > **20 min** → escalade automatique = non-conformité R23 → interruption + reprise en main (COORD1 ou automation). |
+
+#### 11.7.3 Signal silence radio — obligation COORDN renforcée
+
+| Règle | Description |
+|-------|-------------|
+| **Tracer `[ETAT]` intermédiaire** | Si > **20 min** sans jalon (pas de `[PREUVE]`, pas d'avancement visible), le COORDN **doit** tracer un `[ETAT id=…]` intermédiaire : `avancement XX% \| en cours: … \| prochain jalon estimé: …`. Pas de silence radio autorisé. |
+| **Format** | `2027-01-01T06:25:00Z \| [ETAT id=COORD1-042] \| COORD-B1 \| avancement 80% \| finalisation §11.7, vérification grep \| prochain jalon: 5 min` |
+
+#### 11.7.4 Leçon RSI 2027-01-01 (cycle complet)
+
+> **OBSERVE** : fin de mission COORDN non détectée par COORD1 (observation opérateur 2027-01-01) — absence `[ETAT-FIN]` au bus, pas de push channel enfant→COORD1, polling passif trop lent (5 min).
+>
+> **ANALYZE** : pattern `session_silent_fin_mission` — cause racine : pas d'obligation explicite `[ETAT-FIN]` terminal + pas de détection active COORD1 + intervalle automation trop long pour détection temps réel.
+>
+> **FIX** : (1) §11.7 ajout obligation `[ETAT-FIN]` terminal COORDN + signal silence radio 20 min ; (2) automation daemon intervalle réduit 15 min + détection active `[ETAT-FIN]` + escalade silence radio ; (3) obligation COORDN `[ETAT]` intermédiaire si > 20 min sans jalon.
+>
+> **VERIFY** : détection au prochain cycle automation (15 min) — `[ETAT-FIN]` tracé → consolidation immédiate ; silence radio > 20 min → escalade auto.
+
+---
+
 ## RSI COORD1 — CLÔTURE VAGUE 1 + GO VAGUE 2 (2026-12-30T21:25:00Z)
 
 ### 1. MESURER

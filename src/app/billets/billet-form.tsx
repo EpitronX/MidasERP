@@ -6,19 +6,28 @@ import { useState } from "react";
 import BoutonSuppression from "@/components/bouton-suppression";
 import type { billets, contacts, evenements } from "@/db/schema-metier";
 import { suivreEvenementMetier } from "@/lib/openreplay";
+import { genererLiensCalendrier, genererBoutonCalendrier } from "@/lib/ajouter-calendrier";
 
 type Billet = InferSelectModel<typeof billets>;
-type Evenement = Pick<InferSelectModel<typeof evenements>, "id" | "nom">;
+type Evenement = Pick<InferSelectModel<typeof evenements>, "id" | "nom" | "date" | "lieuId"> & {
+  lieuNom?: string | null;
+  lieuAdresse?: string | null;
+  lieuVille?: string | null;
+};
+
+type EvenementSimple = Pick<InferSelectModel<typeof evenements>, "id" | "nom">;
 type Contact = Pick<InferSelectModel<typeof contacts>, "id" | "nom">;
 
 export default function BilletForm({
   billet,
+  evenement,
   evenementsDisponibles,
   contactsDisponibles,
   peutSupprimer = true,
 }: {
   billet?: Billet;
-  evenementsDisponibles: Evenement[];
+  evenement?: Evenement | null;
+  evenementsDisponibles: EvenementSimple[];
   contactsDisponibles: Contact[];
   /** Droit `billets/suppression` évalué côté serveur (page [id]) ;
    *  défaut `true` pour `billets/nouveau` et tout appelant sans droit. */
@@ -84,6 +93,20 @@ export default function BilletForm({
     router.refresh();
   }
 
+  // Génère les liens calendrier si billet confirmé et événement disponible
+  const liensCalendrier = evenement && billet?.statut === "confirmé"
+    ? genererLiensCalendrier({
+        titre: evenement.nom,
+        dateDebut: evenement.date,
+        lieu: evenement.lieuNom ?? undefined,
+        adresse: evenement.lieuAdresse && evenement.lieuVille
+          ? `${evenement.lieuAdresse}, ${evenement.lieuVille}`
+          : evenement.lieuAdresse ?? undefined,
+        urlBillet: typeof window !== "undefined" ? `${window.location.origin}/billets/${billet?.id}` : undefined,
+        uid: billet?.id,
+      })
+    : null;
+
   return (
     <form onSubmit={soumettre}>
       <label>
@@ -105,10 +128,7 @@ export default function BilletForm({
       </label>
       <label>
         Contact
-        <select
-          value={contactId}
-          onChange={(e) => setContactId(e.target.value)}
-        >
+        <select value={contactId} onChange={(e) => setContactId(e.target.value)}>
           <option value="">Aucun</option>
           {contactsDisponibles.map((contact) => (
             <option key={contact.id} value={contact.id}>
@@ -130,10 +150,7 @@ export default function BilletForm({
       </label>
       <label>
         Source
-        <input
-          value={source ?? ""}
-          onChange={(e) => setSource(e.target.value)}
-        />
+        <input value={source ?? ""} onChange={(e) => setSource(e.target.value)} />
       </label>
       {billet && (
         <p>
@@ -158,6 +175,21 @@ export default function BilletForm({
           redirectionApres="/billets"
           afficher={peutSupprimer}
         />
+      )}
+      {liensCalendrier && evenement && (
+        <section style={{ marginTop: "1.5rem", paddingTop: "1rem", borderTop: "1px solid #e5e7eb" }}>
+          <h3>Ajouter au calendrier</h3>
+          <div dangerouslySetInnerHTML={{ __html: genererBoutonCalendrier({
+            titre: evenement.nom,
+            dateDebut: evenement.date,
+            lieu: evenement.lieuNom ?? undefined,
+            adresse: evenement.lieuAdresse && evenement.lieuVille
+              ? `${evenement.lieuAdresse}, ${evenement.lieuVille}`
+              : evenement.lieuAdresse ?? undefined,
+            urlBillet: typeof window !== "undefined" ? `${window.location.origin}/billets/${billet?.id}` : undefined,
+            uid: billet?.id,
+          }) }} />
+        </section>
       )}
     </form>
   );

@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import QRCode from "qrcode";
 import { db } from "@/db";
-import { billets, evenements, contacts } from "@/db/schema-metier";
+import { billets, evenements, contacts, lieux } from "@/db/schema-metier";
 import { estAutorise, type Role } from "@/lib/autorisation";
 import { verifierJetonSession } from "@/lib/auth";
 import { idSchema } from "@/lib/validation";
@@ -45,6 +45,26 @@ export default async function BilletPage({
     notFound();
   }
 
+  // Récupère l'événement associé avec son lieu pour le calendrier
+  let evenementAvecLieu = null;
+  if (billet.evenementId) {
+    const [ev] = await db
+      .select({
+        id: evenements.id,
+        nom: evenements.nom,
+        date: evenements.date,
+        lieuId: evenements.lieuId,
+        lieuNom: lieux.nom,
+        lieuAdresse: lieux.adresse,
+        lieuVille: lieux.ville,
+      })
+      .from(evenements)
+      .leftJoin(lieux, eq(evenements.lieuId, lieux.id))
+      .where(eq(evenements.id, billet.evenementId))
+      .limit(1);
+    evenementAvecLieu = ev;
+  }
+
   const [evenementsDisponibles, contactsDisponibles] = await Promise.all([
     db.select({ id: evenements.id, nom: evenements.nom }).from(evenements),
     db.select({ id: contacts.id, nom: contacts.nom }).from(contacts),
@@ -69,13 +89,14 @@ export default async function BilletPage({
       <h1>Billet</h1>
       <BilletForm
         billet={billet}
+        evenement={evenementAvecLieu}
         evenementsDisponibles={evenementsDisponibles}
         contactsDisponibles={contactsDisponibles}
         peutSupprimer={peutSupprimer}
       />
 
       <section>
-        <h2>Contrôle d&apos;entrée</h2>
+        <h2>Contrôle d'entrée</h2>
         <img src={qrDataUrl} alt="QR code du billet, à présenter à l'entrée" width={240} height={240} />
         <p>
           {billet.scanneLe

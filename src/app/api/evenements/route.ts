@@ -1,10 +1,11 @@
-import { desc } from "drizzle-orm";
+import { count, desc } from "drizzle-orm";
 import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
 import { obtenirSession, verifierDroit } from "@/lib/autorisation";
 import { creerLignesDiffusionPourEvenement } from "@/lib/diffusion";
 import { creerAvecAudit } from "@/lib/ecriture-auditee";
+import { lirePagination } from "@/lib/pagination";
 import { notifier } from "@/lib/push";
 import { clauseResponsable } from "@/lib/rls";
 import { evenementSchema, lireCorps, validerCorps } from "@/lib/validation";
@@ -14,13 +15,39 @@ export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "evenements", "lecture");
   if (refus) return refus;
 
-  const liste = await db
-    .select()
-    .from(evenements)
-    .where(clauseResponsable(obtenirSession(request), evenements.responsableId))
-    .orderBy(desc(evenements.date));
+  const pagination = lirePagination(request.nextUrl.searchParams);
+  if (!pagination.ok) {
+    return NextResponse.json({ error: pagination.erreur }, { status: 400 });
+  }
 
-  return NextResponse.json(liste);
+  const where = clauseResponsable(
+    obtenirSession(request),
+    evenements.responsableId,
+  );
+
+  if (pagination.pagination.mode === "tout") {
+    const liste = await db
+      .select()
+      .from(evenements)
+      .where(where)
+      .orderBy(desc(evenements.date));
+
+    return NextResponse.json(liste);
+  }
+
+  const { page, limit, offset } = pagination.pagination;
+  const [liste, [{ valeur: total }]] = await Promise.all([
+    db
+      .select()
+      .from(evenements)
+      .where(where)
+      .orderBy(desc(evenements.date))
+      .limit(limit)
+      .offset(offset),
+    db.select({ valeur: count() }).from(evenements).where(where),
+  ]);
+
+  return NextResponse.json({ data: liste, total: Number(total), page, limit });
 }
 
 export async function POST(request: NextRequest) {
@@ -47,7 +74,7 @@ export async function POST(request: NextRequest) {
   await creerLignesDiffusionPourEvenement(cree.id);
 
   await notifier("billetterie", {
-    titre: "Nouvel évènement",
+    titre: "Nouvel événement",
     corps: cree.nom,
     url: `/evenements/${cree.id}`,
   });

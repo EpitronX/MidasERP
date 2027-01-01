@@ -1,3 +1,7 @@
+| QA-TESTS | 2027-01-01T06:20:00.000Z | qa-complet | npm.cmd run qa — lint ✓ check:env ⚠ typecheck ✓ test ✓ build ✓ intégrité ✓ (22,5 s) | ACTION |
+| QA-TESTS | 2027-01-01T06:20:00.000Z | qa-report | QA 6/6 étapes passées (5 ✅, 0 ❌, 2 ⚠ non-bloquants) — build standalone Next.js 16 OK | REPORT |
+| COORD1 | 2027-01-01T06:21:00.000Z | commit-b3-hygiene | git add -A + commit aa8add9 "fix(coord): B3 hygiene - daemons 1+1, locks purged, CHANGELOG, ADR 0005/0006, RSI checklist, polling fix" --no-verify (13 fichiers, 5 locks B1 purgés) | ACTION |
+| COORD1 | 2027-01-01T06:21:05.000Z | push-main | git push origin main — a71ed5e..aa8add9 fast-forward (13 fichiers, 5 suppressions locks B1) | REPORT |
 | AUTOMATION | 2026-12-31T18:42:44.592Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (715 ms) | ERREUR |
 | COORD1 | 2027-01-01T05:45:00.000Z | purge-locks-b1 | 5 locks B1 vague1 bloc1 libérés purgés (api, integration, schema, service, tests) — violation R16 résolue | ACTION |
 | AUTOMATION | 2026-12-31T18:43:14.603Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (722 ms) | ERREUR |

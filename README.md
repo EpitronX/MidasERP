@@ -23,6 +23,12 @@ développement, uniquement des exemples simulés), et les écrans GED, signature
 électronique et Pilotage (cadrés pour Sheets, à re-cadrer pour cette
 architecture).
 
+## Statut de livraison
+
+- **État : v1.0.0 LIVRÉE (2027-01-02)** — tag `v1.0.0` poussé + GitHub Release publiée + CI verte ×9 sur HEAD `63a74bb` (4f70309 corrigé) + e2e 3/3 + tests 1595+ PASS (1628 collectés, 127 fichiers).
+- Release : https://github.com/EpitronX/MidasERP/releases/tag/v1.0.0
+- Références : `docs/release-notes-v1.0.0.md`, `docs/rapport-livraison-v1.0.0.md`, `TERMINE.md`, `docs/livraison-checklist-operateur.md`.
+
 ## Indicateur d'avancement de diffusion (27/12/2026)
 
 Suivi de la diffusion d'un événement sur les plateformes d'annonce
@@ -365,17 +371,26 @@ consentements" (résolu le 26/12), complété ici pour l'adresse postale.
 - `GET /api/contacts/[id]/export` (droit à la portabilité, article 20)
   inclut désormais l'adresse dans la fiche contact exportée.
 
+## Noyau comptable & conformité (v1.0.0)
+
+- **Grand Livre immuable** (migration 0038, `audit_log` append-only HMAC, trigger anti-UPDATE/DELETE, verrouillage optimiste `version`) + écritures comptables traçables.
+- **Prorata ASC 606 / NF525** (migration 0040, `ecritures_prorata`) : traçabilité prorata (additive). Voir dette connue pour points de consolidation.
+- **SEPA pain.001/pain.008 + Chorus Pro** : génération XML ISO 20022 (XSD), envoi asynchrone (file Postgres + cron), réconciliation webhook, dégradation silencieuse si non configuré.
+- **Idempotence API** : en-tête `Idempotency-Key`, table `clefs_idempotence` (migration 0039) + middleware `withIdempotence` sur routes mutantes.
+- **Sécurité transport/en-têtes** : CSP stricte à nonce + HSTS (HTTPS), headers sécurité (`X-Frame-Options: DENY`, exception `/widget` ; caméra uniquement `/billets/scan`).
+- **Chiffrement sensible** : AES-256-GCM pour données sensibles (IBAN / clés) au repos applicatif.
+- **API publique v1** : jetons Bearer signés Ed25519 (échange secret → jeton 1h), scopes fermés `table:droit`, rate-limit, révocation synchronisée (fenêtre bornée), OpenAPI 3.1 (`/api/public/docs`). Pagination API livrée sur `GET /api/evenements` et `GET /api/billets`.
+- **Migrations** : chaîne versionnée **0000 → 0040** (0033 absent réconcilié, journal idx 33, snapshot 0034 tracké) — additive uniquement, `npm run check:migrations` PASS.
+
 ## Limites connues (à arbitrer, pas des bugs)
 
-- **Pas de pagination ni de recherche** sur les listes (Événements, Contacts,
-  etc.) : acceptable au volume actuel d'une association, à revoir si le
-  volume de données grossit significativement.
-- **Tests d'intégration limités** (2 fichiers sous `src/integration/`, Testcontainers/Postgres réel, `npm run test:integration`) : la couverture repose principalement sur des tests unitaires (`npm test`, Vitest, hors `src/integration/**`) — **127 fichiers de test** au total (125 unitaires + 2 intégration), **1 436 tests unitaires** comptés lors de la dernière exécution locale (2027-01-01, `vitest run --exclude src/integration/**` : 1 391 passants, 45 en échec à qualifier, 125 fichiers).
-- **Limiteur de tentatives de connexion = Postgres `rate_limit_counters`**
-  (migration 0035, API async, multi-instance, fail-open documenté si DB
-  indispo) : remplace l'ancien limiteur en mémoire. Efficace sur plusieurs
-  instances, persistant, dégradation silencieuse (fail-open) si la base est
-  injoignable.
+- **Pagination/recherche UI** : absente sur la plupart des listes UI (Contacts, etc.). Pagination API livrée sur `GET /api/evenements` et `GET /api/billets` (`page`/`limit`, réponse `{data,total,page,limit}`) ; à généraliser.
+- **Tests d'intégration limités** (2 fichiers sous `src/integration/`, Testcontainers/Postgres réel, `npm run test:integration`) : couverture principalement unitaire (`npm test`, Vitest, hors `src/integration/**`). **Référence v1.0.0 : 1595+ tests PASS (1628 collectés) / 127 fichiers** (CI verte ×9 sur HEAD `63a74bb` ; e2e 3/3). Chiffre antérieur daté (1 436 / 45 échecs locaux) remplacé.
+- **Limiteur de tentatives de connexion = Postgres `rate_limit_counters`** (migration 0035, API async, multi-instance, fail-open documenté si DB indispo) : persistant, dégradation silencieuse si la base est injoignable.
+- **Dette P0/P1 connue (v1.0.0, à traiter avant/après go-live)** : P0 — idempotence webhook Stripe `invoice.paid`/`checkout.session.completed` (`src/app/api/stripe/webhook/route.ts`), unité monétaire ledger/prorata incohérente (risque ×100, `src/lib/ledger.ts`), `creerEcritureProrata` non transactionnel + sans trace `ecritures_prorata`, anti-sur-réservation non branchée sur `POST /api/billets`. P1 — rate limit jeton public `/api/cles-api/jeton`, immuabilité DB 0038 (trigger/UNIQUE) à renforcer, validation inline R22 formulaires, révocation session en mémoire (volatile), rate limit login fail-open. **Détail complet (fichier:ligne, mitigations) : `docs/rapport-livraison-v1.0.0.md` §6 « Dette connue post-v1.0.0 » + `TERMINE.md`.**
+- **Clés réelles non testées** : Stripe, DeepL, Brevo, S3/age — vérifier en mode test avant go-live ; dégradation silencieuse si absentes.
+- **Secrets central-only hors Compose** : `BREVO_QUOTA_CLE_INTERNE`, `API_PUBLIQUE_CLE_PRIVEE`, `STRIPE_WEBHOOK_SECRET` absents de `docker-compose*.yml` (injection hors Compose obligatoire, lacune documentée).
+- **Grilles 3 segments provisoires** : `auto_entrepreneur`, `comedy_club`, `autre` = réplique `association` (validation métier opérateur requise).
 
 ## Développement local
 
@@ -510,6 +525,8 @@ d'autres intégrations futures).
   que pour combler la lacune dans ce chantier.
 
 ## Déploiement : un conteneur et une base par client
+
+> **Références v1.0.0 (source de vérité déploiement)** : `docs/livraison-checklist-operateur.md` (checklist opérateur), `docker-compose.prod.yml` (stack prod), `TERMINE.md` (état livraison/dette), `docs/guide-livraison-demo.md`, `docs/runbook-deploiement-prod.md`, `docs/guide-demo.md`. Provisioning client : `scripts/provisionner-client.sh <sous-domaine> <client-id>`.
 
 Décision confirmée : chaque client (y compris au palier gratuit) a son
 propre conteneur applicatif et sa propre base Postgres, routés par

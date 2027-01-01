@@ -28,7 +28,7 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import postgres from "postgres";
 
@@ -60,10 +60,6 @@ const BREAKPOINT = "--> statement-breakpoint";
 
 function logInfo(message: string): void {
   console.log(`[migrations-autocommit] ${message}`);
-}
-
-function logWarn(message: string): void {
-  console.warn(`[migrations-autocommit] AVERTISSEMENT: ${message}`);
 }
 
 function logError(message: string): void {

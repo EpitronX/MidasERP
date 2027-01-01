@@ -207,11 +207,75 @@ fi
 
 | Date (AAAA-MM-JJ) | Exécutant | Durée | Résultat | Commentaires |
 |---|---|---|---|---|
-| 2027-01-01 | | | | Premier drill automatisé via `scripts/drill-restauration.mjs` |
+| 2027-01-01 | COORD-B3 (agent devops-sec, session automatisée) | N/A (drill non exécuté — Docker indisponible) | **KO / BLOQUÉ** | Docker absent sur la machine (voir détail ci-dessous). Script exécuté en mode manuel (`--no-docker`, exit 3). Aucun dump réalisé, aucune restauration chronométrée. Journal manuel généré dans `drill-output/`. |
 | | | | | |
 | | | | | |
 
 > **Règle** : Une ligne par drill. Consigner **même en cas d'échec** (KO = backup non fiable, alerte P1).
+
+### Tentative 2027-01-01 — COORD-B3 (ETAT-BLOQUE : Docker indisponible)
+
+**Horodatage (UTC)** : 2027-01-01T05:46:55.331Z (début vérifications) / 2027-01-01T05:47:04Z (script manuel)
+
+**Erreur exacte (preuve)** :
+- `docker --version` → `The term 'docker' is not recognized as the name of a cmdlet, function, script file, or operable program.` (exit 1)
+- `docker compose version` → même erreur (exit 1)
+- `where.exe docker` / `where.exe podman` / `where.exe pg_dump` / `where.exe psql` → `INFO: Could not find files for the given pattern(s).`
+- `Get-Service *docker*` → aucun service ; `C:\Program Files\Docker` absent.
+
+**Commandes exécutées (chronologie)** :
+1. `docker --version; docker compose version` — échec (binaire absent)
+2. `where.exe docker; where.exe podman; where.exe pg_dump; where.exe psql; node -v; npm.cmd -v` — Docker/podman/pg tools absents ; Node v26.15.1, npm 11.21.3 présents
+3. `node scripts/drill-restauration.mjs --host localhost --user postgres --db midas_demo --password demo_password --port 5432 --no-docker --output-dir ./drill-output` — **exit code 3 (MANUAL_MODE)**, journal généré (`drill-output/drill-journal.json`, `drill-output/drill-journal.md`)
+
+**Étapes non réalisables sans Docker/Postgres local** :
+- `docker compose -f docker-compose.demo.yml up -d db` (impossible : docker absent)
+- `npm.cmd run db:seed-demo` (impossible : pas de DB démo joignable)
+- `pg_dump` / `pg_restore` (binaires absents)
+
+**Procédure manuelle pas-à-pas (à exécuter sur une machine avec Docker + client Postgres)** :
+
+1. **Pré-requis** : installer Docker Desktop (ou Docker Engine) + `postgresql-client-16` (ou utiliser l'image `postgres:16`). Vérifier : `docker version` et `pg_dump --version`.
+2. **Démarrer la DB démo** :
+   ```powershell
+   cd C:\projets\MidasERP
+   docker compose -f docker-compose.demo.yml up -d db
+   # Attendre la santé :
+   docker compose -f docker-compose.demo.yml ps
+   ```
+3. **Appliquer migrations + seed démo** (dump source réaliste) :
+   ```powershell
+   $env:DATABASE_URL="postgres://midaserp:demo_password@localhost:5432/midaserp"
+   npm.cmd run db:migrate
+   npm.cmd run db:seed
+   npm.cmd run db:seed-demo
+   ```
+   > Note : `docker-compose.demo.yml` expose le service `db` sur le réseau interne uniquement (pas de port mappé). Pour un dump depuis l'hôte, soit ajouter un mapping port `5432:5432` temporaire au service `db`, soit exécuter `pg_dump` depuis un container sur le réseau `midaserp_demo_network`.
+4. **Option A (recommandée) — dump via container sur le réseau démo** :
+   ```powershell
+   mkdir drill-output -Force
+   docker run --rm --network midaserp_demo_network -e PGPASSWORD=demo_password postgres:16 `
+     pg_dump -h db -U midaserp -d midaserp -Fc --no-owner --no-privileges > drill-output/backup.dump
+   ```
+5. **Lancer le drill automatisé** (le script gère container jetable + restore + vérifs + chrono) :
+   ```powershell
+   # Depuis l'hôte, pointer vers la DB démo (nécessite port exposé) :
+   node scripts/drill-restauration.mjs --host localhost --user midaserp --db midaserp --password demo_password --port 5432 --output-dir ./drill-output
+   ```
+   Ou en mode 100% container (si pg_dump hôte absent) : exécuter les étapes 1/3/4 du script manuellement via `docker exec` (voir `drill-output/drill-journal.md` généré).
+6. **Vérifications attendues** (cibles) :
+   - `pg_restore` exit code 0
+   - FK invalides = 0, index invalides = 0
+   - Tables critiques non vides : `__drizzle_migrations`, `utilisateurs`, `evenements`, `billets`, `paiements`, `paliers_tarifs`, `cles_api` (et `clients` selon périmètre registre)
+   - Durée totale < 20 min
+7. **Consigner** : reporter Date/Exécutant/Durée réelle/Résultat/Commandes dans le tableau §3 ci-dessus ; joindre `drill-output/drill-journal.json`.
+8. **Nettoyage** :
+   ```powershell
+   docker compose -f docker-compose.demo.yml down -v
+   # Conserver drill-output/ pour traçabilité
+   ```
+
+**Statut** : ETAT-BLOQUE (environnement sans Docker/Postgres client). Relancer sur poste/CI avec Docker.
 
 ---
 

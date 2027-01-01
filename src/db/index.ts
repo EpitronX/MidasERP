@@ -16,7 +16,9 @@ function getDb() {
     if (!connectionString) {
       throw new Error("DATABASE_URL n'est pas défini");
     }
-    client = postgres(connectionString);
+    const poolMax = Number(process.env.DB_POOL_MAX ?? 10);
+    const idleTimeout = Number(process.env.DB_IDLE_TIMEOUT ?? 30);
+    client = postgres(connectionString, { max: poolMax, idle_timeout: idleTimeout });
     instance = drizzle(client, { schema });
   }
   return instance;

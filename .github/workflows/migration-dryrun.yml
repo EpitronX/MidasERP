@@ -57,8 +57,8 @@ jobs:
       # ──────────────────────────────────────────────────────────────
       # CYCLE 1 : application des migrations sur base neuve
       # ──────────────────────────────────────────────────────────────
-      - name: "Cycle 1/3 — Appliquer les migrations (drizzle-kit migrate)"
-        run: npx drizzle-kit migrate
+      - name: "Cycle 1/3 — Appliquer les migrations (autocommit)"
+        run: npx tsx scripts/appliquer-migrations-autocommit.ts
 
       - name: "Cycle 1/3 — Vérifier cohérence journal ↔ SQL (check:migrations)"
         run: npm run check:migrations
@@ -67,7 +67,7 @@ jobs:
       # CYCLE 2 : idempotence — ré-appliquer ne doit pas échouer
       # ──────────────────────────────────────────────────────────────
       - name: "Cycle 2/3 — Ré-appliquer les migrations (idempotence)"
-        run: npx drizzle-kit migrate
+        run: npx tsx scripts/appliquer-migrations-autocommit.ts
 
       # ──────────────────────────────────────────────────────────────
       # CYCLE 3 : dérive schéma — generate ne doit rien produire
@@ -110,9 +110,9 @@ jobs:
           Un des 3 cycles de validation a échoué.
 
           ## Cycles exécutés
-          1. **Application migrations** : `drizzle-kit migrate` sur base neuve
+          1. **Application migrations** : `npx tsx scripts/appliquer-migrations-autocommit.ts` sur base neuve
           2. **Cohérence journal** : `npm run check:migrations`
-          3. **Idempotence** : second `drizzle-kit migrate` (ne doit pas erreur)
+          3. **Idempotence** : second `npx tsx scripts/appliquer-migrations-autocommit.ts` (ne doit pas erreur)
           4. **Dérive schéma** : `drizzle-kit generate` → doit afficher "No schema changes"
 
           ## Actions recommandées

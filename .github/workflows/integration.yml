@@ -59,20 +59,8 @@ jobs:
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test_ledger
 
-      - name: Pré-exécution ALTER TYPE autocommit (fix PG enum in transaction)
-        run: |
-          psql "postgresql://test:test@localhost:5432/test_ledger" -c "ALTER TYPE \"public\".\"role\" ADD VALUE IF NOT EXISTS 'pilotage';"
-          psql "postgresql://test:test@localhost:5432/test_ledger" -c "ALTER TYPE \"public\".\"role\" ADD VALUE IF NOT EXISTS 'editeur';"
-          psql "postgresql://test:test@localhost:5432/test_ledger" -c "ALTER TYPE \"public\".\"type_document\" ADD VALUE IF NOT EXISTS 'devis' BEFORE 'releve_bancaire';"
-          psql "postgresql://test:test@localhost:5432/test_ledger" -c "ALTER TYPE \"public\".\"profil_organisation\" ADD VALUE IF NOT EXISTS 'pme';"
-          psql "postgresql://test:test@localhost:5432/test_ledger" -c "ALTER TYPE \"public\".\"profil_organisation\" ADD VALUE IF NOT EXISTS 'tiers_lieu';"
-          psql "postgresql://test:test@localhost:5432/test_ledger" -c "ALTER TYPE \"public\".\"profil_organisation\" ADD VALUE IF NOT EXISTS 'auto_entrepreneur';"
-          psql "postgresql://test:test@localhost:5432/test_ledger" -c "ALTER TYPE \"public\".\"profil_organisation\" ADD VALUE IF NOT EXISTS 'comedy_clubs';"
-        env:
-          PGPASSWORD: test
-
-      - name: Run database migrations
-        run: npm run db:migrate
+      - name: Run database migrations (autocommit for ALTER TYPE)
+        run: npx tsx scripts/appliquer-migrations-autocommit.ts
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test_ledger
 

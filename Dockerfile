@@ -35,7 +35,8 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./
 COPY drizzle.config.ts ./
 COPY drizzle ./drizzle
-CMD ["npx", "drizzle-kit", "migrate"]
+COPY scripts/appliquer-migrations-autocommit.ts ./scripts/appliquer-migrations-autocommit.ts
+CMD ["tsx", "scripts/appliquer-migrations-autocommit.ts"]
 
 FROM node:22-alpine AS cron
 WORKDIR /app

@@ -1,25 +1,35 @@
-﻿/**
+/**
  * Applique les migrations Drizzle en mode autocommit (hors transaction).
  *
- * Pourquoi : PostgreSQL interdit certaines opérations (ex. ALTER TYPE ... ADD VALUE)
- * dans un bloc transactionnel. drizzle-kit exécute les migrations dans une transaction,
- * ce qui bloque ces cas. Ce script exécute chaque statement en autocommit.
+ * Pourquoi : certaines operations PostgreSQL (ex. ALTER TYPE ... ADD VALUE)
+ * sont interdites dans un bloc transactionnel. drizzle-kit execute les migrations
+ * dans une transaction, ce qui bloque ces cas. Ce script execute chaque statement
+ * en autocommit.
+ *
+ * Points critiques (compatibilite drizzle-kit) :
+ * - Hash = SHA-256 hex du contenu SQL BRUT du fichier complet (comme
+ *   drizzle-orm/migrator.js -> readMigrationFiles()).
+ * - Journal = drizzle/meta/_journal.json (ordre idx / when).
+ * - Split = sur "--> statement-breakpoint" ; chaque chunk non vide est execute
+ *   separement en autocommit.
+ * - Bookkeeping = table drizzle.__drizzle_migrations (id serial, hash text,
+ *   created_at bigint) - meme schema/table/forme que drizzle-kit par defaut.
+ *
+ * Idempotence : si le hash (ou le created_at/when) est deja present dans la
+ * table de suivi, la migration est ignoree.
  *
  * Usage :
  *   npx tsx scripts/appliquer-migrations-autocommit.ts
  *
- * Prérequis :
- *   - DATABASE_URL défini dans l'environnement
- *   - Fichiers drizzle/meta/_journal.json et drizzle/*.sql présents (non modifiés)
- *
- * Idempotent : les migrations déjà enregistrées dans __drizzle_migrations_autocommit
- * sont ignorées. Les erreurs PostgreSQL duplicate_object (42710) sur un statement
- * sont journalisées puis ignorées pour permettre la reprise.
+ * Prerequis :
+ *   - DATABASE_URL defini dans l'environnement
+ *   - drizzle/meta/_journal.json et drizzle/*.sql presents
  */
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import postgres from "postgres";
 
 type JournalEntry = {
@@ -42,9 +52,11 @@ type MigrationRow = {
   created_at: string | number | null;
 };
 
-const BOOKKEEPING_TABLE = "__drizzle_migrations_autocommit";
-const JOURNAL_PATH = join("drizzle", "meta", "_journal.json");
+const MIGRATIONS_SCHEMA = "drizzle";
+const MIGRATIONS_TABLE = "__drizzle_migrations";
+const JOURNAL_RELATIVE_PATH = join("drizzle", "meta", "_journal.json");
 const DRIZZLE_DIR = "drizzle";
+const BREAKPOINT = "--> statement-breakpoint";
 
 function logInfo(message: string): void {
   console.log(`[migrations-autocommit] ${message}`);
@@ -59,16 +71,17 @@ function logError(message: string): void {
 }
 
 /**
- * Calcule le hash d'une migration exactement comme drizzle-orm :
- * SHA-256 hex du contenu complet du fichier SQL (toString() / UTF-8).
- * Réf : node_modules/drizzle-orm/migrator.js -> readMigrationFiles()
+ * Hash identique a drizzle-kit / drizzle-orm :
+ * SHA-256 hex du contenu COMPLET du fichier SQL (brut).
+ * Ref : node_modules/drizzle-orm/migrator.js -> readMigrationFiles()
+ *       node_modules/drizzle-orm/pg-core/dialect.js (migrate)
  */
 function computeDrizzleHash(sqlFileContent: string): string {
   return createHash("sha256").update(sqlFileContent).digest("hex");
 }
 
 function readJournal(projectRoot: string): Journal {
-  const journalAbsPath = resolve(projectRoot, JOURNAL_PATH);
+  const journalAbsPath = resolve(projectRoot, JOURNAL_RELATIVE_PATH);
   if (!existsSync(journalAbsPath)) {
     throw new Error(`Journal introuvable: ${journalAbsPath}`);
   }
@@ -77,7 +90,7 @@ function readJournal(projectRoot: string): Journal {
   const parsed = JSON.parse(raw) as Journal;
 
   if (!parsed || !Array.isArray(parsed.entries)) {
-    throw new Error(`Journal invalide (entries manquant): ${journalAbsPath}`);
+    throw new Error(`Journal invalide (champ "entries" manquant): ${journalAbsPath}`);
   }
 
   return parsed;
@@ -88,22 +101,27 @@ function readMigrationSql(projectRoot: string, tag: string): string {
   if (!existsSync(migrationPath)) {
     throw new Error(`Fichier de migration introuvable: ${migrationPath}`);
   }
+  // Lecture brute (UTF-8) : le hash doit porter sur le contenu du fichier complet.
   return readFileSync(migrationPath, "utf-8");
 }
 
+/**
+ * Decoupe un fichier de migration en statements, comme drizzle-orm :
+ * split sur "--> statement-breakpoint", puis on ne garde que les chunks non vides.
+ */
 function splitStatements(sqlContent: string): string[] {
-  // Même séparateur que drizzle-orm/migrator.js, avec trim + filtrage des vides.
   return sqlContent
-    .split("--> statement-breakpoint")
+    .split(BREAKPOINT)
     .map((chunk) => chunk.trim())
     .filter((chunk) => chunk.length > 0);
 }
 
-function isDuplicateObjectError(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  const maybe = error as { code?: string; message?: string };
-  // 42710 = duplicate_object (type, objet déjà existant)
-  return maybe.code === "42710";
+function quoteIdent(name: string): string {
+  return `"${name.replace(/"/g, '""')}"`;
+}
+
+function qualifiedTable(): string {
+  return `${quoteIdent(MIGRATIONS_SCHEMA)}.${quoteIdent(MIGRATIONS_TABLE)}`;
 }
 
 function formatPgError(error: unknown): string {
@@ -113,23 +131,28 @@ function formatPgError(error: unknown): string {
     message?: string;
     detail?: string;
     where?: string;
-    routine?: string;
+    hint?: string;
+    position?: string;
   };
   const parts = [
     e.code ? `code=${e.code}` : null,
     e.message ? `message=${e.message}` : null,
     e.detail ? `detail=${e.detail}` : null,
+    e.hint ? `hint=${e.hint}` : null,
+    e.position ? `position=${e.position}` : null,
     e.where ? `where=${e.where}` : null,
   ].filter(Boolean);
   return parts.length > 0 ? parts.join(" | ") : String(error);
 }
 
 async function ensureBookkeepingTable(sql: postgres.Sql): Promise<void> {
+  // Meme structure que drizzle-kit (pg-core/dialect.js migrate()).
+  await sql.unsafe(`CREATE SCHEMA IF NOT EXISTS ${quoteIdent(MIGRATIONS_SCHEMA)}`);
   await sql.unsafe(`
-    CREATE TABLE IF NOT EXISTS "${BOOKKEEPING_TABLE}" (
+    CREATE TABLE IF NOT EXISTS ${qualifiedTable()} (
       id serial PRIMARY KEY,
-      created_at bigint,
-      hash text
+      hash text NOT NULL,
+      created_at bigint
     )
   `);
 }
@@ -139,7 +162,7 @@ async function loadAppliedMigrations(sql: postgres.Sql): Promise<{
   createdAts: Set<number>;
 }> {
   const rows = await sql.unsafe<MigrationRow[]>(
-    `SELECT id, hash, created_at FROM "${BOOKKEEPING_TABLE}"`,
+    `SELECT id, hash, created_at FROM ${qualifiedTable()}`,
   );
 
   const hashes = new Set<string>();
@@ -166,111 +189,124 @@ async function markMigrationApplied(
   createdAt: number,
 ): Promise<void> {
   await sql.unsafe(
-    `INSERT INTO "${BOOKKEEPING_TABLE}" ("hash", "created_at") VALUES ($1, $2)`,
+    `INSERT INTO ${qualifiedTable()} ("hash", "created_at") VALUES ($1, $2)`,
     [hash, createdAt],
   );
 }
 
-async function main(): Promise<void> {
-  const databaseUrl = process.env.DATABASE_URL;
+function isMainModule(): boolean {
+  const argv1 = process.argv[1];
+  if (!argv1) return false;
+  try {
+    return resolve(argv1) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+}
+
+export async function appliquerMigrationsAutocommit(options?: {
+  databaseUrl?: string;
+  projectRoot?: string;
+}): Promise<{ applied: number; skipped: number; total: number }> {
+  const databaseUrl = options?.databaseUrl ?? process.env.DATABASE_URL;
   if (!databaseUrl || databaseUrl.trim().length === 0) {
     throw new Error(
       "DATABASE_URL est requis. Exemple: DATABASE_URL=postgres://user:pass@host:5432/db npx tsx scripts/appliquer-migrations-autocommit.ts",
     );
   }
 
-  const projectRoot = process.cwd();
+  const projectRoot = options?.projectRoot ?? process.cwd();
   const journal = readJournal(projectRoot);
   const entries = [...journal.entries].sort((a, b) => a.idx - b.idx);
 
-  logInfo(`Journal: ${entries.length} migration(s) trouvée(s) dans ${JOURNAL_PATH}`);
-  logInfo(`Mode: autocommit (aucune transaction). Table de suivi: ${BOOKKEEPING_TABLE}`);
+  logInfo(`Journal: ${entries.length} migration(s) trouvee(s) (${JOURNAL_RELATIVE_PATH})`);
+  logInfo(
+    `Mode: autocommit (aucune transaction). Table de suivi: ${MIGRATIONS_SCHEMA}.${MIGRATIONS_TABLE}`,
+  );
 
   const sql = postgres(databaseUrl, {
     max: 1,
     onnotice: () => {
-      // Réduit le bruit; les erreurs restent remontées.
+      // Bruit notice reduit ; les erreurs restent remontees.
     },
   });
 
   let appliedCount = 0;
   let skippedCount = 0;
-  let duplicateObjectCount = 0;
 
   try {
     await ensureBookkeepingTable(sql);
     const applied = await loadAppliedMigrations(sql);
 
     for (const entry of entries) {
-      const tag = entry.tag;
-      const idx = entry.idx;
-      const when = entry.when;
+      const { tag, idx, when } = entry;
 
       if (typeof tag !== "string" || tag.length === 0) {
-        throw new Error(`Entrée de journal invalide (tag manquant) à l'idx ${idx}`);
+        throw new Error(`Entree de journal invalide (tag manquant) a l'idx ${String(idx)}`);
       }
       if (typeof when !== "number" || !Number.isFinite(when)) {
-        throw new Error(`Entrée de journal invalide (when manquant/invalide) pour ${tag} (idx ${idx})`);
+        throw new Error(
+          `Entree de journal invalide (when manquant/invalide) pour ${tag} (idx ${String(idx)})`,
+        );
       }
 
       const content = readMigrationSql(projectRoot, tag);
       const hash = computeDrizzleHash(content);
 
-      // Idempotence : déjà appliquée selon la table de suivi (hash ou timestamp/idx journal).
+      // Idempotence : hash deja applique (ou created_at/when deja connu).
       if (applied.hashes.has(hash) || applied.createdAts.has(when)) {
         skippedCount++;
-        logInfo(`IGNORE  idx=${idx} tag=${tag} (déjà présent dans ${BOOKKEEPING_TABLE})`);
+        logInfo(`IGNORE  idx=${idx} tag=${tag} (deja present dans la table de suivi)`);
         continue;
       }
 
       const statements = splitStatements(content);
       logInfo(
-        `APPLIQUE idx=${idx} tag=${tag} statements=${statements.length} hash=${hash.slice(0, 12)}…`,
+        `APPLIQUE idx=${idx} tag=${tag} statements=${statements.length} hash=${hash.slice(0, 12)}...`,
       );
 
+      // Execution AUTOCOMMIT : chaque chunk est une requete separee (pas de transaction).
       for (let i = 0; i < statements.length; i++) {
         const statement = statements[i];
-        const statementPreview = statement.replace(/\s+/g, " ").slice(0, 120);
+        const statementPreview = statement.replace(/\s+/g, " ").slice(0, 140);
         try {
           await sql.unsafe(statement);
         } catch (error) {
-          if (isDuplicateObjectError(error)) {
-            duplicateObjectCount++;
-            logWarn(
-              `duplicate_object (42710) ignoré idx=${idx} tag=${tag} stmt=${i + 1}/${statements.length}: ${statementPreview}`,
-            );
-            logWarn(`Détail: ${formatPgError(error)}`);
-            continue;
-          }
-
           logError(
-            `Échec idx=${idx} tag=${tag} stmt=${i + 1}/${statements.length}: ${statementPreview}`,
+            `Echec idx=${idx} tag=${tag} stmt=${i + 1}/${statements.length}: ${statementPreview}`,
           );
-          logError(`Détail: ${formatPgError(error)}`);
+          logError(`Detail: ${formatPgError(error)}`);
           throw error;
         }
       }
 
+      // Bookkeeping enregistre APRES succes de tous les chunks (autocommit).
       await markMigrationApplied(sql, hash, when);
-      // Met à jour l'état en mémoire pour idempotence dans le même run.
       applied.hashes.add(hash);
       applied.createdAts.add(when);
       appliedCount++;
-      logInfo(`OK      idx=${idx} tag=${tag} (enregistré dans ${BOOKKEEPING_TABLE})`);
+      logInfo(`OK      idx=${idx} tag=${tag} (enregistre dans ${MIGRATIONS_SCHEMA}.${MIGRATIONS_TABLE})`);
     }
 
     logInfo(
-      `Terminé. appliquées=${appliedCount} ignorées=${skippedCount} duplicate_object_ignorés=${duplicateObjectCount} total_journal=${entries.length}`,
+      `Termine. appliquees=${appliedCount} ignorees=${skippedCount} total=${entries.length}`,
     );
+
+    return { applied: appliedCount, skipped: skippedCount, total: entries.length };
   } finally {
     await sql.end({ timeout: 5 });
   }
 }
 
-main().catch((error) => {
-  logError(formatPgError(error));
-  if (error instanceof Error && error.stack) {
-    console.error(error.stack);
+async function main(): Promise<void> {
+  try {
+    await appliquerMigrationsAutocommit();
+  } catch (error) {
+    logError(formatPgError(error));
+    process.exitCode = 1;
   }
-  process.exitCode = 1;
-});
+}
+
+if (isMainModule()) {
+  void main();
+}

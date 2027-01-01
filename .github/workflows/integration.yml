@@ -10,6 +10,7 @@ on:
       - 'package.json'
       - 'vitest.config.ts'
       - '.github/workflows/integration.yml'
+      - 'drizzle/**'
   pull_request:
     branches: [main]
     paths:
@@ -19,6 +20,8 @@ on:
       - 'package.json'
       - 'vitest.config.ts'
       - '.github/workflows/integration.yml'
+      - 'drizzle/**'
+  workflow_dispatch:
 
 jobs:
   integration:

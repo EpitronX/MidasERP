@@ -36,7 +36,7 @@ const LONGUEURS_IBAN: Record<string, number> = {
  * Normalise un IBAN : supprime espaces, tirets, met en majuscules
  */
 function normaliserIban(iban: string): string {
-  return iban.replace(/[\s\-]/g, '').toUpperCase();
+  return iban.replace(/[\s-]/g, '').toUpperCase();
 }
 
 /**

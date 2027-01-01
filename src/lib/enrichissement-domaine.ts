@@ -45,20 +45,21 @@ function extraireDomainePrincipal(emailOuDomaine: string): string {
  * Déduit le nom d'organisation candidate depuis le domaine
  */
 function deduireNomOrganisation(domaine: string): string | null {
-  // Retire TLD
-  let nom = domaine.replace(/\.(com|fr|net|org|io|co|biz|eu|tech|app|edu|gouv|gov|admin|asso|association|fondation|ong)$/, '');
-  
+  // Retire TLD (gère les TLD composés courants puis TLD simple)
+  let nom = domaine.replace(/\.(gouv\.fr|gov\.uk|co\.uk|ac\.uk)$/i, '');
+  nom = nom.replace(/\.(com|fr|net|org|io|co|biz|eu|tech|app|edu|gouv|gov|admin|asso|association|fondation|ong)$/i, '');
+
   // Retire sous-domaines courants
-  nom = nom.replace(/^(www|mail|autodiscover|smtp|imap|pop)\./, '');
-  
-  // Sépare par points et tirets, prend la partie la plus significative
-  const parties = nom.split(/[\.\-]/).filter(p => p.length > 1);
-  
+  nom = nom.replace(/^(www|mail|autodiscover|smtp|imap|pop)\./i, '');
+
+  // Sépare par points (sous-domaines restants), garde la partie la plus significative
+  const parties = nom.split('.').filter((p) => p.length > 1);
+
   if (parties.length === 0) return null;
-  
-  // Prend la plus longue partie (souvent le nom de marque)
-  const principale = parties.reduce((a, b) => a.length >= b.length ? a : b);
-  
+
+  // Prend la plus longue partie (souvent le nom de marque), en préservant les tirets
+  const principale = parties.reduce((a, b) => (a.length >= b.length ? a : b));
+
   // Capitalise première lettre
   return principale.charAt(0).toUpperCase() + principale.slice(1);
 }
@@ -69,7 +70,11 @@ function deduireNomOrganisation(domaine: string): string | null {
 function determinerType(domaine: string, nomOrganisation: string | null): EnrichissementDomaine['type'] {
   const domaineLower = domaine.toLowerCase();
   const nomLower = nomOrganisation?.toLowerCase() || '';
-  
+
+  // Email personnel typique (gmail, outlook, yahoo, proton, etc.) — vérifié en premier
+  const domainesPersonnels = ['gmail.com', 'outlook.com', 'hotmail.com', 'yahoo.com', 'proton.me', 'protonmail.com', 'icloud.com', 'live.fr', 'orange.fr', 'sfr.fr', 'free.fr', 'laposte.net'];
+  if (domainesPersonnels.includes(domaineLower)) return 'personnel';
+
   // Vérifie TLD
   for (const tld of TLD_GOUVERNEMENT) {
     if (domaineLower.includes(tld)) return 'gouvernement';
@@ -80,10 +85,10 @@ function determinerType(domaine: string, nomOrganisation: string | null): Enrich
   for (const tld of TLD_NON_PROFIT) {
     if (domaineLower.includes(tld)) return 'non-profit';
   }
-  
+
   // Vérifie mots-clés dans nom/domaine
   const texte = `${domaineLower} ${nomLower}`;
-  
+
   for (const mot of MOTS_CLES_GOUVERNEMENT) {
     if (texte.includes(mot)) return 'gouvernement';
   }
@@ -96,16 +101,12 @@ function determinerType(domaine: string, nomOrganisation: string | null): Enrich
   for (const mot of MOTS_CLES_CORPORATE) {
     if (texte.includes(mot)) return 'corporate';
   }
-  
+
   // Par défaut selon TLD
   for (const tld of TLD_CORPORATE) {
     if (domaineLower.endsWith(tld)) return 'corporate';
   }
-  
-  // Email personnel typique (gmail, outlook, yahoo, proton, etc.)
-  const domainesPersonnels = ['gmail.com', 'outlook.com', 'hotmail.com', 'yahoo.com', 'proton.me', 'protonmail.com', 'icloud.com', 'live.fr', 'orange.fr', 'sfr.fr', 'free.fr', 'laposte.net'];
-  if (domainesPersonnels.includes(domaineLower)) return 'personnel';
-  
+
   return 'inconnu';
 }
 
@@ -138,7 +139,14 @@ function genererLogoClearbitUrl(domaine: string): string {
  * Valide format email basique
  */
 function validerEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
+
+/**
+ * Valide format domaine basique
+ */
+function validerDomaine(domaine: string): boolean {
+  return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(domaine.trim());
 }
 
 /**
@@ -147,12 +155,12 @@ function validerEmail(email: string): boolean {
 export function enrichirDomaine(emailOuDomaine: string): EnrichissementDomaine {
   const domaine = extraireDomainePrincipal(emailOuDomaine);
   const estEmail = emailOuDomaine.includes('@');
-  const emailValide = estEmail ? validerEmail(emailOuDomaine) : true;
-  
+  const emailValide = estEmail ? validerEmail(emailOuDomaine) : validerDomaine(domaine);
+
   const nomOrganisationCandidate = deduireNomOrganisation(domaine);
   const type = determinerType(domaine, nomOrganisationCandidate);
   const confiance = calculerConfiance(type, nomOrganisationCandidate);
-  
+
   return {
     domaine,
     nomOrganisationCandidate,

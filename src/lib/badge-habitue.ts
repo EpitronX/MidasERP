@@ -44,7 +44,7 @@ export type BadgeType =
 
 const SEUILS_FIDELITE = {
   habitue: 5,      // 5 visites
-  fidele: 15,      // 15 visites
+  fidele: 10,      // 10 visites
   ambassadeur: 30, // 30 visites
 };
 
@@ -127,8 +127,7 @@ function determinerProchaineEtape(profil: ProfilRelationnel): string | null {
 export function calculerBadgeStatut(profil: ProfilRelationnel): BadgeStatut {
   const nbVisites = profil.visites.length;
   const totalDons = profil.soutiens.filter(s => s.type === 'don').reduce((s, d) => s + d.montant, 0);
-  const totalSoutiens = profil.soutiens.reduce((s, d) => s + d.montant, 0);
-  
+
   const scoreFidelite = calculerScoreFidelite(nbVisites);
   const scoreMecenat = calculerScoreMecenat(totalDons);
   const badges = determinerBadges(profil);

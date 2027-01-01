@@ -87,7 +87,7 @@ describe('export-no-lockin — structure archive universelle 1-clic', () => {
     });
 
     it('erreur si manifest manquant', () => {
-      const res = validerStructureExport({ manifest: null as any, dossiers: [] });
+      const res = validerStructureExport({ manifest: null, dossiers: [] } as unknown as import('./export-no-lockin').ArchiveStructure);
       expect(res.valide).toBe(false);
       expect(res.erreurs).toContain('Manifest manquant');
     });

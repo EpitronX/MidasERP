@@ -1,4 +1,4 @@
-﻿CREATE TABLE "ecritures_prorata" (
+CREATE TABLE "ecritures_prorata" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"ecriture_mere_id" uuid NOT NULL,
 	"reference_mere" text NOT NULL,

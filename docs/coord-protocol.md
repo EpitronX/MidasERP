@@ -202,6 +202,12 @@ Interdiction absolue de `git checkout`/`git restore`/`git reset` sur fichiers tr
 
 ---
 
+## 10. Communication COORD1 ↔ sessions enfants (COORDN)
+
+**Directive opérateur 2027-01-01** : les instructions opérationnelles et alertes (STOP, FEU VERT, incidents, corrections de mission) sont envoyées **EN DIRECT** (session.prompt immédiat, sans file d'attente). Le mode différé (file d'attente) est réservé aux addenda purement informatifs non urgents. Toute alerte critique (incident de branche, perte de travail, corruption) doit être délivrée immédiatement — une alerte différée peut arriver trop tard pour prévenir le dommage.
+
+---
+
 ## RSI COORD1 — CLÔTURE VAGUE 1 + GO VAGUE 2 (2026-12-30T21:25:00Z)
 
 ### 1. MESURER

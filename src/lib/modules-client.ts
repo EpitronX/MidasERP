@@ -93,6 +93,14 @@ function estUrlRegistreSecurisee(url: string): boolean {
   }
 }
 
+// Filtre les raisons propagées contre les clés d'Object.prototype pour
+// empêcher une confusion de type chez le consommateur (ex. "__proto__",
+// "constructor", "toString"). Une raison non propageable retombe sur le
+// repli documenté `erreur_inconnue`.
+function raisonPropageable(raison: string): boolean {
+  return !Object.prototype.hasOwnProperty.call(Object.prototype, raison);
+}
+
 // Liste les modules que ce client a réellement souscrits (payants via le
 // panier, ou activés gratuitement), pour la page "Modules actifs" du
 // conteneur. Même repli non bloquant que executerModuleDistant : une
@@ -113,7 +121,7 @@ export async function listerModulesSouscritsDistant(): Promise<ResultatListeModu
   try {
     const reponse = await fetch(
       `${urlRegistre}/api/store/modules/mes-abonnements?clientId=${encodeURIComponent(clientId)}`,
-      { signal: AbortSignal.timeout(5000) },
+      { signal: AbortSignal.timeout(5000), redirect: "error", cache: "no-store" },
     );
 
     if (!reponse.ok) {
@@ -168,6 +176,8 @@ export async function executerModuleDistant(
         },
         body: JSON.stringify({ clientId, fonctionExportee, entree }),
         signal: AbortSignal.timeout(5000),
+        redirect: "error",
+        cache: "no-store",
       },
     );
 
@@ -175,10 +185,11 @@ export async function executerModuleDistant(
 
     if (!reponse.ok) {
       const erreur = corpsErreurSchema.safeParse(corps);
-      return {
-        disponible: false,
-        raison: erreur.success ? erreur.data.error : "erreur_inconnue",
-      };
+      const raison =
+        erreur.success && raisonPropageable(erreur.data.error)
+          ? erreur.data.error
+          : "erreur_inconnue";
+      return { disponible: false, raison };
     }
 
     // Succès : le corps doit être exactement { sortie }. Toute autre

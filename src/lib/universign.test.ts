@@ -327,6 +327,26 @@ describe("T-051 — idempotence de la création", () => {
     expect(fetchSimule).toHaveBeenCalledTimes(2);
   });
 
+  it("coalesce une création sans nomTransaction et une avec nomTransaction égal au nom du document", async () => {
+    vi.stubEnv("UNIVERSIGN_API_KEY", "abc123");
+    const fetchSimule = vi.fn().mockResolvedValue(reponseTransaction);
+    vi.stubGlobal("fetch", fetchSimule);
+
+    await creerDemandeSignature({
+      nomDocument: "Contrat alias",
+      fichier: Buffer.from("contenu-alias"),
+      signataires: [{ email: "alias@example.com", ancreChamp: "Signature :" }],
+    });
+    await creerDemandeSignature({
+      nomDocument: "Contrat alias",
+      nomTransaction: "Contrat alias",
+      fichier: Buffer.from("contenu-alias"),
+      signataires: [{ email: "alias@example.com", ancreChamp: "Signature :" }],
+    });
+
+    expect(fetchSimule).toHaveBeenCalledTimes(1);
+  });
+
   it("ne mémorise pas un échec : la relance après refus crée bien un nouvel appel", async () => {
     vi.stubEnv("UNIVERSIGN_API_KEY", "abc123");
     const fetchSimule = vi

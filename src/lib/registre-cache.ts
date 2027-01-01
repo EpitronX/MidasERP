@@ -165,18 +165,40 @@ export function creerVerificateurRegistre(
     const debutFenetreRepli = debutRepli ?? maintenant;
     debutRepli = debutFenetreRepli;
 
-    // Cache nominal : on sert la dernière valeur sans recontacter le
-    // registre, tant que le TTL (borné) n'est pas expiré.
-    if (
-      dernierResultat !== undefined &&
-      maintenant - dernierAppel < dureeCache
-    ) {
-      // Une valeur `true` n'est réutilisée que tant que la grâce n'est pas
-      // expirée ; au-delà on retombe sur une tentative (ou fail-closed).
-      if (!(
-        dernierResultat === true && maintenant - dernierSucces >= DUREE_GRACE_MS
-      )) {
-        return dernierResultat;
+    const evaluerRepliManuel = (): boolean => {
+      const reglageManuel = process.env[repliEnvVar] === "true";
+      const dansFenetreRepli =
+        maintenant - debutFenetreRepli < DUREE_REPLI_MANUEL_MS;
+
+      if (reglageManuel && dansFenetreRepli) {
+        return true;
+      }
+
+      if (reglageManuel && !repliManuelSignale) {
+        repliManuelSignale = true;
+        console.warn(
+          `[registre-cache] ${repliEnvVar}: réglage manuel expiré (fenêtre de ${DUREE_REPLI_MANUEL_MS / 60_000} min) sans réponse du registre → fail-closed`,
+        );
+      }
+
+      return false;
+    };
+
+    // Cache nominal / backoff : on ne recontacte pas le registre tant que le
+    // TTL (borné) n'est pas expiré. S'applique aussi au cas "jamais de succès
+    // connu" (dernierResultat undefined) pour éviter un spam réseau quand le
+    // registre est indisponible.
+    if (dernierAppel !== 0 && maintenant - dernierAppel < dureeCache) {
+      if (dernierResultat !== undefined) {
+        // Une valeur `true` n'est réutilisée que tant que la grâce n'est pas
+        // expirée ; au-delà on retombe sur une tentative (ou fail-closed).
+        if (
+          !(dernierResultat === true && maintenant - dernierSucces >= DUREE_GRACE_MS)
+        ) {
+          return dernierResultat;
+        }
+      } else {
+        return evaluerRepliManuel();
       }
     }
 
@@ -225,22 +247,7 @@ export function creerVerificateurRegistre(
       // — fail-closed borné (T-030). Passé ce délai on renvoie `false`
       // (état par défaut explicite), jamais un « oui » par défaut, avec un
       // avertissement unique pour rester observable.
-      const reglageManuel = process.env[repliEnvVar] === "true";
-      const dansFenetreRepli =
-        maintenant - debutFenetreRepli < DUREE_REPLI_MANUEL_MS;
-
-      if (reglageManuel && dansFenetreRepli) {
-        return true;
-      }
-
-      if (reglageManuel && !repliManuelSignale) {
-        repliManuelSignale = true;
-        console.warn(
-          `[registre-cache] ${repliEnvVar}: réglage manuel expiré (fenêtre de ${DUREE_REPLI_MANUEL_MS / 60_000} min) sans réponse du registre → fail-closed`,
-        );
-      }
-
-      return false;
+      return evaluerRepliManuel();
     }
 
     return dernierResultat;

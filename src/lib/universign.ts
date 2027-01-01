@@ -422,7 +422,7 @@ export async function creerDemandeSignature(
   const empreinte = empreinteCreation(
     nomDocument,
     langue,
-    nomTransaction,
+    nomTransaction ?? nomDocument,
     signataires,
     demande.fichier,
   );

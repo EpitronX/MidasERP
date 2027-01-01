@@ -1,7 +1,7 @@
 ---
 description: Coordinateur enfant (COORD2..N) de MidasERP - orchestration par vagues de sous-agents
 mode: primary
-model: nvidia/nvidia/nemotron-3-ultra-550b-a55b
+model: opencode/mimo-v2.6-flash-free
 tools:
   task: true
   read: true

@@ -729,3 +729,5 @@ Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maint
 - Les trois sessions COORDN ont été notifiées par message direct (COORD1, règle de communication directe du protocole §10).
 - Traçabilité : chaque COORDN trace dans `docs/phase1-coord-log.md` le retour à Nemotron quand le quota est épuisé.
 - Portée : paramètre model des délégations uniquement — AUCUNE modification d'AGENTS.md, de configuration repo ou de mission.
+
+**Application structurelle (2027-01-01)** : le champ `model:` des définitions `.opencode/agents/*.md` (tous les sous-agents sauf `coordinator`) est passé à `opencode/mimo-v2.6-flash-free` — toute délégation sans paramètre model explicite utilise MiMo free par défaut. **Réversion** : à l'épuisement du quota (ou décision opérateur), remettre `nvidia/nvidia/nemotron-3-ultra-550b-a55b` dans ces fichiers + cette note (commande de réversion documentée : git revert du commit d'enforcement OU substitution du champ model).

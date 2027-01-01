@@ -47,6 +47,7 @@ jobs:
     env:
       DATABASE_URL: postgres://midaserp:e2e-ci-password@localhost:5432/midaserp_e2e
       SESSION_SECRET: e2e-9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c
+      PORT: "3100"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -56,12 +57,17 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
+      - name: Copier static + public dans standalone (exigence output standalone)
+        run: |
+          cp -r .next/static .next/standalone/.next/static
+          if [ -d public ]; then cp -r public .next/standalone/public; fi
       # Tests de non-régression sur les parcours métiers critiques
       # (connexion, événement, vente de billet) : voir e2e/.
       - name: Run npm run test:e2e (diagnostic public)
         shell: bash
         run: |
-          npm run test:e2e > /tmp/e2e-out.txt 2>&1; E2E_EXIT=$?
+          E2E_EXIT=0
+          npm run test:e2e > /tmp/e2e-out.txt 2>&1 || E2E_EXIT=$?
           {
             echo "## 🎭 Sortie tests e2e (code $E2E_EXIT — derniers 80 Ko)"
             echo '```'

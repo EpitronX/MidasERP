@@ -75,20 +75,28 @@ jobs:
         run: |
           MIG_EXIT=0
           npx tsx scripts/appliquer-migrations-autocommit.ts > /tmp/integ-out.txt 2>&1 || MIG_EXIT=$?
+          # Total line count for visibility
+          echo "::notice title=migrations-line-count::$(cat /tmp/integ-out.txt | wc -l) lines in /tmp/integ-out.txt"
           {
-            echo "## 📦 Migrations output (code $MIG_EXIT — last 60 lines)"
+            echo "## 📦 Migrations output (code $MIG_EXIT — first 12 + last 12 lines)"
             echo '```'
-            tail -n 60 /tmp/integ-out.txt
+            head -n 12 /tmp/integ-out.txt
+            echo '...'
+            tail -n 12 /tmp/integ-out.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           cat /tmp/integ-out.txt
-          # Annotate last 60 lines unconditionally (visible without auth)
-          tail -n 60 /tmp/integ-out.txt | while IFS= read -r line; do
+          # Annotate first 12 + last 12 lines (visible without auth, within 10-annotation limit)
+          head -n 12 /tmp/integ-out.txt | while IFS= read -r line; do
+            safe=$(printf '%s' "$line" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400)
+            echo "::notice title=migrations-head::$safe"
+          done
+          tail -n 12 /tmp/integ-out.txt | while IFS= read -r line; do
             safe=$(printf '%s' "$line" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400)
             echo "::notice title=migrations-tail::$safe"
           done
-          # Extended grep (post-migration keywords)
-          grep -nEi "ERROR|FATAL|failed|kill|exited|SIGKILL|SIGTERM|timeout|exception|constraint|foreign key|duplicate|deadlock" /tmp/integ-out.txt | head -40 | while IFS= read -r line; do
+          # Extended grep (post-migration keywords + FR errors)
+          grep -nEi "ERROR|ERREUR|FATAL|failed|fail|kill|exited|SIGKILL|SIGTERM|timeout|exception|Traceback|ECONNREFUSED|does not exist|cannot|invalid|violated|duplicate|not null|foreign key|constraint violation|relation.*does not exist|deadlock" /tmp/integ-out.txt | head -10 | while IFS= read -r line; do
             safe=$(printf '%s' "$line" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400)
             echo "::warning title=migrations-err::$safe"
           done

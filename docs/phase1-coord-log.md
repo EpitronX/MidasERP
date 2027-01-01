@@ -1,4 +1,5 @@
 | AUTOMATION | 2026-12-31T18:42:44.592Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (715 ms) | ERREUR |
+| COORD1 | 2027-01-01T05:45:00.000Z | purge-locks-b1 | 5 locks B1 vague1 bloc1 libérés purgés (api, integration, schema, service, tests) — violation R16 résolue | ACTION |
 | AUTOMATION | 2026-12-31T18:43:14.603Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (722 ms) | ERREUR |
 | AUTOMATION | 2026-12-31T18:43:44.618Z | generer-status | coord-status.ts en échec — Node.js v26.15.1 (726 ms) | ERREUR |
 | AUTOMATION | 2026-12-31T18:44:12.860Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
@@ -347,6 +348,7 @@
 | AUTOMATION | 2026-12-31T19:50:14.987Z | generer-status | verrou docs/lock-coord-automation.md tenu ailleurs — exécution sautée (dédoublonnage) | ALERTE |
 | AUTOMATION | 2026-12-31T19:50:15.595Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (757 ms) | ACTION |
 | AUTOMATION | 2026-12-31T19:50:45.762Z | generer-status | coord-status.ts exécuté — docs/coord-status.md régénéré (765 ms) | ACTION |
+| AUTOMATION | 2027-01-01T00:00:00.000Z | hygiene-daemons | [ETAT id=B3-HYG-01] daemons: 10 → 2 | ACTION |
 B2 | AUDIT-MODELE | 11 dernières délégations : 5 avec model explicite mimo-v2.6-flash-free (qa-tests x3, general x2), 6 sans paramètre (défaut agents .opencode/) | action: fichiers agents .opencode/agents/*.md passés en mimo-v2.6-flash-free par COORD1 → délégations sans model utilisent maintenant mimo automatiquement ; conformité rétablie
 | AUDIT-MODELE | 2027-01-01T00:00:00.000Z | AUDIT-MODELE | Dernières délégations: qa-tests (ledger tests), devops-sec (commit API), devops-sec (migration), devops-sec (lint), biz-logic (ledger service) — sans paramètre model explicite. Fichiers agents: vérifier s'ils utilisent mimo-v2.6-flash-free par défaut. | action: conformité vérifiée — tous les 10 fichiers agents (.opencode/agents/*.md) utilisent nvidia/nvidia/nemotron-3-ultra-550b-a55b ; aucun ne référence mimo-v2.6-flash-free. Conformité 100 % | ACTION |
 B1 | 2027-01-01T05:58:58.440Z | ETAT-SOP | boucles observées: non | dernier commit: 6b9cc49 chore: nettoyage working tree T-156 + log phase 1 | travail non committé: 5 fichiers | avancement: 35% - Bloc 1 schéma+service faits, API routes en cours | prochaine étape: finir API routes + tests + intégration flux

@@ -92,6 +92,55 @@
 
 ---
 
+## Vague Craft UX — « Micro-interactions Product Craft » (§40-49)
+**Objectif** : Sublimer l'expérience quotidienne — 36 micro-interactions « Product Craft / Delight » regroupées par famille
+**Durée estimée** : ~72h (S≈1h, M≈4h, L≈16h)
+**Application stricte** : 4 règles UX User Flow (Happy Path, évaluation complexité, Loi de Hick, validation inline)
+
+### L — Large (≈16h chacune) — Fondations UX transverses
+| ID | Titre (famille §) | Micro-interactions couvertes | Estimation | Critère UX |
+|----|-------------------|------------------------------|------------|------------|
+| T-171 | **Smart Input & Autocomplete** (§40, §44, §45, §47) | Smart Paste, OCR glisser-déposer, champs calculables, saisie dates langage naturel | L (16h) | Happy Path <2 clics, auto-complétion, validation inline expressions |
+| T-172 | **Navigation & Raccourcis Globaux** (§45, §47) | Raccourcis `G+Touche`, `Ctrl+K`, `Alt+P`, `Alt+N`, aide `?` | L (16h) | Command palette unifiée, raccourcis cohérents, aide contextuelle |
+| T-173 | **Mode Focus & Accessibilité** (§46, §48) | Mode TDAH/Zero-Distraction, Mode Salle/Nuit, Accessibilité sensorielle | L (16h) | Toggle 1-clic, persistance préférences, conformité WCAG |
+
+### M — Medium (≈4h chacune) — Interactions métier ciblées
+| ID | Titre (famille §) | Micro-interactions couvertes | Estimation | Critère UX |
+|----|-------------------|------------------------------|------------|------------|
+| T-174 | **Devis & Factures Interactifs** (§40, §44) | Devis options configurables, signature électronique, marge nette live, QR SEPA, Magic Links | M (4h) | Edition inline, preview temps réel, actions groupées |
+| T-175 | **Trésorerie & Rapprochement** (§44) | Rapprochement magnétique, cashflow runway, prévision trésorerie, rendu monnaie POS | M (4h) | Drag-drop validation, indicateurs temps réel, assistant visuel |
+| T-176 | **Billetterie & Contrôle Accès** (§43, §44, §45) | Badge habitué, Seat Hold Timer, Flash Seat Release, +1 sur place, Apple/Google Wallet | M (4h) | Scan 1-clic, modales contextuelles, passes mobiles auto |
+| T-177 | **Événements & Programmation** (§43, §45, §47) | Smart Recurring Series, Last-Minute Standby, Macro clôture soirée, Générateur affiche auto | M (4h) | Duplication série 1-clic, exclusions auto, prévisualisation |
+| T-178 | **Contacts & Communication** (§43, §44, §45) | Enrichissement domaine email, Hover Peek Card, Double réservation bienveillante, Field-Level Undo | M (4h) | Auto-complétion, infobulles 400ms, restauration 1-clic |
+| T-179 | **Documents & Export** (§47, §48) | Tampon/Signature PDF 1-clic, Pack Expert-Comptable, No-Lock-In Bundle, Redressement photos | M (4h) | Actions groupées, exports structurés, traitement image auto |
+| T-180 | **Caisse & Logistique Terrain** (§45, §48) | Bons travaux mobiles, signature tactile, pré-commande, météo auto, autorisations municipales | M (4h) | Formulaires mobiles optimisés, signatures tactiles, notifications 1-clic |
+| T-181 | **Gamification & Engagement** (§46) | Streaks + Jokers, Jauge Sérénité, Milestones, Objectifs collectifs, Interrupteur Sobriété | M (4h) | Visuels non-intrusifs, opt-out 1-clic, progression visible |
+| T-182 | **Assistants IA & Automatisation** (§46, §48) | Briefing audio Piper TTS, Copilote local Ollama/MCP, Suggestions contextuelles, Human-in-the-loop | M (4h) | Panneau latéral, validation explicite, journal audit |
+
+### S — Small (≈1h chacune) — Polishing & Détails
+| ID | Titre (famille §) | Micro-interactions couvertes | Estimation | Critère UX |
+|----|-------------------|------------------------------|------------|------------|
+| T-183 | **Undo Send & Confirmations** (§40) | Filet sécurité 7s, toasts progression, bouton Annuler | S (1h) | Différé 7s, barre progression, interruption sans perte |
+| T-184 | **Sélection & Somme Instantanée** (§41) | Excel-like Summary Pill, sélection multiple, copie 1-clic | S (1h) | Sélection glisser, barre flottante, raccourci copie |
+| T-185 | **Bridge Mobile Scan-to-PC** (§41) | QR session éphémère, WebSocket photo instantanée | S (1h) | QR 1-clic, transfert auto, feedback visuel |
+| T-186 | **Mode Présentation / Privacy Blur** (§41) | `Alt+P` floutage instantané, soldes/montants masqués | S (1h) | Raccourci unique, toggle visuel, pas de perte contexte |
+| T-187 | **Calendrier Intelligent** (§42) | Jours fériés FR + Alsace-Moselle, vacances scolaires, événements majeurs locaux | S (1h) | Indicateurs contextuels, pas de surcharge visuelle |
+| T-188 | **Éditeur Mode Zen** (§42) | Typewriter focus, compteur mots, estimation lecture | S (1h) | Toggle 1-clic, stats temps réel, sans distraction |
+| T-189 | **Live Break-Even & Rentabilité** (§42) | Seuil rentabilité temps réel, billets restants, marge nette devis | S (1h) | Calcul auto, jauge visuelle, masqué impression/client |
+| T-190 | **Planification Heures Ouvrées** (§42) | Envoi programmé défaut 08h30, option immédiat | S (1h) | Détection horaire, proposition par défaut, override 1-clic |
+| T-191 | **Mémos Privés & Crosshair** (§43) | Whisper Notes (exclus exports), surlignage ligne/colonne | S (1h) | Visuel distinct, exclus exports auto, crosshair subtil |
+| T-192 | **Assistant Saisie Fiscale** (§43) | Copier par case URSSAF/TVA/Cerfa, montants arrondis | S (1h) | Cases officielles, bouton copie/case, arrondi auto |
+| T-193 | **Sync Mobile CardDAV** (§43) | Flux sécurisé jeton, contacts pro only | S (1h) | Config 1 fois, sync auto, pas de pollution |
+| T-194 | **Multi-Devises BCE** (§43) | Taux historique auto, conservation EUR | S (1h) | Récupération auto date doc, affichage double devise |
+| T-195 | **Daily Wind-Down** (§43) | Bilan 3 indicateurs, report tâches 1-clic | S (1h) | Synthèse fin journée, report auto, pas de saisie |
+| T-196 | **Alerte Météo & Rendu Monnaie** (§48) | Open-Meteo J-5, notification repli 1-clic, assistant visuel caisse | S (1h) | API météo, proposition action, calcul instantané |
+| T-197 | **Mémoire Comptable & Boutons Calendrier** (§48) | Imputation auto, liens Google/Apple/Outlook GPS + billet | S (1h) | Apprentissage silencieux, liens directs, pré-remplissage |
+| T-198 | **Pre-Flight & Read-Only Share** (§48) | Contrôle auto pré-envoi, anomalies signalées, lien 48h | S (1h) | Validation bloquante, liste anomalies, lien sécurisé |
+| T-199 | **Flash Seat Release & Split Billing** (§49) | Libération liste attente <3h, ventilation multi-payeurs | S (1h) | Notification simultanée, % ou montant fixe, factures auto |
+| T-200 | **Saisie Spreadsheet & Briefing Audio** (§49) | Tab/Entrée/Alt+flèches navigation, Piper TTS 20s | S (1h) | Navigation 100% clavier, audio optionnel, résumé clé |
+
+---
+
 ## Items spéciaux — Flags
 
 ### 🔴 Ça Geth'z (§17) — **BLOQUE** — « Accord gérant requis — éthique, zéro collecte »
@@ -133,6 +182,55 @@
 - **S (Small)** : 1h — analogique (seed, hooks, segments = ~1h chacun)
 - **Méthode** : « analogique » (basée sur vélocité équipe connue, pas PERT)
 - **ETA cumulées** : calculées par vague (séquentiel dans la vague, parallèle entre tâches indépendantes)
+
+---
+
+## Vague Craft UX — « Micro-interactions Product Craft » (§40-49)
+**Objectif** : Sublimer l'expérience quotidienne — 36 micro-interactions « Product Craft / Delight » regroupées par famille
+**Durée estimée** : ~72h (S≈1h, M≈4h, L≈16h)
+**Application stricte** : 4 règles UX User Flow (Happy Path, évaluation complexité, Loi de Hick, validation inline)
+
+### L — Large (≈16h chacune) — Fondations UX transverses
+| ID | Titre (famille §) | Micro-interactions couvertes | Estimation | Critère UX |
+|----|-------------------|------------------------------|------------|------------|
+| T-171 | **Smart Input & Autocomplete** (§40, §44, §45, §47) | Smart Paste, OCR glisser-déposer, champs calculables, saisie dates langage naturel | L (16h) | Happy Path <2 clics, auto-complétion, validation inline expressions |
+| T-172 | **Navigation & Raccourcis Globaux** (§45, §47) | Raccourcis `G+Touche`, `Ctrl+K`, `Alt+P`, `Alt+N`, aide `?` | L (16h) | Command palette unifiée, raccourcis cohérents, aide contextuelle |
+| T-173 | **Mode Focus & Accessibilité** (§46, §48) | Mode TDAH/Zero-Distraction, Mode Salle/Nuit, Accessibilité sensorielle | L (16h) | Toggle 1-clic, persistance préférences, conformité WCAG |
+
+### M — Medium (≈4h chacune) — Interactions métier ciblées
+| ID | Titre (famille §) | Micro-interactions couvertes | Estimation | Critère UX |
+|----|-------------------|------------------------------|------------|------------|
+| T-174 | **Devis & Factures Interactifs** (§40, §44) | Devis options configurables, signature électronique, marge nette live, QR SEPA, Magic Links | M (4h) | Edition inline, preview temps réel, actions groupées |
+| T-175 | **Trésorerie & Rapprochement** (§44) | Rapprochement magnétique, cashflow runway, prévision trésorerie, rendu monnaie POS | M (4h) | Drag-drop validation, indicateurs temps réel, assistant visuel |
+| T-176 | **Billetterie & Contrôle Accès** (§43, §44, §45) | Badge habitué, Seat Hold Timer, Flash Seat Release, +1 sur place, Apple/Google Wallet | M (4h) | Scan 1-clic, modales contextuelles, passes mobiles auto |
+| T-177 | **Événements & Programmation** (§43, §45, §47) | Smart Recurring Series, Last-Minute Standby, Macro clôture soirée, Générateur affiche auto | M (4h) | Duplication série 1-clic, exclusions auto, prévisualisation |
+| T-178 | **Contacts & Communication** (§43, §44, §45) | Enrichissement domaine email, Hover Peek Card, Double réservation bienveillante, Field-Level Undo | M (4h) | Auto-complétion, infobulles 400ms, restauration 1-clic |
+| T-179 | **Documents & Export** (§47, §48) | Tampon/Signature PDF 1-clic, Pack Expert-Comptable, No-Lock-In Bundle, Redressement photos | M (4h) | Actions groupées, exports structurés, traitement image auto |
+| T-180 | **Caisse & Logistique Terrain** (§45, §48) | Bons travaux mobiles, signature tactile, pré-commande, météo auto, autorisations municipales | M (4h) | Formulaires mobiles optimisés, signatures tactiles, notifications 1-clic |
+| T-181 | **Gamification & Engagement** (§46) | Streaks + Jokers, Jauge Sérénité, Milestones, Objectifs collectifs, Interrupteur Sobriété | M (4h) | Visuels non-intrusifs, opt-out 1-clic, progression visible |
+| T-182 | **Assistants IA & Automatisation** (§46, §48) | Briefing audio Piper TTS, Copilote local Ollama/MCP, Suggestions contextuelles, Human-in-the-loop | M (4h) | Panneau latéral, validation explicite, journal audit |
+
+### S — Small (≈1h chacune) — Polishing & Détails
+| ID | Titre (famille §) | Micro-interactions couvertes | Estimation | Critère UX |
+|----|-------------------|------------------------------|------------|------------|
+| T-183 | **Undo Send & Confirmations** (§40) | Filet sécurité 7s, toasts progression, bouton Annuler | S (1h) | Différé 7s, barre progression, interruption sans perte |
+| T-184 | **Sélection & Somme Instantanée** (§41) | Excel-like Summary Pill, sélection multiple, copie 1-clic | S (1h) | Sélection glisser, barre flottante, raccourci copie |
+| T-185 | **Bridge Mobile Scan-to-PC** (§41) | QR session éphémère, WebSocket photo instantanée | S (1h) | QR 1-clic, transfert auto, feedback visuel |
+| T-186 | **Mode Présentation / Privacy Blur** (§41) | `Alt+P` floutage instantané, soldes/montants masqués | S (1h) | Raccourci unique, toggle visuel, pas de perte contexte |
+| T-187 | **Calendrier Intelligent** (§42) | Jours fériés FR + Alsace-Moselle, vacances scolaires, événements majeurs locaux | S (1h) | Indicateurs contextuels, pas de surcharge visuelle |
+| T-188 | **Éditeur Mode Zen** (§42) | Typewriter focus, compteur mots, estimation lecture | S (1h) | Toggle 1-clic, stats temps réel, sans distraction |
+| T-189 | **Live Break-Even & Rentabilité** (§42) | Seuil rentabilité temps réel, billets restants, marge nette devis | S (1h) | Calcul auto, jauge visuelle, masqué impression/client |
+| T-190 | **Planification Heures Ouvrées** (§42) | Envoi programmé défaut 08h30, option immédiat | S (1h) | Détection horaire, proposition par défaut, override 1-clic |
+| T-191 | **Mémos Privés & Crosshair** (§43) | Whisper Notes (exclus exports), surlignage ligne/colonne | S (1h) | Visuel distinct, exclus exports auto, crosshair subtil |
+| T-192 | **Assistant Saisie Fiscale** (§43) | Copier par case URSSAF/TVA/Cerfa, montants arrondis | S (1h) | Cases officielles, bouton copie/case, arrondi auto |
+| T-193 | **Sync Mobile CardDAV** (§43) | Flux sécurisé jeton, contacts pro only | S (1h) | Config 1 fois, sync auto, pas de pollution |
+| T-194 | **Multi-Devises BCE** (§43) | Taux historique auto, conservation EUR | S (1h) | Récupération auto date doc, affichage double devise |
+| T-195 | **Daily Wind-Down** (§43) | Bilan 3 indicateurs, report tâches 1-clic | S (1h) | Synthèse fin journée, report auto, pas de saisie |
+| T-196 | **Alerte Météo & Rendu Monnaie** (§48) | Open-Meteo J-5, notification repli 1-clic, assistant visuel caisse | S (1h) | API météo, proposition action, calcul instantané |
+| T-197 | **Mémoire Comptable & Boutons Calendrier** (§48) | Imputation auto, liens Google/Apple/Outlook GPS + billet | S (1h) | Apprentissage silencieux, liens directs, pré-remplissage |
+| T-198 | **Pre-Flight & Read-Only Share** (§48) | Contrôle auto pré-envoi, anomalies signalées, lien 48h | S (1h) | Validation bloquante, liste anomalies, lien sécurisé |
+| T-199 | **Flash Seat Release & Split Billing** (§49) | Libération liste attente <3h, ventilation multi-payeurs | S (1h) | Notification simultanée, % ou montant fixe, factures auto |
+| T-200 | **Saisie Spreadsheet & Briefing Audio** (§49) | Tab/Entrée/Alt+flèches navigation, Piper TTS 20s | S (1h) | Navigation 100% clavier, audio optionnel, résumé clé |
 
 ---
 

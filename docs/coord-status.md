@@ -1,4 +1,4 @@
-# Rapport de statut coordination — 2026-12-31T19:11:22Z
+# Rapport de statut coordination — 2027-01-01T05:30:20Z
 
 ## Configuration
 - Projet : MidasERP
@@ -11,36 +11,27 @@
 ## Métriques temps réel (scan disque)
 
 ### Locks
-- Total : 0
+- Total : 5
 - Actifs : 0
-- Orphelins : 0
+- Orphelins : 5
 - Par statut : {
   "actif": 0,
   "termine": 0,
   "libere": 0,
-  "orphelin": 0
+  "orphelin": 5
 }
 
 ### Tâches (coord-tasks.md)
 - Total : 38
 - A_FAIRE : 0
-- EN_COURS : 2
+- EN_COURS : 0
 - BLOQUE : 0
-- FAIT : 34
+- FAIT : 36
 - ANNULE : 1
 
 ### Heartbeats
-- Total : 49
-- Actifs : 45
-- Libres : 4
+- Total : 0
+- Actifs : 0
+- Libres : 0
 - Terminés : 0
-- Stale (>15min) : 12
-
-<!-- polling:debut -->
-## Dérives détectées (polling)
-
-| Type | Cible | Détail |
-|---|---|---|
-| `heartbeats-stale` | coord-20261229-192825-3f21, coord-20261229-194423-K7mQ, coord-20261230-001134-q4t9, coord-20261230-153132-hdz4, coord-20261230-160415-eaa3, coord-20261230-161304-23VR, coord-20261230-201521-4950, coord-vague1-cloture, phase1-heartbeat-20261230-140512-a1b2, coord-20261230-003650-6135, coord-20261230-004111-3ouu, coord-20261230-004816-k7f2, coord-20261230-004853-y9ra, coord-20261230-005219-77u4, coord-20261230-010210-cvc4, coord-20261230-010218-f7e6, coord-20261230-010236-bng9, coord-20261230-011719-310d, coord-20261230-012939-z4a4, coord-20261230-013608-gqef, coord-20261230-013937-LxHq, coord-20261230-014315-Wdr6, coord-20261230-014651-r3x9, coord-20261230-014840-s52k, coord-20261230-014900-w4n7, coord-20261230-014917-e9ad, coord-20261230-014953-22s8, coord-20261230-014953-g2xx, coord-20261230-015321-2983, coord-20261230-015455-v0hf, coord-20261230-015524-dkfe, coord-20261230-020354-r9en, coord-20261230-024925-m3r9, coord-20261230-025258-k9t4, coord-20261230-125747-k3m9, coord-20261230-133014-az2a, coord-20261230-135708-9swh | 37/37 heartbeat(s) sans MAJ depuis 120 s |
-
-<!-- polling:fin -->
+- Stale (>15min) : 0

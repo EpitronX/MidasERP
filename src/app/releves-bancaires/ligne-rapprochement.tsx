@@ -67,9 +67,16 @@ export default function LigneRapprochement({
   async function creerDonEtRapprocher() {
     setErreur(null);
     setEnvoi(true);
+
+    // Idempotency-Key requis pour routes avecIdempotence requis (POST don)
+    const idempotencyKey = crypto.randomUUID();
+
     const reponseDon = await fetch("/api/dons", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
       body: JSON.stringify({
         donateurId: donateurChoisi || null,
         montant: Number(montantDon),

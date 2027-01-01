@@ -8,7 +8,7 @@ process.stderr.setEncoding('utf8');
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { checkHealth } from "./coord-health";
-import { size } from "./coord-polling";
+import { size, poll } from "./coord-polling";
 import { status } from "./coord-status";
 
 interface DaemonConfig {
@@ -185,6 +185,49 @@ export async function runAllDaemonsOnce(): Promise<void> {
   console.log("Poll iteration (size:", size(), ")");
 }
 
+/**
+ * Lance tous les daemons en continu (mode daemon)
+ */
+export async function runAllDaemons(): Promise<void> {
+  const daemonList = listDaemons().filter((d) => d.enabled);
+  
+  for (const d of daemonList) {
+    if (d.name === "coord-polling" && d.script) {
+      console.log(`Démarrage daemon ${d.name} (intervalle ${d.intervalMs}ms)`);
+      poll(d.intervalMs!).catch((e) => {
+        console.error(`Erreur daemon ${d.name}:`, e instanceof Error ? e.message : String(e));
+      });
+    } else if (d.script) {
+      // Pour les autres daemons, on utilise runDaemon avec la fonction appropriée
+      let fn: () => Promise<void>;
+      switch (d.name) {
+        case "coord-status":
+          fn = writeCoordStatusReport;
+          break;
+        case "coord-health":
+          fn = async () => {
+            await checkHealth();
+          };
+          break;
+        case "rsi-loop":
+          fn = async () => {
+            const { runRsi } = await import("./rsi-loop");
+            await runRsi(false);
+          };
+          break;
+        default:
+          continue;
+      }
+      runDaemon(d.name, fn, d.intervalMs!).catch((e) => {
+        console.error(`Erreur daemon ${d.name}:`, e instanceof Error ? e.message : String(e));
+      });
+    }
+  }
+  
+  // Garder le processus en vie
+  setInterval(() => {}, 1000);
+}
+
 // Auto-exécution si lancé directement
 function isMainModule(): boolean {
   const scriptPath = process.argv[1];
@@ -221,9 +264,15 @@ if (isMainModule()) {
         process.exit(1);
       });
       break;
+    case "start":
+      runAllDaemons().catch((e) => {
+        console.error(e);
+        process.exit(1);
+      });
+      break;
     default:
       console.log(
-        "Usage: npx tsx scripts/coord-automation.ts [status|daemons|run-once]",
+        "Usage: npx tsx scripts/coord-automation.ts [status|daemons|run-once|start]",
       );
       console.log(
         "Daemons:",

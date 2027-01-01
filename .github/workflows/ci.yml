@@ -46,7 +46,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgres://midaserp:e2e-ci-password@localhost:5432/midaserp_e2e
-      SESSION_SECRET: e2e-ci-session-pass-1234567890123456
+      SESSION_SECRET: e2e-ci-token-123456789012345678901234
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

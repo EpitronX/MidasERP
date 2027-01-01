@@ -791,3 +791,57 @@ Synthèse documentée dans `docs/rsi-recherches/08-communication-mult-agents.md`
 > **FIX** : (1) §11.7 ajout obligation `[ETAT-FIN]` terminal COORDN + signal silence radio 20 min ; (2) automation daemon intervalle réduit 15 min + détection active `[ETAT-FIN]` + escalade silence radio ; (3) obligation COORDN `[ETAT]` intermédiaire si > 20 min sans jalon.
 >
 > **VERIFY** : détection au prochain cycle automation (15 min) — `[ETAT-FIN]` tracé → consolidation immédiate ; silence radio > 20 min → escalade auto.
+>
+> ---
+>
+> ## Convention tests — Décision opérateur QCM #2 (2027-01-01)
+>
+> **Tests unitaires purs = règle (AGENTS.md)** :
+> - 948 tests unitaires dans `src/**/*.test.ts` (vitest, node, pas de DB, pas de HTTP, mocks pures)
+> - Exécutés par `npm test` (= `vitest run --exclude src/integration/**`)
+> - Colocalisés, rapides, déterministes
+>
+> **Tests d'intégration Testcontainers = APPROUVÉS (QCM#2 2027-01-01)** :
+> - Situés dans `src/integration/` (ex. `ledger-crud.test.ts`, `migration-chain.test.ts`)
+> - Utilisent `@testcontainers/postgresql` + vraie base Postgres
+> - Exécutés **séparément** par `npm run test:integration` (= `vitest run src/integration/`)
+> - **Jamais** lancés par `npm test` (exclusion explicite dans `package.json` + `vitest.config.ts`)
+> - Job CI dédié : `.github/workflows/integration.yml` (service postgres, migrations, tests)
+>
+> **Séparation stricte** : aucune confusion possible — pipelines, scripts, CI, scopes disjoints.
+>
+> ---
+>
+> ## Chaîne modèles sous-agents — Directive opérateur (2027-01-01)
+>
+> **Nouvelle chaîne (appliquée aux sessions COORDN B1/B2/B3 et leurs sous-agents)** :
+> 1. `iceman-contributor-free` (premier choix, `opencode-go/iceman-contributor-free`)
+> 2. `beam-contributor` (si indisponible, `opencode-go/beam-contributor`)
+> 3. **Modèle-session COORDN** — fallback final, actuellement `nvidia/nvidia/nemotron-3-ultra-550b-a55b`
+>
+> **Retiré définitivement** : `mimo-v2.6-flash-free` (directive opérateur 2027-01-01)
+>
+> **Règle AGENTS.md « Modèles disponibles pour sous-agents »** : en dehors de l'exemption temporaire COORDN, le modèle OBLIGATOIRE pour tous les sous-agents (architect, db-api, ui-next, biz-logic, devops-sec, qa-tests, explore, general) reste **Nemotron 3 Ultra 550B A55B** (`nvidia/nvidia/nemotron-3-ultra-550b-a55b`) ; Ollama `qwen2.5-coder:14b-instruct-q3_K_M` = FALLBACK UNIQUEMENT si Nemotron indisponible.
+
+---
+
+## Convention Tests d'Intégration Testcontainers (QCM#2 2027-01-01)
+
+Les tests unitaires purs restent la règle par défaut (AGENTS.md).
+Les tests d'intégration Testcontainers (src/integration/, script `test:integration`) sont **APPROUVÉS** par l'opérateur QCM#2 (2027-01-01) — séparation stricte des deux mondes :
+- Unitaires : `npm test` (Vitest, 948 tests, isolation totale, pas de DB/réseau)
+- Intégration : `npm run test:integration` (Testcontainers, PG réel, migrations réelles, DB réelle)
+- Les deux mondes NE SE MELANGENT PAS (config vitest exclude `src/integration/**` dans `test`, dédié dans `test:integration`)
+
+---
+
+## Chaîne Modèles Sous-Agents (Directive Opérateur 2027-01-01 — Mise à jour)
+
+Chaîne officielle des sous-agents (paramètre `model` des délégations) :
+1. **opencode-go/iceman-contributor-free** (premier choix — défaut structurel .opencode/agents/)
+2. **opencode-go/beam-contributor** (si iceman-contributor-free indisponible/erreur)
+3. **Modèle de session COORDN courant** (fallback FINAL — actuellement nvidia/nvidia/nemotron-3-ultra-550b-a55b / Nemotron 3 Ultra)
+
+**opencode/mimo-v2.6-flash-free est RETIRÉ de la chaîne** (directive opérateur 2027-01-01 — ne plus l'utiliser comme fallback).
+
+En pratique : omets le paramètre `model` dans tes délégations (défaut iceman-contributor-free) ; en cas d'erreur modèle/quota → essaie beam-contributor explicitement ; si les deux échouent → passe explicitement le modèle courant de ta session COORDN.

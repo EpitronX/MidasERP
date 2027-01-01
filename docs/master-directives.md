@@ -789,6 +789,44 @@ Synthèse documentée dans `docs/rsi-recherches/08-communication-mult-agents.md`
 
 ---
 
+## Directive opérateur n°7 (2027-01-01) — Multithreading contrôlé (≤10 sous-agents, vagues disjointes)
+
+**Règle opérateur (verbatim synthétisé)** : « Les coordinateurs enfants (COORDN) PEUVENT lancer du multithreading jusqu'à **10 sous-agents en parallèle**, UNIQUEMENT si la RSI est bien optimisée et les garde-fous ci-dessous respectés. Vérification en ligne effectuée 2027-01-01 (sources ci-dessous). »
+
+### Garde-fous OBLIGATOIRES (conditions d'activation)
+
+1. **Vagues disjointes (Scout-and-Wave)** : jamais 2 agents sur le même fichier dans une même vague (R4 durci) ; vérification d'absence de chevauchement AVANT lancement (`git status --porcelain` + listes de fichiers par agent, disjoints).
+2. **Contrat de tâche par sous-agent** : objectif observable + chemins AUTORISÉS (globs) + chemins INTERDITS + critères d'acceptation vérifiables par commande + conditions d'arrêt + budget. Tout chemin hors contrat = violation → arrêt.
+3. **Seuil de granularité** : ne paralléliser que des tâches ≥ ~30 min de travail d'agent et à critères indépendants ; en dessous → 1 agent séquentiel (l'overhead de coordination dépasse le gain).
+4. **Décisions d'abord** : fan-out writers SEULEMENT si les décisions de conception sont prises (plan/interface livrés d'abord) — sinon séquentiel.
+5. **Propriétaire unique des ressources partagées** : lockfiles (`package*.json`), migrations (`drizzle/**`), `next.config.ts`, fichiers bus (`coord-*`, `phase1-*`, `registry`, `heartbeat`, `conflits`) = UN seul propriétaire (COORD1 ou enfant désigné) ; les autres rebasent après.
+6. **QA en 2 classes** : checks FOCUSED par agent (tests du fichier modifié, eslint ciblé — pas de QA globale par agent) + QA GLOBALE (`npm.cmd run qa`) UNE SEULE FOIS au gate de vague sur le snapshot combiné. « Des branches vertes ne font pas un système vert » : un test appartient à un commit/arbre précis, pas à l'ambiance du repo.
+7. **Le parent possède la vérification (R23)** : COORD1/COORDN re-exécute la commande décisive avant de croire un « tests pass » d'enfant ; lit les diffs, pas les résumés.
+8. **Plafond recommandé** : cap opérateur = 10 ; optimal mesuré par la recherche = **4–8** (zone d'efficience coordination n*≈8 ; études : dégradation au-delà sur tâches couplées, tokens ×1.41–3.31) → démarrer 4, monter à 8 max sauf nécessité prouvée, 10 = plafond absolu.
+9. **Interdits explicites** : pas de fan-out pour une tâche monotâche séquentielle (ex. : un push git unique, une correction d'un fichier) ; pas de parallélisme sur fichiers couplés (fortes dépendances → même agent) ; pas 2 agents git maintenance simultanées (fetch/gc/prune touchent le `.git` partagé).
+10. **Condition RSI** : le multithreading n'est activé que si le pipeline RSI est opérationnel (moteur `rsi-loop.ts` fonctionnel, findings documentés, `pending-approvals` pour architecture human-in-the-loop) — la RSI doit « être bien optimisée » AVANT d'ouvrir le parallélisme (directive opérateur).
+
+### Sources (recherche en ligne 2027-01-01, R19)
+
+- arXiv 2610.10263 — *dynamic concurrency* : tokens ×1.41–3.31, bénéfices sur longues tâches indépendantes, taxonomie 28 motifs d'échec.
+- arXiv 2603.21489 — délégation dependency-aware : optimal dépend structure modulaire + capacité du manager ; 8 ingénieurs dégradent sur tâches couplées.
+- arXiv 2605.20563 STORM — 2→8 ingénieurs : scores +31.5/+15.8, coût linéaire, wall-clock constant, gestion d'ingénieurs dynamique (ne pas utiliser tous).
+- arXiv 2611.19140 STM — 3 régimes, zone efficiente n*≈8.
+- CooperBench arXiv 2601.13295 — « malédiction de coordination » : 68.6%→30% de 2→4 agents en workspace partagé ; coordination spatiale = chemins/lignes précis.
+- AIES handbook *parallel-agents-worktrees* — contrat de tâche, worktrees, vagues, gate de fusion sériel.
+- Scout-and-Wave (blackwell-systems) — pas 2 agents/fichier/vague, DAG.
+- chenrui.dev *multi-agent orchestration* — isoler les writes, partager les reads ; fan-out read-only d'abord ; parent re-vérifie.
+- ESEM 2026 PASC — coordination par espace d'actions > parallélisme brut ; interférence croît au-delà de 2 agents sans mécanisme supplémentaire.
+
+### Artefacts
+
+| Fichier | Section | Contenu |
+|---------|---------|---------|
+| `docs/master-directives.md` | Directive n°7 (cette section) | Règle opérateur + 10 garde-fous + sources R19 |
+| `docs/coord-protocol.md` | §11.10 | Multithreading contrôlé (≤10, vagues disjointes) — règles opérationnelles |
+
+---
+
 ### Addendum ETAT-FIN (2027-01-01 — observation opérateur)
 
 **Constat** : un COORDN a terminé sa mission sans tracer `[ETAT-FIN]`, COORD1 ne l'a pas détecté — gap R23/R24 réel.

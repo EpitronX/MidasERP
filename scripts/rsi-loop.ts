@@ -645,11 +645,12 @@ export function analyze(report: RsiReport): RsiReport {
     confidence = Math.min(confidence, 0.8);
   }
 
-  // Pattern 5: RSI files missing
-  const rsiHistoryExists = !gitStatus.includes("rsi-history.md");
-  const rsiRulesExists = !gitStatus.includes("rsi-rules.md");
-  const rsiPendingExists = !gitStatus.includes("rsi-pending-approvals.md");
-  if (rsiHistoryExists || rsiRulesExists || rsiPendingExists) {
+  // Pattern 5: RSI files missing — vérification filesystem directe (existsSync)
+  // git status --porcelain ne liste PAS les fichiers commités propres → faux positif si on s'y fie
+  const rsiHistoryExists = existsSync(join(DOCS_DIR, "rsi-history.md"));
+  const rsiRulesExists = existsSync(join(DOCS_DIR, "rsi-rules.md"));
+  const rsiPendingExists = existsSync(join(DOCS_DIR, "rsi-pending-approvals.md"));
+  if (!rsiHistoryExists || !rsiRulesExists || !rsiPendingExists) {
     patterns.push({ pattern: "rsi_files_missing", occurrences: 3, confidence: 1.0 });
     confidence = Math.min(confidence, 0.7);
   }

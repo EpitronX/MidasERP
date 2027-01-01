@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Helper pur pour le reset mensuel des quotas SAV.
  *
  * Modèle de quota SAV (registre central) :

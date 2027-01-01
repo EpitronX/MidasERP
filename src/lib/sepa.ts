@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Générateurs XML SEPA / Factur-X (ISO 20022 + CII). Aucune dépendance externe.
  * ADR : embarquement PDF/A-3 Factur-X nécessite une lib PDF (ex. pdf-lib) -> hors périmètre.
  */

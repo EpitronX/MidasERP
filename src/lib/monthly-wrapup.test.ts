@@ -1,4 +1,4 @@
-﻿import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { genererMonthlyWrapUp, getCartesWrapUp } from './monthly-wrapup';
 
 describe('monthly-wrapup — récapitulatif mensuel 4 cartes', () => {

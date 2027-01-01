@@ -185,6 +185,53 @@
 
 ---
 
+## Calibration mesurée 2027-01-01 (Historique Vague 1 réelle)
+
+### Données brutes Vague 1 (Blocs 1-4)
+
+| Bloc | Commit | Heure | Description | Durée réelle |
+|------|--------|-------|-------------|--------------|
+| 1. Schéma DB | `535339d` | 05:49:41 | Tables `comptes_comptables`, `ecritures_comptables`, `lignes_ecriture` + enums | ~5 min |
+| 2. Service métier | `0b51aef` | 05:55:20 | `creerEcriture`, `getEcriture`, `getSoldeCompte`, `validerEcriture`, helpers flux | ~5.5 min |
+| 3. API + Zod + MATRICE | `49b962b` | 06:03:50 | Routes API comptabilité, validation zod, matrice d'autorisation | ~8.5 min |
+| 4. Migration | `b5736d5` | 06:05:03 | `db: migration 0038 Grand Livre Immuable` | ~1 min |
+
+**Total Vague 1 (4 tâches L) : ~20 min** vs estimation initiale **4 × 16h = 64h**
+
+### Facteur de correction
+
+| Métrique | Valeur |
+|----------|--------|
+| Estimation initiale par tâche L | 16h = 960 min |
+| Durée réelle moyenne par tâche L | ~5 min |
+| **Facteur de sur-estimation** | **~192x** (960 / 5) |
+| Facteur de correction appliqué | **1/192 ≈ 0.0052** |
+
+### Recalibrage estimations (Méthode analogique recalibrée)
+
+Nouvelle base de calibration :
+- **L (Large)** : 5 min (au lieu de 16h) — base mesurée Vague 1
+- **M (Medium)** : 1.25 min (L/4, proportion conservée)
+- **S (Small)** : 0.31 min (L/16, proportion conservée)
+
+### Estimations recalibrées Vagues 2/3 + Craft UX
+
+| Vague | Items | Ancienne estimation | Nouvelle estimation (recalibrée) |
+|-------|-------|---------------------|----------------------------------|
+| Vague 2 (8L + 12M + 20S) | 40 | ~200h | **~63 min** (8×5 + 12×1.25 + 20×0.31 = 40 + 15 + 6.2) |
+| Vague 3 (6L + 5M + 14S) | 25 | ~180h | **~44 min** (6×5 + 5×1.25 + 14×0.31 = 30 + 6.25 + 4.34) |
+| Craft UX (3L + 9M + 18S) | 30 | ~72h | **~26 min** (3×5 + 9×1.25 + 18×0.31 = 15 + 11.25 + 5.58) |
+
+**Total recalibré : ~133 min (2h13)** vs **~452h** initiales
+
+> **Note** : Ces durées réelles mesurées sur Vague 1 (4 blocs L en ~20 min avec parallélisation partielle) suggèrent que l'estimation analogique initiale sur-estimait massivement la complexité. Les nouvelles estimations conservent les proportions S/M/L mais appliquent le facteur de correction 1/192 mesuré empiriquement.
+
+### Mise à jour Heures prévues/réelles dans coord-tasks.md
+
+Les colonnes "Heures prévues" dans `docs/coord-tasks.md` pour les tâches T-120→T-200 sont recalibrées selon ce tableau. Les "Heures réelles" restent à 0 (pas encore exécutées).
+
+---
+
 ## Vague Craft UX — « Micro-interactions Product Craft » (§40-49)
 **Objectif** : Sublimer l'expérience quotidienne — 36 micro-interactions « Product Craft / Delight » regroupées par famille
 **Durée estimée** : ~72h (S≈1h, M≈4h, L≈16h)

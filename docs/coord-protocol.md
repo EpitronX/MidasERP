@@ -326,6 +326,22 @@ Escalade = ligne `[ETAT-BLOQUE id=…] \| AUTOMATION \| escalade auto: …` + no
 
 ---
 
+### 11.8 Réallocation continue — Obligation COORD1
+
+Dès réception d'un `[ETAT-FIN]`, COORD1 attribue **IMMÉDIATEMENT** une nouvelle mission (backlog/roadmap) ou close explicitement la session.
+
+**Règle** : un enfant idle sans mission active = **non-conformité R23** (capacité gaspillée — doctrine opérateur 2027-01-01).
+
+**Cycle** :
+1. Réception `[ETAT-FIN]` enfant
+2. Validation livrables + preuves (R23)
+3. Attribution nouvelle mission OU close explicite (documentée au bus)
+4. Envoi `[ORDRE]` avec contrat délégation 5 champs (R24)
+
+**Interdiction** : laisser une session enfant idle > 0 min après `[ETAT-FIN]` reçu.
+
+---
+
 ## RSI COORD1 — CLÔTURE VAGUE 1 + GO VAGUE 2 (2026-12-30T21:25:00Z)
 
 ### 1. MESURER

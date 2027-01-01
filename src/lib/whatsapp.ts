@@ -90,8 +90,9 @@ export async function envoyerMessageGroupeWhatsapp(
 
 // Prévient tous les groupes actifs souscrits à ce déclencheur. Jamais
 // bloquant pour l'appelant (création d'un paiement, d'un ticket...) :
-// une erreur d'envoi à un groupe est loguée, pas remontée, pour ne pas
-// faire échouer l'opération métier à cause d'un souci WhatsApp.
+// une erreur d'envoi à un groupe ou de lecture des groupes est loguée,
+// pas remontée, pour ne pas faire échouer l'opération métier à cause
+// d'un souci WhatsApp.
 export async function notifierGroupesWhatsapp(
   declencheur: DeclencheurWhatsapp,
   message: string,
@@ -108,22 +109,29 @@ export async function notifierGroupesWhatsapp(
   } as const;
   const colonne = COLONNE_SQL_PAR_DECLENCHEUR[declencheur];
 
-  const groupes = await db
-    .select()
-    .from(whatsappGroupes)
-    .where(and(eq(whatsappGroupes.actif, true), eq(colonne, true)));
+  try {
+    const groupes = await db
+      .select()
+      .from(whatsappGroupes)
+      .where(and(eq(whatsappGroupes.actif, true), eq(colonne, true)));
 
-  for (const groupe of groupes) {
-    if (!groupe.groupeId) {
-      continue;
+    for (const groupe of groupes) {
+      if (!groupe.groupeId) {
+        continue;
+      }
+      try {
+        await envoyerMessageGroupeWhatsapp(groupe.groupeId, message);
+      } catch (erreur) {
+        console.error(
+          `Notification WhatsApp au groupe "${groupe.nom}" échouée`,
+          erreur,
+        );
+      }
     }
-    try {
-      await envoyerMessageGroupeWhatsapp(groupe.groupeId, message);
-    } catch (erreur) {
-      console.error(
-        `Notification WhatsApp au groupe "${groupe.nom}" échouée`,
-        erreur,
-      );
-    }
+  } catch (erreur) {
+    console.error(
+      `Notification WhatsApp (${declencheur}) impossible : lecture des groupes échouée`,
+      erreur,
+    );
   }
 }

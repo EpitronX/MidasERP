@@ -1,8 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
+  construireLogsResetSav,
   debutMois,
   debutMoisPrecedent,
   libelleMois,
+  resetQuotasSav,
   resetSavQuotasMensuel,
   type SnapshotQuotaSavClient,
 } from "./sav-quota-reset";
@@ -247,5 +249,78 @@ describe("sav-quota-reset - resetSavQuotasMensuel", () => {
       clients: ["client-a"],
       erreurs: [],
     });
+  });
+});
+
+describe("sav-quota-reset - alias resetQuotasSav", () => {
+  it("expose l'alias resetQuotasSav pointant vers la même fonction", () => {
+    expect(resetQuotasSav).toBe(resetSavQuotasMensuel);
+  });
+
+  it("resetQuotasSav fonctionne comme resetSavQuotasMensuel", () => {
+    const resultat = resetQuotasSav([{ clientId: "client-a", ticketsMoisPrecedent: 4 }]);
+    expect(resultat).toEqual({ reset: 1, clients: ["client-a"], erreurs: [] });
+  });
+});
+
+describe("sav-quota-reset - construireLogsResetSav", () => {
+  const reference = new Date("2026-04-01T00:00:00.000Z");
+
+  it("construit un log JSON structuré par client traité", () => {
+    const snapshots: SnapshotQuotaSavClient[] = [
+      { clientId: "client-a", ticketsMoisPrecedent: 5, palier: "Essentiel" },
+      { clientId: "client-b", ticketsMoisPrecedent: 0, palier: "Pro" },
+    ];
+    const resultat = resetSavQuotasMensuel(snapshots);
+    const logs = construireLogsResetSav(snapshots, resultat, reference);
+
+    expect(logs).toEqual([
+      {
+        action: "sav-quota-reset",
+        clientId: "client-a",
+        palier: "Essentiel",
+        quotasAvant: { ticketsMoisPrecedent: 5 },
+        quotasApres: { ticketsMoisPrecedent: 0 },
+        timestamp: "2026-04-01T00:00:00.000Z",
+      },
+      {
+        action: "sav-quota-reset",
+        clientId: "client-b",
+        palier: "Pro",
+        quotasAvant: { ticketsMoisPrecedent: 0 },
+        quotasApres: { ticketsMoisPrecedent: 0 },
+        timestamp: "2026-04-01T00:00:00.000Z",
+      },
+    ]);
+  });
+
+  it("n'émet pas de log pour les clients en erreur/non traités", () => {
+    const snapshots: SnapshotQuotaSavClient[] = [
+      { clientId: "", ticketsMoisPrecedent: 2 },
+      { clientId: "client-ok", ticketsMoisPrecedent: 3, palier: null },
+    ];
+    const resultat = resetSavQuotasMensuel(snapshots);
+    const logs = construireLogsResetSav(snapshots, resultat, reference);
+
+    expect(logs).toHaveLength(1);
+    expect(logs[0].clientId).toBe("client-ok");
+    expect(logs[0].palier).toBeNull();
+  });
+
+  it("met palier à null quand absent du snapshot", () => {
+    const snapshots: SnapshotQuotaSavClient[] = [
+      { clientId: "client-a", ticketsMoisPrecedent: 1 },
+    ];
+    const resultat = resetSavQuotasMensuel(snapshots);
+    const logs = construireLogsResetSav(snapshots, resultat, reference);
+
+    expect(logs[0].palier).toBeNull();
+    expect(logs[0].quotasAvant).toEqual({ ticketsMoisPrecedent: 1 });
+    expect(logs[0].quotasApres).toEqual({ ticketsMoisPrecedent: 0 });
+  });
+
+  it("retourne un tableau vide quand aucun client traité", () => {
+    const logs = construireLogsResetSav([], { reset: 0, clients: [], erreurs: [] }, reference);
+    expect(logs).toEqual([]);
   });
 });

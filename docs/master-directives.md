@@ -593,7 +593,7 @@ Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maint
 | 6/7 | Grilles provisoires 3 segments + Plafonds SAV | Réplique association en place (20 paliers = 5×4) — validation métier requise |
 | 9 | Secrets compose (`BREVO_QUOTA_CLE_INTERNE`) | **GO REFUSÉ maintenu** — central-only, fail-open documenté P1-B1 |
 | 2 | Pagination / recherche listes | Convention non implémentée |
-| 3 | Tests d'intégration | Convention : unitaires uniquement (948 tests) |
+| 3 | Tests d'intégration | Convention : principalement unitaires (1 436 tests unitaires / 125 fichiers, mesure locale 2027-01-01) + intégration Testcontainers séparée (2 fichiers, `npm run test:integration`) |
 
 **Décision** : Intégration git autorisée (mission H2). Push `origin/main` explicite. QA 5/5 sur HEAD committé obligatoire avant push (R14).
 
@@ -637,7 +637,7 @@ Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maint
 
 **Backlog intégral** (post-démo, non bloquant pour la démo) :
 - Pagination / recherche listes (convention non implémentée)
-- Tests d'intégration Testcontainers (convention : unitaires uniquement 948 tests)
+- Tests d'intégration Testcontainers (convention : principalement unitaires — 1 436 tests unitaires / 125 fichiers, mesure locale 2027-01-01 ; intégration séparée 2 fichiers)
 - Table `options_tarifs` inexistante (évolution future : options à la carte SMS, WhatsApp, modules avancés)
 - Écriture comptable prorata (cycle abonnements)
 - Seuils de couverture (baseline 76,43 % statements — `docs/qualite-couverture.md`)
@@ -816,7 +816,7 @@ Synthèse documentée dans `docs/rsi-recherches/08-communication-mult-agents.md`
 > ## Convention tests — Décision opérateur QCM #2 (2027-01-01)
 >
 > **Tests unitaires purs = règle (AGENTS.md)** :
-> - 948 tests unitaires dans `src/**/*.test.ts` (vitest, node, pas de DB, pas de HTTP, mocks pures)
+> - 1 436 tests unitaires (125 fichiers) dans `src/**/*.test.ts` hors `src/integration/**` (vitest, node, pas de DB, pas de HTTP, mocks pures) — mesure locale 2027-01-01 (`npm test`)
 > - Exécutés par `npm test` (= `vitest run --exclude src/integration/**`)
 > - Colocalisés, rapides, déterministes
 >
@@ -848,7 +848,7 @@ Synthèse documentée dans `docs/rsi-recherches/08-communication-mult-agents.md`
 
 Les tests unitaires purs restent la règle par défaut (AGENTS.md).
 Les tests d'intégration Testcontainers (src/integration/, script `test:integration`) sont **APPROUVÉS** par l'opérateur QCM#2 (2027-01-01) — séparation stricte des deux mondes :
-- Unitaires : `npm test` (Vitest, 948 tests, isolation totale, pas de DB/réseau)
+- Unitaires : `npm test` (Vitest, 1 436 tests unitaires / 125 fichiers, mesure locale 2027-01-01, isolation totale, pas de DB/réseau)
 - Intégration : `npm run test:integration` (Testcontainers, PG réel, migrations réelles, DB réelle)
 - Les deux mondes NE SE MELANGENT PAS (config vitest exclude `src/integration/**` dans `test`, dédié dans `test:integration`)
 

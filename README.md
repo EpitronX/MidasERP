@@ -370,11 +370,7 @@ consentements" (résolu le 26/12), complété ici pour l'adresse postale.
 - **Pas de pagination ni de recherche** sur les listes (Événements, Contacts,
   etc.) : acceptable au volume actuel d'une association, à revoir si le
   volume de données grossit significativement.
-- **Pas de tests d'intégration** (requêtes HTTP réelles contre une base de
-  test) : seuls des tests unitaires existent (73, sur l'authentification,
-  l'autorisation, la validation et le limiteur de tentatives), faute de
-  base Postgres de test disponible dans cet environnement de
-  développement.
+- **Tests d'intégration limités** (2 fichiers sous `src/integration/`, Testcontainers/Postgres réel, `npm run test:integration`) : la couverture repose principalement sur des tests unitaires (`npm test`, Vitest, hors `src/integration/**`) — **127 fichiers de test** au total (125 unitaires + 2 intégration), **1 436 tests unitaires** comptés lors de la dernière exécution locale (2027-01-01, `vitest run --exclude src/integration/**` : 1 391 passants, 45 en échec à qualifier, 125 fichiers).
 - **Limiteur de tentatives de connexion = Postgres `rate_limit_counters`**
   (migration 0035, API async, multi-instance, fail-open documenté si DB
   indispo) : remplace l'ancien limiteur en mémoire. Efficace sur plusieurs

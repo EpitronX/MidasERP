@@ -5,7 +5,7 @@
 **Règles gravées** : R18 (validation 100 %), R19 (recherche en ligne obligatoire), R20 (RSI en couches), R22 (critère UX user flow)
 **Outil d'exécution** : `scripts/rsi-loop.ts` — 4 phases `OBSERVE / ANALYZE / FIX / VERIFY` (`npx.cmd tsx scripts/rsi-loop.ts [coordinateur] --deep`)
 **Références croisées** : `docs/coord-protocol.md` §9.8 (R20), §9.9 (R19), §9.10 (R18) · `docs/rsi-recherches/README.md` (index des axes) · `docs/charte-ux-userflow.md` (charte UX — **fichier dédié, ne pas créer ici**) · `AGENTS.md` (R22)
-**État actuel repo** : HEAD main (ea4f35c+), 948 tests, 76.43% statements, migrations idx 37 (0037), `check:migrations` PASS
+**État actuel repo** : HEAD main (mesure locale 2027-01-01), 1 436 tests unitaires / 125 fichiers (`npm test -- --exclude src/integration/**`, 1 391 passants, 45 en échec à qualifier) + 2 fichiers intégration (`src/integration/`), 127 fichiers de test au total, migrations idx 37 (0037), `check:migrations` PASS
 
 ---
 
@@ -299,7 +299,7 @@ Le système dans son ensemble :
 2. **Sécurité** : MATRICE deny-by-default, API publique Ed25519 + scopes fermés, en-têtes `next.config.ts` (X-Frame-Options DENY sauf `/widget`, caméra sur `/billets/scan`), secrets central-only, `.env.example` complet.
 3. **Données** : chaîne migrations `drizzle/` (`check:migrations` PASS), migrations jamais modifiées après application, additions uniquement.
 4. **Ops/CI** : `npm run qa` (lint → check:env → typecheck → test → build + intégrité fichiers), `npm audit --audit-level=high`, Docker multi-target (`deps/builder/migrator/cron/runner`), dégradation silencieuse des intégrations optionnelles.
-5. **Tests** : 102 fichiers / ~948 tests unitaires (mesure courante), conventions Vitest node, logique pure dans `src/lib/`.
+5. **Tests** : 127 fichiers de test au total (125 unitaires + 2 intégration Testcontainers) / 1 436 tests unitaires (mesure locale 2027-01-01, `npm test` hors intégration : 1 391 passants, 45 en échec à qualifier), conventions Vitest node, logique pure dans `src/lib/`.
 6. **Docs produit** : README (D12–D25), guides, runbooks, fraîcheur (`docsFreshness` du `--deep`).
 7. **UX transverse** : cohérence des agrégats `ux_module` (parcours transmodules : création événement → vente → scan → facturation).
 

@@ -39,6 +39,10 @@ Vague 1 « Noyau Vital » + jalons de documentation du 2027-01-01.
   `a-faire.txt` : ESLint flat > Biome, auth HMAC 12 h > Better-Auth,
   Postgres seul > Redis/BullMQ/NATS) et **ADR 0005** (périmètre Section 1
   de `a-faire.txt` : Vague 1 « Noyau Vital »).
+- **Environnement démo isolé** : `docker-compose.demo.yml` (db, migrate, app, seed-demo, cron ; placeholders secrets, DEMO_MODE, volumes/network isolés) + `docs/guide-demo.md` (runbook ≤3 clics/parcours R22 UX : vitrine, inscription, don, admin).
+- **Drill restauration backup** : `docs/runbooks/backup-restore-test.md` (pg_dump → container jetable → pg_restore → vérifs <20min, journal drill) + `scripts/drill-restauration.mjs` (automatisation cross-platform, mode manuel, exit codes).
+- **Monitoring déployable** : `docker-compose.monitoring.yml` (Prometheus/Grafana/Alertmanager/Node Exporter/Postgres Exporter/cAdvisor/Blackbox) + `monitoring/` configs corrigées (alerting-rules uniques, inhibition rules, file_sd clients) + `docs/runbooks/monitoring-deploiement.md` (pas-à-pas, test alerte, maintenance).
+- **Tests de charge k6** : `loadtests/` (vitrine p95<500ms, API p95<300ms, login p95<400ms) + `docs/runbooks/load-testing.md` (prérequis, calibration, CI GitHub/GitLab).
 
 ### Modifié
 

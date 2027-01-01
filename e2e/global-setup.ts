@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process";
+import postgres from "postgres";
 import { eq } from "drizzle-orm";
 import { db } from "../src/db";
 import { utilisateurs } from "../src/db/schema-metier";
@@ -19,16 +20,33 @@ export default async function globalSetup() {
     throw new Error("SESSION_SECRET doit être défini pour lancer les tests Playwright.");
   }
 
-  // Attendre que la base soit prête (GitHub Actions : le service postgres peut
-  // passer le health check sans être tout à fait prêt pour les connexions).
-  for (let i = 0; i < 30; i++) {
+  // Attendre que la base soit vraiment prête pour les migrations DDL.
+  // pg_isready (health check CI) ne garantit pas que la base accepte les DDL.
+  // On teste une connexion réelle + simple query avant de lancer drizzle-kit.
+  const connectionString = process.env.DATABASE_URL;
+  let dbReady = false;
+  for (let i = 0; i < 60; i++) {
+    const testClient = postgres(connectionString, { max: 1, idle_timeout: 5, connect_timeout: 10 });
     try {
-      execSync("npx drizzle-kit migrate", { stdio: "inherit" });
+      await testClient`SELECT 1`;
+      await testClient.end({ timeout: 5 });
+      dbReady = true;
       break;
-    } catch {
-      if (i === 29) throw new Error("Base de données non prête après 30 tentatives");
+    } catch (err) {
+      await testClient.end({ timeout: 5 }).catch(() => {});
+      if (i === 59) {
+        throw new Error(`Base de données non prête après 60 tentatives (dernière erreur: ${err instanceof Error ? err.message : String(err)})`);
+      }
       await new Promise((r) => setTimeout(r, 1000));
     }
+  }
+  if (!dbReady) throw new Error("Base de données non prête (inattendu)");
+
+  // Appliquer les migrations (idempotent).
+  try {
+    execSync("npx drizzle-kit migrate", { stdio: "inherit" });
+  } catch (err) {
+    throw new Error(`Échec migration drizzle-kit: ${err instanceof Error ? err.message : String(err)}`);
   }
 
   const motDePasseHash = hasherMotDePasse(ADMIN_MOT_DE_PASSE);

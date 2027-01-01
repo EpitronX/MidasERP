@@ -33,7 +33,9 @@ export default defineConfig({
   webServer: {
     // output: "standalone" nécessite d'utiliser le serveur standalone directement
     command: `node .next/standalone/server.js`,
-    url: BASE_URL,
+    // Utilise /api/health (qui ping la DB) au lieu de / pour vérifier que
+    // l'application ET la base sont prêtes avant de lancer les tests.
+    url: `${BASE_URL}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
     env: {

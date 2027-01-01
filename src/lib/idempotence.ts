@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Middleware d'idempotence pour les routes API critiques (POST).
  *
  * Objectif : éviter les doubles effets (double paiement, double création de billet,

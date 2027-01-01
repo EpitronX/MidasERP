@@ -75,6 +75,11 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           cat /tmp/e2e-out.txt
+          # Extrait les lignes d'erreur clés en ANNOTATIONS PUBLIQUES (les summaries ne rendent pas en anon)
+          grep -nE "ERROR|FATAL|unsafe|cannot run inside|does not exist|already exists|Syntax error|ECONNREFUSED|Timeout|Error:" /tmp/e2e-out.txt | head -30 | while IFS= read -r line; do
+            safe=$(printf '%s' "$line" | tr -d '\r' | sed 's/%/%25/g; s/^/ /' | cut -c1-400)
+            echo "::error title=e2e-diag::${safe}"
+          done
           exit $E2E_EXIT
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

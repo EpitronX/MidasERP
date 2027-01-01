@@ -142,6 +142,14 @@ describe("evaluerQuota", () => {
     expect(decision).toEqual({ autorise: true });
   });
 
+  it("autorise à la frontière juste sous le plafond", () => {
+    const decision = evaluerQuota(
+      { nombreEnvoye: 299, plafond: 300 },
+      { nombreEnvoye: 19, plafond: 20 },
+    );
+    expect(decision).toEqual({ autorise: true });
+  });
+
   it("priorise le refus client sur le refus compte quand les deux sont atteints", () => {
     const decision = evaluerQuota(
       { nombreEnvoye: 300, plafond: 300 },
@@ -149,7 +157,69 @@ describe("evaluerQuota", () => {
     );
     expect(decision).toEqual({ autorise: false, raison: "client" });
   });
+
+  it("refuse fail-closed quand un plafond ne borne pas (T-032)", () => {
+    const casInvalides = [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY];
+    for (const plafond of casInvalides) {
+      expect(
+        evaluerQuota(
+          { nombreEnvoye: 0, plafond: 300 },
+          { nombreEnvoye: 0, plafond: plafond as number },
+        ),
+      ).toEqual({ autorise: false, raison: "non_configure" });
+      expect(
+        evaluerQuota(
+          { nombreEnvoye: 0, plafond: plafond as number },
+          { nombreEnvoye: 0, plafond: 20 },
+        ),
+      ).toEqual({ autorise: false, raison: "non_configure" });
+    }
+  });
+
+  it("refuse fail-closed quand un compteur est illisible (T-032)", () => {
+    const casInvalides = [-1, 1.2, Number.NaN, Number.POSITIVE_INFINITY];
+    for (const nombreEnvoye of casInvalides) {
+      expect(
+        evaluerQuota(
+          { nombreEnvoye: 0, plafond: 300 },
+          { nombreEnvoye: nombreEnvoye as number, plafond: 20 },
+        ),
+      ).toEqual({ autorise: false, raison: "erreur" });
+      expect(
+        evaluerQuota(
+          { nombreEnvoye: nombreEnvoye as number, plafond: 300 },
+          { nombreEnvoye: 0, plafond: 20 },
+        ),
+      ).toEqual({ autorise: false, raison: "erreur" });
+    }
+  });
 });
+
+function construireTx(options: {
+  configs: Array<Record<string, unknown> | null>;
+  executions?: Array<unknown>;
+}) {
+  let indexConfig = 0;
+  let indexExec = 0;
+  const tx = {
+    select: vi.fn().mockReturnThis(),
+    from: vi.fn().mockReturnThis(),
+    innerJoin: vi.fn().mockReturnThis(),
+    leftJoin: vi.fn().mockReturnThis(),
+    where: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockImplementation(() => {
+      const config = options.configs[Math.min(indexConfig, options.configs.length - 1)];
+      indexConfig++;
+      return Promise.resolve(config ? [config] : []);
+    }),
+    execute: vi.fn().mockImplementation(() => {
+      const valeur = options.executions?.[indexExec];
+      indexExec++;
+      return Promise.resolve(valeur ?? [{ nombre_envoye: 0 }]);
+    }),
+  };
+  return tx;
+}
 
 describe("reserverEnvoiBrevo — jointure palier + typeStructure", () => {
   const clientIdValide = "3f8a2c1e-4b6d-4e2a-8f3c-9d1e5a7b0c2d";
@@ -191,10 +261,12 @@ describe("reserverEnvoiBrevo — jointure palier + typeStructure", () => {
     transactionEspion.mockImplementation(async (cb) => cb(mockTx as unknown as Parameters<typeof cb>[0]));
 
     const decision = await reserverEnvoiBrevo(clientIdValide);
-    expect(decision.autorise).toBe(true);
-    // Vérifie que la jointure a bien filtré sur typeStructure='pme' :
-    // le mock renvoie plafondClient=150 (pme), pas 200 (association).
-    // Si l'ancien bug était présent, le résultat aurait pu être 200.
+    expect(decision).toEqual({ autorise: true });
+    // Pas de repli : une seule résolution de config, aucun avertissement.
+    expect(mockTx.limit).toHaveBeenCalledTimes(1);
+    expect(consoleWarnSpy).not.toHaveBeenCalled();
+    // Parcours nominal complet : 2 INSERT + 2 SELECT FOR UPDATE + 2 UPDATE = 6.
+    expect(mockTx.execute).toHaveBeenCalledTimes(6);
   });
 
   // Cas 2 : cas dégradé — la combinaison (palier, typeStructure) n'existe
@@ -231,13 +303,182 @@ describe("reserverEnvoiBrevo — jointure palier + typeStructure", () => {
     transactionEspion.mockImplementation(async (cb) => cb(mockTx as unknown as Parameters<typeof cb>[0]));
 
     const decision = await reserverEnvoiBrevo(clientIdValide);
-    expect(decision.autorise).toBe(true);
+    expect(decision).toEqual({ autorise: true });
+    // Deux tentatives de résolution (exacte puis repli association).
+    expect(callCount).toBe(2);
     // Vérifie l'avertissement console.warn
     expect(consoleWarnSpy).toHaveBeenCalledTimes(1);
     expect(consoleWarnSpy.mock.calls[0][0]).toContain(
       "Repli déterministe sur typeStructure=\"association\"",
     );
-    // Vérifie qu'on a bien utilisé le plafond association (200) et non un
-    // choix arbitraire.
+    // Parcours nominal après repli : 2 INSERT + 2 SELECT FOR UPDATE + 2 UPDATE.
+    expect(mockTx.execute).toHaveBeenCalledTimes(6);
+  });
+});
+
+describe("reserverEnvoiBrevo — fail-closed (T-032)", () => {
+  const clientIdValide = "3f8a2c1e-4b6d-4e2a-8f3c-9d1e5a7b0c2d";
+  let consoleWarnSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    transactionEspion.mockReset();
+    consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    consoleWarnSpy.mockRestore();
+  });
+
+  it("refuse si aucune configuration n'est trouvée (exacte + repli)", async () => {
+    const mockTx = construireTx({ configs: [null, null] });
+    transactionEspion.mockImplementation(async (cb) => cb(mockTx as unknown as Parameters<typeof cb>[0]));
+
+    const decision = await reserverEnvoiBrevo(clientIdValide);
+
+    expect(decision).toEqual({ autorise: false, raison: "non_configure" });
+    expect(mockTx.limit).toHaveBeenCalledTimes(2);
+    expect(consoleWarnSpy).toHaveBeenCalledTimes(1);
+    expect(mockTx.execute).not.toHaveBeenCalled();
+  });
+
+  it("refuse si le palier n'a pas de compte Brevo mutualisé", async () => {
+    const mockTx = construireTx({
+      configs: [
+        { plafondClient: 200, compteBrevoId: null, plafondCompte: 300 },
+      ],
+    });
+    transactionEspion.mockImplementation(async (cb) => cb(mockTx as unknown as Parameters<typeof cb>[0]));
+
+    const decision = await reserverEnvoiBrevo(clientIdValide);
+
+    expect(decision).toEqual({ autorise: false, raison: "non_configure" });
+    expect(mockTx.execute).not.toHaveBeenCalled();
+  });
+
+  it("refuse si un plafond est absent ou non borné", async () => {
+    const cas = [
+      { plafondClient: null, compteBrevoId: "11111111-1111-1111-1111-111111111111", plafondCompte: 300 },
+      { plafondClient: 200, compteBrevoId: "11111111-1111-1111-1111-111111111111", plafondCompte: null },
+      { plafondClient: 0, compteBrevoId: "11111111-1111-1111-1111-111111111111", plafondCompte: 300 },
+      { plafondClient: 200, compteBrevoId: "11111111-1111-1111-1111-111111111111", plafondCompte: -1 },
+      { plafondClient: Number.NaN, compteBrevoId: "11111111-1111-1111-1111-111111111111", plafondCompte: 300 },
+      { plafondClient: 200, compteBrevoId: "11111111-1111-1111-1111-111111111111", plafondCompte: 1.5 },
+    ];
+
+    for (const config of cas) {
+      transactionEspion.mockReset();
+      const mockTx = construireTx({ configs: [config] });
+      transactionEspion.mockImplementation(async (cb) => cb(mockTx as unknown as Parameters<typeof cb>[0]));
+
+      const decision = await reserverEnvoiBrevo(clientIdValide);
+
+      expect(decision).toEqual({ autorise: false, raison: "non_configure" });
+      expect(mockTx.execute).not.toHaveBeenCalled();
+    }
+  });
+
+  it("refuse fail-closed quand un compteur lu est illisible", async () => {
+    const mockTx = construireTx({
+      configs: [
+        {
+          plafondClient: 200,
+          compteBrevoId: "11111111-1111-1111-1111-111111111111",
+          plafondCompte: 300,
+        },
+      ],
+      executions: [
+        undefined, // INSERT compte
+        [{ nombre_envoye: "pas-un-nombre" }], // SELECT FOR UPDATE compte
+        undefined, // INSERT client
+        [{ nombre_envoye: 0 }], // SELECT FOR UPDATE client
+      ],
+    });
+    transactionEspion.mockImplementation(async (cb) => cb(mockTx as unknown as Parameters<typeof cb>[0]));
+
+    const decision = await reserverEnvoiBrevo(clientIdValide);
+
+    expect(decision).toEqual({ autorise: false, raison: "erreur" });
+  });
+
+  it("refuse fail-closed quand la ligne de compteur est absente (jamais assimilée à 0)", async () => {
+    const mockTx = construireTx({
+      configs: [
+        {
+          plafondClient: 200,
+          compteBrevoId: "11111111-1111-1111-1111-111111111111",
+          plafondCompte: 300,
+        },
+      ],
+      executions: [
+        undefined, // INSERT compte
+        [], // SELECT FOR UPDATE compte -> ligne absente
+        undefined, // INSERT client
+        [{ nombre_envoye: 0 }],
+      ],
+    });
+    transactionEspion.mockImplementation(async (cb) => cb(mockTx as unknown as Parameters<typeof cb>[0]));
+
+    const decision = await reserverEnvoiBrevo(clientIdValide);
+
+    expect(decision).toEqual({ autorise: false, raison: "erreur" });
+  });
+
+  it("refuse fail-closed quand la base lève une erreur inattendue", async () => {
+    transactionEspion.mockRejectedValue(new Error("db down"));
+
+    const decision = await reserverEnvoiBrevo(clientIdValide);
+
+    expect(decision).toEqual({ autorise: false, raison: "erreur" });
+  });
+
+  it("refuse (compte) quand l'UPDATE borné du compte n'affecte aucune ligne", async () => {
+    const mockTx = construireTx({
+      configs: [
+        {
+          plafondClient: 200,
+          compteBrevoId: "11111111-1111-1111-1111-111111111111",
+          plafondCompte: 300,
+        },
+      ],
+      executions: [
+        undefined, // INSERT compte
+        [{ nombre_envoye: 0 }], // SELECT FOR UPDATE compte
+        undefined, // INSERT client
+        [{ nombre_envoye: 0 }], // SELECT FOR UPDATE client
+        [], // UPDATE compte RETURNING -> conflit de concurrence
+      ],
+    });
+    transactionEspion.mockImplementation(async (cb) => cb(mockTx as unknown as Parameters<typeof cb>[0]));
+
+    const decision = await reserverEnvoiBrevo(clientIdValide);
+
+    expect(decision).toEqual({ autorise: false, raison: "compte" });
+    expect(mockTx.execute).toHaveBeenCalledTimes(5);
+  });
+
+  it("refuse (client) quand l'UPDATE borné du client n'affecte aucune ligne", async () => {
+    const mockTx = construireTx({
+      configs: [
+        {
+          plafondClient: 200,
+          compteBrevoId: "11111111-1111-1111-1111-111111111111",
+          plafondCompte: 300,
+        },
+      ],
+      executions: [
+        undefined, // INSERT compte
+        [{ nombre_envoye: 0 }], // SELECT FOR UPDATE compte
+        undefined, // INSERT client
+        [{ nombre_envoye: 0 }], // SELECT FOR UPDATE client
+        [{ nombre_envoye: 1 }], // UPDATE compte RETURNING OK
+        [], // UPDATE client RETURNING -> conflit de concurrence
+      ],
+    });
+    transactionEspion.mockImplementation(async (cb) => cb(mockTx as unknown as Parameters<typeof cb>[0]));
+
+    const decision = await reserverEnvoiBrevo(clientIdValide);
+
+    expect(decision).toEqual({ autorise: false, raison: "client" });
+    expect(mockTx.execute).toHaveBeenCalledTimes(6);
   });
 });

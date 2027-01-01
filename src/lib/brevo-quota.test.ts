@@ -423,6 +423,80 @@ describe("reserverEnvoiBrevo — fail-closed (T-032)", () => {
     expect(decision).toEqual({ autorise: false, raison: "erreur" });
   });
 
+  it("refuse fail-closed quand la ligne compteur client est absente (jamais assimilée à 0)", async () => {
+    const mockTx = construireTx({
+      configs: [
+        {
+          plafondClient: 200,
+          compteBrevoId: "11111111-1111-1111-1111-111111111111",
+          plafondCompte: 300,
+        },
+      ],
+      executions: [
+        undefined, // INSERT compte
+        [{ nombre_envoye: 0 }], // SELECT FOR UPDATE compte
+        undefined, // INSERT client
+        [], // SELECT FOR UPDATE client -> ligne absente
+      ],
+    });
+    transactionEspion.mockImplementation(async (cb) => cb(mockTx as unknown as Parameters<typeof cb>[0]));
+
+    const decision = await reserverEnvoiBrevo(clientIdValide);
+
+    expect(decision).toEqual({ autorise: false, raison: "erreur" });
+  });
+
+  it("refuse sans incrémenter quand le quota client est déjà atteint (chemin evaluerQuota)", async () => {
+    const mockTx = construireTx({
+      configs: [
+        {
+          plafondClient: 20,
+          compteBrevoId: "11111111-1111-1111-1111-111111111111",
+          plafondCompte: 300,
+        },
+      ],
+      executions: [
+        undefined, // INSERT compte
+        [{ nombre_envoye: 10 }], // SELECT FOR UPDATE compte
+        undefined, // INSERT client
+        [{ nombre_envoye: 20 }], // SELECT FOR UPDATE client (déjà au plafond)
+      ],
+    });
+    transactionEspion.mockImplementation(async (cb) => cb(mockTx as unknown as Parameters<typeof cb>[0]));
+
+    const decision = await reserverEnvoiBrevo(clientIdValide);
+
+    expect(decision).toEqual({ autorise: false, raison: "client" });
+    // 2 INSERT + 2 SELECT FOR UPDATE seulement, aucun UPDATE d'incrément.
+    expect(mockTx.execute).toHaveBeenCalledTimes(4);
+  });
+
+  it("accepte un compteur numérique sous forme de chaîne (lecture tolérante)", async () => {
+    const mockTx = construireTx({
+      configs: [
+        {
+          plafondClient: 200,
+          compteBrevoId: "11111111-1111-1111-1111-111111111111",
+          plafondCompte: 300,
+        },
+      ],
+      executions: [
+        undefined, // INSERT compte
+        [{ nombre_envoye: "5" }], // SELECT FOR UPDATE compte (string)
+        undefined, // INSERT client
+        [{ nombre_envoye: "0" }], // SELECT FOR UPDATE client (string)
+        [{ nombre_envoye: 6 }], // UPDATE compte RETURNING
+        [{ nombre_envoye: 1 }], // UPDATE client RETURNING
+      ],
+    });
+    transactionEspion.mockImplementation(async (cb) => cb(mockTx as unknown as Parameters<typeof cb>[0]));
+
+    const decision = await reserverEnvoiBrevo(clientIdValide);
+
+    expect(decision).toEqual({ autorise: true });
+    expect(mockTx.execute).toHaveBeenCalledTimes(6);
+  });
+
   it("refuse fail-closed quand la base lève une erreur inattendue", async () => {
     transactionEspion.mockRejectedValue(new Error("db down"));
 

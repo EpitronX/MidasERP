@@ -66,6 +66,7 @@
 | 5 | Provisioning registre central (Traefik, DB, secrets) | ⬜ Opérateur |
 | 6 | Provisioning conteneur client type (Docker, migrate, seed) | ⬜ Opérateur |
 | 7 | Smoke tests post-déploiement (scripts/smoke-tests.sh) | ⬜ Opérateur |
+| 8 | Drill restauration backup RÉEL sur VPS (`scripts/drill-restauration.mjs` + runbook `docs/runbooks/backup-restore-test.md`) — bloqué localement 2027-01-01 (Docker indisponible machine dev ; doctrine : backup jamais restauré ne compte pas) | ⬜ Opérateur |
 
 ---
 

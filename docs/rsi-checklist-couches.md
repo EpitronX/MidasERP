@@ -89,15 +89,23 @@ Le découpage est tracé dans `docs/coord-tasks.md` (R21 : Taille S/M/L, Heures 
 
 ---
 
-### 2.1.1 État d'avancement Vagues W1-W2 (2027-01-01)
+### 2.1.1 État d'avancement Vagues W1-W3D (2027-01-05)
 
 | Vague | Statut | Score | Findings | Correctifs auto | Architecture pending | Commit |
 |-------|--------|-------|----------|-----------------|---------------------|--------|
 | **W1** (src/db/ + drizzle/) | **Terminée — NON VALIDÉ R18** | **92/100** | 14 (5 critiques, 9 majeurs) | 7 appliqués (commit ff8fdc8) | 3 (tests schémas, pool sizing transverse, numeric precision) | ff8fdc8 |
 | **W2** (src/lib/auth, autorisation, validation, api, jeton, limiteur, scopes) | **Terminée — NON VALIDÉ R18** | **94/100** | 15 (3 critiques, 12 majeurs) | 6 identifiés | 1 (factorisation modules partagés http-corps/requete-ip/rate-limit-pg) | — |
+| **W3A** (brevo-quota, stripe, push, sav-registre) | **Terminée — NON VALIDÉ R18** | **~93/100** | ~14 (0 critiques, ~14 majeurs/mineurs) | 4 commits (fe1881a, 82aac75, 9da1e4a, TBD) | 3 consolidées (timeout push, throw Stripe, validation entrée SAV) | fe1881a, 82aac75, 9da1e4a |
+| **W3B** (registre-cache, modules-client, universign) | **Terminée — NON VALIDÉ R18** | **~93/100** | ~10 (0 critiques, ~10 majeurs/mineurs) | 3 correctifs (backoff, prototype/fetch, empreinte idempotence) | 4 (DRY estUrlRegistreSecurisee + redirect/no-store, raisonPropageable, tests modules-client, dédup mémoire process) | TBD |
+| **W3C** (whatsapp, sav-quota, sav-quota-reset) | **Terminée — NON VALIDÉ R18** | **~92/100** | ~12 (0 critiques, ~12 majeurs/mineurs) | 3 correctifs (try/catch whatsapp, estQuotaDepasse, resetQuotasSav alias + logs JSON) | 4 (burst/SLA absents sav-quota, spec vs impl sav-quota-reset, double mapping whatsapp, timeout fetch Meta) | TBD |
+| **W3D** (sav-fermeture, sav-registre, cles-api-registre, communaute-auth, page-docs-api, api-publique-v1, api-publique-scopes, jetons-registre) | **Terminée — NON VALIDÉ R18** | **~93/100** | ~16 (0 critiques, ~16 majeurs/mineurs) | 8 correctifs (mojibake, fail-closed, proxy jeton, XSS attr, borne curseur, tests scopes, test non-régression, backoff) | 8 consolidées (DRY estUrlRegistreSecurisee + redirect/no-store, raisonPropageable, tests modules-client, dédup mémoire process, CDN Scalar SRI, unification verifierDroitApiV1, révocation cookie communauté, template mission SAV) | TBD |
 
 **Détail findings W1** : Voir `docs/rsi-findings/couche1/W1-db-drizzle-audit.md`
 **Détail findings W2** : Voir `docs/rsi-findings/couche1/W2-lib-core-auth-audit.md`
+**Détail findings W3A** : Voir `docs/rsi-findings/couche1/W3A-*-audit.md`
+**Détail findings W3B** : Voir `docs/rsi-findings/couche1/W3B-*-audit.md`
+**Détail findings W3C** : Voir `docs/rsi-findings/couche1/W3C-*-audit.md`
+**Détail findings W3D** : Voir `docs/rsi-findings/couche1/W3D-*-audit.md`
 
 ### 2.2 Critères d'entrée (vague)
 

@@ -389,18 +389,16 @@ Le système dans son ensemble :
 
 ---
 
-## 7. Axes de recherche R19 ajoutés (08-11)
+## 7. Axes de recherche R19 (08-11) — État d'avancement
 
-Nouveaux axes à intégrer à `docs/rsi-recherches/README.md` (index), synthèse une par axe au format `XX-axe-kebab-case.md`. Sources relevées le 2027-01-01 (recherche en ligne, R19) :
+| # | Axe | Périmètre MidasERP | Fichier synthèse | Statut | Sources clés |
+|---|---|---|---|---|---|
+| **08** | **Communication multi-agents** | Orchestration supervisor/worker, Blackboard/bus partagé, Boucle fermée/check-back, Performatives/ACK terminal/anti-replay, Fidélité ordres/anti-amplification | `08-communication-mult-agents.md` | ✅ **FAIT** (2027-01-01, COORD1 directive n°5) | TypingMind, arXiv 2611.28173, Fastio, Deloitte, Adaptive Recall, Labarna, Paul Serban, Codelit, IETF draft-liu-agent-action-confirmation, Manhattan A2A, Zylos, IEEE 11393196, Force Equals |
+| **09** | **Immuabilité ledger / Double-entry / NF525** | Append-only, double-entry semantics, hash chaining, réconciliation déterministe, NF525 ISCA (Inaltérabilité, Sécurisation, Conservation, Archivage), certification, double NF525+NF203 | `09-preparation-rsi-couches.md` §1-2 | ✅ **FAIT** (2027-01-01, COORD-B4) | dashhold.com, moderntreasury.com, linkit.sh, clixo.sh, app-fabric.com, appmaster.io, Microsoft Learn, infocert.org, AFNOR, RetailForce, nehos-groupe.com |
+| **10** | **Idempotence API / Zero-trust CSP-HSTS** | Idempotency-Key (IETF draft, Stripe patterns), fingerprint, CSP nonce-based, HSTS progressif, COOP/COEP, SEPA pain.001/008 ISO 20022 v2019, Chorus Pro | `09-preparation-rsi-couches.md` §3-4 | ✅ **FAIT** (2027-01-01, COORD-B4) | Stripe API v2, IETF draft-ietf-httpapi-idempotency-key-header-09, MDN, OWASP Secure Headers, CSP Cheat Sheet, AWS HSTS blog, caduh.com |
+| **11** | **SEPA pain.001/008, Factur-X / Chorus Pro** | Virements `pain.001`, prélèvements `pain.008` (CORE/B2B), ISO 20022 v2019 (pain.001.001.09/pain.008.001.08), factures B2G : UBL/CII/Factur-X (Chorus Pro), validation IBAN/BIC | `09-preparation-rsi-couches.md` §5 | ✅ **FAIT** (2027-01-01, COORD-B4) | EPC migration guidance, generatesepa.com, ValidateFin, Deutsche Bank flow briefing, CFONB communication, portail.chorus-pro.gouv.fr |
 
-| # | Axe | Périmètre MidasERP | Fichier synthèse (à créer) | Sources de départ |
-|---|---|---|---|---|
-| **08** | **Comptabilité / ledger immuable, NF525** | Grand Livre immuable (migration 0038), écritures non rétroactives, journal d'audit horodaté, inaltérabilité/sécurisation/conservation/triçabilité des données comptables, exports conformes | `08-ledger-nf525.md` | infocert.org/nf525/ ; comparatifcaisseenregistreuse.fr/guides/nf525/ (4 conditions : inaltérabilité, sécurisation, conservation, traçabilité) ; monatelier.net (journal d'audit horodaté, chaque action enregistrée) |
-| **09** | **Idempotence API** | Requêtes rejeuables sans effet dupliqué : `Idempotency-Key` sur POST/PATCH non idempotents, RFC 9110 §9.2.2 (PUT/DELETE idempotents), idempotence webhooks Stripe (`event.id`), réservation quota Brevo, clés API publiques | `09-idempotence-api.md` | IETF draft `draft-ietf-httpapi-idempotency-key-header` (datatracker.ietf.org) ; MDN `Idempotency-Key` header ; RFC 9110 §9.2.2 ; `docs/webhooks-idempotence.md` (existant) |
-| **10** | **Zero-trust CSP / HSTS** | En-têtes `next.config.ts` : CSP stricte (nonce/hash, pas d'inline permissif), HSTS `max-age=63072000; includeSubDomains; preload`, X-Frame-Options DENY sauf `/widget`, Referrer-Policy, Permissions-Policy (caméra restreinte à `/billets/scan`), revue post-déploiement | `10-zero-trust-csp-hsts.md` | OWASP Secure Headers best practices (owasp.github.io) ; OWASP CSP Cheat Sheet (cheatsheetseries.owasp.org) ; OWASP Top 10:2025 (failures to maintain trust boundaries) ; HSTS OWASP : max-age=63072000 + includeSubDomains |
-| **11** | **SEPA pain.001/008, Factur-X / Chorus Pro** | Virements `pain.001` (initiation crédit), prélèvements `pain.008` (CORE/B2B, identifiant créancier SEPA obligatoire, versions EPC 2025 type pain.001.001.09 / pain.008.001.08), factures B2G : formats AFNOR acceptés par Chorus Pro = **UBL, CII, Factur-X** (portail.chorus-pro.gouv.fr) ; validation IBAN/BIC, rejets courants | `11-sepa-factur-x.md` | generatesepa.com (pain.001 ordre de paiement / pain.008 prélèvement, ISO 20022) ; irpea.com (CORE/B2B, guides EPC 2025) ; portail.chorus-pro.gouv.fr (formats UBL/CII/Factur-X) ; normapi.com/fr/chorus-pro |
-
-**Règle de citation** : chaque synthèse suit la structure du dossier (`docs/rsi-recherches/README.md` : résumé → sources avec URL/date → application MidasERP → références croisées → date + auteur) et est référencée dans `research_refs` de la passe ANALYZE concernée.
+**Règle de citation** : chaque synthèse suit la structure du dossier (`docs/rsi-recherches/README.md` : résumé → sources avec URL/date → application MidasERP → références croisées → date + auteur) et est référencée dans `research_refs` de la passe ANALYZE concernée. **Les axes 09-11 sont consolidés dans `09-preparation-rsi-couches.md` (synthèse transversale pour préparation couches RSI)** — pas de fichiers séparés `10-`, `11-` créés.
 
 ---
 

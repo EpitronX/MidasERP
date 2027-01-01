@@ -1,4 +1,4 @@
-# File de tâches coordinateurs (source unique)
+﻿# File de tâches coordinateurs (source unique)
 
 Maintenue par COORD1. Les enfants prennent la première tâche `A_FAIRE` non lockée, posent un lock, puis mettent à jour statut.
 
@@ -326,6 +326,57 @@ Note : locks volatils nettoyés en masse par T-026/`clean-locks` pendant la vagu
 | ----- | -------- | ------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | T-100 | P1       | FAIT     | COORD1 (intégration)                                   | `src/app/api/brevo/reserver-envoi/route.ts` + `route.test.ts` (31/31 tests)                                                                                                      | P1-B09 Brevo : fail-closed option 1 — route refuse 503 si `BREVO_QUOTA_CLE_INTERNE` absente, 401 si `BREVO_QUOTA_SECRET_CLIENT` invalide ; aucun fichier déploiement modifié                                                        | QA 779/779 tests verts (31/31 tests Brevo) ; fail-closed opérationnel ; décision opérateur QCM 2026-12-31 (option 1) ; **FAIT — T-100 clôturée**                                                                                                                                                                              |
 | T-101 | P1       | A_FAIRE | libre (délégation COORD1 → script/coordinateur parent) | working tree ~99 entrées (79 fichiers bus `docs/coord*`, 14 code source dont 3 untracked, 6 config ; 0 staged, 0 conflit) + 1 commit local non poussé `71aaddf` (migration 0027) | T-PURGE-WT : purger le working tree en 4 lots atomiques : ① push commit orphelin `71aaddf` → ② commit bus docs (79 fichiers, atomique vite — concurrence agents sur `docs/coord*`) → ③ QA 4/4 (lint→test→tsc→build) puis commit code+config (14+6, incl. 3 untracked non couverts CI, `schema-metier.ts` → `db:generate` probable) → ④ `git status` final + push. Jamais de `git add -A`. | Intégrité vérifiée 2026-12-31 : 0 NUL / 0 conflit / 0 mojibake / 0 staged ; preuve = QA 4/4 verte sur HEAD + `git status` final propre + push effectué                                               |
+| T-120 | P1 | A_FAIRE | libre | `src/lib/ledger.ts`, `src/db/schema-metier.ts` (plan_comptes) | Ledger comptable : noyau écriture + plan de comptes | QA lint/test/tsc/build ; migration plan_comptes ; tests unitaires ledger | L | 16 | 0 |  |  |  | analogique |
+| T-121 | P1 | A_FAIRE | libre | `src/lib/ledger-nf525.ts`, `src/db/schema-metier.ts` (ecritures.hash_chain) | Chaînage NF525 (hash, signature, horodatage) | QA ; hash chain vérifiable ; export FEC conforme | L | 16 | 0 |  |  |  | analogique |
+| T-122 | P1 | A_FAIRE | libre | `src/lib/export-fec.ts`, `src/app/export-fec/` | Archive fiscale (export FEC, scellé) | QA ; FEC valide ; scellé horodaté | L | 16 | 0 |  |  |  | analogique |
+| T-123 | P1 | A_FAIRE | libre | `src/lib/sepa.ts`, `src/db/schema-metier.ts` (mandats, prelevements) | SEPA : mandats, prélèvements, réconciliation | QA ; mandats signés ; réconciliation auto | L | 16 | 0 |  |  |  | analogique |
+| T-124 | P1 | A_FAIRE | libre | `src/lib/dunning.ts`, `src/app/api/dunning/` | Dunning : relances, escalade, frais | QA ; scénarios relance ; calcul frais | L | 16 | 0 |  |  |  | analogique |
+| T-125 | P2 | A_FAIRE | libre | `tests/integration/`, `vitest.config.integration.ts` | Tests intégration Testcontainers (Postgres, Redis) | QA ; tests conteneurs verts ; CI intègre | L | 16 | 0 |  |  |  | analogique |
+| T-126 | P2 | A_FAIRE | libre | `src/lib/extism/`, `wasm-modules/` | Architecture modulaire : plugins Extism/WASM | QA ; plugin exemple charge ; isolation | L | 16 | 0 |  |  |  | analogique |
+| T-127 | P2 | A_FAIRE | libre | `src/db/schema.ts` (options_tarifs), `src/lib/tarification.ts` | Options_tarifs : grille complète paliers + modules | QA ; grille complète ; migration | L | 16 | 0 |  |  |  | analogique |
+| T-128 | P2 | A_FAIRE | libre | `src/lib/ledger-prorata.ts` | Écriture comptable prorata (dépend ledger T-120) | QA ; calcul prorata correct ; tests | L | 16 | 0 |  |  |  | analogique |
+| T-129 | P2 | A_FAIRE | libre | `src/lib/pagination.ts`, routes API concernées | Pagination API standardisée (cursor + offset) | QA ; cohérence API ; tests | M | 4 | 0 |  |  |  | analogique |
+| T-130 | P2 | A_FAIRE | libre | `vitest.config.ts`, `package.json` (seuils) | Seuils couverture tests (ligne/branche/fonction) | QA ; seuils appliqués ; CI bloque si < | M | 4 | 0 |  |  |  | analogique |
+| T-131 | P2 | A_FAIRE | libre | `next.config.ts`, `src/lib/glitchtip.ts` | Sourcemaps GlitchTip en production | QA ; sourcemaps upload ; erreurs lisibles | M | 4 | 0 |  |  |  | analogique |
+| T-132 | P2 | A_FAIRE | libre | `src/lib/sav-quotas.ts`, cron reset | Reset quotas SAV (quotas mensuels) | QA ; reset mensuel auto ; tests | M | 4 | 0 |  |  |  | analogique |
+| T-133 | P2 | A_FAIRE | libre | `src/lib/limiteur-api-publique.ts` | Rate-limit clés API (bursts + quotas) | QA ; bursts gérés ; quotas respectés | M | 4 | 0 |  |  |  | analogique |
+| T-134 | P2 | A_FAIRE | libre | `src/lib/token-revocation.ts` | Sync révocation tokens (multi-instance) | QA ; sync <1s ; tests charge | M | 4 | 0 |  |  |  | analogique |
+| T-135 | P1 | EN_COURS | coord-20261230-130003-4035 | `next.config.ts`, `src/middleware.ts` | CSP/HSTS durcis (nonce, report-uri) | QA ; headers présents ; report-uri actif | M | 4 | 0 | 2026-12-29 |  |  | analogique |
+| T-136 | P1 | EN_COURS | coord-20261230-130003-4035 | `src/lib/api-publique-idempotence.ts` | Idempotence clés API (clé idempotence) | QA ; idempotence vérifiée ; tests | M | 4 | 0 | 2026-12-29 |  |  | analogique |
+| T-137 | P3 | FAIT | coord-20261230-014651-r3x9 | `scripts/seed.ts` | Seed idempotent (upsert) | Commit 429fc76 ; upsert fonctionnel | S | 1 | 1 | 2026-12-28 | 2026-12-28 | 0 | analogique |
+| T-138 | P3 | FAIT | coord-20261230-014651-r3x9 | `src/lib/sav-auto-close.ts`, cron | SAV auto-fermeture 7j | Commit ; cron 7j fonctionnel | S | 1 | 1 | 2026-12-28 | 2026-12-28 | 0 | analogique |
+| T-139 | P3 | FAIT | coord-20261230-144137-efje | `.github/workflows/ci.yml` | CI dry-run migrations | Commit ; dry-run à chaque PR | S | 1 | 1 | 2026-12-29 | 2026-12-29 | 0 | analogique |
+| T-140 | P3 | FAIT | libre | `scripts/check-coverage.ts` | Couverture 76,5% mesurée | Mesure 2027-01-01 : 76,5% | S | 1 | 1 | 2027-01-01 | 2027-01-01 | 0 | analogique |
+| T-141 | P3 | FAIT | coord-20261230-194902-a7f3 | `src/lib/webhooks.ts`, routes concernées | Hooks T-112 (webhooks sortants) | Commit ; webhooks sortants OK | S | 1 | 1 | 2026-12-30 | 2026-12-30 | 0 | analogique |
+| T-142 | P3 | FAIT | coord-20261230-194902-a7f3 | `src/app/api/store/commandes/[id]/paiement/route.ts` | Stripe billets/dons | Commit a4fc91e ; Stripe OK | S | 1 | 1 | 2026-12-30 | 2026-12-30 | 0 | analogique |
+| T-143 | P3 | FAIT | libre | `src/db/schema.ts` (segments) | 5 segments client | Migration ; 5 segments créés | S | 1 | 1 | 2026-12-29 | 2026-12-29 | 0 | analogique |
+| T-144 | P3 | FAIT | libre | `src/lib/sav-s2s.ts` | SAV S2S (server-to-server) | Commit ; S2S fonctionnel | S | 1 | 1 | 2026-12-29 | 2026-12-29 | 0 | analogique |
+| T-145 | P2 | A_FAIRE | libre | `infra/monitoring/`, `docker-compose.monitoring.yml` | Monitoring/alerting déployé (Prometheus/Grafana) | QA ; dashboards ; alertes fonctionnelles | L | 16 | 0 |  |  |  | analogique |
+| T-146 | P2 | A_FAIRE | libre | `tests/load/`, `k6-scenarios/` | Tests de charge k6 (scénarios réalistes) | QA ; scénarios k6 ; seuils définis | L | 16 | 0 |  |  |  | analogique |
+| T-147 | P2 | A_FAIRE | libre | `scripts/restore-backup.ts`, CI | Test restauration backup réel (procédure + CI) | QA ; restore testé ; procédure doc | L | 16 | 0 |  |  |  | analogique |
+| T-148 | P2 | A_FAIRE | libre | `src/app/support/`, `src/lib/support-channels.ts` | Canaux support (email, chat, ticket) | QA ; 3 canaux ; routage auto | L | 16 | 0 |  |  |  | analogique |
+| T-149 | P2 | A_FAIRE | libre | `docs/rgpd-audit.md`, `docs/cgu-audit.md` | Audit RGPD/CGU complet | Rapports signés ; conformité | L | 16 | 0 |  |  |  | analogique |
+| T-150 | P2 | A_FAIRE | libre | `scripts/sbom.ts`, `osv-scanner` config | Audit sécurité dépendances (SBOM, osv-scanner) | QA ; SBOM généré ; 0 CVE critique | L | 16 | 0 |  |  |  | analogique |
+| T-151 | P2 | A_FAIRE | libre | `scripts/changelog.ts`, `release.yml` | CHANGELOG + SEMVER automatisés | QA ; release auto ; versionning | M | 4 | 0 |  |  |  | analogique |
+| T-152 | P3 | FAIT | libre | `.nvmrc` | .nvmrc (FAIT) | Fichier présent ; Node 22 | S | 1 | 1 | 2026-12-31 | 2026-12-31 | 0 | analogique |
+| T-153 | P2 | A_FAIRE | libre | `infra/staging/`, `docker-compose.staging.yml` | Environnement staging/démo | QA ; staging accessible ; données demo | M | 4 | 0 |  |  |  | analogique |
+| T-154 | P2 | A_FAIRE | libre | `.github/workflows/deploy.yml` | Déploiement canary/blue-green | QA ; canary déployé ; rollback auto | M | 4 | 0 |  |  |  | analogique |
+| T-155 | P2 | A_FAIRE | libre | `docs/runbooks/` | Documentation runbooks complète | 100% runbooks couverts ; à jour | M | 4 | 0 |  |  |  | analogique |
+| T-156 | P1 | A_FAIRE | devops-sec | working tree (200 fichiers) | Nettoyage working tree (200 fichiers) | git status propre ; 0 fichier non tracké | S | 1 | 0 |  |  |  | analogique |
+| T-157 | P1 | EN_COURS | devops-sec | `drizzle/0033_*.sql`, `drizzle/0034_*.sql` | Migration drizzle 0033/0032 | check:migrations PASS ; chaîne intacte | S | 1 | 0 | 2026-12-31 |  |  | analogique |
+| T-158 | P1 | A_FAIRE | libre | `src/app/api/store/commandes/[id]/paiement/route.ts` | P1 sécurité T-048d (paiement) | Fix P1-C01 appliqué ; QA verte | S | 1 | 0 |  |  |  | analogique |
+| T-159 | P1 | ANNULE | libre | `src/lib/brevo-quota.ts` | P1 sécurité T-048b (Brevo) | GO REFUSÉ ; fail-open accepté P1-B1 | S | 1 | 0 | 2026-12-31 | 2026-12-31 | 0 | analogique |
+| T-160 | P3 | FAIT | coord-20261230-144137-efje | `scripts/seed.ts` | Backdoor seed-demo éliminée | Commit 429fc76 ; backdoor supprimée | S | 1 | 1 | 2026-12-30 | 2026-12-30 | 0 | analogique |
+| T-161 | P1 | BLOQUE | libre | — | Tracking utilisateur avancé | Accord gérant requis — éthique, zéro collecte | S | 1 | 0 |  |  |  | analogique |
+| T-162 | P1 | BLOQUE | libre | — | Analytics comportementales | Accord gérant requis — éthique, zéro collecte | S | 1 | 0 |  |  |  | analogique |
+| T-163 | P1 | BLOQUE | libre | — | Profilage publicitaire | Accord gérant requis — éthique, zéro collecte | S | 1 | 0 |  |  |  | analogique |
+| T-164 | P1 | BLOQUE | libre | — | Données tierces non consenties | Accord gérant requis — éthique, zéro collecte | S | 1 | 0 |  |  |  | analogique |
+| T-165 | P2 | A_FAIRE | libre | `eslint.config.mjs`, `.prettierrc` | Biome (lint/format) | Adaptation — conventions projet priment (QCM 2027-01-01, ADR 0002 par B3) | M | 4 | 0 |  |  |  | analogique |
+| T-166 | P2 | A_FAIRE | libre | `src/lib/auth.ts`, `src/middleware.ts` | Better-Auth | Adaptation — conventions projet priment (QCM 2027-01-01, ADR 0002 par B3) | M | 4 | 0 |  |  |  | analogique |
+| T-167 | P2 | A_FAIRE | libre | `src/lib/queue.ts`, `cron/` | Redis/BullMQ/NATS | Adaptation — conventions projet priment (QCM 2027-01-01, ADR 0002 par B3) | M | 4 | 0 |  |  |  | analogique |
+| T-168 | P2 | A_FAIRE | libre | `docker-compose.yml`, `infra/patroni/` | Patroni (HA Postgres) | Adaptation — conventions projet priment (QCM 2027-01-01, ADR 0002 par B3) | M | 4 | 0 |  |  |  | analogique |
+| T-169 | P2 | A_FAIRE | libre | `scripts/backup-walg.ts` | WAL-G (backup) | Adaptation — conventions projet priment (QCM 2027-01-01, ADR 0002 par B3) | M | 4 | 0 |  |  |  | analogique |
+| T-170 | P2 | A_FAIRE | libre | `src/lib/minio.ts`, `docker-compose.yml` | MinIO Object Lock | Adaptation — conventions projet priment (QCM 2027-01-01, ADR 0002 par B3) | M | 4 | 0 |  |  |  | analogique |
 
 ---
 

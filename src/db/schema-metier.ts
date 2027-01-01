@@ -2,6 +2,7 @@ import {
   type AnyPgColumn,
   boolean,
   date,
+  index,
   integer,
   jsonb,
   numeric,
@@ -1119,3 +1120,26 @@ export const clefsIdempotence = pgTable("clefs_idempotence", {
   utiliseeLe: timestamp("utilisee_le").notNull().defaultNow(),
   expireLe: timestamp("expire_le").notNull(),
 }, () => []);
+
+// Écritures de prorata : traçabilité des écritures générées par ventilation
+// d'une écriture mère sur des sous-périodes (journalier/mensuel/annuel).
+export const ecrituresProrata = pgTable(
+  "ecritures_prorata",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ecritureMereId: uuid("ecriture_mere_id")
+      .notNull()
+      .references(() => ecrituresComptables.id, { onDelete: "restrict" }),
+    referenceMere: text("reference_mere").notNull(),
+    sousPeriodeIndex: integer("sous_periode_index").notNull(),
+    periodeDebut: date("periode_debut").notNull(),
+    periodeFin: date("periode_fin").notNull(),
+    montant: numeric("montant", { precision: 15, scale: 2 }).notNull(),
+    mode: text("mode").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("ecritures_prorata_ecriture_mere_id_idx").on(table.ecritureMereId),
+    unique().on(table.ecritureMereId, table.sousPeriodeIndex),
+  ],
+);

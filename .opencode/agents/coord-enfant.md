@@ -1,7 +1,7 @@
 ---
 description: Coordinateur enfant (COORD2..N) de MidasERP - orchestration par vagues de sous-agents
 mode: primary
-model: opencode/mimo-v2.6-flash-free
+model: opencode-go/iceman-contributor-free
 tools:
   task: true
   read: true

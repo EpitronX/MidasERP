@@ -1,10 +1,24 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { paiements } from "@/db/schema-metier";
+import { comptesComptables, paiements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { creerAvecAudit } from "@/lib/ecriture-auditee";
 import { paiementSchema, validerCorps } from "@/lib/validation";
 import { notifierGroupesWhatsapp } from "@/lib/whatsapp";
+import { creerEcritureDepuisPaiement } from "@/lib/ledger";
+
+async function trouverCompteIdParNumero(...numeros: string[]): Promise<string | null> {
+  for (const numero of numeros) {
+    const [compte] = await db
+      .select({ id: comptesComptables.id })
+      .from(comptesComptables)
+      .where(eq(comptesComptables.numero, numero))
+      .limit(1);
+    if (compte) return compte.id;
+  }
+  return null;
+}
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "paiements", "lecture");
@@ -34,6 +48,18 @@ export async function POST(request: NextRequest) {
     referenceFacture: d.referenceFacture ?? null,
     dateVersement: d.dateVersement ?? null,
   });
+
+  // Écriture comptable automatique (non validée, non bloquante)
+  try {
+    const compteTresorerieId = await trouverCompteIdParNumero("512000", "512");
+    if (compteTresorerieId) {
+      await creerEcritureDepuisPaiement(cree.id, compteTresorerieId);
+    } else {
+      console.error("Écriture ledger ignorée (paiement) : compte trésorerie introuvable", { paiementId: cree.id });
+    }
+  } catch (erreur) {
+    console.error("Écriture ledger échouée (paiement)", { paiementId: cree.id, erreur });
+  }
 
   if (!cree.factureRecue) {
     // D-WA3 "Essentiel" : seul signal réel aujourd'hui pour approcher

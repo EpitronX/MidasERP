@@ -5,6 +5,7 @@ import { mouvements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { creerAvecAudit } from "@/lib/ecriture-auditee";
 import { mouvementSchema, validerCorps } from "@/lib/validation";
+import { creerEcritureDepuisMouvement } from "@/lib/ledger";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "mouvements", "lecture");
@@ -40,6 +41,13 @@ export async function POST(request: NextRequest) {
     pieceDate: d.pieceDate ?? null,
     ecritureLib: d.ecritureLib ?? null,
   });
+
+  // Écriture comptable automatique (non validée, non bloquante)
+  try {
+    await creerEcritureDepuisMouvement(cree.id);
+  } catch (erreur) {
+    console.error("Écriture ledger échouée (mouvement)", { mouvementId: cree.id, erreur });
+  }
 
   return NextResponse.json(cree, { status: 201 });
 }

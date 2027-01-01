@@ -4,6 +4,8 @@
 // configuré, les pages /support l'affichent sans faire planter
 // l'application. Authentification S2S par clé interne SAV_S2S_CLE_INTERNE
 // (en-tête x-cle-interne, comparaison timing-safe côté registre).
+import { z } from "zod";
+
 export type Ticket = {
   id: string;
   sujet: string;
@@ -27,11 +29,52 @@ export type QuotaSav = {
   horsForfait: boolean;
 };
 
+const ticketSchema = z.object({
+  id: z.string(),
+  sujet: z.string(),
+  description: z.string().nullable(),
+  statut: z.string(),
+  priorite: z.string(),
+  createdAt: z.string(),
+});
+
+const messageTicketSchema = z.object({
+  id: z.string(),
+  auteur: z.enum(["client", "editeur"]),
+  auteurNom: z.string().nullable(),
+  contenu: z.string(),
+  createdAt: z.string(),
+});
+
+const quotaSavSchema = z.object({
+  ticketsCeMois: z.number(),
+  plafond: z.number().nullable(),
+  horsForfait: z.boolean(),
+});
+
+const ticketAvecMessagesSchema = ticketSchema.extend({
+  messages: z.array(messageTicketSchema),
+});
+
+const ticketCreeSchema = ticketSchema.extend({
+  quota: quotaSavSchema,
+});
+
+const listeTicketsSchema = z.array(ticketSchema);
+
+function normaliserUrlRegistre(urlRegistre: string): string | undefined {
+  if (!urlRegistre.startsWith("https://")) return undefined;
+  return urlRegistre.replace(/\/+$/, "");
+}
+
 function configuration(): { urlRegistre: string; clientId: string; cleInterne?: string } | undefined {
-  const urlRegistre = process.env.REGISTRE_URL;
+  const urlRegistreBrut = process.env.REGISTRE_URL;
   const clientId = process.env.CLIENT_ID;
-  if (!urlRegistre || !clientId) return undefined;
-  const cleInterne = process.env.SAV_S2S_CLE_INTERNE;
+  if (!urlRegistreBrut || !clientId) return undefined;
+  const urlRegistre = normaliserUrlRegistre(urlRegistreBrut);
+  if (!urlRegistre) return undefined;
+  const cleInterneBrute = process.env.SAV_S2S_CLE_INTERNE?.trim();
+  const cleInterne = cleInterneBrute ? cleInterneBrute : undefined;
   return { urlRegistre, clientId, cleInterne };
 }
 
@@ -46,6 +89,7 @@ function construireEntetes(init?: RequestInit): HeadersInit {
 
 async function appelRegistre<T>(
   chemin: string,
+  schema: z.ZodType<T>,
   options?: RequestInit,
 ): Promise<T | undefined> {
   const config = configuration();
@@ -58,8 +102,12 @@ async function appelRegistre<T>(
       signal: AbortSignal.timeout(5000),
     });
     if (!reponse.ok) return undefined;
-    return (await reponse.json()) as T;
+    const json: unknown = await reponse.json();
+    const parse = schema.safeParse(json);
+    if (!parse.success) return undefined;
+    return parse.data;
   } catch {
+    // Repli non bloquant D13 : registre injoignable, timeout, JSON invalide, etc.
     return undefined;
   }
 }
@@ -69,6 +117,7 @@ export async function listerMesTickets(): Promise<Ticket[] | undefined> {
   if (!config) return undefined;
   return appelRegistre<Ticket[]>(
     `/api/sav/tickets?clientId=${encodeURIComponent(config.clientId)}`,
+    listeTicketsSchema,
   );
 }
 
@@ -107,11 +156,15 @@ export async function consulterMonTicket(
       return { statut: "introuvable" };
     }
     if (!reponse.ok) return { statut: "indisponible" };
+    const json: unknown = await reponse.json();
+    const parse = ticketAvecMessagesSchema.safeParse(json);
+    if (!parse.success) return { statut: "indisponible" };
     return {
       statut: "trouve",
-      ticket: (await reponse.json()) as Ticket & { messages: MessageTicket[] },
+      ticket: parse.data,
     };
   } catch {
+    // Repli non bloquant D13 : registre injoignable, timeout, JSON invalide, etc.
     return { statut: "indisponible" };
   }
 }
@@ -121,6 +174,7 @@ export async function obtenirMonQuotaSav(): Promise<QuotaSav | undefined> {
   if (!config) return undefined;
   return appelRegistre<QuotaSav>(
     `/api/sav/quota?clientId=${encodeURIComponent(config.clientId)}`,
+    quotaSavSchema,
   );
 }
 
@@ -131,9 +185,9 @@ export async function creerMonTicket(donnees: {
 }): Promise<(Ticket & { quota: QuotaSav }) | undefined> {
   const config = configuration();
   if (!config) return undefined;
-  return appelRegistre<Ticket & { quota: QuotaSav }>(`/api/sav/tickets`, {
+  return appelRegistre<Ticket & { quota: QuotaSav }>(`/api/sav/tickets`, ticketCreeSchema, {
     method: "POST",
-    headers: construireEntetes({ headers: { "Content-Type": "application/json" } }),
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ clientId: config.clientId, ...donnees }),
   });
 }
@@ -146,9 +200,10 @@ export async function envoyerMonMessage(
   if (!config) return undefined;
   return appelRegistre<MessageTicket>(
     `/api/sav/tickets/${encodeURIComponent(ticketId)}/messages`,
+    messageTicketSchema,
     {
       method: "POST",
-      headers: construireEntetes({ headers: { "Content-Type": "application/json" } }),
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ clientId: config.clientId, ...donnees }),
     },
   );

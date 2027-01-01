@@ -50,12 +50,12 @@ export function estTicketAFermer(
     };
   }
 
-  const joursRestants = Math.ceil(
-    (seuil.getTime() - dateReference.getTime()) / (24 * 60 * 60 * 1000),
+  const joursInactivite = Math.floor(
+    (maintenant.getTime() - dateReference.getTime()) / (24 * 60 * 60 * 1000),
   );
   return {
     doitFermer: false,
-    raison: `Actif (dernière activité il y a ${joursRestants} jour(s) avant seuil)`,
+    raison: `Actif (inactif depuis ${joursInactivite} jour(s), dernière activité: ${dateReference.toISOString().slice(0, 10)})`,
   };
 }
 

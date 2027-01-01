@@ -11,6 +11,12 @@ export type CleApi = {
   createdAt: string;
 };
 
+export type JetonCleApi = {
+  jeton: string;
+  expiresAt: string;
+  scopes: string[];
+};
+
 function configuration(): { urlRegistre: string; clientId: string; cleInterne: string } | undefined {
   const urlRegistre = process.env.REGISTRE_URL;
   const clientId = process.env.CLIENT_ID;
@@ -69,14 +75,27 @@ export async function revoquerMaCleApi(id: string): Promise<boolean> {
   if (!config) return false;
 
   try {
-    const reponse = await fetch(`${config.urlRegistre}/api/cles-api/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", ...enTetesRegistre(config.cleInterne) },
-      body: JSON.stringify({ clientId: config.clientId }),
-      signal: AbortSignal.timeout(5000),
-    });
+    const reponse = await fetch(
+      `${config.urlRegistre}/api/cles-api/${encodeURIComponent(id)}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...enTetesRegistre(config.cleInterne) },
+        body: JSON.stringify({ clientId: config.clientId }),
+        signal: AbortSignal.timeout(5000),
+      },
+    );
     return reponse.ok;
   } catch {
     return false;
   }
+}
+
+export async function emettreJetonCleApi(secret: string): Promise<JetonCleApi | undefined> {
+  const config = configuration();
+  if (!config) return undefined;
+  return appelRegistre<JetonCleApi>("/api/cles-api/jeton", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ clientId: config.clientId, secret }),
+  });
 }

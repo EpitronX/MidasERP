@@ -11,7 +11,7 @@ import { z } from "zod";
 // Le registre expose GET /api/cles-api/revocations?clientId=...&depuis=...
 // qui retourne : { revocations: [{ jti, cleId, revokeLe }], curseurSuivant }
 //
-// Côté client : on maintient un Set de jti révoqués + un Map jti→cleId pour
+// Côté client : on maintient un Set de jti révoqués + une Map jti→cleId pour
 // la révocation par clé. La sync est non bloquante : si le registre est
 // injoignable, on retombe sur le cache (borné par TTL) + console.warn.
 // JAMAIS de blocage de la vérification de jeton.
@@ -80,7 +80,7 @@ export function tailleCacheRevocations(): number {
   return cache.jtisRevokes.size;
 }
 
-/** Retourne l'âge du cache en ms (0 si jamais synchronisé). */
+/** Retourne l'âge du cache en ms (-1 si jamais synchronisé). */
 export function ageCacheRevocations(): number {
   if (cache.dernierSync === 0) return -1;
   return Date.now() - cache.dernierSync;
@@ -146,72 +146,94 @@ async function interrogerRegistreRevocations(
  * @param forcer - Si true, ignore le TTL de cache et force une resync (réservé aux tests).
  */
 export async function synchroniserRevocations(forcer = false): Promise<boolean> {
-  const maintenant = Date.now();
+  try {
+    const maintenant = Date.now();
 
-  // Si cache frais (TTL non expiré) et pas de forçage, on ne recontacte pas le registre.
-  if (!forcer && cache.dernierSync !== 0 && maintenant - cache.dernierSync < DUREE_CACHE_REVOCATIONS_MS) {
-    // Mais si le cache contient des données "valides" (issu d'un succès) et
-    // qu'on dépasse la fenêtre de grâce, on force une resync.
-    if (cache.dernierSucces !== 0 && maintenant - cache.dernierSucces >= DUREE_GRACE_REVOCATIONS_MS) {
-      // On continue pour tenter une resync
-    } else {
+    // Si cache frais (TTL non expiré) et pas de forçage, on ne recontacte pas le registre.
+    if (!forcer && cache.dernierSync !== 0 && maintenant - cache.dernierSync < DUREE_CACHE_REVOCATIONS_MS) {
       return false; // cache frais, pas de resync nécessaire
     }
-  }
 
-  // Delta sync : on ne demande que les révocations postérieures au dernier succès
-  // (ou au dernier sync si jamais de succès). Si pas de dernier succès, sync complet.
-  const depuis = cache.dernierSucces !== 0 ? cache.dernierSucces : undefined;
+    // Delta sync : on ne demande que les révocations postérieures au dernier succès.
+    // Si pas de dernier succès, sync complète (depuis absent).
+    const depuis = cache.dernierSucces !== 0 ? cache.dernierSucces : undefined;
 
-  const resultat = await interrogerRegistreRevocations(depuis);
+    const resultat = await interrogerRegistreRevocations(depuis);
 
-  if (!resultat) {
-    // Indisponibilité : backoff + grâce bornée (D13)
-    cache.dernierSync = maintenant;
+    if (!resultat) {
+      // Indisponibilité : backoff + grâce bornée (D13)
+      cache.dernierSync = maintenant;
 
-    if (
-      cache.dernierSucces !== 0 &&
-      maintenant - cache.dernierSucces < DUREE_GRACE_REVOCATIONS_MS
-    ) {
-      console.warn(
-        `[jetons-registre] Repli sur cache de révocations (${cache.jtisRevokes.size} jti) — registre indisponible`,
-      );
+      if (
+        cache.dernierSucces !== 0 &&
+        maintenant - cache.dernierSucces < DUREE_GRACE_REVOCATIONS_MS
+      ) {
+        console.warn(
+          `[jetons-registre] Repli sur cache de révocations (${cache.jtisRevokes.size} jti) — registre indisponible`,
+        );
+        return false;
+      }
+
+      // Au-delà de la grâce : invalidation du cache.
+      // Fail-open sécurisé borné : on purge pour éviter un état figé indéfiniment,
+      // au prix d'une fenêtre d'exposition résiduelle bornée (TTL + grâce ~10 min).
+      // Aucune exception propagée (D13).
+      if (cache.dernierSucces !== 0) {
+        console.warn(
+          `[jetons-registre] Grâce cache révocations expirée — invalidation du cache (fenêtre d'exposition résiduelle bornée)`,
+        );
+        cache.jtisRevokes.clear();
+        cache.jtiVersCleId.clear();
+        cache.dernierSucces = 0;
+      }
       return false;
     }
 
-    // Au-delà de la grâce : on invalide le cache (fail-closed pour les révocations)
-    if (cache.dernierSucces !== 0) {
-      console.warn(
-        `[jetons-registre] Grâce cache révocations expirée — invalidation (fail-closed)`,
-      );
-      cache.jtisRevokes.clear();
-      cache.jtiVersCleId.clear();
-      cache.dernierSucces = 0;
+    // Succès : sync complète => remplacement (purge des entrées obsolètes),
+    // sync delta => fusion idempotente.
+    if (depuis === undefined) {
+      const prochainsJtis = new Set<string>();
+      const prochaineMap = new Map<string, string>();
+      for (const rev of resultat.revocations) {
+        prochainsJtis.add(rev.jti);
+        prochaineMap.set(rev.jti, rev.cleId);
+      }
+      cache.jtisRevokes = prochainsJtis;
+      cache.jtiVersCleId = prochaineMap;
+    } else {
+      let nouveaux = 0;
+      for (const rev of resultat.revocations) {
+        if (!cache.jtisRevokes.has(rev.jti)) {
+          cache.jtisRevokes.add(rev.jti);
+          cache.jtiVersCleId.set(rev.jti, rev.cleId);
+          nouveaux++;
+        }
+      }
+      if (nouveaux > 0) {
+        console.log(
+          `[jetons-registre] Sync révocations : +${nouveaux} jti (total ${cache.jtisRevokes.size})`,
+        );
+      }
     }
+
+    cache.dernierSync = maintenant;
+    cache.dernierSucces = maintenant;
+
+    if (depuis === undefined) {
+      console.log(
+        `[jetons-registre] Sync révocations complète : ${cache.jtisRevokes.size} jti`,
+      );
+    }
+
+    return true;
+  } catch (erreur) {
+    // Fail-open : aucune exception propagée, jamais de crash (D13).
+    console.warn(
+      `[jetons-registre] Erreur inattendue lors de la sync révocations — repli silencieux`,
+      erreur,
+    );
     return false;
   }
-
-  // Succès : on fusionne les nouvelles révocations (delta) dans le cache
-  // Note : le registre ne retourne que les jti non expirés, donc pas de purge nécessaire ici.
-  let nouveaux = 0;
-  for (const rev of resultat.revocations) {
-    if (!cache.jtisRevokes.has(rev.jti)) {
-      cache.jtisRevokes.add(rev.jti);
-      cache.jtiVersCleId.set(rev.jti, rev.cleId);
-      nouveaux++;
-    }
-  }
-
-  cache.dernierSync = maintenant;
-  cache.dernierSucces = maintenant;
-
-  if (nouveaux > 0) {
-    console.log(
-      `[jetons-registre] Sync révocations : +${nouveaux} jti (total ${cache.jtisRevokes.size})`,
-    );
-  }
-
-  return true;
 }
 
 /**

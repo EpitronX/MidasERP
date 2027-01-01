@@ -43,7 +43,7 @@ describe("sav-fermeture - estTicketAFermer", () => {
     expect(resultat.raison).toContain('"ferme" non éligible');
   });
 
-  it("retourne true pour un ticket 'resolu' sans message, créé il y a 8 jours", () => {
+  it("retourne true pour un ticket 'resolu' sans message, créé il y a 11 jours", () => {
     // Ticket créé le 20 déc, aujourd'hui 31 déc = 11 jours
     const ticket = { ...ticketBase, statut: "resolu" as const };
     const resultat = estTicketAFermer(ticket, null, maintenant);
@@ -96,7 +96,7 @@ describe("sav-fermeture - estTicketAFermer", () => {
     };
     const dernierMessageAncien = new Date("2026-12-21T10:00:00.000Z");
     const resultat = estTicketAFermer(ticketRecent, dernierMessageAncien, maintenant);
-    // Doit prendre le plus récent (createdAt = 5 jours) → pas de fermeture
+    // Doit prendre le plus récent (createdAt = 5 jours) -> pas de fermeture
     expect(resultat.doitFermer).toBe(false);
   });
 
@@ -113,7 +113,7 @@ describe("sav-fermeture - estTicketAFermer", () => {
     const ticket = { ...ticketBase, statut: "resolu" as const };
     const dernierMessage = new Date("2026-12-24T12:00:00.000Z"); // exactement 7 jours avant 31 déc 12:00
     const resultat = estTicketAFermer(ticket, dernierMessage, maintenant);
-    // 7 jours exactement = pas encore > 7 jours → pas de fermeture
+    // 7 jours exactement = pas encore > 7 jours -> pas de fermeture
     expect(resultat.doitFermer).toBe(false);
   });
 

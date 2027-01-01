@@ -6,6 +6,7 @@ function echapperAttribut(valeur: string): string {
   return valeur
     .replace(/&/g, "&amp;")
     .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
 }

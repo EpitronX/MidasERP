@@ -88,6 +88,8 @@ export function encoderCurseur(curseur: CurseurListe): string {
 }
 
 export function decoderCurseur(texte: string): CurseurListe | null {
+  // Borne defensive : un curseur legitime est une petite charge JSON encodee.
+  if (texte.length === 0 || texte.length > 1024) return null;
   try {
     const brut: unknown = JSON.parse(Buffer.from(texte, "base64url").toString("utf8"));
     if (typeof brut !== "object" || brut === null) return null;

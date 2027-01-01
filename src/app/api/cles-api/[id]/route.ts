@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { clesApi } from "@/db/schema";
 import { verifierDroit } from "@/lib/autorisation";
 import { refuserSiCleInterneInvalide } from "@/lib/cle-interne";
-import { validerCorps } from "@/lib/validation";
+import { lireCorps, validerCorps } from "@/lib/validation";
 import { revoquerJetonsParCleId } from "@/lib/jeton-api-publique";
 
 const revocationSchema = z.object({
@@ -17,24 +17,22 @@ const revocationSchema = z.object({
 // clés). Irréversible : voir /api/cles-api/jeton, qui refuse tout nouveau
 // jeton pour une clé revoqueeLe. Révoque aussi les jetons déjà émis
 // (jti) via la liste de révocation partagée (T-023).
-export async function PATCH(
+async function gererRevocation(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
-) {
-  const refus = refuserSiCleInterneInvalide(request, "CLES_API_CLE_INTERNE");
-  if (refus) return refus;
-
+): Promise<NextResponse> {
   const refusDroit = verifierDroit(request, "clesApi", "ecriture");
   if (refusDroit) return refusDroit;
 
+  const refus = refuserSiCleInterneInvalide(request, "CLES_API_CLE_INTERNE");
+  if (refus) return refus;
+
   const { id } = await params;
-  let corps: unknown;
-  try {
-    corps = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Corps JSON invalide" }, { status: 400 });
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
   }
-  const validation = validerCorps(revocationSchema, corps);
+  const validation = validerCorps(revocationSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
@@ -73,4 +71,18 @@ export async function PATCH(
   }
 
   return new NextResponse(null, { status: 204 });
+}
+
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  return gererRevocation(request, { params });
+}
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  return gererRevocation(request, { params });
 }

@@ -23,29 +23,36 @@ export async function POST(request: NextRequest) {
   }
   const { clientId, secret } = validation.donnees;
 
-  const candidates = await db
-    .select()
-    .from(clesApi)
-    .where(and(eq(clesApi.clientId, clientId), isNull(clesApi.revoqueeLe)));
+  try {
+    const candidates = await db
+      .select()
+      .from(clesApi)
+      .where(and(eq(clesApi.clientId, clientId), isNull(clesApi.revoqueeLe)));
 
-  const trouvee = candidates.find((candidate) =>
-    verifierMotDePasse(secret, candidate.secretHash),
-  );
+    const trouvee = candidates.find((candidate) =>
+      verifierMotDePasse(secret, candidate.secretHash),
+    );
 
-  if (!trouvee) {
-    return NextResponse.json({ error: "Clé invalide ou révoquée" }, { status: 401 });
+    if (!trouvee) {
+      return NextResponse.json({ error: "Clé invalide ou révoquée" }, { status: 401 });
+    }
+
+    await db
+      .update(clesApi)
+      .set({ derniereUtilisation: new Date() })
+      .where(eq(clesApi.id, trouvee.id));
+
+    const { jeton, expiresAt } = await signerJetonApiPublique(
+      clientId,
+      trouvee.scopes,
+      trouvee.id,
+    );
+
+    return NextResponse.json({ jeton, expiresAt, scopes: trouvee.scopes });
+  } catch {
+    return NextResponse.json(
+      { error: "Erreur lors de l'opération" },
+      { status: 500 },
+    );
   }
-
-  await db
-    .update(clesApi)
-    .set({ derniereUtilisation: new Date() })
-    .where(eq(clesApi.id, trouvee.id));
-
-  const { jeton, expiresAt } = await signerJetonApiPublique(
-    clientId,
-    trouvee.scopes,
-    trouvee.id,
-  );
-
-  return NextResponse.json({ jeton, expiresAt, scopes: trouvee.scopes });
 }

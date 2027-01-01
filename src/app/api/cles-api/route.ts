@@ -8,7 +8,7 @@ import { scopeValide } from "@/lib/api-publique-scopes";
 import { hasherMotDePasse } from "@/lib/auth";
 import { verifierDroit } from "@/lib/autorisation";
 import { refuserSiCleInterneInvalide } from "@/lib/cle-interne";
-import { cleApiCreationSchema, validerCorps } from "@/lib/validation";
+import { cleApiCreationSchema, lireCorps, validerCorps } from "@/lib/validation";
 
 const cleApiListeQuerySchema = z.object({
   clientId: z.string().uuid("clientId invalide"),
@@ -21,11 +21,11 @@ const cleApiListeQuerySchema = z.object({
 // applicatif (src/proxy.ts) laisse passer ce chemin sans session pour
 // cette raison.
 export async function GET(request: NextRequest) {
-  const refus = refuserSiCleInterneInvalide(request, "CLES_API_CLE_INTERNE");
-  if (refus) return refus;
-
   const refusDroit = verifierDroit(request, "clesApi", "lecture");
   if (refusDroit) return refusDroit;
+
+  const refus = refuserSiCleInterneInvalide(request, "CLES_API_CLE_INTERNE");
+  if (refus) return refus;
 
   const validationQuery = validerCorps(cleApiListeQuerySchema, {
     clientId: request.nextUrl.searchParams.get("clientId"),
@@ -63,22 +63,21 @@ export async function GET(request: NextRequest) {
 // Le secret n'est renvoyé qu'ici, en clair, une seule fois : il n'est
 // jamais stocké ni ré-affichable ensuite (seul secretHash est conservé).
 export async function POST(request: NextRequest) {
-  const refus = refuserSiCleInterneInvalide(request, "CLES_API_CLE_INTERNE");
-  if (refus) return refus;
-
   const refusDroit = verifierDroit(request, "clesApi", "ecriture");
   if (refusDroit) return refusDroit;
 
-  let d: z.infer<typeof cleApiCreationSchema>;
-  try {
-    const validation = validerCorps(cleApiCreationSchema, await request.json());
-    if (!validation.succes) {
-      return NextResponse.json({ error: validation.erreur }, { status: 400 });
-    }
-    d = validation.donnees;
-  } catch {
-    return NextResponse.json({ error: "Corps JSON invalide" }, { status: 400 });
+  const refus = refuserSiCleInterneInvalide(request, "CLES_API_CLE_INTERNE");
+  if (refus) return refus;
+
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
   }
+  const validation = validerCorps(cleApiCreationSchema, lecture.corps);
+  if (!validation.succes) {
+    return NextResponse.json({ error: validation.erreur }, { status: 400 });
+  }
+  const d = validation.donnees;
 
   const scopesInvalides = d.scopes.filter((scope) => !scopeValide(scope));
   if (scopesInvalides.length > 0) {

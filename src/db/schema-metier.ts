@@ -1143,3 +1143,13 @@ export const ecrituresProrata = pgTable(
     unique().on(table.ecritureMereId, table.sousPeriodeIndex),
   ],
 );
+
+// Tracking webhooks Stripe pour idempotence : une ligne par event.id Stripe
+// déjà traité, évite le double traitement (ex. invoice.paid, checkout.session.completed).
+// Payload optionnel pour audit/rejouabilité.
+export const webhooksStripeTraites = pgTable("webhooks_stripe_traites", {
+  eventId: text("event_id").primaryKey(),
+  type: text("type").notNull(),
+  traiteLe: timestamp("traite_le").notNull().defaultNow(),
+  payload: jsonb("payload"),
+});

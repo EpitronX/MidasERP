@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { verifierDroit } from "@/lib/autorisation";
 import { validerCorps, listEcrituresQuerySchema, creerEcritureSchema } from "@/lib/validation";
 import { listerEcritures, creerEcriture, type ListEcrituresFilters } from "@/lib/ledger";
+import { avecIdempotence } from "@/lib/idempotence";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "ecrituresComptables", "lecture");
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json(result);
 }
 
-export async function POST(request: NextRequest) {
+async function postEcriture(request: NextRequest) {
   const refus = verifierDroit(request, "ecrituresComptables", "ecriture");
   if (refus) return refus;
 
@@ -34,3 +35,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: (erreur as Error).message }, { status: 400 });
   }
 }
+
+export const POST = avecIdempotence(postEcriture, { requis: true });

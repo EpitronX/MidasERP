@@ -7,6 +7,7 @@ import { creerAvecAudit } from "@/lib/ecriture-auditee";
 import { notifier } from "@/lib/push";
 import { billetSchema, lireCorps, validerCorps } from "@/lib/validation";
 import { declencherWebhook } from "@/lib/webhooks";
+import { avecIdempotence } from "@/lib/idempotence";
 
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "billets", "lecture");
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json(liste);
 }
 
-export async function POST(request: NextRequest) {
+async function postBillet(request: NextRequest) {
   const refus = verifierDroit(request, "billets", "ecriture");
   if (refus) return refus;
 
@@ -48,3 +49,5 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json(cree, { status: 201 });
 }
+
+export const POST = avecIdempotence(postBillet, { requis: true });

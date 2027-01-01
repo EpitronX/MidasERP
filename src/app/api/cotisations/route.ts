@@ -6,6 +6,7 @@ import { verifierDroit } from "@/lib/autorisation";
 import { creerAvecAudit } from "@/lib/ecriture-auditee";
 import { cotisationSchema, validerCorps } from "@/lib/validation";
 import { creerEcritureDepuisCotisation } from "@/lib/ledger";
+import { avecIdempotence } from "@/lib/idempotence";
 
 async function trouverCompteIdParNumero(...numeros: string[]): Promise<string | null> {
   for (const numero of numeros) {
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json(liste);
 }
 
-export async function POST(request: NextRequest) {
+async function postCotisation(request: NextRequest) {
   const refus = verifierDroit(request, "cotisations", "ecriture");
   if (refus) return refus;
 
@@ -65,3 +66,5 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json(cree, { status: 201 });
 }
+
+export const POST = avecIdempotence(postCotisation, { requis: true });

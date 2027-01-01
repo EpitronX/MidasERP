@@ -56,9 +56,15 @@ export default function PaiementForm({
     const url = paiement ? `/api/paiements/${paiement.id}` : "/api/paiements";
     const methode = paiement ? "PATCH" : "POST";
 
+    // Idempotency-Key requis pour routes avecIdempotence requis (POST paiement)
+    const idempotencyKey = crypto.randomUUID();
+
     const response = await fetch(url, {
       method: methode,
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(methode === "POST" ? { "Idempotency-Key": idempotencyKey } : {}),
+      },
       body: JSON.stringify({
         evenementId: evenementId || null,
         artisteId: artisteId || null,

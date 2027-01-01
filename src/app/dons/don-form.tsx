@@ -21,9 +21,15 @@ export default function DonForm({
     event.preventDefault();
     setErreur(null);
 
+    // Idempotency-Key requis pour routes avecIdempotence requis (POST don)
+    const idempotencyKey = crypto.randomUUID();
+
     const response = await fetch("/api/dons", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
       body: JSON.stringify({
         donateurId: donateurId || null,
         montant: Number(montant),

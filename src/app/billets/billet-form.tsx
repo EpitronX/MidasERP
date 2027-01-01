@@ -67,9 +67,15 @@ export default function BilletForm({
     const url = billet ? `/api/billets/${billet.id}` : "/api/billets";
     const methode = billet ? "PATCH" : "POST";
 
+    // Idempotency-Key requis pour routes avecIdempotence requis (POST billet)
+    const idempotencyKey = crypto.randomUUID();
+
     const response = await fetch(url, {
       method: methode,
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(methode === "POST" ? { "Idempotency-Key": idempotencyKey } : {}),
+      },
       body: JSON.stringify({
         evenementId,
         contactId: contactId || null,

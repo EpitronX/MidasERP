@@ -40,9 +40,15 @@ export default function CotisationForm({
       : "/api/cotisations";
     const methode = cotisation ? "PATCH" : "POST";
 
+    // Idempotency-Key requis pour routes avecIdempotence requis (POST cotisation)
+    const idempotencyKey = crypto.randomUUID();
+
     const response = await fetch(url, {
       method: methode,
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(methode === "POST" ? { "Idempotency-Key": idempotencyKey } : {}),
+      },
       body: JSON.stringify({
         adherentId,
         annee: Number(annee),

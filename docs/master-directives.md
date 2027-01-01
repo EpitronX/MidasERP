@@ -720,3 +720,12 @@ Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maint
 **Provisoires maintenus** jusqu'à validation opérateur (seed 20 paliers = 5×4 en place, réplique association).
 
 ---
+
+## Exemption modèle temporaire — sous-agents COORDN (2027-01-01)
+
+**Décision opérateur** : les sessions COORDN enfants (COORD-B1 Vague 1 Noyau Vital, COORD-B2 catalogage roadmap, COORD-B3 docs/daemons/RSI) utilisent temporairement le modèle **`opencode/mimo-v2.6-flash-free`** (MiMo-V2.6-Flash Free) pour TOUS leurs sous-agents/subagents (paramètre `model` de délégation), **jusqu'à épuisement de tous ses usages/quota**.
+
+- **Retour automatique** dès épuisement : `nvidia/nvidia/nemotron-3-ultra-550b-a55b` (règle AGENTS.md « Modèles disponibles pour sous-agents » rétablie — le modèle OBLIGATOIRE reste Nemotron 3 Ultra en dehors de cette exemption temporaire).
+- Les trois sessions COORDN ont été notifiées par message direct (COORD1, règle de communication directe du protocole §10).
+- Traçabilité : chaque COORDN trace dans `docs/phase1-coord-log.md` le retour à Nemotron quand le quota est épuisé.
+- Portée : paramètre model des délégations uniquement — AUCUNE modification d'AGENTS.md, de configuration repo ou de mission.

@@ -769,6 +769,39 @@ export function validerCorps<T>(
   return { succes: true, donnees: resultat.data };
 }
 
+// --- Comptabilité : Grand Livre Immuable ----------------------------------
+
+// Ligne écriture input
+const ligneEcritureSchema = z.object({
+  compteId: z.string().uuid(),
+  sens: z.enum(["DEBIT", "CREDIT"]),
+  montant: z.number().int().positive(), // centimes
+  ordre: z.number().int().positive(),
+});
+
+// Créer écriture
+export const creerEcritureSchema = z.object({
+  reference: z.string().min(1).max(100),
+  libelle: z.string().min(1).max(500),
+  dateEcriture: dateSchema, // AAAA-MM-JJ
+  journal: z.enum(["VENTES", "ACHATS", "BANQUE", "OD"]),
+  origineType: z.enum(["paiement", "cotisation", "don", "mouvement", "manuel"]),
+  origineId: z.string().uuid(),
+  lignes: z.array(ligneEcritureSchema).min(2), // au moins 1 débit + 1 crédit
+});
+
+// Query params pour liste écritures
+export const listEcrituresQuerySchema = z.object({
+  dateDebut: dateSchema.optional(),
+  dateFin: dateSchema.optional(),
+  journal: z.enum(["VENTES", "ACHATS", "BANQUE", "OD"]).optional(),
+  origineType: z.enum(["paiement", "cotisation", "don", "mouvement", "manuel"]).optional(),
+  origineId: z.string().uuid().optional(),
+  validee: z.coerce.boolean().optional(),
+  limit: z.coerce.number().int().positive().max(100).default(50),
+  offset: z.coerce.number().int().nonnegative().default(0),
+});
+
 // --- Lecture de corps JSON bornée (T-063) -------------------------------
 // Borne appliquée AVANT parse (P1-C15/ReDoS) : même garde-fou que
 // lireCorpsJson (src/lib/limiteur-api-publique.ts, dédié à l'API publique),

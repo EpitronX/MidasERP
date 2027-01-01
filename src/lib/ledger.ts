@@ -250,6 +250,92 @@ export async function getEcrituresByOrigine(
   return result;
 }
 
+export type ListEcrituresFilters = {
+  dateDebut?: string;
+  dateFin?: string;
+  journal?: "VENTES" | "ACHATS" | "BANQUE" | "OD";
+  origineType?: "paiement" | "cotisation" | "don" | "mouvement" | "manuel";
+  origineId?: string;
+  validee?: boolean;
+  limit?: number;
+  offset?: number;
+};
+
+export type EcritureAvecLignes = { ecriture: EcritureComptable; lignes: LigneEcriture[] };
+
+/**
+ * Liste les écritures avec filtres optionnels et pagination.
+ * Retourne écritures + lignes (partie double complète).
+ */
+export async function listerEcritures(
+  filters: ListEcrituresFilters = {}
+): Promise<{ ecritures: EcritureAvecLignes[]; total: number }> {
+  const {
+    dateDebut,
+    dateFin,
+    journal,
+    origineType,
+    origineId,
+    validee,
+    limit = 50,
+    offset = 0,
+  } = filters;
+
+  const conditions: ReturnType<typeof eq>[] = [];
+
+  if (dateDebut) {
+    validerDateEcriture(dateDebut);
+    conditions.push(gte(ecrituresComptables.dateEcriture, dateDebut));
+  }
+  if (dateFin) {
+    validerDateEcriture(dateFin);
+    conditions.push(lte(ecrituresComptables.dateEcriture, dateFin));
+  }
+  if (journal) {
+    conditions.push(eq(ecrituresComptables.journal, journal));
+  }
+  if (origineType) {
+    conditions.push(eq(ecrituresComptables.origineType, origineType));
+  }
+  if (origineId) {
+    conditions.push(eq(ecrituresComptables.origineId, origineId));
+  }
+  if (validee !== undefined) {
+    conditions.push(eq(ecrituresComptables.validee, validee));
+  }
+
+  const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+  // Comptage total (sans pagination)
+  const totalResult = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(ecrituresComptables)
+    .where(whereClause);
+  const total = Number(totalResult[0]?.count ?? 0);
+
+  // Écritures paginées, triées par date décroissante puis createdAt décroissant
+  const ecritures = await db
+    .select()
+    .from(ecrituresComptables)
+    .where(whereClause)
+    .orderBy(desc(ecrituresComptables.dateEcriture), desc(ecrituresComptables.createdAt))
+    .limit(limit)
+    .offset(offset);
+
+  // Charger les lignes pour chaque écriture
+  const ecrituresAvecLignes: EcritureAvecLignes[] = [];
+  for (const ecriture of ecritures) {
+    const lignes = await db
+      .select()
+      .from(lignesEcriture)
+      .where(eq(lignesEcriture.ecritureId, ecriture.id))
+      .orderBy(lignesEcriture.ordre);
+    ecrituresAvecLignes.push({ ecriture, lignes });
+  }
+
+  return { ecritures: ecrituresAvecLignes, total };
+}
+
 /**
  * Liste tous les comptes comptables actifs, triés par numéro.
  */

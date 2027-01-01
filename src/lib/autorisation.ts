@@ -240,6 +240,29 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     gestionnaire: ["lecture"],
     pilotage: ["lecture"],
   },
+
+  // Grand Livre Immuable — Comptes comptables : lecture pour pilotage
+  // (tableaux de bord, balances), écriture pour admin/gestionnaire/editeur
+  // (paramétrage plan comptable), pas de suppression (plan comptable immuable
+  // une fois des écritures existent — géré au niveau service).
+  comptesComptables: {
+    administrateur: ["lecture", "ecriture"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+    editeur: ["lecture", "ecriture"],
+  },
+
+  // Grand Livre Immuable — Écritures comptables : append-only strict.
+  // Lecture pour admin/gestionnaire/pilotage/editeur (consultation, export,
+  // tableaux de bord). Écriture (création) pour admin/gestionnaire/editeur
+  // (saisie manuelle, alimentation depuis flux). AUCUNE suppression :
+  // immuabilité comptable (pas de suppression ni modification après validation).
+  ecrituresComptables: {
+    administrateur: ["lecture", "ecriture"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+    editeur: ["lecture", "ecriture"],
+  },
   // Campagnes et messages de prospection : gestionnaire (qui démarche
   // salles et artistes au quotidien) peut créer et piloter, pilotage en
   // lecture seule comme pour echanges/contacts.

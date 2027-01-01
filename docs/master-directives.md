@@ -723,16 +723,29 @@ Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maint
 
 ## Exemption modèle temporaire — sous-agents COORDN (2027-01-01)
 
-**Décision opérateur** : les sessions COORDN enfants (COORD-B1 Vague 1 Noyau Vital, COORD-B2 catalogage roadmap, COORD-B3 docs/daemons/RSI) utilisent temporairement la chaîne de modèles **`opencode-go/iceman-contributor-free`** (premier choix) → **`opencode-go/beam-contributor`** (si indisponible) → **`opencode/mimo-v2.6-flash-free`** (fallback actuel) pour TOUS leurs sous-agents/subagents (paramètre `model` de délégation), **jusqu'à épuisement de tous ses usages/quota**.
+**Décision opérateur (3e itération)** : les sessions COORDN enfants (COORD-B1 Vague 1 Noyau Vital, COORD-B2 catalogage roadmap, COORD-B3 docs/daemons/RSI) utilisent temporairement la chaîne de modèles suivante pour TOUS leurs sous-agents/subagents (paramètre `model` de délégation), **jusqu'à épuisement de tous ses usages/quota** :
+
+1. `opencode-go/iceman-contributor-free` (premier choix — défaut structurel `.opencode/agents/*`)
+2. `opencode/flint-v1.1-free`
+3. `opencode/iceman-free`
+4. `opencode-go/beam-contributor`
+5. **Modèle de session COORDN** (fallback FINAL, actuellement `nvidia/nvidia/nemotron-3-ultra-550b-a55b`)
 
 - **Retour automatique** dès épuisement : `nvidia/nvidia/nemotron-3-ultra-550b-a55b` (règle AGENTS.md « Modèles disponibles pour sous-agents » rétablie — le modèle OBLIGATOIRE reste Nemotron 3 Ultra en dehors de cette exemption temporaire).
-- Les trois sessions COORDN ont été notifiées par message direct (COORD1, règle de communication directe du protocole §10).
+- Les sessions COORDN ont été notifiées par message direct (COORD1, règle de communication directe du protocole §10).
 - Traçabilité : chaque COORDN trace dans `docs/phase1-coord-log.md` le retour à Nemotron quand le quota est épuisé.
 - Portée : paramètre model des délégations uniquement — AUCUNE modification d'AGENTS.md, de configuration repo ou de mission.
 
 **Application structurelle (2027-01-01)** : le champ `model:` des définitions `.opencode/agents/*.md` (tous les sous-agents sauf `coordinator`) est passé à `opencode-go/iceman-contributor-free` — toute délégation sans paramètre model explicite utilise iceman-contributor-free par défaut. **Réversion** : à l'épuisement du quota (ou décision opérateur), remettre `nvidia/nvidia/nemotron-3-ultra-550b-a55b` dans ces fichiers + cette note (commande de réversion documentée : git revert du commit d'enforcement OU substitution du champ model).
 
-**Mise à jour 2027-01-01 (2e) : chaîne contributeurs — opérateur**
+### Règles timeout/échec chaîne modèles (recherche en ligne — Hermes delegation docs, AI Engineering Playbook reliability, pi-subagent changelog, StackPractices LLM fallback)
+
+- **1 retry MAX par modèle puis ENCHAÎNE** : la chaîne avance sur TOUS les types d'échec (429/quota/timeout/5xx/unavailable), pas seulement rate-limits.
+- **PAS de cap wall-clock dur sur sous-agents** (tue les tâches légitiment longues) : détection d'inactivité/silence plutôt.
+- **Logger CHAQUE fallback au bus** : `[ETAT id=Bx-FALLBACK] X → Y + raison` — une chaîne non loggée cache les bugs.
+- **Préférer basculer au DÉMARRAGE de tâche**, pas en cours (caches per-model).
+- **Budget chaîne borné** : dernier maillon = dernier essai, puis `[ETAT-BLOQUE]`.
+- **Conserve la procédure de réversion** : remettre nemotron dans `.opencode/agents/*` hors fenêtre d'exemption.
 
 ---
 
@@ -767,6 +780,12 @@ Synthèse documentée dans `docs/rsi-recherches/08-communication-mult-agents.md`
 | `docs/rsi-recherches/README.md` | Index | Ligne axe 08 ajoutée |
 
 **Prochaine étape** : RSI en couches (R20) sur le périmètre bootstraps mis à jour — `npx.cmd tsx scripts/rsi-loop.ts COORD1` → commit + push.
+
+---
+
+## Directive opérateur n°6 (2027-01-01) — Reporting d'avancement
+
+**Règle** : COORD1 fournit un **taux d'avancement global + par chantier** à chaque cycle d'automation (15 min) et à chaque événement majeur (ETAT-FIN enfants, fixes CI, jalons livraison) — format : tableau chantiers avec % + ce qui est en vol + ce qui reste avant 100 %.
 
 ---
 

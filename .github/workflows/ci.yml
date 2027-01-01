@@ -80,7 +80,7 @@ jobs:
             safe=$(printf '%s' "$line" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400)
             echo "::notice title=e2e-tail::$safe"
           done
-          # Et élargir le grep d'erreurs
+          # Grep élargi (mots-clés post-tests)
           grep -nEi "ERROR|FATAL|failed|kill|EADDRINUSE|exited|SIGKILL|SIGTERM|teardown|reporter|unsafe|cannot|timeout|exception" /tmp/e2e-out.txt | head -40 | while IFS= read -r line; do
             safe=$(printf '%s' "$line" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400)
             echo "::warning title=e2e-err::$safe"

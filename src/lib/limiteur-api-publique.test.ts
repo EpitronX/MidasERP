@@ -5,9 +5,11 @@ import {
   consommer,
   DEFAUT_ECRITURE,
   DEFAUT_LECTURE,
+  lireCorpsJson,
   MAX_CLES_DEBIT,
   nombreClesDebit,
   reinitialiserDebit,
+  TAILLE_CORPS_MAX,
   TAILLE_JETON_MAX,
   verifierDebit,
   verifierDebitProbleme,
@@ -480,6 +482,129 @@ describe("limiteur de l'API publique", () => {
       expect(refus?.headers.get("content-type")).toContain(
         "application/json",
       );
+    });
+  });
+});
+
+/** RequA�te POST avec un corps JSON sAcrialisAc et son Content-Length. */
+function requeteAvecCorps(
+  corps: unknown,
+  enTetes: Record<string, string> = {},
+): NextRequest {
+  const body = JSON.stringify(corps);
+  return new Request("https://api.exemple.fr/api/public/test", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "content-length": String(Buffer.byteLength(body)),
+      ...enTetes,
+    },
+    body,
+  }) as unknown as NextRequest;
+}
+
+/** RequA�te dont le corps est un flux chunked (sans Content-Length), pour
+ *  tester la borne de lecture en streaming. L'objet minimal expose seulement
+ *  les membres utilisAcs par `lireCorpsJson` (`headers` et `body`). */
+function requeteChunked(
+  morceaux: Uint8Array[],
+  enTetes: Record<string, string> = {},
+): NextRequest {
+  const flux = new ReadableStream<Uint8Array>({
+    start(controleur) {
+      for (const morceau of morceaux) controleur.enqueue(morceau);
+      controleur.close();
+    },
+  });
+  const headers = new Headers(enTetes);
+  return { headers, body: flux } as unknown as NextRequest;
+}
+
+describe("lireCorpsJson", () => {
+  it("lit un corps JSON valide sous la limite", async () => {
+    const resultat = await lireCorpsJson(requeteAvecCorps({ nom: "Alice", n: 1 }));
+
+    expect(resultat).toEqual({ ok: true, corps: { nom: "Alice", n: 1 } });
+  });
+
+  it("refuse un Content-Length annoncAc au-delA� de la limite (413)", async () => {
+    // Le corps est petit mais l'en-tA�te annonce un volume excessif : la
+    // fonction doit refuser sans tenter de parser le corps.
+    const refus = await lireCorpsJson(
+      requeteAvecCorps({ x: 1 }, { "content-length": String(TAILLE_CORPS_MAX + 1) }),
+    );
+
+    expect(refus).toEqual({
+      ok: false,
+      statut: 413,
+      message: "Corps trop volumineux",
+    });
+  });
+
+  it("refuse un flux chunked sans Content-Length qui dAcpasse la limite (413)", async () => {
+    // Aucun Content-Length : la lecture doit s'interrompre dA"s que le total
+    // dAcpasse maxOctets (le flux est annulAc).
+    const morceau = new Uint8Array([97, 98, 99, 100]); // "abcd"
+    const refus = await lireCorpsJson(requeteChunked([morceau, morceau, morceau]), 10);
+
+    expect(refus).toEqual({
+      ok: false,
+      statut: 413,
+      message: "Corps trop volumineux",
+    });
+  });
+
+  it("renvoie 400 pour un JSON invalide", async () => {
+    const headers = new Headers({
+      "content-type": "application/json",
+      "content-length": "5",
+    });
+    const flux = new ReadableStream<Uint8Array>({
+      start(controleur) {
+        controleur.enqueue(new TextEncoder().encode("{nope"));
+        controleur.close();
+      },
+    });
+    const requeteInvalide = { headers, body: flux } as unknown as NextRequest;
+
+    const resultat = await lireCorpsJson(requeteInvalide);
+
+    expect(resultat).toEqual({
+      ok: false,
+      statut: 400,
+      message: "Corps JSON invalide",
+    });
+  });
+
+  it("renvoie 400 pour un corps vide (body absent) — JSON invalide selon l'implAcmentation", async () => {
+    // Sans corps, `lireTexteBorne` renvoie "" et JSON.parse("") Acchoue :
+    // le comportement rAcel est bien un refus 400 (pas un objet vide implicite).
+    const requeteVide = new Request("https://api.exemple.fr/api/public/test", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+    }) as unknown as NextRequest;
+
+    const resultat = await lireCorpsJson(requeteVide);
+
+    expect(resultat).toEqual({
+      ok: false,
+      statut: 400,
+      message: "Corps JSON invalide",
+    });
+  });
+
+  it("respecte une limite maxOctets personnalisAce", async () => {
+    const corps = { valeur: "x".repeat(50) };
+    // Sous une limite serrAc (mais suffisante) : acceptAc.
+    const ok = await lireCorpsJson(requeteAvecCorps(corps), 200);
+    expect(ok.ok).toBe(true);
+
+    // Sous une limite trop petite : refus 413.
+    const refus = await lireCorpsJson(requeteAvecCorps(corps), 10);
+    expect(refus).toEqual({
+      ok: false,
+      statut: 413,
+      message: "Corps trop volumineux",
     });
   });
 });

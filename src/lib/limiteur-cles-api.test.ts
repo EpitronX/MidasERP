@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { NextRequest } from "next/server";
 
 // --- Mocks : pas de vraie DB, on simule le module db -------------------------
 // vi.mock est hissé : utiliser vi.hoisted pour créer les mocks avant.
@@ -46,6 +47,8 @@ import {
   estLimiteCleApi,
   QUOTA_LICENCE_VERIFIER,
   reinitialiserCleApi,
+  verifierDebitCleApi,
+  verifierDebitCleApiProbleme,
 } from "./limiteur-cles-api";
 
 // dbMock non utilisé directement (accès via mocks individuels), mais importé
@@ -182,5 +185,205 @@ describe("limiteur de clés API (Postgres)", () => {
       expect(QUOTA_LICENCE_VERIFIER.maxRequetes).toBe(600);
       expect(QUOTA_LICENCE_VERIFIER.fenetreMs).toBe(60_000);
     });
+  });
+});
+
+describe("verifierDebitCleApi", () => {
+  const CLE_ID = "cle-api-test-123";
+  const ROUTE = "evenements";
+  const ACTION = "lecture";
+
+  function requete(): NextRequest {
+    return new Request("https://api.exemple.fr/api/public/v1/evenements") as unknown as NextRequest;
+  }
+
+  it("sous quota -> null (pas de refus) et enregistre la requête", async () => {
+    // Pas de ligne existante : compteur = 0, donc pas limité
+    mockLimit.mockResolvedValue([]);
+
+    const resultat = await verifierDebitCleApi(requete(), CLE_ID, ROUTE, ACTION, DEFAUT_CLE_API_LECTURE);
+
+    expect(resultat).toBeNull();
+    // enregistrerRequeteCleApi doit avoir été appelé (upsert)
+    expect(mockInsert).toHaveBeenCalled();
+    expect(mockValues).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cle: `api:cle:${CLE_ID}:${ROUTE}:${ACTION}`,
+        compteur: 1,
+      }),
+    );
+    expect(mockOnConflictDoUpdate).toHaveBeenCalled();
+  });
+
+  it("quota atteint -> 429 JSON avec error et header retry-after, sans enregistrement", async () => {
+    // Compteur au seuil : limité
+    mockLimit.mockResolvedValue([{ compteur: 120, expireLe: new Date(Date.now() + 60_000) }]);
+
+    const resultat = await verifierDebitCleApi(requete(), CLE_ID, ROUTE, ACTION, DEFAUT_CLE_API_LECTURE);
+
+    expect(resultat).not.toBeNull();
+    expect(resultat!.status).toBe(429);
+    expect(resultat!.headers.get("retry-after")).toBe("60");
+    await expect(resultat!.json()).resolves.toEqual({
+      error: "Trop de requêtes, réessayez plus tard",
+    });
+    // Ne doit PAS enregistrer la requête quand c'est limité
+    expect(mockInsert).not.toHaveBeenCalled();
+  });
+
+  it("fail-open DB (estLimiteCleApi en erreur) -> null (laisse passer) et log console.error", async () => {
+    const spyError = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockLimit.mockRejectedValue(new Error("DB down"));
+
+    const resultat = await verifierDebitCleApi(requete(), CLE_ID, ROUTE, ACTION, DEFAUT_CLE_API_LECTURE);
+
+    expect(resultat).toBeNull();
+    expect(spyError).toHaveBeenCalled();
+    // Le message de log doit mentionner le limiteur
+    const messages = spyError.mock.calls.map((args) => String(args[0]));
+    expect(messages.some((m) => m.includes("[limiteur-cles-api]"))).toBe(true);
+    spyError.mockRestore();
+  });
+
+  it("respecte les configs différentes (ECRITURE plus stricte que LECTURE)", async () => {
+    // compteur 30 atteint le seuil ECRITURE (30) mais pas LECTURE (120)
+    mockLimit.mockResolvedValue([{ compteur: 30, expireLe: new Date(Date.now() + 60_000) }]);
+
+    const refusEcriture = await verifierDebitCleApi(
+      requete(),
+      CLE_ID,
+      ROUTE,
+      "ecriture",
+      DEFAUT_CLE_API_ECRITURE,
+    );
+    expect(refusEcriture?.status).toBe(429);
+
+    // Même compteur, mais config LECTURE (seuil 120) -> passe
+    vi.clearAllMocks();
+    mockLimit.mockResolvedValue([{ compteur: 30, expireLe: new Date(Date.now() + 60_000) }]);
+    mockOnConflictDoUpdate.mockResolvedValue(undefined);
+    mockDeleteWhere.mockResolvedValue(undefined);
+    mockDelete.mockReturnValue({ where: mockDeleteWhere });
+
+    const refusLecture = await verifierDebitCleApi(
+      requete(),
+      CLE_ID,
+      ROUTE,
+      "lecture",
+      DEFAUT_CLE_API_LECTURE,
+    );
+    expect(refusLecture).toBeNull();
+    expect(mockInsert).toHaveBeenCalled();
+  });
+
+  it("respecte la config QUOTA_LICENCE_VERIFIER (600/min) et le header retry-after", async () => {
+    mockLimit.mockResolvedValue([{ compteur: 600, expireLe: new Date(Date.now() + 60_000) }]);
+
+    const resultat = await verifierDebitCleApi(
+      requete(),
+      "cle-licence",
+      "licence",
+      "verifier",
+      QUOTA_LICENCE_VERIFIER,
+    );
+
+    expect(resultat?.status).toBe(429);
+    expect(resultat?.headers.get("retry-after")).toBe("60");
+    expect(mockInsert).not.toHaveBeenCalled();
+  });
+
+  it("utilise des clés composées différentes selon cleId/route/action", async () => {
+    mockLimit.mockResolvedValue([]);
+
+    await verifierDebitCleApi(requete(), "cle-A", "evenements", "lecture", DEFAUT_CLE_API_LECTURE);
+    const premiereCle = mockValues.mock.calls[0]?.[0]?.cle;
+
+    vi.clearAllMocks();
+    mockLimit.mockResolvedValue([]);
+    mockOnConflictDoUpdate.mockResolvedValue(undefined);
+    mockDeleteWhere.mockResolvedValue(undefined);
+    mockDelete.mockReturnValue({ where: mockDeleteWhere });
+
+    await verifierDebitCleApi(requete(), "cle-B", "billets", "ecriture", DEFAUT_CLE_API_ECRITURE);
+    const deuxiemeCle = mockValues.mock.calls[0]?.[0]?.cle;
+
+    expect(premiereCle).toBe("api:cle:cle-A:evenements:lecture");
+    expect(deuxiemeCle).toBe("api:cle:cle-B:billets:ecriture");
+    expect(premiereCle).not.toBe(deuxiemeCle);
+  });
+});
+
+describe("verifierDebitCleApiProbleme (RFC 7807)", () => {
+  const CLE_ID = "cle-api-test-123";
+  const ROUTE = "evenements";
+  const ACTION = "lecture";
+
+  function requete(): NextRequest {
+    return new Request("https://api.exemple.fr/api/public/v1/evenements") as unknown as NextRequest;
+  }
+
+  it("sous quota -> null", async () => {
+    mockLimit.mockResolvedValue([]);
+
+    const resultat = await verifierDebitCleApiProbleme(
+      requete(),
+      CLE_ID,
+      ROUTE,
+      ACTION,
+      DEFAUT_CLE_API_LECTURE,
+    );
+
+    expect(resultat).toBeNull();
+    expect(mockInsert).toHaveBeenCalled();
+  });
+
+  it("quota atteint -> 429 application/problem+json avec champs RFC 7807 et retry-after conservé", async () => {
+    mockLimit.mockResolvedValue([{ compteur: 120, expireLe: new Date(Date.now() + 60_000) }]);
+
+    const resultat = await verifierDebitCleApiProbleme(
+      requete(),
+      CLE_ID,
+      ROUTE,
+      ACTION,
+      DEFAUT_CLE_API_LECTURE,
+    );
+
+    expect(resultat).not.toBeNull();
+    expect(resultat!.status).toBe(429);
+    expect(resultat!.headers.get("content-type")).toContain("application/problem+json");
+    expect(resultat!.headers.get("retry-after")).toBe("60");
+
+    const body = await resultat!.json();
+    expect(body).toEqual({
+      type: "about:blank",
+      title: "Trop de requêtes",
+      status: 429,
+      detail: "Quota de requêtes dépassé, réessayez plus tard.",
+    });
+  });
+
+  it("ne doit pas enregistrer la requête quand le quota est atteint", async () => {
+    mockLimit.mockResolvedValue([{ compteur: 999, expireLe: new Date(Date.now() + 60_000) }]);
+
+    await verifierDebitCleApiProbleme(requete(), CLE_ID, ROUTE, ACTION, DEFAUT_CLE_API_LECTURE);
+
+    expect(mockInsert).not.toHaveBeenCalled();
+  });
+
+  it("autres statuts (non 429) renvoyés inchangés (null passthrough)", async () => {
+    // verifierDebitCleApi ne retourne aujourd'hui que null ou 429.
+    // Le contrat de code est : si refus === null OU status !== 429 => renvoyer refus tel quel.
+    // On vérifie le passthrough null (cas non-429) ; la garde `status !== 429` couvre aussi 400/403.
+    mockLimit.mockResolvedValue([]);
+
+    const resultat = await verifierDebitCleApiProbleme(
+      requete(),
+      CLE_ID,
+      ROUTE,
+      ACTION,
+      DEFAUT_CLE_API_LECTURE,
+    );
+
+    expect(resultat).toBeNull();
   });
 });

@@ -1,0 +1,58 @@
+# Index des axes de recherche RSI — MidasERP
+
+**Créé le** : 2027-01-01 (QCM #3 — directive opérateur)  
+**Règle** : Toute passe RSI doit être étayée par recherche en ligne (R19) — chaque entrée cite ses sources. Les synthèses vivent dans ce dossier, une par axe.
+
+---
+
+## Axes de recherche obligatoires (6)
+
+| # | Axe | Description | Fichier synthèse (à créer) | Statut |
+|---|-----|-------------|----------------------------|--------|
+| 1 | **Méthodologies RSI / auto-amélioration** | Boucles OODA, PDCA, recursive self-improvement, benchmarking itératif, métriques de convergence, seuils de validation | `01-rsi-methodologies.md` | 🔴 À faire |
+| 2 | **Production-readiness SaaS** | SLO/SLI, error budgets, canary/blue-green deployments, feature flags, observabilité (RED/USE), runbooks incident, post-mortems blameless | `02-saas-production-readiness.md` | 🔴 À faire |
+| 3 | **Next.js 16 / Docker / CI-CD** | App Router, Server Components, `output: standalone`, multi-stage Docker, GitHub Actions matrix, caching, artefacts, environnements preview/staging/prod | `03-nextjs-docker-cicd.md` | 🔴 À faire |
+| 4 | **Sécurité multi-tenant** | Isolation par infrastructure (pas de `client_id` applicatif), RBAC deny-by-default (MATRICE), token scoping Ed25519, rate-limiting distribué, audit trails, secrets management (central-only vs client) | `04-multitenant-security.md` | 🔴 À faire |
+| 5 | **Billing / licence SaaS** | Quotas par palier (Essentiel/Pro/Entreprise), idempotence webhooks Stripe (`event.id`), prorata abonnements, revival, meterings, facturation usage-based, dunning, compliance TVA | `05-billing-licence-saas.md` | 🔴 À faire |
+| 6 | **Estimation projet** | S/M/L (≤2h / 2-8h / ≥8h), heures prévues/réelles, ETA cumulées, planning poker, Monte Carlo, référence vélocité équipe, buffer risque, découpage vague | `06-project-estimation.md` | 🔴 À faire |
+
+---
+
+## Convention de nommage des synthèses
+
+- Format : `XX-axe-kebab-case.md` (ex. `01-rsi-methodologies.md`)
+- Structure type :
+  1. **Résumé exécutif** (3-5 lignes)
+  2. **Sources citées** (URL, titre, date, extraits pertinents)
+  3. **Application MidasERP** (ce qui change / s'applique)
+  4. **Références croisées** (autres axes, fichiers bootstraps impactés)
+  5. **Date de recherche** + **Auteur** (COORD1 / COORDN / sous-agent)
+
+---
+
+## Traçabilité RSI
+
+Chaque passe RSI (standard ou `--deep`) doit référencer les synthèses utilisées dans sa section **ANALYZE** :
+
+```json
+{
+  "phase": "ANALYZE",
+  "data": {
+    "patterns": [...],
+    "research_refs": [
+      { "axe": 1, "file": "01-rsi-methodologies.md", "section": "Boucles OODA", "applied_to": "Pattern daemon_node26_incompatibility" },
+      { "axe": 3, "file": "03-nextjs-docker-cicd.md", "section": "Multi-stage builds", "applied_to": "Pattern migration_chain_broken" }
+    ]
+  }
+}
+```
+
+---
+
+## Historique des recherches effectuées
+
+| Date | Axe | Synthèse | Passe RSI associée |
+|------|-----|----------|---------------------|
+| — | — | — | — |
+
+*Ce tableau sera complété au fil des passes RSI.*

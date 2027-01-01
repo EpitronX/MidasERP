@@ -167,6 +167,23 @@ opencode run --standalone "npx.cmd tsx scripts/coord-automation.ts"
 
 > ⚠️ **Note de pérennité** : `docs/coord-status.md` est régénéré par `scripts/coord-status.ts` (`fs.writeFileSync` complet) — la section RSI qui y figure sera écrasée à la prochaine exécution. En cas de perte : restaurer depuis l'historique git (`git log -S "<texte>"`) selon la règle §4, et ne **jamais** reconstruire à vide.
 
+### 9.7 Dimension temporelle des tâches (R21)
+
+Le fichier `docs/coord-tasks.md` intègre désormais une **dimension temporelle** pour chaque tâche (tableau principal, 37 tâches), conformément à la règle R21 gravée dans ce protocole.
+
+**Schéma retenu (compatible parser `scripts/coord-status.ts`)** :
+- 7 colonnes ajoutées **à la fin** du tableau markdown principal (après `Preuve attendue`) : `Taille` (S/M/L), `Heures prévues`, `Heures réelles`, `Début`, `Fin`, `ETA`, `Méthode`.
+- Le parser `scanTasks()` détecte le statut via `cells[2]` (3e colonne) — l'ajout de colonnes en fin de ligne **ne décale pas l'index du statut** → compatibilité préservée (vérifié : compteurs identiques avant/après migration).
+
+**Méthodes d'estimation** :
+- **T-shirt sizing** : `S` (≤2h agent), `M` (2-8h), `L` (>8h) — calibres observés dans l'historique de session.
+- **Estimation analogique** (principale) : rétro-estimation depuis `git log` (dates commits par sujet), rapports d'agents (durées mesurées : ex. vague G1 = 9 chantiers/~1 session, vague D = 3 fix scripts/~1h). Source documentée par tâche (colonne `Méthode` = `analogique`).
+- **Three-point PERT** (O+4M+P)/6 : **uniquement pour roll-up** (somme tâches incertaines) et tâches à forte incertitude — pas par tâche individuelle (source Keyhole : « three-point sur chaque tâche = effort sans précision »).
+- **Heures prévues vs réelles** : pour tâches EN_COURS/FAIT récentes, réel tracé quand traçable (git), sinon « à tracer » (honnêteté > complétion forcée).
+- **ETA cumulée** : somme `Heures prévues` des tâches `A_FAIRE`/`EN_COURS`/`BLOQUE` restantes dans la vague courante — recalculée à chaque mise à jour de la file.
+
+**Traçabilité** : chaque estimation cite sa source (commit hash, rapport agent, session) dans la colonne `Méthode` ou en note. Calibration session documentée dans `docs/estimation-methodologie.md`.
+
 ---
 
 ## RSI COORD1 — CLÔTURE VAGUE 1 + GO VAGUE 2 (2026-12-30T21:25:00Z)

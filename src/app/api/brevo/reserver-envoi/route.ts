@@ -156,21 +156,26 @@ export async function POST(request: NextRequest) {
   const decision = await reserverEnvoiBrevo(validation.donnees.clientId);
 
   if (!decision.autorise) {
-    const messages: Record<string, string> = {
+    const messages: Record<"client" | "compte" | "non_configure" | "erreur", string> = {
       client:
         "Plafond d'envoi quotidien atteint pour ce compte. Passez à un palier supérieur pour envoyer davantage.",
       compte:
         "Le compte Brevo mutualisé a atteint son plafond quotidien, réessayez demain.",
       non_configure:
         "Aucun plafond configuré pour ce palier : contactez l'éditeur.",
+      erreur:
+        "Service de quota temporairement indisponible, réessayez plus tard.",
     };
+    // "erreur" = refus transitoire (DB/état illisible) : 503 pour distinguer
+    // d'un dépassement de quota (429) et permettre au client de réessayer.
+    const statutHttp = decision.raison === "erreur" ? 503 : 429;
     return NextResponse.json(
       {
         autorise: false,
         raison: decision.raison,
         message: messages[decision.raison],
       },
-      { status: 429 },
+      { status: statutHttp },
     );
   }
 

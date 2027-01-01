@@ -31,7 +31,7 @@ export type TresorerieMensuelle = {
 };
 
 export type CarteEvolutionTresorerie = {
-  titre: 'Évolution trésorerie';
+  titre: string;
   soldeDebut: number;
   soldeFin: number;
   variation: number;      // soldeFin - soldeDebut
@@ -41,7 +41,7 @@ export type CarteEvolutionTresorerie = {
 };
 
 export type CarteMeilleurEvenement = {
-  titre: 'Meilleur événement';
+  titre: string;
   evenementId: string | null;
   evenementTitre: string | null;
   tauxRemplissage: number;     // 0-1
@@ -50,7 +50,7 @@ export type CarteMeilleurEvenement = {
 };
 
 export type CarteTauxRemplissage = {
-  titre: 'Taux remplissage global';
+  titre: string;
   tauxMoyen: number;           // 0-1
   tauxMedian: number;          // 0-1
   evenementsComplets: number;  // taux = 1
@@ -59,7 +59,7 @@ export type CarteTauxRemplissage = {
 };
 
 export type CarteProchaineEcheance = {
-  titre: 'Prochaine échéance';
+  titre: string;
   echeanceId: string | null;
   libelle: string | null;
   date: string | null;         // AAAA-MM-JJ
@@ -234,8 +234,16 @@ export function genererMonthlyWrapUp(
   };
 }
 
+export type CartesWrapUpFusionnees =
+  Omit<CarteEvolutionTresorerie, 'titre'> &
+  Omit<CarteMeilleurEvenement, 'titre'> &
+  Omit<CarteTauxRemplissage, 'titre'> &
+  Omit<CarteProchaineEcheance, 'titre'> & {
+    titre: string;
+  };
+
 /**
- * Version simplifiée : retourne juste les 4 cartes
+ * Version simplifiée : retourne juste les 4 cartes fusionnées
  */
 export function getCartesWrapUp(
   mois: string,
@@ -243,7 +251,7 @@ export function getCartesWrapUp(
   evenements: EvenementMensuel[],
   echeances: EcheanceMensuelle[],
   now: Date = new Date()
-): MonthlyWrapUp['carteTresorerie'] & MonthlyWrapUp['carteMeilleurEvent'] & MonthlyWrapUp['carteTauxRemplissage'] & MonthlyWrapUp['carteProchaineEcheance'] {
+): CartesWrapUpFusionnees {
   const wrap = genererMonthlyWrapUp(mois, tresorerie, evenements, echeances, now);
   return {
     ...wrap.carteTresorerie,

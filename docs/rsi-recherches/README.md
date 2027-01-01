@@ -5,7 +5,7 @@
 
 ---
 
-## Axes de recherche obligatoires (8)
+## Axes de recherche obligatoires (8 + extensions)
 
 | # | Axe | Description | Fichier synthèse (à créer) | Statut |
 |---|-----|-------------|----------------------------|--------|
@@ -17,6 +17,8 @@
 | 6 | **Estimation projet** | S/M/L (≤2h / 2-8h / ≥8h), heures prévues/réelles, ETA cumulées, planning poker, Monte Carlo, référence vélocité équipe, buffer risque, découpage vague | `06-project-estimation.md` | 🔴 À faire |
 | 7 | **Daemons Node / CI-CD robustesse** | Compatibilité Node versions (22 vs 26), setTimeout récursif + unref(), UTF-8 explicite, snapshot atomique RSI, automation native vs terminaux manuels | `07-daemons-node-cicd.md` | 🔴 À faire |
 | 8 | **Communication multi-agents** | Orchestration supervisor/worker (TypingMind, arXiv 2611.28173, Fastio, Deloitte), Blackboard/bus partagé (Adaptive Recall, Labarna, Paul Serban), Boucle fermée/check-back (Fastio, IETF AACP, Manhattan A2A), Performatives/ACK terminal/anti-replay (Zylos, FIPA ACL), Fidélité ordres/anti-amplification (Force Equals) | `08-communication-mult-agents.md` | ✅ **FAIT** (2027-01-01) |
+| 9 | **Immuabilité ledger / Double-entry / NF525** | Append-only, double-entry semantics, hash chaining, réconciliation déterministe, NF525 ISCA (Inaltérabilité, Sécurisation, Conservation, Archivage), certification, double NF525+NF203 | `09-preparation-rsi-couches.md` | ✅ **FAIT** (2027-01-01, COORD-B4) |
+| 10 | **Idempotence API / Zero-trust headers / SEPA** | Idempotency-Key (IETF draft, Stripe patterns), fingerprint, CSP nonce-based, HSTS progressif, COOP/COEP, SEPA pain.001/008 ISO 20022 v2019, Chorus Pro | `09-preparation-rsi-couches.md` (inclus) | ✅ **FAIT** (2027-01-01, COORD-B4) |
 
 ---
 
@@ -55,6 +57,7 @@ Chaque passe RSI (standard ou `--deep`) doit référencer les synthèses utilis�
 
 | Date | Axe | Synthèse | Passe RSI associée |
 |------|-----|----------|---------------------|
-| — | — | — | — |
+| 2027-01-01 | 8 | `08-communication-mult-agents.md` | RSI bootstraps (COORD1, directive opérateur n°5) |
+| 2027-01-01 | 9, 10 | `09-preparation-rsi-couches.md` | RSI couches préparation (COORD-B4, mission B4-DELIV-01 Phase 1.1) |
 
 *Ce tableau sera complété au fil des passes RSI.*

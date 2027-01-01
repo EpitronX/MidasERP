@@ -144,7 +144,11 @@ cause. Rédaction en français, ton factuel.
 ## 7. Références
 
 - `monitoring/alerting-rules.yml` — seuils et expr exacts
-- `monitoring/grafana-dashboards.json` — dashboards Traefik / App / DB / Unleash
+- `monitoring/grafana-dashboards.json` — dashboard Overview (racine)
+- `monitoring/grafana-provisioning/dashboards/` — dashboards Traefik / App / DB / Unleash (provisionnés)
 - `docs/on-call.md` — rôles, contacts, escalade
 - `docs/runbooks/rollback.md`, `backup-restore.md`, `scaling.md`
+- `docs/runbooks/monitoring-deploiement.md` — déploiement, vérification, test alertes, maintenance
 - `docs/runbook-deploiement-prod.md` §1.5 (monitoring) et §8 (contacts d'urgence)
+- `docs/postmortem-template.md` — template post-mortem
+- `docs/webhooks-idempotence.md` — idempotence webhooks

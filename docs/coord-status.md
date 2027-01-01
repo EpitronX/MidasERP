@@ -1,4 +1,4 @@
-# Rapport de statut coordination — 2027-01-01T05:30:20Z
+# Rapport de statut coordination — 2027-01-01T06:14:17Z
 
 ## Configuration
 - Projet : MidasERP
@@ -11,14 +11,14 @@
 ## Métriques temps réel (scan disque)
 
 ### Locks
-- Total : 5
+- Total : 0
 - Actifs : 0
-- Orphelins : 5
+- Orphelins : 0
 - Par statut : {
   "actif": 0,
   "termine": 0,
   "libere": 0,
-  "orphelin": 5
+  "orphelin": 0
 }
 
 ### Tâches (coord-tasks.md)
@@ -30,8 +30,8 @@
 - ANNULE : 1
 
 ### Heartbeats
-- Total : 0
-- Actifs : 0
+- Total : 1
+- Actifs : 1
 - Libres : 0
 - Terminés : 0
 - Stale (>15min) : 0

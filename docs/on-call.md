@@ -105,4 +105,5 @@ bouger les seuils). Ce journal alimente le post-mortem et la revue mensuelle.
 - `docs/postmortem-template.md` — post-mortem < 48 h (P1/P2)
 - `docs/upgrade-process.md` — fenêtres de maintenance (quand ne PAS déployer)
 - `docs/runbooks/rollback.md` — geste de retour arrière
+- `docs/runbooks/monitoring-deploiement.md` — déploiement/monitoring stack, test alertes
 - `monitoring/alerting-rules.yml` — seuils exacts des alertes

@@ -1,9 +1,11 @@
 # RSI en couches (R20) — Checklist protocolaire MidasERP
 
 **Créé le** : 2027-01-01 (sous-agent architecte — mission déléguée)
+**Dernière MAJ** : 2027-01-01 (COORD-B4 — mission B4-DELIV-01 Phase 1.3)
 **Règles gravées** : R18 (validation 100 %), R19 (recherche en ligne obligatoire), R20 (RSI en couches), R22 (critère UX user flow)
 **Outil d'exécution** : `scripts/rsi-loop.ts` — 4 phases `OBSERVE / ANALYZE / FIX / VERIFY` (`npx.cmd tsx scripts/rsi-loop.ts [coordinateur] --deep`)
 **Références croisées** : `docs/coord-protocol.md` §9.8 (R20), §9.9 (R19), §9.10 (R18) · `docs/rsi-recherches/README.md` (index des axes) · `docs/charte-ux-userflow.md` (charte UX — **fichier dédié, ne pas créer ici**) · `AGENTS.md` (R22)
+**État actuel repo** : HEAD main (ea4f35c+), 948 tests, 76.43% statements, migrations idx 37 (0037), `check:migrations` PASS
 
 ---
 
@@ -63,26 +65,27 @@ Chaque couche **s'appuie sur la précédente** (R20) : un défaut trouvé dans u
 
 ### 2.1 Périmètre et vagues
 
-**Périmètre total (mesure 2027-01-01)** : ~605 fichiers — `src/` = 545 fichiers TS/TSX (dont 102 `*.test.ts`), `scripts/` = 22 fichiers TS, `drizzle/` = 38 fichiers (SQL + `meta/`).
+**Périmètre total (mesure exacte 2027-01-01)** : **693 fichiers** — `src/` = **595** fichiers TS/TSX (dont **126** `*.test.ts`), `scripts/` = **22** fichiers TS, `drizzle/` = **76** fichiers (SQL + `meta/` + snapshots).
 
-**Découpage en vagues** (≤ 50 fichiers par vague, regroupement logique pour limiter les allers-retours) :
+**Découpage en vagues** (≤ 55 fichiers par vague, regroupement logique pour limiter les allers-retours, aligné R21 dimension temporelle) :
 
-| Vague | Contenu type | Fichiers approx. |
-|---|---|---|
-| W1 | `src/db/` (schema.ts, schema-metier.ts, index.ts) + `drizzle/` (journal, migrations, meta) | ~45 |
-| W2 | `src/lib/` — auth, autorisation, validation, api, api-publique, sessions | ~50 |
-| W3 | `src/lib/` — intégrations (brevo, stripe, deeL, web-push, whatsapp, registre) | ~50 |
-| W4 | `src/lib/` — reste (texte-riche, modules-client, caches, helpers divers) + tests colocalisés | ~50 |
-| W5 | `src/app/api/public/*` + `/api/licence`, `/api/cles-api`, `/api/brevo` | ~50 |
-| W6 | `src/app/api/*` — module billets/événements/paiements | ~50 |
-| W7 | `src/app/api/*` — modules restants (stocks, questionnaires, support, paramètres) | ~50 |
-| W8 | `src/app/*` pages Server Components + layouts | ~50 |
-| W9 | `src/components/` | ~50 |
-| W10 | `src/app/` routes secondaires (widget, scan, repondre, vitrine…) + assets/logique restante | ~50 |
-| W11 | `scripts/` (22) + derniers fichiers `src/` + fichiers de test orphelins | ~35 |
-| W12 | Balayage de rattrapage : fichiers ajoutés pendant les vagues (delta `git diff` W1→W11) | variable |
+| Vague | Contenu type | Fichiers exacts | Taille R21 | Heures prévues | Méthode |
+|---|---|---|---|---|---|
+| W1 | `src/db/` (schema.ts, schema-metier.ts, index.ts, seed.ts) + `drizzle/` (38 SQL + 38 meta/snapshots) | ~76 | M | 4 | analogique |
+| W2 | `src/lib/auth.ts`, `autorisation.ts`, `validation.ts`, `api*.ts`, `jeton-api-publique.ts`, `limiteur*.ts`, `session*` | ~45 | S | 2 | analogique |
+| W3 | `src/lib/` intégrations : `brevo*.ts`, `stripe*.ts`, `deepl*.ts`, `web-push*.ts`, `whatsapp*.ts`, `registre*.ts`, `modules-client.ts`, `universign*.ts` | ~50 | M | 3 | analogique |
+| W4 | `src/lib/` reste : `texte-riche.ts`, `diffusion*.ts`, `chatter*.ts`, `documents*.ts`, `fichiers*.ts`, `sav*.ts`, `push.ts`, `erreurs.ts`, `feature-flags.ts`, `sandbox.ts`, `introspection.ts`, `prospection.ts`, `reservation.ts`, `ledger*.ts`, `idempotence*.ts`, `sepa*.ts` + tests colocalisés | ~55 | M | 4 | analogique |
+| W5 | `src/app/api/public/**`, `/api/licence`, `/api/cles-api`, `/api/brevo`, `/api/parametres-api`, `/api/support` | ~40 | S | 2 | analogique |
+| W6 | `src/app/api/` module **billets/événements/paiements** : routes + handlers | ~50 | M | 3 | analogique |
+| W7 | `src/app/api/` modules restants : **contacts, adhérents, cotisations, budget, stock, questionnaires, documents, webhooks, modules, admin, store, sav** | ~55 | M | 4 | analogique |
+| W8 | `src/app/**/page.tsx` + `layout.tsx` (Server Components) — modules : événements, billets, contacts, adhérents, artistes, documents, questionnaires, pilotage, vitrine, paramètres, admin | ~50 | M | 3 | analogique |
+| W9 | `src/components/` — barre-navigation, chatter, formulaires, tableaux, modales, UI partagée | ~45 | S | 2 | analogique |
+| W10 | `src/app/` routes secondaires : `/widget`, `/billets/scan`, `/repondre/[id]`, `/vitrine*`, `/confidentialite`, `/mentions-legales`, `/login` + assets | ~35 | S | 2 | analogique |
+| W11 | `scripts/` (22) + fichiers `src/` restants (middleware, instrumentation, sentry, lib utilitaires) | ~42 | S | 2 | analogique |
+| W12 | Balayage de rattrapage : delta `git diff` W1→W11 + nouveaux fichiers ajoutés | variable | - | - | - |
 
-Le découpage est tracé dans `docs/coord-tasks.md` (R21 : Taille, Heures prévues/réelles, ETA).
+**Total vagues 1-11** : ~593 fichiers couverts (reste 100+ fichiers de test non-colocalisés dans `src/` — déjà testés via `npm test`).
+Le découpage est tracé dans `docs/coord-tasks.md` (R21 : Taille S/M/L, Heures prévues/réelles, ETA cumulées, Méthode analogique).
 
 ### 2.2 Critères d'entrée (vague)
 
@@ -102,9 +105,21 @@ Le découpage est tracé dans `docs/coord-tasks.md` (R21 : Taille, Heures prévu
 
 ### 2.4 Recherche en ligne (R19) — axes applicables couche 1
 
-- Axes **01-07** (historiques) : méthodologies RSI, production-readiness, Next.js/Docker/CI-CD, multi-tenant, billing, estimation, critères étendus.
-- Axes **08-11** (section 6) : NF525/ledger immuable (fichiers `src/lib/*ledger*`, migrations drizzle), idempotence API (routes `/api/public/*`, webhooks), zero-trust CSP/HSTS (`next.config.ts`), SEPA/Factur-X (fichiers paiement/facturation).
-- Chaque passe ANALYZE joint `research_refs[]` pointant les synthèses utilisées.
+- Axes **01-07** (historiques) : méthodologies RSI, production-readiness, Next.js/Docker/CI-CD, multi-tenant, billing, estimation, critères étendus (synthèses `01-` à `07-` dans `docs/rsi-recherches/` — à créer).
+- Axes **08-11** (section 7 + `09-preparation-rsi-couches.md`) :
+  - **Axe 08** : Communication multi-agents — **FAIT** (`08-communication-mult-agents.md`)
+  - **Axe 09** : Immuabilité ledger / Double-entry / NF525 — **FAIT** (`09-preparation-rsi-couches.md` §1-2)
+  - **Axe 10** : Idempotence API / Zero-trust headers / SEPA — **FAIT** (`09-preparation-rsi-couches.md` §3-5)
+- Mapping vague → axes R19 :
+  - W1 (db + drizzle) → axes 02, 03, 04, 09 (migrations, schéma, ledger, NF525)
+  - W2 (auth, autorisation, limiteur, jetons) → axes 04, 09, 10 (multi-tenant, ledger, idempotence, CSP)
+  - W3 (intégrations Brevo/Stripe/DeepL/WhatsApp/Registre) → axes 05, 10, 11 (billing, idempotence, SEPA)
+  - W4 (ledger, idempotence, sepa, diffusion, chatter, documents) → axes 09, 10, 11 (ledger, idempotence, SEPA)
+  - W5 (API publique, licence, cles-api, brevo) → axes 04, 10 (multi-tenant, idempotence, zero-trust)
+  - W6-W7 (routes API métier) → axes 05, 09, 11 (billing, ledger, SEPA)
+  - W8-W10 (pages UI, composants) → axes 03, 10 (Next.js, CSP/HSTS, R22 UX)
+  - W11 (scripts) → axes 03, 07 (Next.js/Docker/CI-CD, daemons Node)
+- Chaque passe ANALYZE joint `research_refs[]` pointant les synthèses utilisées (format JSON : `{ "axe": N, "file": "XX-axe.md", "section": "...", "applied_to": "..." }`).
 
 ### 2.5 Exigences de preuve — couche 1
 

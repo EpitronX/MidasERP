@@ -260,7 +260,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
           reference: "FAC-BAD-JOURNAL",
           libelle: "Journal invalide",
           dateEcriture: "2024-01-15",
-          journal: "INVALID" as any,
+          journal: "INVALID",
           origineType: "manuel",
           origineId: "test-badj-001",
           lignes: [
@@ -636,7 +636,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
       });
 
       // Verify it exists
-      let result = await getEcriture(ecritureId);
+      const result = await getEcriture(ecritureId);
       expect(result).not.toBeNull();
 
       // Ledger service has no delete function - immuabilité enforced by design
@@ -670,7 +670,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
       const comptes = await creerComptesTest();
 
       // 1. Achat marchandises (facture fournisseur)
-      const achatId = await creerEcriture({
+      await creerEcriture({
         reference: "ACH-001",
         libelle: "Achat marchandises fournisseur",
         dateEcriture: "2024-01-10",
@@ -685,7 +685,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
       });
 
       // 2. Paiement fournisseur
-      const paiementId = await creerEcriture({
+      await creerEcriture({
         reference: "PAI-FOUR-001",
         libelle: "Règlement fournisseur",
         dateEcriture: "2024-01-20",

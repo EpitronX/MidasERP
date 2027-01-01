@@ -558,3 +558,5 @@ Template (blameless, faits > noms) :
 - `scripts/deploy-registre.sh`, `scripts/provisionner-client.sh`, `scripts/smoke-tests.sh`
 - `scripts/arreter-client.sh`, `scripts/purger-client.sh`, `scripts/sauvegarde-chiffree.sh`
 - `README.md` (D12–D25, quotas par palier) · `AGENTS.md` (conventions, commandes)
+- `docker-compose.monitoring.yml` — stack monitoring (Prometheus/Grafana/Alertmanager)
+- `docs/runbooks/monitoring-deploiement.md` — déploiement, vérification, test alertes monitoring

@@ -43,6 +43,10 @@ Protocole file-based "DHCP-like" pour coordinateurs enfants interchangeables. Ch
 - Aucun code métier sans GO COORD1. QA avant commit code. Git séquentiel. Jamais `main`. Jamais force push. Pas de commit bruit.
 - Questions/blocages : section "Questions pour COORD1" dans ton rapport, puis continue le sûr.
 - Recherche en ligne : face à un blocage que tes ressources internes ne résolvent pas, `websearch` est **obligatoire** — voir section "Ressources externes" ci-dessous.
+- **R18 — RSI VALIDATION 100 %** : Une RSI ne peut être validée qu'à 100 % atteint — tout score < 100 % = RSI non validée (pénalités environnementales recalibrées par mitigations documentées, jamais par complaisance).
+- **R19 — RECHERCHE EN LIGNE OBLIGATOIRE** : Toute RSI doit être étayée par recherche en ligne — chaque passe RSI cite ses sources (axes : méthodologies RSI/auto-amélioration, production-readiness SaaS, Next.js/Docker/CI-CD, sécurité multi-tenant, billing/licence SaaS, estimation projet) ; synthèses dans `docs/rsi-recherches/`.
+- **R20 — RSI EN COUCHES** : Protocole RSI en couches : fichier par fichier (src/+scripts/+drizzle exhaustif, par vagues) → fonctionnalité par fonctionnalité → module par module → RSI global MidasERP → RSI des bootstraps. Chaque couche s'appuie sur la précédente + recherche en ligne.
+- **R21 — DIMENSION TEMPORELLE TÂCHES** : `coord-tasks.md` porte Taille (S/M/L), Heures prévues/réelles, Début/Fin, ETA cumulées, Méthode (analogique/PERT) — migration effectuée 2027-01-01 (cf. `docs/coord-protocol.md` §9 et `docs/estimation-methodologie.md`).
 
 ## Fin / handoff
 

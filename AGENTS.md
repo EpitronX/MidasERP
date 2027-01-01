@@ -38,7 +38,7 @@ Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Dr
 
 ## Tests & qualité
 
-- Tests **unitaires uniquement**, colocalisés `src/**/*.test.ts` (84 fichiers trackés ; dernière mesure QA : 85 fichiers / 723 tests, 2026-12-31), environnement Vitest `node`, alias `@` → `src` ; pas de jsdom, pas de tests React, pas de base Postgres ni de tests HTTP réels. Chaque nouveau test doit être tracké ; un test non committé n'est pas couvert par la CI.
+- Tests **unitaires uniquement**, colocalisés `src/**/*.test.ts` (101 fichiers trackés ; dernière mesure QA : 101 fichiers / 948 tests, 2027-01-01), environnement Vitest `node`, alias `@` → `src` ; pas de jsdom, pas de tests React, pas de base Postgres ni de tests HTTP réels. Chaque nouveau test doit être tracké ; un test non committé n'est pas couvert par la CI.
 - Pattern attendu : mettre la logique testable dans des fonctions pures de `src/lib/` et les tester avec des stubs d'env (`vi.stubEnv`), plutôt que d'improviser des tests d'intégration DB.
 - ESLint flat (`eslint.config.mjs`) : `js.configs.recommended` + `typescript-eslint` recommended, ignore `.next`, `node_modules`, `drizzle`, `public/sw.js`.
 
@@ -77,10 +77,15 @@ Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Dr
 | R15 | NETTOYAGE PRÉALABLE              | Fichiers coordination (NUL/conflits) nettoyés avant toute validation |
 | R16 | LOCKS ORPHELINS = DETTE          | Purgés avant tout push                                               |
 | R17 | BOOTSTRAP = CONTRAT              | Bootstrap COORD1 respecté scrupuleusement (contrat vivant)           |
+| R18 | RSI VALIDATION 100 % | Une RSI ne peut être validée qu'à 100 % atteint — tout score < 100 % = RSI non validée (pénalités environnementales recalibrées par mitigations documentées, jamais par complaisance) |
+| R19 | RECHERCHE EN LIGNE OBLIGATOIRE | Toute RSI doit être étayée par recherche en ligne — chaque passe RSI cite ses sources (axes : méthodologies RSI/auto-amélioration, production-readiness SaaS, Next.js/Docker/CI-CD, sécurité multi-tenant, billing/licence SaaS, estimation projet) ; synthèses dans docs/rsi-recherches/ |
+| R20 | RSI EN COUCHES | Protocole RSI en couches : fichier par fichier (src/+scripts/+drizzle exhaustif, par vagues) → fonctionnalité par fonctionnalité → module par module → RSI global MidasERP → RSI des bootstraps. Chaque couche s'appuie sur la précédente + recherche en ligne |
+| R21 | DIMENSION TEMPORELLE TÂCHES | coord-tasks porte Taille (S/M/L), Heures prévues/réelles, Début/Fin, ETA cumulées, Méthode (analogique/PERT) — migration effectuée 2027-01-01 (cf. docs/coord-protocol.md §9 et docs/estimation-methodologie.md) |
 
 ## État RSI (2026-12-31 — POST VAGUES B/C)
 
 **TAUX GLOBAL : 95 %** — Technique 100 % + Coordination 100 % + Livrabilité 85 %.
+**Règle de validation : 100 % uniquement (opérateur 2027-01-01 — R18)**
 
 **3 bloqueurs historiques LEVÉS (preuves/commits) :**
 
@@ -98,7 +103,7 @@ Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Dr
 
 ## Scripts Mécaniques
 
-- `scripts/rsi-loop.ts` — Boucle RSI formelle (OBSERVE/ANALYZE/FIX/VERIFY) — cron 1h
+- `scripts/rsi-loop.ts` — Boucle RSI formelle (OBSERVE/ANALYZE/FIX/VERIFY) — cron 1h — flag `--deep` pour inventaires exhaustifs (tests, fail-open, TODO/FIXME, fraîcheur docs, migrations, couverture)
 - `scripts/coord-polling.ts` — Polling coordination (bus tâches/locks) — cron 30s — ✅ (existe, corrigé QA commit `2390569`)
 - `scripts/coord-automation.ts` — Automation daemon (cron 1h RSI + contrôles d'intégrité) — ✅ (existe, corrigé QA commit `2390569`)
 

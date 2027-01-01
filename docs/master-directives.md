@@ -615,3 +615,73 @@ Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maint
 3. **Synchroniser repo `coord-system`** : S'il est déployé ailleurs, appliquer les patterns v26 (setTimeout récursif + `unref()`, UTF-8 explicite, snapshot atomique RSI).
 
 ---
+
+## Directives opérateur 2027-01-01 (QCM #3)
+
+**Contexte** : Récupération post-incident (réécriture instantané périmé / git checkout — forensic formel : AUCUN nouveau stash, HEAD = ee83a55 poussé). Reconstitution des éditions perdues + consolidation directives.
+
+### 4 nouvelles règles absolues (R18-R21 — gravées dans AGENTS.md + coord-protocol.md §9.8-9.11)
+
+| # | Règle | Résumé |
+|---|-------|--------|
+| R18 | RSI VALIDATION 100 % | Une RSI ne peut être validée qu'à 100 % atteint — tout score < 100 % = RSI non validée (pénalités environnementales recalibrées par mitigations documentées, jamais par complaisance) |
+| R19 | RECHERCHE EN LIGNE OBLIGATOIRE | Toute RSI doit être étayée par recherche en ligne — chaque passe RSI cite ses sources (axes : méthodologies RSI/auto-amélioration, production-readiness SaaS, Next.js/Docker/CI-CD, sécurité multi-tenant, billing/licence SaaS, estimation projet) ; synthèses dans `docs/rsi-recherches/` |
+| R20 | RSI EN COUCHES | Protocole RSI en couches : fichier par fichier (src/+scripts/+drizzle exhaustif, par vagues) → fonctionnalité par fonctionnalité → module par module → RSI global MidasERP → RSI des bootstraps. Chaque couche s'appuie sur la précédente + recherche en ligne |
+| R21 | DIMENSION TEMPORELLE TÂCHES | `coord-tasks.md` porte Taille (S/M/L), Heures prévues/réelles, Début/Fin, ETA cumulées, Méthode (analogique/PERT) — migration effectuée 2027-01-01 (cf. `docs/coord-protocol.md` §9 et `docs/estimation-methodologie.md`) |
+
+### Mandat complet
+
+**Priorité absolue** : Fix CI (QA 5/5 sur HEAD committé — R14).
+
+**RSI en couches** (R20) : fichier par fichier (src/+scripts/+drizzle exhaustif, par vagues) → fonctionnalité par fonctionnalité → module par module → RSI global MidasERP → RSI des bootstraps. Chaque couche s'appuie sur la précédente + **recherche en ligne obligatoire** (R19 — sources citées dans chaque passe, synthèses `docs/rsi-recherches/`, index README).
+
+**Backlog intégral** (post-démo, non bloquant pour la démo) :
+- Pagination / recherche listes (convention non implémentée)
+- Tests d'intégration Testcontainers (convention : unitaires uniquement 948 tests)
+- Table `options_tarifs` inexistante (évolution future : options à la carte SMS, WhatsApp, modules avancés)
+- Écriture comptable prorata (cycle abonnements)
+- Seuils de couverture (baseline 76,43 % statements — `docs/qualite-couverture.md`)
+- Sourcemaps GlitchTip (déploiement monitoring)
+- Reset quotas SAV (auto-fermeture 7j FAIT, reset quotas à concevoir)
+
+**10 séries SaaS approuvées** (prêtes livraison / en place) :
+1. CHANGELOG + SEMVER
+2. `.nvmrc` (Node 22) + `package.json#engines` 22.x + Dockerfile node:22-alpine (6 stages)
+3. Staging/démo dédié
+4. Audit légal RGPD/CGU
+5. Audit sécurité dépendances (`npm audit --audit-level=high` en CI)
+6. Tests de charge
+7. Test restauration backup réel
+8. Monitoring/alerting déployé
+9. Canaux support client
+10. Jugement expert via recherche (R19)
+
+**Remédiation environnement** :
+- Doublons processus daemon : **FAIT 2027-01-01** (une instance par daemon)
+- `.nvmrc` / Node 22 : en place
+- Recalibrage moteur RSI : **FAIT** (règles `node_mismatch_informational`, `rsi_files_excluded_from_dirty_tree`, `calibration` — cf. `docs/rsi-rules.md`)
+
+**Items RESTANT opérateur** (validation humaine requise) :
+- Clés réelles Stripe / Brevo / DeepL / age-S3 (non testées — intégrations optionnelles dégradées)
+- Validation grilles tarifaires 3 segments (`auto_entrepreneur`, `comedy_club`, `autre` — réplique association en place) + plafonds SAV (cf. `docs/sav-modele-operatoire.md` §3)
+- Secrets compose : **GO REFUSÉ maintenu** sur `BREVO_QUOTA_CLE_INTERNE` (central-only, fail-open documenté P1-B1)
+- PAT GitHub si repo repassé privé
+
+---
+
+## Node 22 — Configuration locale (.nvmrc)
+
+**.nvmrc** (22) créé à la racine du repo.
+
+**`package.json`** : `"engines": { "node": "22.x" }` (pin officiel).
+
+**Dockerfile** : `node:22-alpine` (6 stages : deps, builder, migrator, cron, runner, standalone).
+
+**Procédure locale (Windows)** :
+1. Installer nvm : `winget install CoreyButler.NVMforWindows`
+2. `nvm use 22` **par shell** (PowerShell/cmd) — ne **pas** basculer globalement si daemons actifs (évite rupture processus en cours)
+3. Vérifier : `node -v` → `v22.x.x`, `npm -v` → `10.x.x`
+
+**Daemons coordination** : lancés via terminaux manuels (`npx.cmd tsx scripts/coord-polling.ts` + `npx.cmd tsx scripts/coord-automation.ts`) ou `opencode run --standalone` — **jamais** `automation.create` avec `action.type: "code"` + `spawn` (runtime sandboxé).
+
+---

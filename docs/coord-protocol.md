@@ -184,6 +184,22 @@ Le fichier `docs/coord-tasks.md` intègre désormais une **dimension temporelle*
 
 **Traçabilité** : chaque estimation cite sa source (commit hash, rapport agent, session) dans la colonne `Méthode` ou en note. Calibration session documentée dans `docs/estimation-methodologie.md`.
 
+### 9.8 RSI en couches (R20)
+
+Protocole RSI en couches : fichier par fichier (src/+scripts/+drizzle exhaustif, par vagues) → fonctionnalité par fonctionnalité → module par module → RSI global MidasERP → RSI des bootstraps. Chaque couche s'appuie sur la précédente + recherche en ligne (R19).
+
+### 9.9 Recherche en ligne obligatoire (R19)
+
+Toute RSI doit être étayée par recherche en ligne — chaque passe RSI cite ses sources (axes : méthodologies RSI/auto-amélioration, production-readiness SaaS, Next.js/Docker/CI-CD, sécurité multi-tenant, billing/licence SaaS, estimation projet) ; synthèses dans `docs/rsi-recherches/`, index dans `README.md` du dossier.
+
+### 9.10 Validation RSI à 100 % (R18)
+
+Une RSI ne peut être validée qu'à 100 % atteint — tout score < 100 % = RSI non validée (pénalités environnementales recalibrées par mitigations documentées, jamais par complaisance).
+
+### 9.11 Règle anti-réversion
+
+Interdiction absolue de `git checkout`/`git restore`/`git reset` sur fichiers trackés pendant qu'un agent travaille ; restauration uniquement via `git log -S "<texte>"` → `git show <hash>:<fichier>` → commit. Committe tôt et souvent (fenêtre d'exposition réduite).
+
 ---
 
 ## RSI COORD1 — CLÔTURE VAGUE 1 + GO VAGUE 2 (2026-12-30T21:25:00Z)

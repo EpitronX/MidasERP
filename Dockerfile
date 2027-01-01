@@ -56,6 +56,7 @@ RUN { \
   echo "* * * * * cd /app && npx tsx src/scripts/dispatcher-webhooks.ts >> /proc/1/fd/1 2>> /proc/1/fd/2"; \
   echo "0 5 * * * cd /app && npx tsx src/scripts/renouveler-abonnements.ts >> /proc/1/fd/1 2>> /proc/1/fd/2"; \
   echo "30 5 * * * cd /app && npx tsx src/scripts/fermer-tickets-sav-expirer.ts >> /proc/1/fd/1 2>> /proc/1/fd/2"; \
+  echo "0 0 1 * * cd /app && npx tsx src/scripts/reset-quotas-sav.ts >> /proc/1/fd/1 2>> /proc/1/fd/2"; \
   } > /etc/crontabs/root
 CMD ["crond", "-f", "-l", "2"]
 

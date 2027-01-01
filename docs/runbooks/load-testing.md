@@ -436,3 +436,159 @@ k6 run --out influxdb=http://influxdb:8086/k6 vitrine.js
 **Dernière mise à jour** : 2027-01-01
 **Responsable** : Équipe DevOps/Sécurité (agent `devops-sec`)
 **Révision** : À chaque release mineure ou changement d'infrastructure
+## 10. Journal d'exécution baseline
+
+### 10.1 Tentative locale (poste agent Windows) — 2027-01-01
+
+| Champ | Valeur |
+|---|---|
+| Date | 2027-01-01 |
+| Environnement | Local (poste agent Windows, C:\projets\MidasERP) |
+| Exécutant | agent devops-sec (session automatisée, opérateur absent) |
+| Docker | **ABSENT** (docker / docker compose non résolus dans PATH ; aucun binaire sous C:\Program Files\Docker ni C:\Program Files (x86) ; Docker Desktop non détecté). La mention "drill 1m15s" ne correspond pas à cet environnement. |
+| k6 | **Installé (portable)** — k6.exe v2.4.0 (commit/dd9395906d, go1.26.11, windows/amd64) téléchargé depuis GitHub releases (grafana/k6 v2.4.0, asset windows-amd64.zip) vers C:\Users\hj\AppData\Local\Temp\opencode\k6\k6-v2.4.0-windows-amd64\k6.exe. winget install k6 lancé mais interrompu (non interactif/stuck). |
+| Stack demo (docker-compose.demo.yml) | **NON DÉMARRÉE** (Docker absent) |
+| Verdict global | **BLOQUÉ — exécution réelle impossible sur ce poste**. Relancer sur VPS/poste avec Docker (voir §11). |
+
+#### Résultats baseline (NON EXÉCUTÉS — Docker absent)
+
+> Aucun test n'a été lancé. Les colonnes p95/Débit/Erreurs sont vides volontairement (pas de mesure fictive).
+
+| Date | Script | VUs | Durée | p95 (ms) | Débit (req/s) | Taux erreur | Erreurs 5xx | Verdict |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| 2027-01-01 | loadtests/vitrine.js | 5 (baseline court) | 30s | N/A | N/A | N/A | N/A | **NON EXÉCUTÉ** — Docker absent, stack non démarrée |
+| 2027-01-01 | loadtests/api-publique.js | 5 (baseline court) | 30s | N/A | N/A | N/A | N/A | **NON EXÉCUTÉ** — Docker absent, stack non démarrée |
+| 2027-01-01 | loadtests/login.js | 5 (baseline court) | 30s | N/A | N/A | N/A | N/A | **NON EXÉCUTÉ** — Docker absent, stack non démarrée |
+
+**Seuils go-live de référence (rappel) :** vitrine p95 < 500 ms & erreur < 1% ; API publique p95 < 300 ms & erreur < 0.5% ; login p95 < 400 ms & erreur < 1% ; 0 erreur 5xx ; checks 100%.
+
+**À compléter après exécution réelle (VPS) :** remplacer N/A par les mesures k6, indiquer OK ou ÉCART dans Verdict, et ajouter la sortie console k6 archivée (ou JSON --out json=...).
+
+---
+
+## 11. Exécution VPS — pas-à-pas (opérateur)
+
+> À exécuter sur le VPS (ou tout poste Linux avec Docker + accès réseau local) lors du déploiement / recette. Objectif : produire la baseline réelle et remplir le tableau §10.1.
+
+### 11.1 Prérequis VPS
+
+- Docker Engine + plugin Compose (docker --version >= 24, docker compose version >= v2).
+- k6 installé (ou exécution via image Docker grafana/k6).
+- Port 3000 libre (ou adapter BASE_URL).
+- Le repo déployé / checkout sur le commit à valider.
+- RAM libre >= 2 Go (build Next.js + Postgres).
+
+Vérification rapide :
+`ash
+docker --version
+docker compose version
+k6 version || docker pull grafana/k6:latest
+`
+
+### 11.2 Démarrer la stack démo locale (isolée)
+
+`ash
+cd /chemin/vers/MidasERP
+# Build + démarrage (db + migrate + app + seed-demo + cron)
+docker compose -f docker-compose.demo.yml up -d --build
+
+# Suivre l'état (attendre migrate=exited 0, seed-demo=exited 0, app=healthy)
+docker compose -f docker-compose.demo.yml ps
+docker compose -f docker-compose.demo.yml logs -f --tail=100 migrate seed-demo app
+`
+
+Critères "prêt" (max 10 min) :
+- migrate : exit code 0.
+- seed-demo : exit code 0.
+- pp : healthy (healthcheck /api/health).
+- curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/api/health retourne 200.
+
+> **Mot de passe démo** : si DEMO_MOT_DE_PASSE n'est pas fixé dans docker-compose.demo.yml, db:seed-demo génère un mot de passe aléatoire affiché **une seule fois** dans les logs de seed-demo. Le récupérer AVANT de lancer le test login :
+> `ash
+> docker compose -f docker-compose.demo.yml logs seed-demo | grep -i "mot de passe\|password"
+> `
+> Puis exporter DEMO_PASSWORD=<valeur>. Pour un run reproductible, fixer DEMO_MOT_DE_PASSE dans l'env du service seed-demo (valeur non committée) ou passer -e DEMO_PASSWORD=... à k6.
+
+### 11.3 Lancer les tests k6 baseline (court, 5 VUs / 30s)
+
+Depuis la racine du repo (les scripts sont dans loadtests/) :
+
+`ash
+mkdir -p loadtests/results
+export BASE_URL=http://localhost:3000
+export DEMO_EMAIL=admin.demo@midaserp.local
+export DEMO_PASSWORD='<mot_de_passe_demo>'   # voir §11.2
+export ENVIRONNEMENT=staging                  # ou local-vps
+export NODE_ENV=production
+
+# 1) Vitrine (public, pas d'auth) — doit PASSER
+k6 run --vus 5 --duration 30s \
+  --summary-export=loadtests/results/vitrine-summary.json \
+  loadtests/vitrine.js | tee loadtests/results/vitrine.txt
+
+# 2) Login (dépend du mot de passe seed-demo) — doit PASSER si DEMO_PASSWORD correct
+k6 run --vus 5 --duration 30s \
+  --summary-export=loadtests/results/login-summary.json \
+  loadtests/login.js | tee loadtests/results/login.txt
+
+# 3) API publique (BLOQUANT SI JETON NON SIGNÉ)
+# ATTENTION : docker-compose.demo.yml met API_PUBLIQUE_CLE_PUBLIQUE=demo_placeholder
+# et DEMO_API_TOKEN par défaut = "demo-token-vitrine-read" (non signé Ed25519).
+# => l'endpoint /api/public/v1/* répondra 401/503 (clé publique invalide) tant
+#    qu'un vrai couple de clés Ed25519 + un jeton signé ne sont pas configurés.
+# Pour un test API réel :
+#   - générer un couple Ed25519,
+#   - renseigner API_PUBLIQUE_CLE_PUBLIQUE (conteneur app) + API_PUBLIQUE_CLE_PRIVEE (registre) / jeton signé,
+#   - ou utiliser un jeton émis par le registre pour CLIENT_ID correspondant.
+# Commande (à lancer une fois le jeton valide configuré) :
+export DEMO_API_TOKEN='<jeton_ed25519_signe>'
+export CLIENT_ID='demo-client'
+k6 run --vus 5 --duration 30s \
+  --summary-export=loadtests/results/api-publique-summary.json \
+  loadtests/api-publique.js | tee loadtests/results/api-publique.txt
+`
+
+Variante Docker (sans k6 installé sur le VPS) :
+`ash
+docker run --rm -i --network host \
+  -v "C:\projets\MidasERP/loadtests":/scripts \
+  -e BASE_URL=http://localhost:3000 \
+  -e DEMO_EMAIL=admin.demo@midaserp.local \
+  -e DEMO_PASSWORD="" \
+  -e DEMO_API_TOKEN="" \
+  -e CLIENT_ID=demo-client \
+  -e ENVIRONNEMENT=staging \
+  grafana/k6:latest run --vus 5 --duration 30s /scripts/vitrine.js
+# (répéter pour login.js et api-publique.js)
+`
+
+### 11.4 Capturer et consigner les résultats
+
+Pour chaque script, relever dans la sortie k6 (ou le *-summary.json) :
+- http_req_duration p(95) / p(99) / avg / med
+- http_req_failed (rate)
+- http_reqs (count + rate = débit req/s)
+- checks pass/fail
+- erreurs 5xx (count)
+
+Puis mettre à jour le tableau §10.1 :
+- remplacer N/A par les valeurs mesurées,
+- Verdict = OK si tous les seuils go-live passent, sinon ÉCART + détail.
+
+Règle de décision (rappel §4.1) : **un seul critère obligatoire en échec = NO-GO**.
+
+### 11.5 Nettoyage
+
+`ash
+docker compose -f docker-compose.demo.yml down -v
+`
+
+### 11.6 Points d'attention (connus)
+
+- **API publique en démo** : API_PUBLIQUE_CLE_PUBLIQUE=demo_placeholder (compose demo) => la vérification Ed25519 échoue ; attendre 401/503 tant qu'une vraie clé n'est pas injectée. Le test pi-publique.js ne peut PAS passer en l'état sur la stack demo par défaut.
+- **Login démo** : mot de passe aléatoire si DEMO_MOT_DE_PASSE non fixé (voir §11.2). Les 5 comptes seedés partagent le même mot de passe.
+- **Rate limiting** : le scénario "3 échecs rapides" du script login peut déclencher le limiteur IP/email ; sur un run court (5 VUs) c'est marginal, mais à surveiller.
+- **Mesures locales vs VPS** : une baseline locale (même machine Docker + k6) sous-estime la latence réseau réelle. La baseline de référence go-live doit être prise sur staging/VPS.
+- **CORS / TLS** : en local HTTP, le cookie Secure dépend de NODE_ENV/contexte ; les checks Secure (prod) du script login ne s'appliquent que si NODE_ENV=production.
+
+---

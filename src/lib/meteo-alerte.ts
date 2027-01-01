@@ -43,6 +43,25 @@ const CONFIG_DEFAUT: ConfigAlerteMeteo = {
   heuresAvantEvenement: 120, // 5 jours
 };
 
+const ORDRE_NIVEAU: Record<RecommandationMeteo['niveau'], number> = {
+  vert: 0,
+  jaune: 1,
+  orange: 2,
+  rouge: 3,
+};
+
+function _escaladerNiveau(
+  niveauActuel: RecommandationMeteo['niveau'],
+  actionActuelle: RecommandationMeteo['action'],
+  nouveauNiveau: RecommandationMeteo['niveau'],
+  nouvelleAction: RecommandationMeteo['action']
+): { niveau: RecommandationMeteo['niveau']; action: RecommandationMeteo['action'] } {
+  if (ORDRE_NIVEAU[nouveauNiveau] > ORDRE_NIVEAU[niveauActuel]) {
+    return { niveau: nouveauNiveau, action: nouvelleAction };
+  }
+  return { niveau: niveauActuel, action: actionActuelle };
+}
+
 /**
  * Codes WMO météo (simplifiés)
  */
@@ -110,8 +129,10 @@ export function evaluerMeteoEvenement(
   if (prevision.temperatureMin <= cfg.seuilTemperatureMin) {
     facteurs.push(`Température min ${prevision.temperatureMin}°C (seuil ${cfg.seuilTemperatureMin}°C)`);
     if (prevision.temperatureMin <= 0) {
-      niveau = 'orange';
-      action = 'repli';
+      if (niveau !== 'rouge') {
+        niveau = 'orange';
+        action = 'repli';
+      }
     } else if (niveau === 'vert') {
       niveau = 'jaune';
       action = 'surveiller';

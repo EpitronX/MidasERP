@@ -731,3 +731,37 @@ Escalades 1 (18:15Z) et 2 (≈18:20Z) restées sans réponse. Défaut sûr maint
 - Portée : paramètre model des délégations uniquement — AUCUNE modification d'AGENTS.md, de configuration repo ou de mission.
 
 **Application structurelle (2027-01-01)** : le champ `model:` des définitions `.opencode/agents/*.md` (tous les sous-agents sauf `coordinator`) est passé à `opencode/mimo-v2.6-flash-free` — toute délégation sans paramètre model explicite utilise MiMo free par défaut. **Réversion** : à l'épuisement du quota (ou décision opérateur), remettre `nvidia/nvidia/nemotron-3-ultra-550b-a55b` dans ces fichiers + cette note (commande de réversion documentée : git revert du commit d'enforcement OU substitution du champ model).
+
+---
+
+## Décision opérateur n°5 (2027-01-01) — Vérification + boucle fermée
+
+**Contexte** : Mission COORD1 « graver la règle de vérification des actions déléguées + actualiser les bootstraps avec un protocole de communication en boucle fermée issu de recherches en ligne, puis passer la RSI sur les bootstraps mis à jour ». Sessions COORDN enfants (B1/B2/B3) ACTIVES.
+
+### Règle opérateur (verbatim)
+
+> **Toujours vérifier la bonne exécution des actions par les sessions** : preuves matérielles obligatoires (lignes horodatées au bus, commits git, artefacts fichiers, rapports ETAT-*) — jamais de conformité déclarée sans preuve ; vérification sélective priorisée (pushes, schémas DB, sécurité en tête) ; non-conformité → interruption + reprise en main (escalade automate).
+
+### Mise à niveau du système de communication/ordres/bus par recherche en ligne (axe 8)
+
+Synthèse documentée dans `docs/rsi-recherches/08-communication-mult-agents.md` (axes A1/A2/A3 : TypingMind, arXiv 2611.28173, Fastio, Deloitte, Adaptive Recall, Labarna, Paul Serban, Codelit, IETF draft-liu-agent-action-confirmation, Manhattan A2A, Zylos, IEEE 11393196, Force Equals).
+
+**Gaps corrigés** :
+1. **Boucle fermée incomplète** — « delivered: true » prouvait la livraison PAS la compréhension → cycle ÉMISSION→ACCUSÉ-INTERPRÉTATION→VALIDATION→EXÉCUTION→PREUVE→VÉRIFICATION
+2. **Performatives + IDs de message** absents → format bus structuré [ORDRE]/[ACCUSÉ]/[ETAT]/[PREUVE]/[ETAT-BLOQUE]/[ETAT-FIN] (anti-replay, ACK terminal)
+3. **Contrat de délégation** manquant → périmètre + livrable + critères + obligation ETAT-BLOQUE + fidélité
+4. **R23 obligation vérification COORD1** (règle opérateur gravée)
+5. **Fidélité des ordres** : COORDN transmet l'intention exacte sans l'élargir (anti-amplification)
+6. **Escalade automatique** sur non-conformité (armée dans automation — formalisée dans protocole §11)
+
+### Artefacts mis à jour (gravés)
+
+| Fichier | Section / Règle | Contenu |
+|---------|----------------|---------|
+| `AGENTS.md` | R23, R24 (tableau Règles absolues) | Vérification déléguée + communication boucle fermée |
+| `docs/coord-protocol.md` | §11 « Communication en boucle fermée et vérification » | Cycle complet, performatives, contrat délégation, vérification sélective, escalade auto |
+| `docs/coord-bootstrap.md` | § « Obligations du coordinateur enfant (COORDN) » | (a) Accusé-interprétation obligatoire, (b) Preuves bus jalons, (c) ETAT-BLOQUE systématique, (d) Fidélité ordres, (e) ACK terminal, (f) Rappel R23 |
+| `docs/rsi-recherches/08-communication-mult-agents.md` | **NOUVEAU** | Synthèse complète 120-180 lignes (Sources, Findings, Application MidasERP, Critères-action RSI futures) |
+| `docs/rsi-recherches/README.md` | Index | Ligne axe 08 ajoutée |
+
+**Prochaine étape** : RSI en couches (R20) sur le périmètre bootstraps mis à jour — `npx.cmd tsx scripts/rsi-loop.ts COORD1` → commit + push.

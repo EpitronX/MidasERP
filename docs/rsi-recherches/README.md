@@ -5,7 +5,7 @@
 
 ---
 
-## Axes de recherche obligatoires (6)
+## Axes de recherche obligatoires (8)
 
 | # | Axe | Description | Fichier synthèse (à créer) | Statut |
 |---|-----|-------------|----------------------------|--------|
@@ -15,6 +15,8 @@
 | 4 | **Sécurité multi-tenant** | Isolation par infrastructure (pas de `client_id` applicatif), RBAC deny-by-default (MATRICE), token scoping Ed25519, rate-limiting distribué, audit trails, secrets management (central-only vs client) | `04-multitenant-security.md` | 🔴 À faire |
 | 5 | **Billing / licence SaaS** | Quotas par palier (Essentiel/Pro/Entreprise), idempotence webhooks Stripe (`event.id`), prorata abonnements, revival, meterings, facturation usage-based, dunning, compliance TVA | `05-billing-licence-saas.md` | 🔴 À faire |
 | 6 | **Estimation projet** | S/M/L (≤2h / 2-8h / ≥8h), heures prévues/réelles, ETA cumulées, planning poker, Monte Carlo, référence vélocité équipe, buffer risque, découpage vague | `06-project-estimation.md` | 🔴 À faire |
+| 7 | **Daemons Node / CI-CD robustesse** | Compatibilité Node versions (22 vs 26), setTimeout récursif + unref(), UTF-8 explicite, snapshot atomique RSI, automation native vs terminaux manuels | `07-daemons-node-cicd.md` | 🔴 À faire |
+| 8 | **Communication multi-agents** | Orchestration supervisor/worker (TypingMind, arXiv 2611.28173, Fastio, Deloitte), Blackboard/bus partagé (Adaptive Recall, Labarna, Paul Serban), Boucle fermée/check-back (Fastio, IETF AACP, Manhattan A2A), Performatives/ACK terminal/anti-replay (Zylos, FIPA ACL), Fidélité ordres/anti-amplification (Force Equals) | `08-communication-mult-agents.md` | ✅ **FAIT** (2027-01-01) |
 
 ---
 

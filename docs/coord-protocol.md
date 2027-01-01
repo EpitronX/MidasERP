@@ -208,6 +208,84 @@ Interdiction absolue de `git checkout`/`git restore`/`git reset` sur fichiers tr
 
 ---
 
+## 11. Communication en boucle fermée et vérification (recherches axe 8)
+
+**Source** : recherches en ligne (axe 8) documentées dans `docs/rsi-recherches/08-communication-mult-agents.md` — synthèse TypingMind, arXiv 2611.28173, Fastio, Deloitte, Adaptive Recall, Labarna, Paul Serban, Codelit, IETF draft-liu-agent-action-confirmation, Manhattan A2A, Zylos, IEEE 11393196, Force Equals.
+
+### 11.1 Cycle de communication en boucle fermée (R24)
+
+Tout ordre opérationnel suit ce cycle **séquentiel et vérifié** :
+
+```
+ÉMISSION → ACCUSÉ-INTERPRÉTATION → VALIDATION → EXÉCUTION → PREUVE → VÉRIFICATION COORD1
+```
+
+| Phase | Responsable | Action | Preuve attendue au bus |
+|-------|-------------|--------|------------------------|
+| **ÉMISSION** | COORD1 | Envoie [ORDRE id=…] avec périmètre, livrable, critères, intention exacte | Ligne `[ORDRE id=…] \| COORD1 \| …` |
+| **ACCUSÉ-INTERPRÉTATION** | COORDN (destinataire) | **Reformule l'intention** + liste étapes prévues + outils + format sortie | Ligne `[ACCUSÉ id=…] \| COORDN \| …` |
+| **VALIDATION** | COORD1 | Vérifie l'interprétation contre l'intention **AVANT exécution** | Ligne `[ETAT id=…] \| COORD1 \| validé / rejeté \| …` |
+| **EXÉCUTION** | COORDN | Travaille selon l'interprétation validée | Lignes `[ETAT id=…] \| COORDN \| avancement X% \| …` |
+| **PREUVE** | COORDN | Dépose artefacts (commits, fichiers, rapports) au bus | Ligne `[PREUVE id=…] \| COORDN \| commit abc123 / fichier X \| …` |
+| **VÉRIFICATION** | COORD1 | Contrôle preuves vs critères (R23 : vérification sélective priorisée) | Ligne `[ETAT-FIN id=…] \| COORD1 \| conforme / non-conforme \| …` |
+
+**Règle ACK terminal** : un `[ACCUSÉ]` est **TERMINAL** — on n'y répond **jamais** (pas de chaîne confirmation→confirmation→confirmation). Ceci évite les « boucles d'acquittement » (Zylos 2026) où la politesse devient un bug de vivacité.
+
+### 11.2 Format des performatives bus (anti-rejeu, IDs de message)
+
+Chaque ligne bus de coordination utilise une **performative normalisée** avec identifiant unique `id=<COORD>-<seq>` :
+
+| Performative | Format ligne bus (exemple) | Rôle |
+|--------------|----------------------------|------|
+| `[ORDRE]` | `2027-01-01T06:00:00Z \| [ORDRE id=COORD1-042] \| COORD1 \| périmètre: AGENTS.md,coord-protocol.md \| livrable: R23/R24 gravés \| critères: grep R23≥2, section 11 présente \| intention: ajouter règles vérification+boucle fermée` | Instruction initiale |
+| `[ACCUSÉ]` | `2027-01-01T06:01:00Z \| [ACCUSÉ id=COORD1-042] \| COORD-B1 \| interprétation: éditer 2 fichiers pour ajouter R23/R24 dans tableau AGENTS.md et créer §11 dans coord-protocol.md \| étapes: 1) read AGENTS.md 2) edit R23/R24 3) read coord-protocol.md 4) edit §11 5) grep vérif \| outils: read, edit \| sortie: fichiers modifiés` | Reformulation + plan |
+| `[ETAT]` | `2027-01-01T06:05:00Z \| [ETAT id=COORD1-042] \| COORD-B1 \| avancement 60% \| AGENTS.md modifié, coord-protocol.md en cours` | Progression |
+| `[PREUVE]` | `2027-01-01T06:10:00Z \| [PREUVE id=COORD1-042] \| COORD-B1 \| commit a1b2c3d \| AGENTS.md + coord-protocol.md modifiés` | Livraison |
+| `[ETAT-BLOQUE]` | `2027-01-01T06:12:00Z \| [ETAT-BLOQUE id=COORD1-042] \| COORD-B1 \| erreur: conflit edit AGENTS.md \| besoin: relire + réessayer` | Signalement échec (obligatoire) |
+| `[ETAT-FIN]` | `2027-01-01T06:15:00Z \| [ETAT-FIN id=COORD1-042] \| COORD1 \| conforme \| grep R23=2, §11 présent, QA verte` | Validation finale |
+
+**Anti-rejeu** : l'`id` unique (émetteur + séquence) empêche le « Replay » (Zylos 2026) où un message dupliqué provoquerait doubles effets de bord.
+
+### 11.3 Contrat de délégation (5 champs obligatoires)
+
+Tout `[ORDRE]` **doit** contenir explicitement :
+
+1. **Périmètre fichiers** — liste exacte (ex. `AGENTS.md`, `docs/coord-protocol.md`) — R1/R4
+2. **Livrable attendu (schéma)** — ce qui prouve la fin (ex. `grep -c "R23\|R24" AGENTS.md ≥ 5`)
+3. **Critères d'acceptation** — mesurables (ex. `section 11 présente`, `QA 4/4 verte`)
+4. **Obligation d'[ETAT-BLOQUE]** — le worker **doit** signaler l'incertitude/échec via `[ETAT-BLOQUE]` plutôt que produire du low-confidence qui looks confident (Deloitte 2026)
+5. **Fidélité des ordres** — un COORDN transmet l'intention exacte **sans jamais l'élargir** en cascade vers ses sous-agents (anti-amplification, Force Equals 2026)
+
+### 11.4 Vérification sélective COORD1 (R23)
+
+COORD1 **ne vérifie pas tout uniformément** (budget limité, arXiv 2611.28173) — priorisation :
+
+| Priorité | Cibles | Fréquence |
+|----------|--------|-----------|
+| **Critique** | Pushes git, schémas DB/migrations, sécurité (secrets, RBAC, auth) | Systématique (100 %) |
+| **Haute** | API routes, autorisation, schémas zod, locks | Échantillon 50 % + toute anomalie signalée |
+| **Standard** | Documentation, tests, scripts, refactors | Échantillon 20 % + RSI `--deep` |
+
+**Non-conformité** → interruption immédiate + reprise en main (escalade automate via automation daemon) — pas de dérive silencieuse.
+
+### 11.5 Escalade automatique
+
+L'automation daemon (`scripts/coord-automation.ts`) surveille le bus et déclenche une escalade si :
+- `[ETAT-BLOQUE]` non résolu > 15 min
+- `[PREUVE]` absente > 30 min après `[ETAT]` « 100% »
+- Preuves non conformes aux critères (grep échoue, QA rouge, lock orphelin)
+
+Escalade = ligne `[ETAT-BLOQUE id=…] \| AUTOMATION \| escalade auto: …` + notification COORD1 (session.prompt immédiat, §10).
+
+### 11.6 Renvois croisés
+
+- Règles gravées : **R23** (vérification déléguée) et **R24** (boucle fermée) dans `AGENTS.md`
+- Obligations COORDN : `docs/coord-bootstrap.md` § « Obligations du coordinateur enfant (COORDN) »
+- Décision opérateur : `docs/master-directives.md` § « Décision opérateur n°5 »
+- Synthèse recherches : `docs/rsi-recherches/08-communication-mult-agents.md`
+
+---
+
 ## RSI COORD1 — CLÔTURE VAGUE 1 + GO VAGUE 2 (2026-12-30T21:25:00Z)
 
 ### 1. MESURER

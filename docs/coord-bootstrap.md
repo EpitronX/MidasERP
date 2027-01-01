@@ -173,6 +173,52 @@ opencode run --standalone "npx.cmd tsx scripts/coord-automation.ts"
 
 **Tous les COORD2..N et sous-agents DOIVENT appliquer cette règle.**
 
+## Obligations du coordinateur enfant (COORDN) — Communication en boucle fermée (R24)
+
+**Source** : protocole §11 `docs/coord-protocol.md` + recherches axe 8 (`docs/rsi-recherches/08-communication-mult-agents.md`) + règles R23/R24 `AGENTS.md`.
+
+Chaque COORDN (COORD2..N) **doit** respecter les obligations suivantes pour tout ordre reçu de COORD1 :
+
+### (a) Accusé-interprétation obligatoire au démarrage
+
+À la réception d'un `[ORDRE id=…]`, le COORDN **doit** écrire immédiatement un `[ACCUSÉ id=…]` au bus (`docs/phase1-coord-log.md` ou `docs/coord-log.md`) contenant :
+- **Reformulation de l'intention** reçue (propre, pas copiée-collée)
+- **Étapes prévues** (numérotées, séquentielles)
+- **Outils** qui seront utilisés
+- **Format de sortie attendu** (fichiers modifiés, commits, rapports, grep de vérification)
+
+> Exemple : `2027-01-01T06:01:00Z | [ACCUSÉ id=COORD1-042] | COORD-B1 | interprétation: éditer 2 fichiers pour ajouter R23/R24 dans tableau AGENTS.md et créer §11 dans coord-protocol.md | étapes: 1) read AGENTS.md 2) edit R23/R24 3) read coord-protocol.md 4) edit §11 5) grep vérif | outils: read, edit | sortie: fichiers modifiés`
+
+### (b) Preuves au bus à chaque jalon
+
+À chaque étape significative (début, milieu, fin, blocage), le COORDN dépose une preuve :
+
+| Jalon | Performative | Contenu minimal |
+|-------|--------------|-----------------|
+| Début exécution | `[ETAT id=…]` | `avancement 0% | fichier X ouvert` |
+| Milieu / progression | `[ETAT id=…]` | `avancement XX% | fichier Y modifié, Z en cours` |
+| Livraison artefact | `[PREUVE id=…]` | `commit abc123 / fichier X / rapport Y` |
+| Blocage / incertitude | `[ETAT-BLOQUE id=…]` | `erreur: … | besoin: …` (obligatoire — **jamais** deviner) |
+| Fin | `[ETAT-FIN id=…]` | `conforme / non-conforme | critères validés: …` |
+
+### (c) Signalement d'échec systématique ([ETAT-BLOQUE])
+
+**Règle** (Deloitte 2026, Zylos 2026) : face à une incertitude, un outil qui échoue, un format inattendu, une ambiguïté — le COORDN **doit** écrire `[ETAT-BLOQUE]` avec l'erreur factuelle et le besoin précis, **plutôt que** de produire une sortie de basse confiance qui « a l'air » confiante. COORD1 (ou automation) reprendra la main.
+
+### (d) Fidélité des ordres reçus (anti-amplification)
+
+Si COORDN délègue à ses propres sous-agents (architect, db-api, etc.), il **transmet l'intention exacte** de l'`[ORDRE]` initial **sans jamais l'élargir**. Une suggestion ne devient pas un ordre au troisième agent (Force Equals 2026). Le périmètre fichiers, le livrable et les critères restent inchangés.
+
+### (e) ACK terminal — ne jamais répondre aux acquittements
+
+Un `[ACCUSÉ]` est **TERMINAL**. Le COORDN **ne répond jamais** à un `[ACCUSÉ]` (ni le sien, ni celui d'un autre). Cela évite les boucles d'acquittement infinies (Zylos 2026 : « politeness as a liveness bug »).
+
+### (f) Rappel R23 : COORD1 vérifiera les preuves
+
+Une action **non tracée au bus** = considérée **non faite**. COORD1 vérifie sélectivement (pushes, schémas DB, sécurité en tête) — les preuves matérielles (lignes bus horodatées, commits git, artefacts fichiers, rapports ETAT-*) sont **obligatoires**. Conformité déclarée sans preuve = non-conformité.
+
+---
+
 ## MÉTHODE RSI FORMELLE (OBLIGATOIRE — 4 PHASES)
 
 ### Outil : `scripts/rsi-loop.ts`

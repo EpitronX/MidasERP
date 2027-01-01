@@ -52,8 +52,8 @@ export function calculerCashflowRunway(
     moisCouverts = tresorerieNette / chargesFixesMensuelles;
     joursCouverts = Math.max(0, Math.round(moisCouverts * 30));
   } else if (tresorerieNette >= 0) {
-    joursCouverts = Infinity;
-    moisCouverts = Infinity;
+    joursCouverts = 9999;
+    moisCouverts = 9999;
   }
   
   // Alerte

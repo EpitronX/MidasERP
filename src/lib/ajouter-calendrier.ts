@@ -27,8 +27,9 @@ export type LiensCalendrier = {
 /**
  * Formate une date AAAA-MM-JJ + HH:MM en timestamp UTC pour URLs (YYYYMMDDTHHMMSSZ)
  */
-function formaterPourURL(date: string, heure: string, _fuseau: string): string {
-  // Crée date locale puis convertit en UTC
+function formaterPourURL(date: string, heure: string, fuseauHoraire: string): string {
+  // Crée date locale puis convertit en UTC (fuseauHoraire conservé pour signature/évolution)
+  void fuseauHoraire;
   const dt = new Date(`${date}T${heure}:00`);
   if (isNaN(dt.getTime())) return '';
   return dt.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
@@ -111,8 +112,8 @@ export function genererLiensCalendrier(ev: EvenementCalendrier): LiensCalendrier
   })();
   const fuseau = ev.fuseauHoraire || 'Europe/Paris';
   
-  const debutUTC = formaterPourURL(dateDebut, heureDebut, fuseau);
-  const finUTC = formaterPourURL(dateFin, heureFin, fuseau);
+  const debutUTC = formaterPourURL(dateDebut, heureDebut);
+  const finUTC = formaterPourURL(dateFin, heureFin);
   
   const params = new URLSearchParams();
   params.set('action', 'TEMPLATE');

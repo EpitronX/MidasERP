@@ -121,9 +121,9 @@ describe('badge-habitue — statut relationnel (visites, adhésion, mécénat)',
   });
 
   describe('SEUILS — constantes exportées', () => {
-    it('fidélité: 5, 15, 30', () => {
+    it('fidélité: 5, 10, 30', () => {
       expect(SEUILS_FIDELITE.habitue).toBe(5);
-      expect(SEUILS_FIDELITE.fidele).toBe(15);
+      expect(SEUILS_FIDELITE.fidele).toBe(10);
       expect(SEUILS_FIDELITE.ambassadeur).toBe(30);
     });
 

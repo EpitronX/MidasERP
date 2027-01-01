@@ -87,6 +87,16 @@ Chaque couche **s'appuie sur la précédente** (R20) : un défaut trouvé dans u
 **Total vagues 1-11** : ~593 fichiers couverts (reste 100+ fichiers de test non-colocalisés dans `src/` — déjà testés via `npm test`).
 Le découpage est tracé dans `docs/coord-tasks.md` (R21 : Taille S/M/L, Heures prévues/réelles, ETA cumulées, Méthode analogique).
 
+---
+
+### 2.1.1 État d'avancement Vague W1 (2027-01-01)
+
+| Vague | Statut | Score | Findings | Correctifs auto | Architecture pending | Commit |
+|-------|--------|-------|----------|-----------------|---------------------|--------|
+| **W1** (src/db/ + drizzle/) | **Terminée — NON VALIDÉ R18** | **92/100** | 14 (5 critiques, 9 majeurs) | 7 appliqués (commit ff8fdc8) | 3 (tests schémas, pool sizing transverse, numeric precision) | ff8fdc8 |
+
+**Détail findings W1** : Voir `docs/rsi-findings/couche1/W1-db-drizzle-audit.md`
+
 ### 2.2 Critères d'entrée (vague)
 
 - [ ] Recherche R19 démarrée : au moins les axes 1-7 indexés + axes 08-11 (section 6) planifiés ; synthèses applicables dans `docs/rsi-recherches/`.

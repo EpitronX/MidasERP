@@ -39,8 +39,10 @@ export function size(): number {
 }
 
 /**
- * Polling avec pattern récursif setTimeout + unref() pour compatibilité Node v26.
- * Le timer est détaché (unref) pour ne pas bloquer la sortie du processus.
+ * Polling avec pattern récursif setTimeout (compatibilité Node v26).
+ * Le timer reste REFFÉ (sans unref) : c'est lui qui retient la boucle d'événements.
+ * Sans ce ref, le processus daemon standalone sort immédiatement (exit 0) faute
+ * d'objet actif — bug constaté et corrigé le 2027-01-01 (déduplication daemons).
  */
 export async function poll(intervalMs: number = 1000): Promise<void> {
   async function tick(): Promise<void> {
@@ -59,13 +61,12 @@ export async function poll(intervalMs: number = 1000): Promise<void> {
       }
     }
 
-    // Recursive setTimeout with unref for Node v26 compatibility
+    // Recursive setTimeout (timer ref → maintient le processus daemon en vie)
     await new Promise<void>((resolve) => {
-      const timer = setTimeout(() => {
+      setTimeout(() => {
         resolve();
         tick();
       }, intervalMs);
-      timer.unref();
     });
   }
 

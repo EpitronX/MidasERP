@@ -24,7 +24,7 @@ import {
   mouvements,
   utilisateurs,
 } from "@/db/schema-metier";
-import { eq, and, gte, lte, sum, sql, desc } from "drizzle-orm";
+import { eq, and, gte, lte, sum, sql, desc, inArray } from "drizzle-orm";
 import {
   calculerProrataAnnuelle,
   calculerProrataJournalier,
@@ -156,10 +156,7 @@ export async function creerEcriture(params: CreerEcritureParams): Promise<string
   const comptesExistants = await db
     .select({ id: comptesComptables.id })
     .from(comptesComptables)
-    .where(and(eq(comptesComptables.actif, true), sql`${comptesComptables.id} IN (${compteIds.map(() => "?").join(",")})`));
-
-  // Note : on ne peut pas utiliser `inArray` facilement avec le proxy db,
-  // on fait une vérification simple par existence
+    .where(and(eq(comptesComptables.actif, true), inArray(comptesComptables.id, compteIds)));
   if (comptesExistants.length !== new Set(compteIds).size) {
     const trouves = new Set(comptesExistants.map((c) => c.id));
     const manquants = compteIds.filter((id) => !trouves.has(id));

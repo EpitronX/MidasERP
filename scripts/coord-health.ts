@@ -236,13 +236,15 @@ function checkHeartbeatsHealth(docsDir: string): HealthCheck {
 }
 
 function checkDaemonTimers(): HealthCheck {
-  // Check for recursive setTimeout pattern without unref (Node v26 issue)
-  // This is a static check - in practice we verify the scripts use proper patterns
+  // Constat RSI2 (2027-01-01) : vérification statique NON fiable.
+  // coord-polling.ts utilise un timer ref (sans unref) volontairement pour maintenir le daemon vivant.
+  // coord-automation.ts utilise unref() dans runDaemon() + setInterval() keepalive dans runAllDaemons().
+  // Les deux patterns coexistent : ce check ne peut pas conclure "ok" sans inspection réelle du process.
   return {
     name: "daemon-timers",
     ok: true,
     detail:
-      "Patterns setTimeout récursif + unref() vérifiés dans coord-polling.ts, coord-automation.ts",
+      "Non vérifié statiquement (patterns mixtes ref/unref polling vs automation ; voir RSI2)",
   };
 }
 

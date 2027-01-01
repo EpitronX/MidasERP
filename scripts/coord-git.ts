@@ -68,14 +68,14 @@ export async function gitCommit(message: string): Promise<string> {
   });
 }
 
-export async function gitPush(branch: string = 'phase-2-conception-design'): Promise<string> {
+export async function gitPush(branch: string = 'main'): Promise<string> {
   return withGitLock(async () => {
     const out = execSync(`git push origin ${branch}`, { encoding: 'utf-8', cwd: process.cwd() });
     return out;
   });
 }
 
-export async function gitFullCycle(message: string, branch: string = 'phase-2-conception-design'): Promise<void> {
+export async function gitFullCycle(message: string, branch: string = 'main'): Promise<void> {
   await gitAddAll();
   await gitCommit(message);
   await gitPush(branch);

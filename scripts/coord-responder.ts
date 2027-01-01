@@ -1,5 +1,8 @@
-// coord-responder.ts — Répondeur automatique coordination
-// Projet : 
+﻿// coord-responder.ts — Répondeur automatique coordination
+// Projet : MidasERP
+
+import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 
 export interface TaskResult {
   id: string;
@@ -15,7 +18,13 @@ export function isHealthy(results: TaskResult[]): boolean {
   return results.every((r) => r.status === "ok");
 }
 
-if (require.main === module) {
-  const r = respond("demo", "ok", "Coordination  opérationnelle");
+function isMainModule(): boolean {
+  const scriptPath = process.argv[1];
+  if (!scriptPath) return false;
+  return resolve(scriptPath) === resolve(fileURLToPath(import.meta.url));
+}
+
+if (isMainModule()) {
+  const r = respond("demo", "ok", "Coordination opérationnelle");
   console.log(JSON.stringify(r));
 }

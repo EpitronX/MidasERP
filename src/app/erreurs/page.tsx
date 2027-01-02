@@ -4,6 +4,7 @@ import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { erreursApplication, utilisateurs } from "@/db/schema-metier";
 import { verifierJetonSession } from "@/lib/auth";
+import { Panel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -40,55 +41,56 @@ export default async function ErreursPage() {
 
   return (
     <main>
-      <h1>Erreurs applicatives</h1>
-      <p>
-        Réservé à l&apos;équipe MIDAS. Les 500 dernières erreurs (serveur et
-        client) remontées par ce déploiement.
-      </p>
-      <table>
-        <thead>
-          <tr>
-            <th>Horodatage</th>
-            <th>Type</th>
-            <th>Message</th>
-            <th>Route</th>
-            <th>Méthode</th>
-            <th>Utilisateur</th>
-            <th>Pile d&apos;appel</th>
-          </tr>
-        </thead>
-        <tbody>
-          {liste.length === 0 && (
+      <Panel cut title="Erreurs applicatives">
+        <p>
+          Réservé à l&apos;équipe MIDAS. Les 500 dernières erreurs (serveur et
+          client) remontées par ce déploiement.
+        </p>
+        <table>
+          <thead>
             <tr>
-              <td colSpan={7}>Aucune erreur pour le moment.</td>
+              <th>Horodatage</th>
+              <th>Type</th>
+              <th>Message</th>
+              <th>Route</th>
+              <th>Méthode</th>
+              <th>Utilisateur</th>
+              <th>Pile d&apos;appel</th>
             </tr>
-          )}
-          {liste.map((ligne) => (
-            <tr key={ligne.id}>
-              <td>{new Date(ligne.horodatage).toLocaleString("fr-FR")}</td>
-              <td>{ligne.type}</td>
-              <td>{ligne.message}</td>
-              <td>{ligne.route ?? "—"}</td>
-              <td>{ligne.methode ?? "—"}</td>
-              <td>
-                {ligne.utilisateurNom
-                  ? `${ligne.utilisateurNom} (${ligne.utilisateurEmail})`
-                  : "—"}
-              </td>
-              <td>
-                {ligne.pile ? (
-                  <details>
-                    <summary>Voir</summary>
-                    <pre>{ligne.pile}</pre>
-                  </details>
-                ) : (
-                  "—"
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {liste.length === 0 && (
+              <tr>
+                <td colSpan={7}>Aucune erreur pour le moment.</td>
+              </tr>
+            )}
+            {liste.map((ligne) => (
+              <tr key={ligne.id}>
+                <td>{new Date(ligne.horodatage).toLocaleString("fr-FR")}</td>
+                <td>{ligne.type}</td>
+                <td>{ligne.message}</td>
+                <td>{ligne.route ?? "—"}</td>
+                <td>{ligne.methode ?? "—"}</td>
+                <td>
+                  {ligne.utilisateurNom
+                    ? `${ligne.utilisateurNom} (${ligne.utilisateurEmail})`
+                    : "—"}
+                </td>
+                <td>
+                  {ligne.pile ? (
+                    <details>
+                      <summary>Voir</summary>
+                      <pre>{ligne.pile}</pre>
+                    </details>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Panel>
     </main>
   );
 }

@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { echanges, contacts } from "@/db/schema-metier";
 import { estAutorise, type Role } from "@/lib/autorisation";
 import { verifierJetonSession } from "@/lib/auth";
+import { Panel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -39,35 +40,41 @@ export default async function EchangesPage() {
 
   return (
     <main>
-      <h1>Échanges</h1>
-      {peutEcrire && <Link href="/echanges/nouveau">Nouvel échange</Link>}
-      <table>
-        <thead>
-          <tr>
-            <th>Contact</th>
-            <th>Canal</th>
-            <th>Résumé</th>
-          </tr>
-        </thead>
-        <tbody>
-          {liste.length === 0 && (
+      <Panel
+        cut
+        title="Échanges"
+        actions={
+          peutEcrire ? <Link href="/echanges/nouveau">Nouvel échange</Link> : undefined
+        }
+      >
+        <table>
+          <thead>
             <tr>
-              <td colSpan={3}>Aucun échange pour le moment.</td>
+              <th>Contact</th>
+              <th>Canal</th>
+              <th>Résumé</th>
             </tr>
-          )}
-          {liste.map((echange) => (
-            <tr key={echange.id}>
-              <td>
-                <Link href={`/echanges/${echange.id}`}>
-                  {echange.contactNom ?? "Contact supprimé"}
-                </Link>
-              </td>
-              <td>{echange.canal}</td>
-              <td>{echange.resume}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {liste.length === 0 && (
+              <tr>
+                <td colSpan={3}>Aucun échange pour le moment.</td>
+              </tr>
+            )}
+            {liste.map((echange) => (
+              <tr key={echange.id}>
+                <td>
+                  <Link href={`/echanges/${echange.id}`}>
+                    {echange.contactNom ?? "Contact supprimé"}
+                  </Link>
+                </td>
+                <td>{echange.canal}</td>
+                <td>{echange.resume}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Panel>
     </main>
   );
 }

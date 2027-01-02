@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { consentements, contacts } from "@/db/schema-metier";
 import { estAutorise, type Role } from "@/lib/autorisation";
 import { verifierJetonSession } from "@/lib/auth";
+import { Panel, StatusPill } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -46,35 +47,45 @@ export default async function ConsentementsPage() {
 
   return (
     <main>
-      <h1>Consentements</h1>
-      {peutEcrire && <Link href="/consentements/nouveau">Nouveau consentement</Link>}
-      <table>
-        <thead>
-          <tr>
-            <th>Contact</th>
-            <th>Type</th>
-            <th>Accordé</th>
-          </tr>
-        </thead>
-        <tbody>
-          {liste.length === 0 && (
+      <Panel
+        cut
+        title="Consentements"
+        actions={
+          peutEcrire ? <Link href="/consentements/nouveau">Nouveau consentement</Link> : undefined
+        }
+      >
+        <table>
+          <thead>
             <tr>
-              <td colSpan={3}>Aucun consentement pour le moment.</td>
+              <th>Contact</th>
+              <th>Type</th>
+              <th>Accordé</th>
             </tr>
-          )}
-          {liste.map((consentement) => (
-            <tr key={consentement.id}>
-              <td>
-                <Link href={`/consentements/${consentement.id}`}>
-                  {consentement.contactNom ?? "Contact supprimé"}
-                </Link>
-              </td>
-              <td>{consentement.type}</td>
-              <td>{consentement.accorde ? "Oui" : "Non"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {liste.length === 0 && (
+              <tr>
+                <td colSpan={3}>Aucun consentement pour le moment.</td>
+              </tr>
+            )}
+            {liste.map((consentement) => (
+              <tr key={consentement.id}>
+                <td>
+                  <Link href={`/consentements/${consentement.id}`}>
+                    {consentement.contactNom ?? "Contact supprimé"}
+                  </Link>
+                </td>
+                <td>{consentement.type}</td>
+                <td>
+                  <StatusPill variant={consentement.accorde ? "ok" : "bad"}>
+                    {consentement.accorde ? "Oui" : "Non"}
+                  </StatusPill>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Panel>
     </main>
   );
 }

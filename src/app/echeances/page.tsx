@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { echeances } from "@/db/schema-metier";
 import { estAutorise, type Role } from "@/lib/autorisation";
 import { verifierJetonSession } from "@/lib/auth";
+import { Panel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -30,37 +31,43 @@ export default async function EcheancesPage() {
 
   return (
     <main>
-      <h1>Échéances</h1>
-      {peutEcrire && <Link href="/echeances/nouveau">Nouvelle échéance</Link>}
-      <table>
-        <thead>
-          <tr>
-            <th>Libellé</th>
-            <th>Date</th>
-            <th>Montant</th>
-            <th>Alerte</th>
-          </tr>
-        </thead>
-        <tbody>
-          {liste.length === 0 && (
+      <Panel
+        cut
+        title="Échéances"
+        actions={
+          peutEcrire ? <Link href="/echeances/nouveau">Nouvelle échéance</Link> : undefined
+        }
+      >
+        <table>
+          <thead>
             <tr>
-              <td colSpan={4}>Aucune échéance pour le moment.</td>
+              <th>Libellé</th>
+              <th>Date</th>
+              <th>Montant</th>
+              <th>Alerte</th>
             </tr>
-          )}
-          {liste.map((echeance) => (
-            <tr key={echeance.id}>
-              <td>
-                <Link href={`/echeances/${echeance.id}`}>
-                  {echeance.libelle}
-                </Link>
-              </td>
-              <td>{echeance.dateEcheance}</td>
-              <td data-openreplay-obscured>{echeance.montant} €</td>
-              <td>{echeance.alerte ? "Oui" : "Non"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {liste.length === 0 && (
+              <tr>
+                <td colSpan={4}>Aucune échéance pour le moment.</td>
+              </tr>
+            )}
+            {liste.map((echeance) => (
+              <tr key={echeance.id}>
+                <td>
+                  <Link href={`/echeances/${echeance.id}`}>
+                    {echeance.libelle}
+                  </Link>
+                </td>
+                <td>{echeance.dateEcheance}</td>
+                <td data-openreplay-obscured>{echeance.montant} €</td>
+                <td>{echeance.alerte ? "Oui" : "Non"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Panel>
     </main>
   );
 }

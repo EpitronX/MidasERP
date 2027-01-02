@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { materiel } from "@/db/schema-metier";
 import { estAutorise, type Role } from "@/lib/autorisation";
 import { verifierJetonSession } from "@/lib/auth";
+import { Panel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -26,33 +27,39 @@ export default async function MaterielPage() {
 
   return (
     <main>
-      <h1>Matériel</h1>
-      {peutEcrire && <Link href="/materiel/nouveau">Nouveau matériel</Link>}
-      <table>
-        <thead>
-          <tr>
-            <th>Nom</th>
-            <th>État</th>
-            <th>Localisation</th>
-          </tr>
-        </thead>
-        <tbody>
-          {liste.length === 0 && (
+      <Panel
+        cut
+        title="Matériel"
+        actions={
+          peutEcrire ? <Link href="/materiel/nouveau">Nouveau matériel</Link> : undefined
+        }
+      >
+        <table>
+          <thead>
             <tr>
-              <td colSpan={3}>Aucun matériel pour le moment.</td>
+              <th>Nom</th>
+              <th>État</th>
+              <th>Localisation</th>
             </tr>
-          )}
-          {liste.map((item) => (
-            <tr key={item.id}>
-              <td>
-                <Link href={`/materiel/${item.id}`}>{item.nom}</Link>
-              </td>
-              <td>{item.etat}</td>
-              <td>{item.localisation}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {liste.length === 0 && (
+              <tr>
+                <td colSpan={3}>Aucun matériel pour le moment.</td>
+              </tr>
+            )}
+            {liste.map((item) => (
+              <tr key={item.id}>
+                <td>
+                  <Link href={`/materiel/${item.id}`}>{item.nom}</Link>
+                </td>
+                <td>{item.etat}</td>
+                <td>{item.localisation}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Panel>
     </main>
   );
 }

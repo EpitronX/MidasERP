@@ -12,6 +12,7 @@ import {
 import { estAutorise, type Role } from "@/lib/autorisation";
 import { verifierJetonSession } from "@/lib/auth";
 import { proposerCotisations, suggererDonateurs } from "@/lib/rapprochement-bancaire";
+import { Panel } from "@/components/ui";
 import ImportReleveForm from "./import-form";
 import LigneRapprochement from "./ligne-rapprochement";
 
@@ -80,37 +81,38 @@ export default async function RelevesBancairesPage() {
     <main>
       <h1>Relevés bancaires</h1>
       <ImportReleveForm />
-      <h2>Lignes importées</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Libellé</th>
-            <th>Montant</th>
-            <th>Import</th>
-            <th>Statut</th>
-            <th>Rapprochement</th>
-          </tr>
-        </thead>
-        <tbody>
-          {lignes.length === 0 && (
+      <Panel cut title="Lignes importées">
+        <table>
+          <thead>
             <tr>
-              <td colSpan={6}>Aucun relevé bancaire pour le moment.</td>
+              <th>Date</th>
+              <th>Libellé</th>
+              <th>Montant</th>
+              <th>Import</th>
+              <th>Statut</th>
+              <th>Rapprochement</th>
             </tr>
-          )}
-          {lignes.map((ligne) => (
-            <LigneRapprochement
-              key={ligne.id}
-              ligne={ligne}
-              cotisationsSuggerees={proposerCotisations(
-                Number(ligne.montant),
-                candidatsCotisations,
-              )}
-              donateursSuggeres={suggererDonateurs(ligne.libelle, listeContacts)}
-            />
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {lignes.length === 0 && (
+              <tr>
+                <td colSpan={6}>Aucun relevé bancaire pour le moment.</td>
+              </tr>
+            )}
+            {lignes.map((ligne) => (
+              <LigneRapprochement
+                key={ligne.id}
+                ligne={ligne}
+                cotisationsSuggerees={proposerCotisations(
+                  Number(ligne.montant),
+                  candidatsCotisations,
+                )}
+                donateursSuggeres={suggererDonateurs(ligne.libelle, listeContacts)}
+              />
+            ))}
+          </tbody>
+        </table>
+      </Panel>
     </main>
   );
 }

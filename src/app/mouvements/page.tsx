@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { mouvements } from "@/db/schema-metier";
 import { estAutorise, type Role } from "@/lib/autorisation";
 import { verifierJetonSession } from "@/lib/auth";
+import { Panel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -30,37 +31,43 @@ export default async function MouvementsPage() {
 
   return (
     <main>
-      <h1>Mouvements</h1>
-      {peutEcrire && <Link href="/mouvements/nouveau">Nouveau mouvement</Link>}
-      <table>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Poste</th>
-            <th>Sens</th>
-            <th>Montant</th>
-          </tr>
-        </thead>
-        <tbody>
-          {liste.length === 0 && (
+      <Panel
+        cut
+        title="Mouvements"
+        actions={
+          peutEcrire ? <Link href="/mouvements/nouveau">Nouveau mouvement</Link> : undefined
+        }
+      >
+        <table>
+          <thead>
             <tr>
-              <td colSpan={4}>Aucun mouvement pour le moment.</td>
+              <th>Date</th>
+              <th>Poste</th>
+              <th>Sens</th>
+              <th>Montant</th>
             </tr>
-          )}
-          {liste.map((mouvement) => (
-            <tr key={mouvement.id}>
-              <td>
-                <Link href={`/mouvements/${mouvement.id}`}>
-                  {mouvement.date}
-                </Link>
-              </td>
-              <td>{mouvement.poste}</td>
-              <td>{mouvement.sens}</td>
-              <td data-openreplay-obscured>{mouvement.montant} €</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {liste.length === 0 && (
+              <tr>
+                <td colSpan={4}>Aucun mouvement pour le moment.</td>
+              </tr>
+            )}
+            {liste.map((mouvement) => (
+              <tr key={mouvement.id}>
+                <td>
+                  <Link href={`/mouvements/${mouvement.id}`}>
+                    {mouvement.date}
+                  </Link>
+                </td>
+                <td>{mouvement.poste}</td>
+                <td>{mouvement.sens}</td>
+                <td data-openreplay-obscured>{mouvement.montant} €</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Panel>
     </main>
   );
 }

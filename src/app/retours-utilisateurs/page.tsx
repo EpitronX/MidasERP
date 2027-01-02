@@ -4,6 +4,7 @@ import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { demandesAmelioration, utilisateurs } from "@/db/schema-metier";
 import { verifierJetonSession } from "@/lib/auth";
+import { Panel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -44,45 +45,46 @@ export default async function RetoursUtilisateursPage() {
 
   return (
     <main>
-      <h1>Retours utilisateurs</h1>
-      <p>
-        Réservé à l&apos;équipe MIDAS. Les 500 derniers retours envoyés
-        depuis le bouton de feedback de l&apos;interface, ou reçus par
-        l&apos;API publique.
-      </p>
-      <table>
-        <thead>
-          <tr>
-            <th>Horodatage</th>
-            <th>Statut</th>
-            <th>Origine</th>
-            <th>Page</th>
-            <th>Utilisateur</th>
-            <th>Message</th>
-          </tr>
-        </thead>
-        <tbody>
-          {liste.length === 0 && (
+      <Panel cut title="Retours utilisateurs">
+        <p>
+          Réservé à l&apos;équipe MIDAS. Les 500 derniers retours envoyés
+          depuis le bouton de feedback de l&apos;interface, ou reçus par
+          l&apos;API publique.
+        </p>
+        <table>
+          <thead>
             <tr>
-              <td colSpan={6}>Aucun retour utilisateur pour le moment.</td>
+              <th>Horodatage</th>
+              <th>Statut</th>
+              <th>Origine</th>
+              <th>Page</th>
+              <th>Utilisateur</th>
+              <th>Message</th>
             </tr>
-          )}
-          {liste.map((ligne) => (
-            <tr key={ligne.id}>
-              <td>{new Date(ligne.horodatage).toLocaleString("fr-FR")}</td>
-              <td>{ligne.statut}</td>
-              <td>{ligne.origine}</td>
-              <td>{ligne.page ?? "—"}</td>
-              <td>
-                {ligne.utilisateurNom
-                  ? `${ligne.utilisateurNom} (${ligne.utilisateurRole ?? "—"})`
-                  : "—"}
-              </td>
-              <td>{ligne.description ?? ligne.titre}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {liste.length === 0 && (
+              <tr>
+                <td colSpan={6}>Aucun retour utilisateur pour le moment.</td>
+              </tr>
+            )}
+            {liste.map((ligne) => (
+              <tr key={ligne.id}>
+                <td>{new Date(ligne.horodatage).toLocaleString("fr-FR")}</td>
+                <td>{ligne.statut}</td>
+                <td>{ligne.origine}</td>
+                <td>{ligne.page ?? "—"}</td>
+                <td>
+                  {ligne.utilisateurNom
+                    ? `${ligne.utilisateurNom} (${ligne.utilisateurRole ?? "—"})`
+                    : "—"}
+                </td>
+                <td>{ligne.description ?? ligne.titre}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Panel>
     </main>
   );
 }

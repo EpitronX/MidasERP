@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { echeances } from "@/db/schema-metier";
 import EcheanceForm from "../echeance-form";
+import RepartitionForm from "./repartition-form";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,10 @@ export default async function EcheanceDetailPage({
     <main>
       <h1>{echeance.libelle}</h1>
       <EcheanceForm echeance={echeance} />
+      <RepartitionForm
+        echeanceId={echeance.id}
+        montantEcheance={Number(echeance.montant ?? 0)}
+      />
     </main>
   );
 }

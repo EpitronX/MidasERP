@@ -47,7 +47,7 @@ export async function POST(
     .where(eq(billets.id, id))
     .returning();
 
-  let vagueLiberation: { id: string; nom: string; jeton: string }[] = [];
+  const vagueLiberation: { id: string; nom: string; jeton: string }[] = [];
 
   if (
     evenement &&

@@ -38,8 +38,6 @@ jobs:
 
     env:
       DATABASE_URL: postgres://midaserp:dryrun-ci-password@localhost:5432/midaserp_dryrun
-      # NODE_ENV=production évite les logs de dev inutiles dans la CI
-      NODE_ENV: production
 
     steps:
       - name: Checkout du code

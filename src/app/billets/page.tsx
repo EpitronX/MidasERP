@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
@@ -6,6 +6,8 @@ import { db } from "@/db";
 import { billets, evenements, contacts } from "@/db/schema-metier";
 import { estAutorise, type Role } from "@/lib/autorisation";
 import { verifierJetonSession } from "@/lib/auth";
+import { Button, Panel } from "@/components/ui";
+import styles from "./billets.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -38,36 +40,47 @@ export default async function BilletsPage() {
   return (
     <main>
       <h1>Billets</h1>
-      <Link href="/billets/nouveau">Nouveau billet</Link>
-      <table>
-        <thead>
-          <tr>
-            <th>Événement</th>
-            <th>Contact</th>
-            <th>Prix</th>
-            <th>Source</th>
-          </tr>
-        </thead>
-        <tbody>
-          {liste.map((billet) => (
-            <tr key={billet.id}>
-              <td>
-                <Link href={`/billets/${billet.id}`}>
-                  {billet.evenementNom ?? "Événement supprimé"}
-                </Link>
-              </td>
-              <td>{billet.contactNom ?? "—"}</td>
-              <td data-openreplay-obscured>{billet.prix} €</td>
-              <td>{billet.source}</td>
-            </tr>
-          ))}
-          {liste.length === 0 && (
-            <tr>
-              <td colSpan={4}>Aucun billet pour le moment.</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+      <Panel
+        cut
+        title="Liste des billets"
+        actions={
+          <Button href="/billets/nouveau" variant="primary" size="sm">
+            Nouveau billet
+          </Button>
+        }
+      >
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th>Événement</th>
+                <th>Contact</th>
+                <th>Prix</th>
+                <th>Source</th>
+              </tr>
+            </thead>
+            <tbody>
+              {liste.map((billet) => (
+                <tr key={billet.id}>
+                  <td>
+                    <Link href={`/billets/${billet.id}`} className={styles.rowLink}>
+                      {billet.evenementNom ?? "Événement supprimé"}
+                    </Link>
+                  </td>
+                  <td>{billet.contactNom ?? "—"}</td>
+                  <td data-openreplay-obscured>{billet.prix} €</td>
+                  <td>{billet.source}</td>
+                </tr>
+              ))}
+              {liste.length === 0 && (
+                <tr>
+                  <td colSpan={4} className={styles.empty}>Aucun billet pour le moment.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
     </main>
   );
 }

@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
@@ -11,8 +11,38 @@ import {
   classeBadgeDiffusion,
   LIBELLES_ETAT_DIFFUSION,
 } from "@/lib/diffusion";
+import { Button, Panel, StatusPill } from "@/components/ui";
+import styles from "./evenements.module.css";
 
 export const dynamic = "force-dynamic";
+
+function varianteStatutEvenement(
+  statut: string,
+): "confirme" | "attente" | "annule" {
+  switch (statut) {
+    case "confirme":
+      return "confirme";
+    case "annule":
+      return "annule";
+    case "prevu":
+      return "attente";
+    default:
+      return "attente";
+  }
+}
+
+function libelleStatutEvenement(statut: string): string {
+  switch (statut) {
+    case "prevu":
+      return "Prévu";
+    case "confirme":
+      return "Confirmé";
+    case "annule":
+      return "Annulé";
+    default:
+      return statut;
+  }
+}
 
 export default async function EvenementsPage({
   searchParams,
@@ -78,65 +108,88 @@ export default async function EvenementsPage({
   return (
     <main>
       <h1>Événements</h1>
-      <Link href="/evenements/nouveau">Nouvel événement</Link>
-      {" · "}
-      <Link href={hrefFiltres(!afficherArchives, voirRetardsSeulement, currentSearchParams)}>
-        {afficherArchives
-          ? "Masquer les événements archivés"
-          : "Voir aussi les événements archivés"}
-      </Link>
-      {" · "}
-      <Link href={hrefFiltres(afficherArchives, !voirRetardsSeulement, currentSearchParams)}>
-        {voirRetardsSeulement
-          ? "Voir tous les événements"
-          : "Voir les retards de diffusion"}
-      </Link>
-      <table>
-        <thead>
-          <tr>
-            <th>Nom</th>
-            <th>Date</th>
-            <th>Statut</th>
-            <th>Diffusion</th>
-          </tr>
-        </thead>
-        <tbody>
-          {listeAffichee.length === 0 && (
-            <tr>
-              <td colSpan={4}>{messageVide}</td>
-            </tr>
-          )}
-          {listeAffichee.map((evenement) => {
-            const avancement = avancements[evenement.id];
-            return (
-              <tr key={evenement.id}>
-                <td>
-                  <Link href={`/evenements/${evenement.id}`}>
-                    {evenement.nom}
-                  </Link>
-                </td>
-                <td>{evenement.date}</td>
-                <td>{evenement.statut}</td>
-                <td>
-                  {evenement.communicationForcee ? (
-                    "N/A"
-                  ) : avancement ? (
-                    <Link
-                      href={`/evenements/${evenement.id}`}
-                      className={classeBadgeDiffusion(avancement.etat)}
-                      title={LIBELLES_ETAT_DIFFUSION[avancement.etat]}
-                    >
-                      {avancement.avancement}
-                    </Link>
-                  ) : (
-                    "—"
-                  )}
-                </td>
+      <Panel
+        cut
+        title="Liste des événements"
+        actions={
+          <Button href="/evenements/nouveau" variant="primary" size="sm">
+            Nouvel événement
+          </Button>
+        }
+      >
+        <div className={styles.toolbar}>
+          <Button
+            href={hrefFiltres(!afficherArchives, voirRetardsSeulement, currentSearchParams)}
+            variant="ghost"
+            size="sm"
+          >
+            {afficherArchives
+              ? "Masquer les événements archivés"
+              : "Voir aussi les événements archivés"}
+          </Button>
+          <Button
+            href={hrefFiltres(afficherArchives, !voirRetardsSeulement, currentSearchParams)}
+            variant="ghost"
+            size="sm"
+          >
+            {voirRetardsSeulement
+              ? "Voir tous les événements"
+              : "Voir les retards de diffusion"}
+          </Button>
+        </div>
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th>Nom</th>
+                <th>Date</th>
+                <th>Statut</th>
+                <th>Diffusion</th>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            </thead>
+            <tbody>
+              {listeAffichee.length === 0 && (
+                <tr>
+                  <td colSpan={4} className={styles.empty}>{messageVide}</td>
+                </tr>
+              )}
+              {listeAffichee.map((evenement) => {
+                const avancement = avancements[evenement.id];
+                return (
+                  <tr key={evenement.id}>
+                    <td>
+                      <Link href={`/evenements/${evenement.id}`} className={styles.rowLink}>
+                        {evenement.nom}
+                      </Link>
+                    </td>
+                    <td>{evenement.date}</td>
+                    <td>
+                      <StatusPill variant={varianteStatutEvenement(evenement.statut)}>
+                        {libelleStatutEvenement(evenement.statut)}
+                      </StatusPill>
+                    </td>
+                    <td>
+                      {evenement.communicationForcee ? (
+                        "N/A"
+                      ) : avancement ? (
+                        <Link
+                          href={`/evenements/${evenement.id}`}
+                          className={classeBadgeDiffusion(avancement.etat)}
+                          title={LIBELLES_ETAT_DIFFUSION[avancement.etat]}
+                        >
+                          {avancement.avancement}
+                        </Link>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
     </main>
   );
 }

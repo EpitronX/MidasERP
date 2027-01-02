@@ -100,6 +100,20 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
   },
 ];
 
+// V-MAQ-9 : top-bar d'onglets (transposition sobre maquette, préférence COORD1).
+// Onglets = représentants réels de SECTIONS (pas d'onglets fictifs maquette).
+// Chaque onglet pointe vers une page réelle existante ; gating identique à la nav
+// (estAutorise sur la même table). Le rail latéral maquette n'est PAS retenu :
+// il entrerait en conflit avec la nav existante (35 modules) et le mobile <details>.
+const ONGLETS_SECTIONS: { href: string; libelle: string; table: string }[] = [
+  { href: "/pilotage", libelle: "Tableau de bord", table: "tableauBord" },
+  { href: "/evenements", libelle: "Événements", table: "evenements" },
+  { href: "/billets", libelle: "Billets", table: "billets" },
+  { href: "/comptabilite", libelle: "Comptabilité", table: "ecrituresComptables" },
+  { href: "/pages-publiques", libelle: "Pages publiques", table: "pagesPubliques" },
+  { href: "/utilisateurs", libelle: "Utilisateurs", table: "utilisateurs" },
+];
+
 // Même droit ("tickets"), deux destinations selon le déploiement : /support
 // (conteneur client, CLIENT_ID défini) pour ouvrir/suivre ses propres
 // tickets, /sav (registre central, CLIENT_ID absent) pour la vue tous
@@ -217,6 +231,14 @@ export default async function BarreNavigation({ role }: { role: string }) {
           ...(peutVoirModulesActifs ? [SECTION_MODULES_ACTIFS] : []),
         ];
 
+  // V-MAQ-9 : onglets de sections (top-bar). Gating identique à la nav.
+  const onglets =
+    role === "artiste"
+      ? SECTIONS_ARTISTE
+      : ONGLETS_SECTIONS.filter((section) =>
+          estAutorise(role as Role, section.table, "lecture"),
+        );
+
   const itemsPalette: ItemPaletteCommande[] = [
     ...sections.map(({ href, libelle }) => ({ href, libelle })),
     ...(peutScannerBillets
@@ -291,6 +313,25 @@ export default async function BarreNavigation({ role }: { role: string }) {
           </ul>
         </details>
       </nav>
+      {onglets.length > 0 && (
+        <nav className={styles.barreOnglets} aria-label="Sections">
+          <ul className={styles.listeOnglets}>
+            {onglets.map((onglet) => (
+              <li key={onglet.href}>
+                <Link
+                  href={onglet.href}
+                  className={`cut-xs ${styles.onglet}`}
+                  aria-current={
+                    estLienActif(cheminCourant, onglet.href) ? "page" : undefined
+                  }
+                >
+                  {onglet.libelle}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
       <PaletteCommande items={itemsPalette} />
     </>
   );

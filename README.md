@@ -549,6 +549,61 @@ applicatif, donc aucun risque d'oubli de filtre entre clients.
 `scripts/arreter-client.sh nomduclient` arrête un client (la base est
 conservée dans son volume Docker, pas supprimée).
 
+## Scaling horizontal et haute disponibilité (pour un même client)
+
+Le scaling horizontal vise plusieurs répliques de l'application **pour un
+même client**, jamais la mutualisation d'une base ou d'un stockage entre
+clients (contraire à l'isolation physique ci-dessus). Chaque client garde
+son propre Postgres, son propre MinIO et, si utilisé, son propre Redis,
+tous internes à son projet Docker Compose (`client-nomduclient`), jamais
+exposés au reverse-proxy ni partagés avec un autre client.
+
+Ce qui rend plusieurs répliques possibles, déjà en place :
+
+- **Sessions déjà sans état serveur** (`src/lib/auth.ts`) : jeton HMAC
+  signé, rien à synchroniser entre répliques.
+- **Compteur anti-bruteforce partagé sur Postgres**
+  (`src/lib/limiteur.ts`, table `rate_limit_counters`, fail-open).
+- **GED sur MinIO/S3** (`src/lib/documents-stockage.ts`) plutôt que sur le
+  disque du conteneur (avec repli sur le volume local si `MINIO_ENDPOINT`
+  est absent) : n'importe quelle réplique peut servir n'importe quel
+  document.
+- **Cache Redis pour la page vitrine publique à fort trafic**
+  (`src/lib/cache-redis.ts`, 30 s par page) : best-effort, une panne Redis
+  ne bloque jamais l'affichage, juste son cache.
+- **Webhook de signature électronique (Universign) découplé dans un
+  worker** (`src/lib/file-attente.ts`, `src/scripts/worker.ts`, service
+  `worker`), piloté par pg-boss sur le Postgres déjà présent (pas de
+  nouvelle dépendance d'infra pour la file) : le téléchargement du PDF
+  signé et son enregistrement se font hors de la requête HTTP entrante,
+  scalables indépendamment du serveur web.
+
+Photos de pages publiques (`uploads_data`), binaires WASM des modules du
+store (`wasm_modules_data`) et pièces jointes du chatter (`chatter_data`)
+restent sur des volumes Docker locaux : à migrer vers MinIO/S3 si le
+multi-répliques devient nécessaire pour ces usages précis (pas demandé à
+ce jour).
+
+Pour démarrer plusieurs répliques du serveur web d'un client existant :
+
+```bash
+docker compose -p client-nomduclient \
+  -f docker-compose.yml -f docker-compose.prod.yml \
+  up -d --scale app=3
+```
+
+Traefik répartit déjà le trafic entre toutes les répliques du service `app`
+qui partagent le même label de routage (découverte automatique par les
+labels Docker, voir `infra/README.md`) ; aucune session collante
+("sticky session") n'est nécessaire puisque rien n'est gardé en mémoire
+d'une requête à l'autre. Le service `worker` peut être scalé séparément
+(`--scale worker=2`) si le volume de tâches différées le justifie un jour,
+sans toucher au nombre de répliques web.
+
+Resterait, hors du périmètre de ce chantier : une haute disponibilité de
+Postgres lui-même (réplication physique), hors de portée d'un conteneur
+unique par client.
+
 ## Observabilité
 
 Suivi des erreurs applicatives et des lenteurs API, en plus du suivi

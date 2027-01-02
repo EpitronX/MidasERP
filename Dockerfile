@@ -61,6 +61,16 @@ RUN { \
   } > /etc/crontabs/root
 CMD ["crond", "-f", "-l", "2"]
 
+FROM node:22-alpine AS worker
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json tsconfig.json ./
+COPY src ./src
+# Traite les tâches publiées via pg-boss (webhooks lourds, et à terme
+# génération de PDF / e-mails en masse), dans un conteneur à part du
+# serveur web : scalable indépendamment de lui (cf. docker-compose.yml).
+CMD ["npx", "tsx", "src/scripts/worker.ts"]
+
 FROM node:22-alpine AS sauvegarde
 WORKDIR /app
 # postgresql17-client : même version majeure que l'image postgres:17-alpine

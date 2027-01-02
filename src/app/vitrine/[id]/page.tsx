@@ -8,8 +8,16 @@ import PiedPageLegal from "@/components/pied-page-legal";
 import { estExpiree } from "@/lib/expiration-pages";
 import { langueValide } from "@/lib/traduction";
 import SelecteurLangue from "@/components/selecteur-langue";
+import { avecCache } from "@/lib/cache-redis";
 
 export const dynamic = "force-dynamic";
+
+// Page vitrine publique, visitée sans session par n'importe qui : forte
+// variation de trafic (pic autour d'un événement). Mise en cache 30 s par
+// id+langue plutôt qu'invalidation explicite à chaque écriture : un délai
+// de 30 s avant qu'une modification apparaisse est acceptable ici, pour une
+// implémentation bien plus simple.
+const CACHE_TTL_SECONDES = 30;
 
 export default async function VitrinePageDetail({
   params,
@@ -21,40 +29,57 @@ export default async function VitrinePageDetail({
   const { id } = await params;
   const langue = langueValide((await searchParams).lang);
 
-  const [page] = await db
-    .select()
-    .from(pagesPubliques)
-    .where(and(eq(pagesPubliques.id, id), eq(pagesPubliques.publie, true)))
-    .limit(1);
+  const donnees = await avecCache(
+    `vitrine:page:${id}:${langue ?? "defaut"}`,
+    CACHE_TTL_SECONDES,
+    async () => {
+      const [page] = await db
+        .select()
+        .from(pagesPubliques)
+        .where(and(eq(pagesPubliques.id, id), eq(pagesPubliques.publie, true)))
+        .limit(1);
 
-  if (!page || estExpiree(page.expireLe)) {
+      if (!page || estExpiree(page.expireLe)) {
+        return null;
+      }
+
+      const traduction = langue
+        ? (
+            await db
+              .select({ titre: pagesPubliquesTraductions.titre, contenu: pagesPubliquesTraductions.contenu })
+              .from(pagesPubliquesTraductions)
+              .where(
+                and(
+                  eq(pagesPubliquesTraductions.pagePubliqueId, page.id),
+                  eq(pagesPubliquesTraductions.langue, langue),
+                ),
+              )
+              .limit(1)
+          )[0]
+        : undefined;
+
+      return {
+        id: page.id,
+        titre: traduction?.titre ?? page.titre,
+        contenu: traduction?.contenu ?? page.contenu,
+        date: page.date,
+        photoUrls: page.photoUrls,
+      };
+    },
+  );
+
+  if (!donnees) {
     notFound();
   }
 
-  const traduction = langue
-    ? (
-        await db
-          .select({ titre: pagesPubliquesTraductions.titre, contenu: pagesPubliquesTraductions.contenu })
-          .from(pagesPubliquesTraductions)
-          .where(
-            and(
-              eq(pagesPubliquesTraductions.pagePubliqueId, page.id),
-              eq(pagesPubliquesTraductions.langue, langue),
-            ),
-          )
-          .limit(1)
-      )[0]
-    : undefined;
-
-  const titre = traduction?.titre ?? page.titre;
-  const contenu = traduction?.contenu ?? page.contenu;
-  const photos = page.photoUrls?.split("\n").filter(Boolean) ?? [];
+  const { titre, contenu } = donnees;
+  const photos = donnees.photoUrls?.split("\n").filter(Boolean) ?? [];
 
   return (
     <main>
       <h1>{titre}</h1>
-      <SelecteurLangue cheminBase={`/vitrine/${page.id}`} langueActuelle={langue} />
-      {page.date && <p>{page.date}</p>}
+      <SelecteurLangue cheminBase={`/vitrine/${donnees.id}`} langueActuelle={langue} />
+      {donnees.date && <p>{donnees.date}</p>}
       {photos.map((url) => (
         // Photos de pages publiques : URL externe fournie par le client,
         // validée (http/https) à l'enregistrement, pas d'image Next/distante

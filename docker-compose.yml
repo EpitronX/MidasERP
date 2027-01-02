@@ -46,6 +46,21 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # Cache des pages publiques à fort trafic (src/lib/cache-redis.ts) :
+  # scaling horizontal, un conteneur par client comme le reste de l'infra.
+  # Le compteur anti-bruteforce reste sur Postgres (src/lib/limiteur.ts,
+  # T-024), pas de raison de le faire dépendre de Redis en plus.
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
   app:
     build:
       context: .
@@ -67,6 +82,7 @@ services:
     environment:
       DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir .env.example)}@db:5432/midaserp
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET doit être défini (voir .env.example)}
+      REDIS_URL: redis://redis:6379
       # Feature flags (Unleash, voir infra/docker-compose.yml) : absent =
       # toutes les fonctionnalités à bascule restent désactivées (cf.
       # src/lib/feature-flags.ts). En production, surchargé par
@@ -125,6 +141,34 @@ services:
         condition: service_completed_successfully
       minio:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Traitements lourds publiés via pg-boss (webhook Universign à ce jour,
+  # voir src/lib/file-attente.ts) : conteneur à part du serveur web,
+  # scalable indépendamment de lui.
+  worker:
+    build:
+      context: .
+      target: worker
+    environment:
+      DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir .env.example)}@db:5432/midaserp
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-minio}
+      MINIO_PORT: ${MINIO_PORT:-9000}
+      MINIO_USE_SSL: ${MINIO_USE_SSL:-false}
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-midaserp}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-}
+      MINIO_BUCKET_DOCUMENTS: ${MINIO_BUCKET_DOCUMENTS:-documents}
+      UNIVERSIGN_API_KEY: ${UNIVERSIGN_API_KEY:-}
+      UNIVERSIGN_API_URL: ${UNIVERSIGN_API_URL:-}
+    volumes:
+      - documents_data:/app/stockage/documents
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      minio:
+        condition: service_healthy
     restart: unless-stopped
 
   cron:
@@ -176,3 +220,4 @@ volumes:
   documents_data:
   chatter_data:
   minio_data:
+  redis_data:

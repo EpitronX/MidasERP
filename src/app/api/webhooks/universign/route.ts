@@ -1,15 +1,10 @@
-import { randomUUID } from "crypto";
 import { eq } from "drizzle-orm";
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { documents } from "@/db/schema-metier";
-import { ecrireDocument, supprimerDocument } from "@/lib/documents-stockage";
 import { enregistrerEchec, estLimite } from "@/lib/limiteur";
-import {
-  obtenirStatutTransaction,
-  telechargerDocumentSigne,
-} from "@/lib/universign";
+import { publier, TACHES } from "@/lib/file-attente";
 import { verifierWebhookUniversign } from "@/lib/universign-webhook";
 
 const webhookUniversignSchema = z.object({
@@ -120,71 +115,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ received: true });
   }
 
-  // Les deux appels vers le prestataire peuvent échouer avec un message
-  // d'erreur contenant le corps de sa réponse (cf. universign.ts) : on le
-  // absorbe ici et on répond un 502 générique, sans jamais rétropropager
-  // error.message du prestataire.
-  let transaction: Awaited<ReturnType<typeof obtenirStatutTransaction>>;
-  try {
-    transaction = await obtenirStatutTransaction(transactionId);
-  } catch {
-    return NextResponse.json(
-      { error: "Statut de transaction indisponible" },
-      { status: 502 },
-    );
-  }
-  if (!transaction.documentId) {
-    return NextResponse.json(
-      { error: "Document introuvable sur la transaction" },
-      { status: 502 },
-    );
-  }
-
-  let fichierSigne: Buffer;
-  try {
-    fichierSigne = await telechargerDocumentSigne(
-      transactionId,
-      transaction.documentId,
-    );
-  } catch {
-    return NextResponse.json(
-      { error: "Téléchargement du document signé indisponible" },
-      { status: 502 },
-    );
-  }
-
-  const nomFichier = `${randomUUID()}.pdf`;
-  await ecrireDocument(nomFichier, fichierSigne);
-
-  // Le fichier signé est déjà sur disque à ce stade : si la mise à jour de
-  // la ligne échoue, on supprime le fichier orphelin plutôt que de laisser
-  // une incohérence (la ligne continue de pointer vers l'ancien fichier,
-  // Universign re-livrera cet événement tant qu'il n'est pas traité).
-  try {
-    await db
-      .update(documents)
-      .set({
-        cheminFichier: nomFichier,
-        typeMime: "application/pdf",
-        tailleOctets: fichierSigne.byteLength,
-        statutSignature: "signe",
-        // Référence informative uniquement : cheminFichier ci-dessus reste
-        // la seule source de vérité servie par GET /api/documents/[id]/fichier.
-        signatureFichierUrl: `${
-          process.env.UNIVERSIGN_API_URL || "https://api.universign.com/v1"
-        }/archives/${transactionId}/documents/${transaction.documentId}/download`,
-        misAJourLe: new Date(),
-      })
-      .where(eq(documents.id, document.id));
-  } catch {
-    await supprimerDocument(nomFichier);
-    // Jamais de throw : on répond un JSON 500 conforme (cf. convention
-    // { error }) après avoir retiré le fichier orphelin.
-    return NextResponse.json(
-      { error: "Enregistrement du document signé impossible" },
-      { status: 500 },
-    );
-  }
+  // Le reste (statut de la transaction, téléchargement du PDF signé,
+  // écriture et mise à jour de la ligne) se fait dans le worker pg-boss
+  // (src/lib/traiter-webhook-universign.ts) : trop lent pour la requête
+  // HTTP entrante, et les reprises en cas d'échec sont gérées par pg-boss
+  // plutôt que par la re-livraison Universign.
+  await publier(TACHES.TRAITER_WEBHOOK_UNIVERSIGN, { transactionId });
 
   return NextResponse.json({ received: true });
 }

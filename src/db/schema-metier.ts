@@ -177,6 +177,12 @@ export const echeances = pgTable("echeances", {
   montant: numeric("montant"),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  // Compte bancaire sur lequel ce prélèvement sort, pour la vigie de
+  // liquidité (src/lib/vigie-liquidite.ts). NULL = non rattaché, l'échéance
+  // reste suivie normalement mais hors du calcul de vigie.
+  compteBancaireId: uuid("compte_bancaire_id").references(
+    () => comptesBancaires.id,
+  ),
 });
 
 export const financements = pgTable("financements", {
@@ -524,4 +530,172 @@ export const preferencesNotifications = pgTable("preferences_notifications", {
     .references(() => utilisateurs.id),
   financier: boolean("financier").notNull().default(true),
   billetterie: boolean("billetterie").notNull().default(true),
+});
+
+// --- Protocole de continuité & contact de confiance (accès d'urgence) ----
+//
+// Demande de MAJ v2 (27/12/2026). Un titulaire (administrateur) désigne un
+// ou plusieurs tiers de confiance, chacun avec son propre délai de carence.
+// Le tiers doit déjà avoir un compte utilisateurs (traçabilité, connexion
+// propre), quel que soit son rôle habituel.
+export const contactsConfiance = pgTable("contacts_confiance", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  titulaireId: uuid("titulaire_id")
+    .notNull()
+    .references(() => utilisateurs.id),
+  contactUtilisateurId: uuid("contact_utilisateur_id")
+    .notNull()
+    .references(() => utilisateurs.id),
+  delaiCarenceHeures: integer("delai_carence_heures").notNull().default(72),
+  actif: boolean("actif").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const statutAccesUrgenceEnum = pgEnum("statut_acces_urgence", [
+  "en_attente",
+  "opposee",
+  "active",
+  "revoquee",
+  "expiree",
+]);
+
+// Une demande d'accès d'urgence déclenchée par un tiers de confiance. Sans
+// opposition du titulaire avant expireCarenceLe, le script planifié
+// (src/scripts/traiter-acces-urgence.ts) bascule le statut en "active" : le
+// contact obtient alors, via accesUrgenceActifPour (src/lib/autorisation.ts),
+// les droits du rôle roleDelegue (choix D1 : rôle trésorier temporaire,
+// mappé sur le rôle existant "gestionnaire"), jusqu'à finLe ou une
+// révocation explicite par le titulaire.
+export const demandesAccesUrgence = pgTable("demandes_acces_urgence", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  contactConfianceId: uuid("contact_confiance_id")
+    .notNull()
+    .references(() => contactsConfiance.id),
+  statut: statutAccesUrgenceEnum("statut").notNull().default("en_attente"),
+  declencheeLe: timestamp("declenchee_le").notNull().defaultNow(),
+  // Copié depuis contactsConfiance au déclenchement : une modification du
+  // délai par le titulaire après coup n'affecte jamais une demande déjà en
+  // cours.
+  delaiCarenceHeures: integer("delai_carence_heures").notNull(),
+  expireCarenceLe: timestamp("expire_carence_le").notNull(),
+  opposeeLe: timestamp("opposee_le"),
+  activeeLe: timestamp("activee_le"),
+  // 30 jours après activeeLe : l'accès délégué ne reste jamais ouvert
+  // indéfiniment sans nouvelle décision du titulaire.
+  finLe: timestamp("fin_le"),
+  revoqueeLe: timestamp("revoquee_le"),
+  roleDelegue: roleEnum("role_delegue").notNull().default("gestionnaire"),
+});
+
+// --- Mode borne / kiosque tactile verrouillé -----------------------------
+//
+// Une borne par tablette d'accueil (choix D2 : PIN par appareil, révocable
+// individuellement en cas de perte ou de vol). pinHash suit le même
+// mécanisme que motDePasseHash (src/lib/auth.ts), jamais stocké en clair.
+export const bornesKiosque = pgTable("bornes_kiosque", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nom: text("nom").notNull(),
+  pinHash: text("pin_hash").notNull(),
+  autoriseAdhesion: boolean("autorise_adhesion").notNull().default(true),
+  autoriseEmargement: boolean("autorise_emargement").notNull().default(true),
+  autoriseBilletterie: boolean("autorise_billetterie").notNull().default(true),
+  actif: boolean("actif").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// --- Conformité B2C, médiation de la consommation & rétractation --------
+
+export const typeReglementConsommateurEnum = pgEnum(
+  "type_reglement_consommateur",
+  ["billet_en_ligne", "cotisation_en_ligne", "autre_vente_a_distance"],
+);
+
+export const statutRetractationEnum = pgEnum("statut_retractation", [
+  "en_cours",
+  "exercee",
+  "expiree",
+]);
+
+// Un règlement B2C conclu à distance (choix D3 : seules les ventes à
+// distance sont concernées par le droit de rétractation légal, jamais une
+// vente sur place). accepteExecutionImmediate correspond à la case art.
+// L221-28 du code de la consommation : si cochée par le client au moment de
+// l'achat, il renonce expressément à son droit de rétractation pour profiter
+// immédiatement de la prestation (ex. billet pour un événement très proche).
+export const reglementsConsommateurs = pgTable("reglements_consommateurs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  type: typeReglementConsommateurEnum("type").notNull(),
+  contactId: uuid("contact_id").references(() => contacts.id),
+  // Identifiant de la ligne d'origine (billet, cotisation...), sans clé
+  // étrangère stricte : la table d'origine dépend de `type`.
+  referenceId: uuid("reference_id"),
+  montant: numeric("montant").notNull(),
+  dateVente: timestamp("date_vente").notNull().defaultNow(),
+  accepteExecutionImmediate: boolean("accepte_execution_immediate")
+    .notNull()
+    .default(false),
+  // NULL quand accepteExecutionImmediate = true (pas de droit à suivre).
+  delaiRetractationExpireLe: date("delai_retractation_expire_le"),
+  statutRetractation: statutRetractationEnum("statut_retractation"),
+  dateExerciceRetractation: date("date_exercice_retractation"),
+  motifRetractation: text("motif_retractation"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Coordonnées du médiateur de la consommation, à mentionner obligatoirement
+// sur les devis/factures adressés à des particuliers (une seule ligne,
+// paramétrée par l'administrateur, même logique que vitrineInformations).
+export const parametresMediation = pgTable("parametres_mediation", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nomMediateur: text("nom_mediateur").notNull().default(""),
+  adresseMediateur: text("adresse_mediateur"),
+  siteUrlMediateur: text("site_url_mediateur"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+// --- Vigie de liquidité multi-comptes ------------------------------------
+
+export const comptesBancaires = pgTable("comptes_bancaires", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nom: text("nom").notNull(),
+  // Jamais l'IBAN complet : seuls les 4 derniers caractères, pour
+  // l'identification visuelle (ex. "FR76 •••• 4321").
+  ibanMasque: text("iban_masque"),
+  // Compte depuis lequel la vigie suggère un virement en cas de risque de
+  // découvert sur un autre compte (un seul à la fois recommandé, non
+  // imposé en base).
+  estCompteReserve: boolean("est_compte_reserve").notNull().default(false),
+  actif: boolean("actif").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Relevé de solde saisi manuellement (choix D4 : pas de connexion bancaire
+// automatique, aucune intégration de ce type n'existant encore dans le
+// code). Un compte peut en avoir plusieurs dans le temps : la vigie
+// (src/lib/vigie-liquidite.ts) retient toujours le plus récent par compte.
+export const soldesComptesBancaires = pgTable("soldes_comptes_bancaires", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  compteId: uuid("compte_id")
+    .notNull()
+    .references(() => comptesBancaires.id),
+  date: date("date").notNull(),
+  solde: numeric("solde").notNull(),
+  saisiParId: uuid("saisi_par_id").references(() => utilisateurs.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// --- Accessibilité sensorielle (dyslexie, daltonisme) --------------------
+//
+// Une ligne par utilisateur, créée à la demande (même logique que
+// preferencesNotifications ci-dessus). policeDyslexie active la police
+// OpenDyslexic et un espacement accru (choix D5 : police embarquée dans le
+// repo, voir public/fonts/opendyslexic). paletteDaltonisme associe
+// systématiquement formes et icônes distinctes aux codes couleurs, en plus
+// d'une palette adaptée.
+export const preferencesAffichage = pgTable("preferences_affichage", {
+  utilisateurId: uuid("utilisateur_id")
+    .primaryKey()
+    .references(() => utilisateurs.id),
+  policeDyslexie: boolean("police_dyslexie").notNull().default(false),
+  paletteDaltonisme: boolean("palette_daltonisme").notNull().default(false),
 });

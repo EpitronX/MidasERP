@@ -54,6 +54,39 @@ describe("droits par rôle", () => {
       false,
     );
   });
+
+  it("le protocole de continuité est réservé au titulaire (administrateur)", () => {
+    expect(estAutorise("administrateur", "contactsConfiance", "ecriture")).toBe(
+      true,
+    );
+    expect(estAutorise("gestionnaire", "contactsConfiance", "lecture")).toBe(
+      false,
+    );
+    expect(estAutorise("administrateur", "demandesAccesUrgence", "lecture")).toBe(
+      true,
+    );
+  });
+
+  it("les bornes kiosque sont réservées à l'administrateur", () => {
+    expect(estAutorise("administrateur", "bornesKiosque", "ecriture")).toBe(true);
+    expect(estAutorise("gestionnaire", "bornesKiosque", "lecture")).toBe(false);
+  });
+
+  it("la conformité B2C suit le même périmètre que les paiements", () => {
+    expect(estAutorise("gestionnaire", "reglementsConsommateurs", "ecriture")).toBe(
+      true,
+    );
+    expect(estAutorise("pilotage", "reglementsConsommateurs", "lecture")).toBe(
+      true,
+    );
+    expect(estAutorise("mc", "reglementsConsommateurs", "lecture")).toBe(false);
+  });
+
+  it("les comptes bancaires suivent le même périmètre que les mouvements", () => {
+    expect(estAutorise("gestionnaire", "comptesBancaires", "ecriture")).toBe(true);
+    expect(estAutorise("pilotage", "comptesBancaires", "lecture")).toBe(true);
+    expect(estAutorise("mc", "comptesBancaires", "lecture")).toBe(false);
+  });
 });
 
 describe("droits par scope (API publique)", () => {

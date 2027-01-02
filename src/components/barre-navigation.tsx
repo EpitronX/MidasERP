@@ -14,6 +14,16 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
   { href: "/export-fec", libelle: "Export FEC", table: "mouvements" },
   { href: "/echeances", libelle: "Échéances", table: "echeances" },
   { href: "/financements", libelle: "Financements", table: "financements" },
+  {
+    href: "/comptes-bancaires",
+    libelle: "Comptes bancaires",
+    table: "comptesBancaires",
+  },
+  {
+    href: "/vigie-liquidite",
+    libelle: "Vigie de liquidité",
+    table: "comptesBancaires",
+  },
   { href: "/adherents", libelle: "Adhérents", table: "adherents" },
   { href: "/cotisations", libelle: "Cotisations", table: "cotisations" },
   { href: "/budget", libelle: "Budget", table: "budget" },
@@ -21,6 +31,21 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
   { href: "/echanges", libelle: "Échanges", table: "echanges" },
   { href: "/consentements", libelle: "Consentements", table: "consentements" },
   { href: "/utilisateurs", libelle: "Utilisateurs", table: "utilisateurs" },
+  {
+    href: "/contacts-confiance",
+    libelle: "Continuité (accès d'urgence)",
+    table: "contactsConfiance",
+  },
+  {
+    href: "/bornes-kiosque",
+    libelle: "Bornes kiosque",
+    table: "bornesKiosque",
+  },
+  {
+    href: "/reglements-consommateurs",
+    libelle: "Conformité B2C",
+    table: "reglementsConsommateurs",
+  },
   { href: "/pages-publiques", libelle: "Pages publiques", table: "pagesPubliques" },
   {
     href: "/parametres-vitrine",
@@ -111,6 +136,12 @@ export default function BarreNavigation({ role }: { role: string }) {
         )}
         <li>
           <Link href="/notifications">Notifications</Link>
+        </li>
+        <li>
+          <Link href="/accessibilite">Accessibilité</Link>
+        </li>
+        <li>
+          <Link href="/mes-acces-urgence">Mes accès d&apos;urgence</Link>
         </li>
         <li className="barre-navigation__deconnexion">
           <BoutonDeconnexion />

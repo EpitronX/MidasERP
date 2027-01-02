@@ -177,6 +177,38 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     pilotage: ["ecriture"],
     editeur: ["lecture", "ecriture", "suppression"],
   },
+  // Protocole de continuité : désigner un tiers de confiance et traiter
+  // les demandes d'accès d'urgence reste réservé au titulaire du compte
+  // (administrateur). Le tiers de confiance agit via ses propres routes
+  // en libre-service (/api/moi/demandes-acces-urgence), pas via cette
+  // matrice table-wide.
+  contactsConfiance: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+  },
+  demandesAccesUrgence: {
+    administrateur: ["lecture", "ecriture"],
+  },
+  // Mode borne/kiosque : réservé à l'administrateur, au même titre que la
+  // gestion des comptes utilisateurs.
+  bornesKiosque: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+  },
+  // Conformité B2C : même périmètre que paiements/billets.
+  reglementsConsommateurs: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
+  parametresMediation: {
+    administrateur: ["lecture", "ecriture"],
+    gestionnaire: ["lecture"],
+  },
+  // Vigie de liquidité : même périmètre que mouvements/échéances.
+  comptesBancaires: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
 };
 
 export function estAutorise(role: Role, table: string, droit: Droit): boolean {

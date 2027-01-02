@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth";
 import { identifiantsSchema, validerCorps } from "@/lib/validation";
 import { estLimite, enregistrerEchec, reinitialiser } from "@/lib/limiteur";
+import { roleEffectifPour } from "@/lib/acces-urgence";
 
 // Hash factice, calculé une fois, pour que la vérification d'un compte
 // inexistant prenne le même temps qu'un mot de passe incorrect (évite de
@@ -52,9 +53,15 @@ export async function POST(request: NextRequest) {
 
   reinitialiser(cle);
 
-  const jeton = creerJetonSession(utilisateur.id, utilisateur.role);
+  // Protocole de continuité : si ce compte est le tiers de confiance d'un
+  // accès d'urgence actuellement actif, sa session s'ouvre directement avec
+  // le rôle délégué (voir src/lib/acces-urgence.ts). Son rôle habituel
+  // reste inchangé en base, seule cette session le voit élevé.
+  const roleSession = await roleEffectifPour(utilisateur.id, utilisateur.role);
 
-  const response = NextResponse.json({ ok: true, role: utilisateur.role });
+  const jeton = creerJetonSession(utilisateur.id, roleSession);
+
+  const response = NextResponse.json({ ok: true, role: roleSession });
   response.cookies.set("session", jeton, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

@@ -256,3 +256,55 @@ nav.barre-navigation .barre-navigation__deconnexion {
   border-radius: var(--rayon);
   min-width: 2px;
 }
+
+/* Accessibilité sensorielle (choix D5) : police embarquée dans le repo,
+   voir public/fonts/opendyslexic (licence SIL OFL, fichier LICENSE à côté).
+   Appliquée via la classe .a11y-dyslexie posée sur <body> (src/app/layout.tsx)
+   selon la préférence enregistrée dans preferences_affichage. */
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("/fonts/opendyslexic/opendyslexic-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("/fonts/opendyslexic/opendyslexic-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("/fonts/opendyslexic/opendyslexic-latin-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+.a11y-dyslexie,
+.a11y-dyslexie input,
+.a11y-dyslexie textarea,
+.a11y-dyslexie select,
+.a11y-dyslexie button {
+  font-family: "OpenDyslexic", system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  line-height: 1.7;
+  word-spacing: 0.08em;
+}
+
+/* Palette adaptée au daltonisme (choix D5) : bleu/orange plutôt que
+   rouge/vert, et jamais la couleur seule pour porter une information (voir
+   les classes .badge--ok/.badge--alerte, à combiner avec une forme ou un
+   libellé, jamais une pastille de couleur seule). */
+.a11y-daltonisme {
+  --couleur-accent: #0072b2;
+  --couleur-danger: #d55e00;
+}
+.a11y-daltonisme .badge--ok::before {
+  content: "✓ ";
+}
+.a11y-daltonisme .badge--alerte::before {
+  content: "▲ ";
+}

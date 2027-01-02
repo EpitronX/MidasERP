@@ -433,6 +433,71 @@ export const decisionSignalementCommunauteSchema = z.object({
   statut: z.enum(["traite", "rejete"]),
 });
 
+export const contactConfianceSchema = z.object({
+  contactUtilisateurId: z.string().uuid("Le tiers de confiance est requis"),
+  delaiCarenceHeures: z.number().int().min(1).max(24 * 30).optional(),
+  actif: z.boolean().optional(),
+});
+
+export const borneKiosqueSchema = z.object({
+  nom: z.string().trim().min(1, "Le nom est requis").max(200),
+  pin: z
+    .string()
+    .trim()
+    .regex(/^\d{4,8}$/, "Le code PIN doit comporter 4 à 8 chiffres")
+    .optional(),
+  autoriseAdhesion: z.boolean().optional(),
+  autoriseEmargement: z.boolean().optional(),
+  autoriseBilletterie: z.boolean().optional(),
+  actif: z.boolean().optional(),
+});
+
+export const deverrouillageBorneSchema = z.object({
+  pin: z.string().trim().min(1, "Le code PIN est requis").max(8),
+});
+
+export const reglementConsommateurSchema = z.object({
+  type: z.enum(["billet_en_ligne", "cotisation_en_ligne", "autre_vente_a_distance"]),
+  contactId: z.string().uuid().nullable().optional(),
+  referenceId: z.string().uuid().nullable().optional(),
+  montant: z.number().nonnegative("Le montant ne peut pas être négatif"),
+  accepteExecutionImmediate: z.boolean().optional(),
+});
+
+export const exerciceRetractationSchema = z.object({
+  motifRetractation: z.string().trim().max(2000).nullable().optional(),
+});
+
+export const parametresMediationSchema = z.object({
+  nomMediateur: z.string().trim().max(200).optional(),
+  adresseMediateur: z.string().trim().max(500).nullable().optional(),
+  siteUrlMediateur: z
+    .string()
+    .trim()
+    .url("URL invalide")
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+});
+
+export const compteBancaireSchema = z.object({
+  nom: z.string().trim().min(1, "Le nom est requis").max(200),
+  ibanMasque: z.string().trim().max(50).nullable().optional(),
+  estCompteReserve: z.boolean().optional(),
+  actif: z.boolean().optional(),
+});
+
+export const soldeCompteBancaireSchema = z.object({
+  compteId: z.string().uuid("Le compte est requis"),
+  date: dateSchema,
+  solde: z.number(),
+});
+
+export const preferencesAffichageSchema = z.object({
+  policeDyslexie: z.boolean().optional(),
+  paletteDaltonisme: z.boolean().optional(),
+});
+
 export function validerCorps<T>(
   schema: z.ZodType<T>,
   donnees: unknown,

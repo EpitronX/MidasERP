@@ -6,6 +6,7 @@ import PaletteCommande, {
   type ItemPaletteCommande,
 } from "@/components/palette-commande";
 import { estAutorise, type Role } from "@/lib/autorisation";
+import styles from "./barre-navigation.module.css";
 
 const SECTIONS: { href: string; libelle: string; table: string }[] = [
   { href: "/pilotage", libelle: "Tableau de bord", table: "tableauBord" },
@@ -226,27 +227,32 @@ export default async function BarreNavigation({ role }: { role: string }) {
 
   return (
     <>
-      <nav className="barre-navigation" aria-label="Navigation principale">
+      <nav className={`barre-navigation ${styles.racine}`} aria-label="Navigation principale">
         <details className="barre-navigation__mobile">
           <summary
-            className="barre-navigation__toggle"
+            className={`barre-navigation__toggle ${styles.bascule}`}
             aria-label="Ouvrir ou fermer le menu de navigation"
           >
             Menu
           </summary>
           <ul id="barre-navigation-menu" className="barre-navigation__menu">
-            <li>
+            <li className={styles.marqueItem}>
               <Link
                 href="/"
+                className={`${styles.lien} ${styles.marqueLien}`}
                 aria-current={estLienActif(cheminCourant, "/") ? "page" : undefined}
               >
-                MIDAS ERP
+                <span className={`cut-xs ${styles.monogramme}`} aria-hidden="true">
+                  M
+                </span>
+                <span className={styles.nomMarque}>MIDAS ERP</span>
               </Link>
             </li>
             {sections.map((section) => (
               <li key={section.href}>
                 <Link
                   href={section.href}
+                  className={styles.lien}
                   aria-current={
                     estLienActif(cheminCourant, section.href) ? "page" : undefined
                   }
@@ -259,6 +265,7 @@ export default async function BarreNavigation({ role }: { role: string }) {
               <li>
                 <Link
                   href="/billets/scan"
+                  className={styles.lien}
                   aria-current={
                     estLienActif(cheminCourant, "/billets/scan") ? "page" : undefined
                   }
@@ -270,6 +277,7 @@ export default async function BarreNavigation({ role }: { role: string }) {
             <li>
               <Link
                 href="/notifications"
+                className={styles.lien}
                 aria-current={
                   estLienActif(cheminCourant, "/notifications") ? "page" : undefined
                 }

@@ -1,0 +1,86 @@
+/* V-MAQ-5 : langue de design maquette — tokens uniquement, zéro hex. */
+
+nav.racine:global(.barre-navigation) {
+  background: var(--bg);
+  color: var(--ink-soft);
+  border-bottom: 1px solid var(--line);
+}
+
+nav.racine:global(.barre-navigation) .lien {
+  color: var(--ink-soft);
+  text-decoration: none;
+  font-size: 0.9rem;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+nav.racine:global(.barre-navigation) .lien:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent-lien);
+  text-underline-offset: 0.2em;
+}
+
+nav.racine:global(.barre-navigation) .lien:focus-visible {
+  outline: 2px solid var(--accent-lien);
+  outline-offset: 2px;
+}
+
+nav.racine:global(.barre-navigation) .lien[aria-current="page"] {
+  color: var(--accent-lien);
+  text-decoration: underline;
+  text-decoration-color: var(--accent-lien);
+  text-underline-offset: 0.2em;
+  font-weight: 600;
+}
+
+.marqueItem {
+  display: flex;
+  align-items: center;
+}
+
+nav.racine:global(.barre-navigation) .marqueLien {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 400;
+}
+
+nav.racine:global(.barre-navigation) .marqueLien:hover {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.monogramme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  background: var(--accent-solid);
+  color: var(--accent-ink);
+  font-family: var(--disp);
+  font-size: 1.1rem;
+  line-height: 1;
+  padding-top: 0.08em;
+}
+
+.nomMarque {
+  font-family: var(--disp);
+  font-size: 1.35rem;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  position: relative;
+  top: 0.04em;
+}
+
+nav.racine:global(.barre-navigation) .bascule {
+  color: var(--ink-soft);
+}
+
+nav.racine:global(.barre-navigation) .bascule:hover {
+  color: var(--ink);
+}

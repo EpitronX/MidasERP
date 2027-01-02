@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, eq, gte, ne } from "drizzle-orm";
+import { and, eq, gte, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { evenements, lieux } from "@/db/schema-metier";
+import { billets, evenements, lieux, tarifsBillets } from "@/db/schema-metier";
 import { portfolioActif } from "@/lib/vitrine-portfolio";
 import { stripeConfigure } from "@/lib/stripe";
 import { langueValide } from "@/lib/traduction";
 import BadgeMidasErp from "@/components/badge-midaserp";
 import PiedPageLegal from "@/components/pied-page-legal";
 import SelecteurLangue from "@/components/selecteur-langue";
-import BoutonAchat from "./bouton-achat";
+import BoutonAchat, { type TarifPublic } from "./bouton-achat";
 import styles from "./detail.module.css";
 
 export const dynamic = "force-dynamic";
@@ -60,6 +60,45 @@ export default async function VitrineEvenementDetailPage({
 
   if (!evenement) {
     notFound();
+  }
+
+  // Grille tarifaire (v1.2) : tarifs actifs de l'événement, ordonnés.
+  const tarifsBruts = await db
+    .select({
+      id: tarifsBillets.id,
+      libelle: tarifsBillets.libelle,
+      prix: tarifsBillets.prix,
+      quota: tarifsBillets.quota,
+      ordre: tarifsBillets.ordre,
+    })
+    .from(tarifsBillets)
+    .where(and(eq(tarifsBillets.evenementId, evenement.id), eq(tarifsBillets.actif, true)))
+    .orderBy(tarifsBillets.ordre, tarifsBillets.createdAt);
+
+  let tarifs: TarifPublic[] = [];
+  if (tarifsBruts.length > 0) {
+    const compteurs = await db
+      .select({
+        tarifId: billets.tarifId,
+        valeur: sql<number>`count(*)::int`,
+      })
+      .from(billets)
+      .where(and(eq(billets.evenementId, evenement.id), eq(billets.statut, "confirme")))
+      .groupBy(billets.tarifId);
+    const vendusParTarif = new Map<string, number>();
+    for (const row of compteurs) {
+      if (row.tarifId) vendusParTarif.set(row.tarifId, row.valeur);
+    }
+    tarifs = tarifsBruts.map((t) => {
+      const vendus = vendusParTarif.get(t.id) ?? 0;
+      const quotaRestant = t.quota === null ? null : Math.max(0, t.quota - vendus);
+      return {
+        id: t.id,
+        libelle: t.libelle,
+        prixCentimes: Math.round(Number(t.prix)),
+        quotaRestant,
+      };
+    });
   }
 
   const paiementConfigure = stripeConfigure();
@@ -114,6 +153,7 @@ export default async function VitrineEvenementDetailPage({
                 evenementId={evenement.id}
                 paiementConfigure={paiementConfigure}
                 libelle="Billet d'entrée"
+                tarifs={tarifs}
               />
             </li>
           </ul>

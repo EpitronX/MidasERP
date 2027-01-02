@@ -295,6 +295,13 @@
       "when": 1798852461782,
       "tag": "0042_ajoute_copilote_ia",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798874565535,
+      "tag": "0043_tarifs_billets",
+      "breakpoints": true
     }
   ]
 }

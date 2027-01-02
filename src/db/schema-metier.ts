@@ -225,17 +225,41 @@ export const evenementsArtistes = pgTable("evenements_artistes", {
     .references(() => artistes.id),
 });
 
+// Grille tarifaire billetterie (v1.2, GAP-1 #1) : tarifs nommés par événement.
+// Le prix est stocké en centimes entiers (numeric) pour éviter les flottants ;
+// la résolution côté serveur impose le prix du tarif (correctif prix libre).
+export const tarifsBillets = pgTable(
+  "tarifs_billets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    evenementId: uuid("evenement_id")
+      .notNull()
+      .references(() => evenements.id, { onDelete: "cascade" }),
+    libelle: text("libelle").notNull(),
+    // Prix unitaire en centimes (entier >= 1), jamais de flottant.
+    prix: numeric("prix").notNull(),
+    // Quota de places pour ce tarif ; NULL = illimité.
+    quota: integer("quota"),
+    actif: boolean("actif").notNull().default(true),
+    ordre: integer("ordre").notNull().default(0),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [index("tarifs_billets_evenement_actif_idx").on(table.evenementId, table.actif)],
+);
+
 export const billets = pgTable("billets", {
   id: uuid("id").primaryKey().defaultRandom(),
   evenementId: uuid("evenement_id")
     .notNull()
     .references(() => evenements.id),
   contactId: uuid("contact_id").references(() => contacts.id),
+  // Tarif appliqué (nullable : billets legacy / sans grille tarifaire).
+  tarifId: uuid("tarif_id").references(() => tarifsBillets.id, { onDelete: "set null" }),
   prix: numeric("prix").notNull(),
   dateAchat: timestamp("date_achat").notNull().defaultNow(),
   source: text("source"),
-  // Contrôle d'entrée par scan QR (accès mobile, voir /billets/scan) :
-  // renseignés au premier scan réussi, jamais écrasés ensuite (un billet ne
+  // Controle d'entree par scan QR (acces mobile, voir /billets/scan) :
+  // renseignes au premier scan reussi, jamais ecrases ensuite (un billet ne
   // se scanne qu'une fois).
   scanneLe: timestamp("scanne_le"),
   scannePar: uuid("scanne_par").references(() => utilisateurs.id),

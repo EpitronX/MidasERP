@@ -1,23 +1,28 @@
 import { and, eq, sql } from "drizzle-orm";
 import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { billets, evenements } from "@/db/schema-metier";
+import { billets, evenements, tarifsBillets } from "@/db/schema-metier";
 import { obtenirStripe, stripeConfigure } from "@/lib/stripe";
 import { validerCorps } from "@/lib/validation";
+import { resoudrePrixCheckout } from "@/lib/tarifs-billets";
 import { z } from "zod";
 
-// Schéma pour la création d'une session Checkout billetterie publique.
+// Schema v2 (rétrocompatible) : tarifId+quantite (grille tarifaire) OU prix (legacy).
 const billetterieCheckoutSchema = z.object({
-  // Prix en euros (ex. 25.50) — converti en centimes côté serveur.
-  prix: z.number().positive("Le prix doit être positif"),
+  // Prix en euros (legacy, ignoré quand un tarif est sélectionné).
+  prix: z.number().positive("Le prix doit être positif").optional(),
+  // Identifiant du tarif sélectionné (grille tarifaire v1.2).
+  tarifId: z.string().uuid("Identifiant de tarif invalide").nullable().optional(),
+  // Quantité de billets (1..10).
+  quantite: z.number().int().min(1).max(10).optional().default(1),
   // Identifiant du contact si connu (optionnel, pour pré-remplir).
   contactId: z.string().uuid().nullable().optional(),
   // Source de la vente (ex. "vitrine", "billetterie").
   source: z.string().trim().max(200).nullable().optional(),
 });
 
-// Crée une session Stripe Checkout pour l'achat d'un billet (mode "payment",
-// paiement unique). Accessible sans authentification depuis la vitrine publique.
+// Crée une session Stripe Checkout pour l'achat de billet(s) (mode "payment").
+// Accessible sans authentification depuis la vitrine publique.
 // La confirmation réelle (création du billet + anti-surréservation) se fait
 // exclusivement par le webhook signé /api/stripe/webhook (checkout.session.completed
 // avec metadata.type === "billet"), jamais par cette route.
@@ -47,7 +52,7 @@ export async function POST(
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
-  const { prix, contactId, source } = validation.donnees;
+  const { prix, tarifId, quantite, contactId, source } = validation.donnees;
 
   // Vérification que l'événement existe, est public et non annulé/archivé.
   const [evenement] = await db
@@ -76,21 +81,86 @@ export async function POST(
     );
   }
 
-  // Vérification anti-surréservation : s'il y a une jauge, on compte les billets
-  // confirmés existants. Si complet, on refuse la création de session (le visiteur
-  // sera mis en liste d'attente via le flux normal, pas via Stripe).
-  if (evenement.capacite !== null && evenement.capacite > 0) {
-    const [{ valeur: nombreConfirmes }] = await db
-      .select({ valeur: sql<number>`count(*)::int` })
-      .from(billets)
-      .where(and(eq(billets.evenementId, evenementId), eq(billets.statut, "confirme")));
+  // Chargement des tarifs actifs de l'événement (grille tarifaire v1.2).
+  const tarifsActifsBruts = await db
+    .select({
+      id: tarifsBillets.id,
+      libelle: tarifsBillets.libelle,
+      prix: tarifsBillets.prix,
+      quota: tarifsBillets.quota,
+      actif: tarifsBillets.actif,
+    })
+    .from(tarifsBillets)
+    .where(and(eq(tarifsBillets.evenementId, evenementId), eq(tarifsBillets.actif, true)));
 
-    if (nombreConfirmes >= evenement.capacite) {
+  // Comptage des ventes par tarif (pour contrôle quota). Uniquement si grille présente.
+  const ventesParTarif = new Map<string, number>();
+  if (tarifsActifsBruts.length > 0) {
+    const compteurs = await db
+      .select({
+        tarifId: billets.tarifId,
+        valeur: sql<number>`count(*)::int`,
+      })
+      .from(billets)
+      .where(
+        and(
+          eq(billets.evenementId, evenementId),
+          eq(billets.statut, "confirme"),
+        ),
+      )
+      .groupBy(billets.tarifId);
+    for (const row of compteurs) {
+      if (row.tarifId) ventesParTarif.set(row.tarifId, row.valeur);
+    }
+  }
+
+  const tarifsActifs = tarifsActifsBruts.map((t) => ({
+    id: t.id,
+    libelle: t.libelle,
+    prixCentimes: Math.round(Number(t.prix)),
+    quota: t.quota,
+    actif: t.actif,
+    placesVendues: ventesParTarif.get(t.id) ?? 0,
+  }));
+
+  // Résolution du prix côté serveur (correctif sécurité prix libre).
+  const resolution = resoudrePrixCheckout({
+    tarifsActifs,
+    tarifId: tarifId ?? null,
+    prixSaisiEuros: prix ?? null,
+    quantite,
+  });
+
+  if (!resolution.ok) {
+    return NextResponse.json({ error: resolution.erreur }, { status: resolution.statut });
+  }
+
+  // Vérification anti-surréservation (quantité-aware). Contrôle atomique de la
+  // capacité via verrou de ligne sur l'événement (même principe que
+  // reserverBilletAvecGestionCapacite) pour empêcher le surbooking en concurrence.
+  // La création réelle du/des billet(s) reste dans le webhook (intact).
+  if (evenement.capacite !== null && evenement.capacite > 0) {
+    const depassement = await db.transaction(async (tx) => {
+      const lignesEvt = await tx.execute<{ capacite: number | null }>(sql`
+        SELECT capacite FROM evenements WHERE id = ${evenementId} FOR UPDATE
+      `);
+      const evt = lignesEvt[0];
+      if (!evt || evt.capacite === null) return false;
+      const [{ valeur: nombreConfirmes }] = await tx
+        .select({ valeur: sql<number>`count(*)::int` })
+        .from(billets)
+        .where(and(eq(billets.evenementId, evenementId), eq(billets.statut, "confirme")));
+      return nombreConfirmes + quantite > evt.capacite;
+    });
+
+    if (depassement) {
       return NextResponse.json(
         { error: "Événement complet — liste d'attente uniquement" },
         { status: 409 },
       );
     }
+  } else {
+    // Pas de jauge : on garde le comportement actuel (pas de blocage capacité).
   }
 
   // Dégradation propre si Stripe n'est pas configuré (règle projet D13).
@@ -101,7 +171,8 @@ export async function POST(
     );
   }
 
-  const montantCentimes = Math.round(prix * 100);
+  const prixUnitaireCentimes = resolution.prixCentimes;
+  const montantTotalCentimes = prixUnitaireCentimes * quantite;
   const origine = `https://${request.headers.get("host")}`;
 
   try {
@@ -115,20 +186,23 @@ export async function POST(
             currency: "eur",
             product_data: {
               name: `Billet — ${evenement.nom}`,
-              description: `Événement du ${evenement.date}`,
+              description: `Événement du ${evenement.date}${quantite > 1 ? ` (x${quantite})` : ""}`,
             },
-            unit_amount: montantCentimes,
+            unit_amount: prixUnitaireCentimes,
           },
-          quantity: 1,
+          quantity: quantite,
         },
       ],
-      // Métadonnées critiques pour le webhook : type, evenementId, prix, contactId.
+      // Métadonnées critiques pour le webhook : type, evenementId, prix (TOTAL centimes).
+      // Le webhook (intact) vérifie amount_total === metadata.prix et crée 1 billet.
       metadata: {
         type: "billet",
         evenementId,
-        prix: montantCentimes.toString(),
+        prix: montantTotalCentimes.toString(),
         contactId: contactId ?? "",
         source: source ?? "vitrine",
+        tarifId: resolution.tarif?.id ?? tarifId ?? "",
+        quantite: String(quantite),
       },
       success_url: `${origine}/vitrine/evenements/${evenementId}?paiement=en_cours`,
       cancel_url: `${origine}/vitrine/evenements/${evenementId}?paiement=annule`,

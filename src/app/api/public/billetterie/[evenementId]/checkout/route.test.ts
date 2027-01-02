@@ -11,6 +11,7 @@ vi.stubEnv("SESSION_SECRET", "cle-de-test-pour-les-unitaires");
 // --- Mocks : pas de base, pas de Stripe réel -------------------------------
 const mocks = vi.hoisted(() => ({
   select: vi.fn(),
+  transaction: vi.fn(),
   obtenirStripe: vi.fn(),
   stripeConfigure: vi.fn(),
   creerSessionStripe: vi.fn(),
@@ -19,6 +20,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/db", () => ({
   db: {
     select: mocks.select,
+    transaction: mocks.transaction,
   },
 }));
 vi.mock("@/lib/stripe", () => ({
@@ -31,7 +33,8 @@ import { POST } from "./route";
 // --- Helpers -----------------------------------------------------------------
 // UUID RFC4122 valides (variant 8 = 1000 binaire, version 1 ou 4)
 const EVENEMENT_ID = "11111111-1111-1111-8111-111111111111"; // version 1, variant RFC4122
-const CONTACT_ID = "22222222-2222-2222-8222-222222222222"; // version 2, variant RFC4122
+const CONTACT_ID = "22222222-2222-4222-8222-222222222222"; // version 4, variant RFC4122
+const TARIF_ID = "33333333-3333-4333-8333-333333333333"; // version 4, variant RFC4122
 const URL_SESSION_STRIPE = "https://checkout.stripe.com/pay/cs_test_billet_123";
 
 // Typage pour les chaînes Drizzle mockées (comme dans les tests store)
@@ -39,6 +42,7 @@ type MethodesChaine<T> = {
   from: () => Chaine<T>;
   where: () => Chaine<T>;
   limit: () => Chaine<T>;
+  groupBy: () => Chaine<T>;
 };
 type Chaine<T> = Promise<T> & MethodesChaine<T>;
 
@@ -47,6 +51,7 @@ function construireChaine<T>(donnees: T): Chaine<T> {
   chaine.from = vi.fn(() => chaine);
   chaine.where = vi.fn(() => chaine);
   chaine.limit = vi.fn(() => chaine);
+  chaine.groupBy = vi.fn(() => chaine);
   return chaine;
 }
 
@@ -72,6 +77,17 @@ function evenementEnBase(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function tarifEnBase(overrides: Record<string, unknown> = {}) {
+  return {
+    id: TARIF_ID,
+    libelle: "Plein tarif",
+    prix: "2500", // 25,00 € en centimes (numeric en DB)
+    quota: null,
+    actif: true,
+    ...overrides,
+  };
+}
+
 const CORPS_VALIDE = {
   prix: 25.5,
   contactId: CONTACT_ID,
@@ -79,6 +95,20 @@ const CORPS_VALIDE = {
 };
 
 const PARAMS = { params: Promise.resolve({ evenementId: EVENEMENT_ID }) };
+
+/**
+ * Configure le mock transaction pour le check capacité atomique.
+ * `capacite` = jauge de l'événement (null = pas de jauge), `confirmes` = nb billets confirmés.
+ */
+function mockTransactionCapacite(capacite: number | null, confirmes: number) {
+  mocks.transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => {
+    const tx = {
+      execute: vi.fn(async () => [{ capacite }]),
+      select: vi.fn(() => construireChaine([{ valeur: confirmes }])),
+    };
+    return fn(tx);
+  });
+}
 
 // --- Tests -------------------------------------------------------------------
 describe("POST /api/public/billetterie/[evenementId]/checkout", () => {
@@ -120,14 +150,18 @@ describe("POST /api/public/billetterie/[evenementId]/checkout", () => {
     expect(mocks.select).not.toHaveBeenCalled();
   });
 
-  it("retourne 400 si le corps ne respecte pas le schéma (prix manquant)", async () => {
+  it("retourne 400 si le corps ne respecte pas le schéma (prix manquant, aucun tarif)", async () => {
+    // Sans prix et sans tarifId : en legacy (pas de tarifs en base) le resolver refusera.
+    // On doit quand même atteindre la résolution => l'événement doit exister, pas de tarifs.
+    mocks.select
+      .mockReturnValueOnce(construireChaine([evenementEnBase()])) // événement
+      .mockReturnValueOnce(construireChaine([])); // tarifs actifs = aucun
+
     const reponse = await POST(creerRequest({ contactId: CONTACT_ID }), PARAMS);
 
     expect(reponse.status).toBe(400);
     const corpsReponse = (await reponse.json()) as { error: string };
-    // zod renvoie un message générique pour champ requis manquant
-    expect(corpsReponse.error).toContain("expected number");
-    expect(mocks.select).not.toHaveBeenCalled();
+    expect(corpsReponse.error.toLowerCase()).toContain("prix");
   });
 
   it("retourne 404 si l'événement n'existe pas", async () => {
@@ -167,10 +201,9 @@ describe("POST /api/public/billetterie/[evenementId]/checkout", () => {
 
   it("retourne 409 si l'événement est complet (capacité atteinte)", async () => {
     mocks.select
-      .mockReturnValueOnce(construireChaine([evenementEnBase({ capacite: 2 })]))
-      .mockReturnValueOnce(
-        construireChaine([{ valeur: 2 }]), // 2 billets confirmés = capacité atteinte
-      );
+      .mockReturnValueOnce(construireChaine([evenementEnBase({ capacite: 2 })])) // événement
+      .mockReturnValueOnce(construireChaine([])); // tarifs actifs = aucun (legacy)
+    mockTransactionCapacite(2, 2); // 2 confirmés = capacité atteinte
 
     const reponse = await POST(creerRequest(CORPS_VALIDE), PARAMS);
 
@@ -183,7 +216,10 @@ describe("POST /api/public/billetterie/[evenementId]/checkout", () => {
 
   it("retourne 503 si Stripe n'est pas configuré", async () => {
     mocks.stripeConfigure.mockReturnValue(false);
-    mocks.select.mockReturnValue(construireChaine([evenementEnBase()]));
+    mocks.select
+      .mockReturnValueOnce(construireChaine([evenementEnBase()])) // événement
+      .mockReturnValueOnce(construireChaine([])); // tarifs actifs
+    mockTransactionCapacite(100, 0);
 
     const reponse = await POST(creerRequest(CORPS_VALIDE), PARAMS);
 
@@ -193,10 +229,11 @@ describe("POST /api/public/billetterie/[evenementId]/checkout", () => {
     expect(mocks.creerSessionStripe).not.toHaveBeenCalled();
   });
 
-  it("chemin nominal : crée la session Stripe et retourne l'URL", async () => {
+  it("chemin nominal legacy : crée la session Stripe et retourne l'URL (body {prix,source} inchangé)", async () => {
     mocks.select
-      .mockReturnValueOnce(construireChaine([evenementEnBase()]))
-      .mockReturnValueOnce(construireChaine([{ valeur: 0 }])); // 0 billets confirmés
+      .mockReturnValueOnce(construireChaine([evenementEnBase()])) // événement
+      .mockReturnValueOnce(construireChaine([])); // aucun tarif actif => legacy
+    mockTransactionCapacite(100, 0);
 
     const reponse = await POST(creerRequest(CORPS_VALIDE), PARAMS);
 
@@ -205,18 +242,16 @@ describe("POST /api/public/billetterie/[evenementId]/checkout", () => {
 
     // Vérification des métadonnées passées à Stripe
     expect(mocks.creerSessionStripe).toHaveBeenCalledTimes(1);
-    const appelStripe = mocks.creerSessionStripe.mock.calls[0][0] as Record<
-      string,
-      unknown
-    >;
+    const appelStripe = mocks.creerSessionStripe.mock.calls[0][0] as Record<string, unknown>;
     expect(appelStripe.mode).toBe("payment");
     expect(appelStripe.metadata).toEqual(
       expect.objectContaining({
         type: "billet",
         evenementId: EVENEMENT_ID,
-        prix: "2550", // 25.50 € en centimes
+        prix: "2550", // 25.50 € en centimes (total)
         contactId: CONTACT_ID,
         source: "vitrine",
+        quantite: "1",
       }),
     );
     expect(appelStripe.success_url).toContain("paiement=en_cours");
@@ -226,20 +261,25 @@ describe("POST /api/public/billetterie/[evenementId]/checkout", () => {
   it("prix converti correctement en centimes (arrondi)", async () => {
     mocks.select
       .mockReturnValueOnce(construireChaine([evenementEnBase()]))
-      .mockReturnValueOnce(construireChaine([{ valeur: 0 }]));
+      .mockReturnValueOnce(construireChaine([]));
+    mockTransactionCapacite(100, 0);
 
     await POST(creerRequest({ ...CORPS_VALIDE, prix: 19.99 }), PARAMS);
 
     const appelStripe = mocks.creerSessionStripe.mock.calls[0][0] as {
       metadata?: Record<string, string>;
+      line_items?: Array<{ price_data?: { unit_amount?: number }; quantity?: number }>;
     };
     expect(appelStripe.metadata?.prix).toBe("1999"); // 19.99 € = 1999 centimes
+    expect(appelStripe.line_items?.[0]?.price_data?.unit_amount).toBe(1999);
+    expect(appelStripe.line_items?.[0]?.quantity).toBe(1);
   });
 
   it("contactId optionnel : absent = chaîne vide dans metadata", async () => {
     mocks.select
       .mockReturnValueOnce(construireChaine([evenementEnBase()]))
-      .mockReturnValueOnce(construireChaine([{ valeur: 0 }]));
+      .mockReturnValueOnce(construireChaine([]));
+    mockTransactionCapacite(100, 0);
 
     await POST(creerRequest({ prix: 20, source: "billetterie" }), PARAMS);
 
@@ -253,7 +293,8 @@ describe("POST /api/public/billetterie/[evenementId]/checkout", () => {
   it("erreur Stripe : propage l'erreur (500) sans créer de billet", async () => {
     mocks.select
       .mockReturnValueOnce(construireChaine([evenementEnBase()]))
-      .mockReturnValueOnce(construireChaine([{ valeur: 0 }]));
+      .mockReturnValueOnce(construireChaine([]));
+    mockTransactionCapacite(100, 0);
     mocks.creerSessionStripe.mockRejectedValue(new Error("Stripe down"));
 
     const reponse = await POST(creerRequest(CORPS_VALIDE), PARAMS);
@@ -262,5 +303,132 @@ describe("POST /api/public/billetterie/[evenementId]/checkout", () => {
     expect(await reponse.json()).toEqual({
       error: "Impossible de créer la session de paiement",
     });
+  });
+
+  // --- v2 : grille tarifaire ------------------------------------------------
+
+  it("v2 tarif : prix imposé par le tarif (prix client ignoré) + metadata tarifId", async () => {
+    mocks.select
+      .mockReturnValueOnce(construireChaine([evenementEnBase()])) // événement
+      .mockReturnValueOnce(construireChaine([tarifEnBase({ prix: "2500" })])) // tarifs actifs
+      .mockReturnValueOnce(construireChaine([{ tarifId: TARIF_ID, valeur: 0 }])); // ventes par tarif
+    mockTransactionCapacite(100, 0);
+
+    const reponse = await POST(
+      creerRequest({ tarifId: TARIF_ID, quantite: 1, prix: 0.01, source: "vitrine" }),
+      PARAMS,
+    );
+
+    expect(reponse.status).toBe(200);
+    const appelStripe = mocks.creerSessionStripe.mock.calls[0][0] as {
+      metadata?: Record<string, string>;
+      line_items?: Array<{ price_data?: { unit_amount?: number }; quantity?: number }>;
+    };
+    // Prix imposé = 2500 centimes (tarif), PAS 1 centime (prix client)
+    expect(appelStripe.line_items?.[0]?.price_data?.unit_amount).toBe(2500);
+    expect(appelStripe.metadata?.prix).toBe("2500");
+    expect(appelStripe.metadata?.tarifId).toBe(TARIF_ID);
+  });
+
+  it("v2 tarif : tarifId manquant alors que des tarifs existent => 400 (pas de contournement)", async () => {
+    mocks.select
+      .mockReturnValueOnce(construireChaine([evenementEnBase()]))
+      .mockReturnValueOnce(construireChaine([tarifEnBase()])) // tarifs actifs présents
+      .mockReturnValueOnce(construireChaine([])); // ventes
+
+    const reponse = await POST(creerRequest({ prix: 0.01, source: "vitrine" }), PARAMS);
+
+    expect(reponse.status).toBe(400);
+    const corpsReponse = (await reponse.json()) as { error: string };
+    expect(corpsReponse.error.toLowerCase()).toContain("tarif");
+    expect(mocks.creerSessionStripe).not.toHaveBeenCalled();
+  });
+
+  it("v2 tarif : tarif introuvable => 400", async () => {
+    mocks.select
+      .mockReturnValueOnce(construireChaine([evenementEnBase()]))
+      .mockReturnValueOnce(construireChaine([tarifEnBase()]))
+      .mockReturnValueOnce(construireChaine([]));
+
+    const reponse = await POST(
+      creerRequest({ tarifId: "44444444-4444-4444-8444-444444444444", quantite: 1 }),
+      PARAMS,
+    );
+
+    expect(reponse.status).toBe(400);
+    expect(mocks.creerSessionStripe).not.toHaveBeenCalled();
+  });
+
+  it("v2 tarif : quota épuisé => 400", async () => {
+    mocks.select
+      .mockReturnValueOnce(construireChaine([evenementEnBase()]))
+      .mockReturnValueOnce(construireChaine([tarifEnBase({ quota: 5 })]))
+      .mockReturnValueOnce(construireChaine([{ tarifId: TARIF_ID, valeur: 5 }])); // déjà 5 vendus
+
+    const reponse = await POST(
+      creerRequest({ tarifId: TARIF_ID, quantite: 1, source: "vitrine" }),
+      PARAMS,
+    );
+
+    expect(reponse.status).toBe(400);
+    const corpsReponse = (await reponse.json()) as { error: string };
+    expect(corpsReponse.error).toContain("épuisé");
+    expect(mocks.creerSessionStripe).not.toHaveBeenCalled();
+  });
+
+  it("v2 quantité : prix total = unit_amount * quantite, metadata.prix = total", async () => {
+    mocks.select
+      .mockReturnValueOnce(construireChaine([evenementEnBase()]))
+      .mockReturnValueOnce(construireChaine([tarifEnBase({ prix: "1500" })]))
+      .mockReturnValueOnce(construireChaine([{ tarifId: TARIF_ID, valeur: 0 }]));
+    mockTransactionCapacite(100, 0);
+
+    const reponse = await POST(
+      creerRequest({ tarifId: TARIF_ID, quantite: 3, source: "vitrine" }),
+      PARAMS,
+    );
+
+    expect(reponse.status).toBe(200);
+    const appelStripe = mocks.creerSessionStripe.mock.calls[0][0] as {
+      metadata?: Record<string, string>;
+      line_items?: Array<{ price_data?: { unit_amount?: number }; quantity?: number }>;
+    };
+    expect(appelStripe.line_items?.[0]?.price_data?.unit_amount).toBe(1500);
+    expect(appelStripe.line_items?.[0]?.quantity).toBe(3);
+    expect(appelStripe.metadata?.prix).toBe("4500"); // total
+    expect(appelStripe.metadata?.quantite).toBe("3");
+  });
+
+  it("v2 quantité : refus si capacité insuffisante pour la quantité", async () => {
+    mocks.select
+      .mockReturnValueOnce(construireChaine([evenementEnBase({ capacite: 10 })]))
+      .mockReturnValueOnce(construireChaine([])); // legacy
+    mockTransactionCapacite(10, 9); // 9 confirmés, capacité 10 => 1 place, on en demande 2
+
+    const reponse = await POST(
+      creerRequest({ prix: 10, quantite: 2, source: "vitrine" }),
+      PARAMS,
+    );
+
+    expect(reponse.status).toBe(409);
+    expect(mocks.creerSessionStripe).not.toHaveBeenCalled();
+  });
+
+  it("v2 backward-compat : body legacy {prix, source} sans tarifId ni quantite fonctionne", async () => {
+    mocks.select
+      .mockReturnValueOnce(construireChaine([evenementEnBase()]))
+      .mockReturnValueOnce(construireChaine([])); // pas de tarifs
+    mockTransactionCapacite(100, 0);
+
+    const reponse = await POST(creerRequest({ prix: 12, source: "vitrine" }), PARAMS);
+
+    expect(reponse.status).toBe(200);
+    const appelStripe = mocks.creerSessionStripe.mock.calls[0][0] as {
+      metadata?: Record<string, string>;
+      line_items?: Array<{ price_data?: { unit_amount?: number }; quantity?: number }>;
+    };
+    expect(appelStripe.line_items?.[0]?.price_data?.unit_amount).toBe(1200);
+    expect(appelStripe.line_items?.[0]?.quantity).toBe(1);
+    expect(appelStripe.metadata?.prix).toBe("1200");
   });
 });

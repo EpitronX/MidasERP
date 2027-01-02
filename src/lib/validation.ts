@@ -146,6 +146,18 @@ export const billetSchema = z.object({
   source: z.string().trim().max(200).nullable().optional(),
 });
 
+// Grille tarifaire billetterie (v1.2) : tarifs nommes par evenement.
+export const tarifBilletSchema = z.object({
+  libelle: z.string().trim().min(1, "Le libellé est requis").max(100),
+  // Prix unitaire en centimes (entier >= 1).
+  prix: z.number().int("Le prix doit être un entier (centimes)").min(1, "Le prix doit être au moins 1 centime"),
+  quota: z.number().int().min(0).nullable().optional(),
+  actif: z.boolean().optional(),
+  ordre: z.number().int().min(0).optional(),
+});
+
+export const tarifBilletMajSchema = tarifBilletSchema.partial();
+
 export const paiementSchema = z.object({
   evenementId: z.string().uuid().nullable().optional(),
   artisteId: z.string().uuid().nullable().optional(),

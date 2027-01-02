@@ -181,6 +181,13 @@ export default function ConfidentialitePage() {
           temps du traitement du retour (pas de purge automatique par défaut) ;
         </li>
         <li>
+          indicateurs d&apos;usage agrégés affichés dans le pilotage (activation,
+          temps de mise en valeur, adoption par module, activité sur 7 et 30
+          jours) : finalité de pilotage qualité interne, données agrégées sans
+          identifiant personnel exposé, base de l&apos;intérêt légitime
+          minimisé, aucune nouvelle collecte de donnée personnelle ;
+        </li>
+        <li>
           séances de suivi d&apos;expérience (le cas échéant) : conservées
           jusqu&apos;au retrait de votre accord ; leur suppression peut être
           demandée à {contactDpo}.

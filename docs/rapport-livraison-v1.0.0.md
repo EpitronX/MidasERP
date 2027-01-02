@@ -1,4 +1,4 @@
-﻿# Rapport de Livraison MidasERP - v1.0.0
+# Rapport de Livraison MidasERP - v1.0.0
 
 **Date** : 2027-01-01
 **Version** : 1.0.0 (SemVer)
@@ -420,3 +420,61 @@
 
 *Rapport consolide par agent architect (iceman-free, session locale) - 2027-01-01.*
 *Chiffres verifies sur sources repo (tests/couverture/findings). RSI scores < 100 % = NON VALIDES (R18).*
+
+---
+
+## Addendum v1.0.1 (2027-01-02) — Campagne corrective P0/P1
+
+> Addendum ciblé (post-livraison v1.0.0). Ne remplace pas le rapport v1.0.0 : il le complète avec les correctifs P0/P1 livrés le 2027-01-02 et la re-validation RSI5. Chiffres cités = vérifiables (commits git / sources repo lues) ; les numéros de runs CI/Integration sont rapportés R23-vérifiés (directive COORD1) sauf mention contraire.
+
+### A. Campagne P0/P1 — findings, commits, preuves
+
+| Finding (source RSI3a/RSI3b) | Commit(s) (vérifiés `git log`) | Preuve (code/tests/source) | Statut RSI5 |
+|---|---|---|---|
+| P0 #1 Idempotence webhook Stripe (`invoice.paid` / `checkout.session.completed`) | `191c10f` (+ migration `7ee01b3`, fix BOM `8fb0206`) | Dédup `event_id` via table `webhooks_stripe_traites` (migration `drizzle/0041_webhooks_stripe_traites.sql`, journal idx 40) ; early-claim AVANT traitement, 23505 => 200 `{received:true,duplicate:true}`, release-on-error (delete claim) pour retry Stripe. 17 tests rejeu (`src/app/api/stripe/webhook/route.test.ts`). | **RÉSOLU confirmé** (RSI5) |
+| P0 #2 Unité monétaire centimes↔numeric(15,2) (risque ×100) | `22f6700` | `centimesVersEurosDecimal` (arithmétique entière, `Math.floor/%100`, garde `Number.isInteger`, signe) dans `src/lib/ledger.ts` ; plus de `toString()` dans ledger.ts. Tests : 1→`0.01`, 3333→`33.33`, 123456→`1234.56`, rejet non-entier. | **RÉSOLU confirmé** (RSI5) |
+| P0 #3 Atomicité + persistance prorata (`creerEcritureProrata`) | `4281e24` (+ fix tsc `48bc942`) | `db.transaction` enveloppant écritures+lignes+insert `ecritures_prorata` (traçabilité mère/période/mode/montant) ; rollback intégral sur erreur. Tests atomicité/traçabilité (`src/lib/ledger.test.ts`). | **RÉSOLU confirmé** (RSI5) |
+| P0 #4 Anti-surréservation billetterie (POST /api/billets) | `92026cc` | `POST /api/billets` branche `reserverBilletAvecGestionCapacite` (plus de `creerAvecAudit` direct) ; `capacite` exposée/persistée (schema validation + POST/PATCH événements + colonne schema-metier). Webhook Stripe aligné. | **RÉSOLU confirmé** (RSI5) |
+| P1 F5-02 Rate limit + anti-abus émission jeton public | `14bc182` | Rate limit IP `verifierDebit` AVANT lecture corps/DB/scrypt + rate limit par `clientId` + `formatSecretValide` (base64url 43) early-fail AVANT scrypt/scan DB ; 401 générique. 8 tests. | **RÉSOLU confirmé** (RSI5) |
+| P1 origine_id / migration-chain integration (déblocage Integration Tests) | `4249f53` + `0eb6995` + `d876c0a` | `origine_id` UUID valides ; assertions montants euros décimaux alignées P0#2 ; migration-chain 0041 couverte (journal idx 0..40, présence `webhooks_stripe_traites` + `ecritures_prorata`, comptage 41 migrations). | Débloqué (CI Integration verte, rapporté) |
+
+**Commits de support/gouvernance (vérifiés)** : `20104cb` (règle n°9 ordonnancement graphe / §11.12) ; `05eaf36` (RSI5 re-validation). Backdoor seed-demo éliminée antérieurement (`429fc76`, vérifié).
+
+### B. RSI5 — re-validation (2027-01-02)
+
+- **Source** : `docs/rsi-findings/rsi5-revalidation-v101-2027-01-02.md` (HEAD audité `d876c0a`, lecture code + preuves commits/tests, read-only src).
+- **Verdict findings ciblés** : 6/6 (P0 #1-#4 + P1 F5-02 + origine_id/migration-chain) = **RÉSOLU confirmé** avec preuves fichier:ligne/tests.
+- **Scores zones re-auditées** (avant → après) : flux 2 paiements/webhook **35→90/100** ; flux 3 compta/ledger/prorata **40→88/100** ; volet 1 billetterie/événements **45→86/100** ; volet 5 API publique/jeton (F5-02) **30→78/100**. **Global zones re-auditées : 38→86/100**.
+- **R18 (100 % requis)** : **NON VALIDÉ** (< 100). Ce score mesure la confiance sur les 4 zones re-auditées, pas la livrabilité globale.
+- **Résiduels RSI5** : RSI5-R1 (écriture non-prorata hors transaction, mineur) ; RSI5-R2 (conversion decimal DB via float JS, mineur) ; RSI5-R3 (log idempotence minimal, info) ; RSI5-R4/F5-01 (contradiction auth S2S/session routes `/api/cles-api/*`, **majeur ouvert**).
+- **Axe « fiabilité des vérifications »** (nouveau, incident 2027-01-02) : garde-fous GV-01..07 recommandés (§11.13 en cours de gravure par agent parallèle) — CI = autorité finale, vérification blob origin (pas CDN), bytes staged/pushed, strip-then-verify-then-add, no post-verification mutation, preuve = commande+sortie+objet, PowerShell encoding guard.
+
+### C. Gates & CI (rapportés R23-vérifiés)
+
+| Gate | Constat (rapporté R23-vérifié) | Preuve locale vérifiable |
+|---|---|---|
+| CI principale | **VERTE** (run 243 sur `d876c0a` success + run 241 sur `48bc942` ; streak depuis run 218) | Commits `d876c0a`, `48bc942` présents sur `main` |
+| Integration Tests | **Run 18 VERT — PREMIER DE L'HISTOIRE** (débloqué P1 origine_id/migration-chain) | `4249f53`, `0eb6995`, `d876c0a` |
+| E2E | 3/3 (non régressé, historique v1.0.0) | Historique CI v1.0.0 |
+| Tests unitaires (npm test full) | 1620+ tests (129 fichiers) rapportés ; référence v1.0.0 : 1595+ PASS / 1628 collectés / 127 fichiers | `npm test` (non ré-exécuté ici) |
+
+### D. Gouvernance & coordination (état 2027-01-02)
+
+- Règle n°8 (contexte) et n°9 (ordonnancement graphe) actées ; `20104cb` grave §11.12 (dispatch parallèle scopes disjoints, incident sous-parallélisme v1.0.1).
+- §11.9-11.12 présents (protocole/coordination) ; §11.13 garde-fous fiabilité vérifications en cours de gravure par agent parallèle (ne pas dupliquer ici).
+- Registre / RSI : `docs/rsi-rules.md`, `docs/coord-protocol.md` = sources de gouvernance (non modifiées par cet addendum).
+
+### E. Dette restante (ouverte, honnête)
+
+| Domaine | Items ouverts | Priorité |
+|---|---|---|
+| Sécurité API publique | F5-01 contradiction auth S2S/session `/api/cles-api/*` (RSI5-R4) ; F5-03 révocation fail-open bornée ; F5-04 purge jetons placeholder ; F5-05 500 config clé publique/privée | P0/P1 |
+| Auth/session | F6-01 révocation session in-memory volatile ; F6-02 rate limit login fail-open/non atomique ; F6-03 cookie `__Host-`/CSRF | P1 |
+| UX R22 | F7-01 validation inline Zod/onBlur absente (formulaires critiques) ; F7-02/F7-03/F7-04 (modale rapide, raccourcis, recherche/pagination) | P1/P2 |
+| Comptabilité (résiduel) | RSI5-R1 `creerEcriture()` non transactionnel ; RSI5-R2 conversion decimal DB via float JS ; idempotence webhook: log structuré duplicate minimal | P2 |
+| Architecture / gouvernance | **24 pending-approvals** (cf. `docs/rsi-pending-approvals.md`) — human-in-the-loop, non auto-tranchables | PENDING |
+| Ops / dette connue v1.0.0 | Clés réelles non testées (Stripe/DeepL/Brevo/S3/age), secrets central-only hors Compose, grilles 3 segments provisoires, source maps, pagination listes | Opérateur / backlog |
+
+**Synthèse** : les 4 P0 + P1 F5-02 + déblocage Integration sont corrigés et revalidés (RSI5). Le système n'est **pas** RSI-validé à 100 % (R18) ; la dette résiduelle ci-dessus reste ouverte et tracée.
+
+*Addendum rédigé 2027-01-02 — sources : `docs/rsi-findings/rsi5-revalidation-v101-2027-01-02.md`, `TERMINE.md`, `git log` (commits cités vérifiés). Numéros de runs CI/Integration = rapportés R23-vérifiés.*

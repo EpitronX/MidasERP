@@ -26,6 +26,7 @@ architecture).
 ## Statut de livraison
 
 - **État : v1.0.0 LIVRÉE (2027-01-02)** — tag `v1.0.0` poussé + GitHub Release publiée + CI verte ×9 sur HEAD `63a74bb` (4f70309 corrigé) + e2e 3/3 + tests 1595+ PASS (1628 collectés, 127 fichiers).
+- **Addendum v1.0.1 (2027-01-02, post-livraison)** : campagne P0/P1 corrective livrée (idempotence webhook Stripe, unité monétaire centimes↔euros, atomicité/prorata, anti-surréservation, rate limit jeton public, intégration tests débloquée). Gates rapportés R23-vérifiés : CI principale verte (streak depuis run 218, dont runs 243/d876c0a et 241/48bc942) + Integration Tests run 18 **vert (premier de l'histoire)** + e2e 3/3. RSI5 re-validation : **86/100** sur zones re-auditées (38→86, NON validé R18 < 100) — résiduels ouverts (F5-01/F5-03/F6/F7, RSI5-R1/R2, 24 pending-approvals). Détail : addendum `docs/rapport-livraison-v1.0.0.md` § « Addendum v1.0.1 ».
 - Release : https://github.com/EpitronX/MidasERP/releases/tag/v1.0.0
 - Références : `docs/release-notes-v1.0.0.md`, `docs/rapport-livraison-v1.0.0.md`, `TERMINE.md`, `docs/livraison-checklist-operateur.md`.
 

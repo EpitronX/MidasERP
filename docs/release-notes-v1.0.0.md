@@ -1,4 +1,4 @@
-﻿# Notes de release — MidasERP v1.0.0
+# Notes de release — MidasERP v1.0.0
 
 **Date :** 2027-01-01  
 **Version :** 1.0.0 (SemVer)  
@@ -9,6 +9,28 @@
 
 ---
 
+
+## Addendum v1.0.1 (2027-01-02) — Correctifs P0/P1 post-livraison
+
+> Complément à la release v1.0.0. Correctifs vérifiés (re-validation RSI5, source `docs/rsi-findings/rsi5-revalidation-v101-2027-01-02.md`). Les numéros de runs CI/Integration sont rapportés R23-vérifiés.
+
+### Ce qui est corrigé (impact utilisateur / exploitation)
+
+- **Comptabilité — bug d'unité monétaire corrigé (P0)** : les montants comptables sont désormais convertis de façon exacte (centimes → euros, arithmétique entière). Le risque d'écritures ×100 lié à la conversion est éliminé. *(commit `22f6700`, confirmé RSI5)*
+- **Paiements Stripe — webhooks rejeu-proof (P0)** : les notifications Stripe (`paiement`, `facture`, `don`, `billet`, abonnement) sont dédupliquées par identifiant d'événement. Un rejeu/retry Stripe ne crée plus de doublon de revenu/billet/don. *(commit `191c10f` + migration 0041, confirmé RSI5)*
+- **Billetterie — anti-surréservation active sur la vente interne (P0)** : la création de billet passe par le contrôle de capacité atomique (liste d'attente si complet) au lieu d'une création directe. La capacité d'événement est exposée/pilotable. *(commit `92026cc`, confirmé RSI5)*
+- **Comptabilité prorata — écriture atomique et traçable (P0)** : la génération prorata est transactionnelle et persiste la traçabilité (`ecritures_prorata`) ; en cas d'erreur, rollback intégral (pas d'écriture partielle). *(commits `4281e24` + `48bc942`, confirmé RSI5)*
+- **API publique — émission de jeton protégée contre l'abus (P1)** : limite de débit (IP + client) et rejet précoce du format avant calcul coûteux, pour réduire le risque de DoS sur l'émission de jeton. *(commit `14bc182`, confirmé RSI5)*
+- **Tests d'intégration débloqués (P1)** : correction des fixtures/chaîne de migration (UUID `origine_id`, assertions euros décimaux, chaîne 0000→0041). Integration Tests : **run 18 VERT — premier de l'histoire** (rapporté R23-vérifié). *(commits `4249f53`, `0eb6995`, `d876c0a`)*
+
+### Qualité / gates (rapportés R23-vérifiés)
+- CI principale verte (run 243 `d876c0a` success + run 241 `48bc942` ; streak depuis 218). e2e 3/3. 1620+ tests (npm test full, 129 fichiers).
+- RSI5 re-validation : 6/6 findings ciblés résolus confirmés ; zones re-auditées **38→86/100** (NON validé R18 < 100, résiduels ouverts).
+
+### Résiduels connus (non masqués)
+- F5-01 (auth S2S/session routes clés API), F5-03 (révocation fail-open bornée), F6-01/02/03 (session/login/CSRF), F7-01 (validation inline formulaires), RSI5-R1/R2, 24 pending-approvals architecture. Voir `docs/rapport-livraison-v1.0.0.md` addendum v1.0.1.
+
+---
 ## 1. Highlights
 
 1. **Architecture double déploiement (D24/D25)** — Un registre central (clients, abonnements, tarifs, licences) et **1 conteneur + 1 Postgres dédiés par client**. Isolation par infrastructure (aucun filtre `client_id` applicatif sur les tables métier). Communication registre ↔ client non bloquante avec repli cache/défaut (D13).

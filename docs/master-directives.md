@@ -814,3 +814,75 @@ Tout message mentionnant une session enfant (COORDN) doit inclure :
 - Le lien cliquable : `opencode session attach <session-id>`
 Cette règle s'applique à TOUS les messages, rapports et communications entre sessions.
 Aucune mention d'un enfant sans son lien cliquable.
+
+---
+
+## Directive opérateur n°11 (2027-01-02) — RSI-TO : Détection timeouts modèles silencieux + Incident 429 NVIDIA
+
+**Contexte (faits établis COORD1, 2027-01-02) :**
+
+1. **Hang silencieux** : 5 agents sur `opencode/iceman-free` (« Iceman Free » — famille `opencode-go/beam-contributor` + `opencode-go/iceman-contributor-free`) : modèle muet, attentes ~900 s en boucle, AUCUNE erreur remontée. Détection = observation opérateur (wall-clock), pas le système. Réponse : `tools.opencode.session.interrupt({sessionID})` **vérifié 5/5 cancelled** + relance.
+
+2. **Tempête 429 VISIBLE** : relance des 5 missions sur `nvidia/nvidia/nemotron-3-ultra-550b-a55b` (provider nvidia) → **4/6 agents en HTTP 429 « Too Many Requests »** dès la 1ʳᵉ requête (V4b, V4d, RSI-TO v1, V4c v1) ; 1 (HTML) a survécu et livré ; 1 (V4a) cancelled. Le 429 est une erreur VISIBLE (préférable au silence) mais le provider nvidia est **SATURÉ — circuit ouvert**.
+
+3. **Sondes de rotation (preuves)** : `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free` ✅ FONCTIONNE (même modèle, gateway différent) · `opencode/deepseek-v4.1-flash-free` ✅ FONCTIONNE · `ollama/qwen2.5-coder:14b-instruct-q3_K_M` ❌ « model not found » (fallback local documenté AUX BOOTSTRAPS = INDISPONIBLE — fait grave à corriger) · `vercel/nvidia/nemotron-3.5-lightning-free` ❌ « add a credit card » (gate paiement) · `opencode/nemotron-3.5-lightning-free` ⏳ en vol (V4c).
+
+4. **Relance 3** : V4a/V4b/V4d/RSI-TO relancés sur openrouter ultra:free.
+
+**Règles gravées (R25 — applicables immédiatement) :**
+
+| # | Règle | Prescription opérationnelle |
+|---|-------|-----------------------------|
+| **RSI-TO-1** | **Wall-clock — seuils durs** | **AUCUN jalon après 15 min** → SUSPECT → prompt direct au sous-agent. **> 2× ETA probable** → HANG confirmé → `tools.opencode.session.interrupt({sessionID})` + **rotation provider/modèle OBLIGATOIRE** (jamais « patienter un tour »). |
+| **RSI-TO-2** | **Panne silencieuse = classe à part** | Absence d'erreur ≠ santé (les 900 s de hang le prouvent). Seuls les seuils wall-clock tranchent. Aucun indicateur interne du modèle ne signale la panne. |
+| **RSI-TO-3** | **Traçabilité incidente/rotation** | Tout incident/rotation → `rsi-history` JSONL `{type:"model-incident", modele, provider, sessionID, duree_s, mission, action}` + findings (matrice modèles datée). |
+| **RSI-TO-4** | **Matrice modèles vivante (état 2027-01-02 prouvé par sondes)** | **QUARANTAINE** = `opencode/iceman-free` (hang silencieux), `opencode-go/iceman-contributor-free` + `beam-contributor` (morts), `opencode/flint-v1.1-free` (quota épuisé), provider `nvidia` direct (429 saturé — circuit ouvert, réactivation sur preuve de rétablissement), `vercel/*-free` (gate carte bancaire), `ollama/qwen2.5-coder:14b-instruct-q3_K_M` (model not found — fallback bootstraps INDISPONIBLE, à réinstaller ou retirer des bootstraps). **ACTIFS PROUVÉS** = `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free` (limite free OpenRouter : 20 RPM, 50 req/j si <10 crédits achetables — SURVEILLER, épuisé = 429 visible → rotation), `opencode/deepseek-v4.1-flash-free`. Règle : « modèle/provider SUSPECT = quarantaine jusqu'à sonde de rétablissement (mission test légère 1 commande `git log --oneline -1`) ». |
+| **RSI-TO-5** | **Mécanisme d'interruption et sondes** | Interruption : `tools.opencode.session.interrupt({sessionID})` — vérification obligatoire du statut `cancelled`. Cycle automation 30 min inclut « agents sans jalon > seuils TO-1 ». Sondes de rotation = 1 commande `git log --oneline -1` par modèle candidat (coût minimal) **AVANT** toute relance de mission. |
+
+**R19 — Sources (recherche en ligne obligatoire, URLs citées) :**
+
+- OpenAI « Designing failover across model providers » : https://developers.openai.com/blog/designing-failover-across-openai-model-providers.md (failover = décision de workflow, circuit breaker par provider/modèle/région, 429 spend-cap vs rate-limit à distinguer)
+- LiteLLM retries/fallbacks/cooldowns : https://docs.litellm.ai/docs/router/learn/reliability
+- AWS Bedrock gateway reliability (circuit breakers : santé <80% sur fenêtre → circuit ouvert, half-open test) : https://docs.aws.amazon.com/bedrock/latest/userguide/gateway-reliability.html
+- LLM ops guide failover : https://llmopsguide.com/articles/llm-failover (9 façons de failed un appel LLM, ordre : retry → clés/régions → même modèle autre provider → autre modèle → circuit breaker)
+- Paysage free tiers 2026 : OpenRouter 20RPM/50-1000RPD, Groq 100RPD, Gemini free (données entraînement), Mistral API plus free (402), Vercel AI Gateway = carte requise
+  - https://openrouter.ai/blog/tutorials/free-llm-apis-compared/
+  - https://tracert.site/routes/llm-api-free-tiers
+  - https://www.su8.codes/blog/free-llm-api
+
+**Preuves git (à consigner) :**
+- Commits RSI-TO (hashs à remplir après commit) : `docs(rsi): règle RSI-TO...`, `docs(coord): preuve RSI-TO`
+- `docs/rsi-findings/rsi12-model-timeout-2027-01-02.md` (finding détaillé)
+- `docs/rsi-history.md` (entrées JSONL OBSERVE/ANALYZE/FIX/VERIFY)
+- `docs/phase1-coord-log.md` (lignes [ORDRE], [ACCUSÉ], [ETAT], [PREUVE], [ETAT-FIN] pour la mission RSI-TO)
+
+
+### Addendum n°11-bis (2027-01-02) — Correction matrice RSI-TO (directive opérateur finale, human-in-the-loop)
+
+**Fait nouveau (directive opérateur finale 2027-01-02, humain = autorité)** : « prends iceman désormais » → **`opencode/iceman-free` RÉAUTORISÉ**. La quarantaine iceman est **levée par l'humain (human-in-the-loop)**. L'incident hang silencieux matinal (~900 s, 5/5 agents, interrupt 5/5 cancelled) demeure **tracé** (rsi-history + finding rsi12). **Surveillance TO-1 maintenue** : muet > 10 min ou > 2× ETA probable → `interrupt({sessionID})` + rapport IMMÉDIAT honnête à COORD1. **Absence d'erreur ≠ santé**.
+
+**Compléments factuels (sondes/rotations 2027-01-02)** :
+- 429 provider `nvidia` direct = 4/6 agents dès 1ère requête (circuit ouvert). Sondes : openrouter/nemotron-ultra:free ✅, openrouter/z-ai/glm-5.3:free ✅, opencode/deepseek-v4.1-flash-free ✅, opencode/nemotron-3.5-lightning-free ✅ (V4c terminé `bd4157ab`, durable), ollama/qwen2.5-coder:14b ❌ (model not found, fallback bootstraps CASSÉ), vercel ❌ (gate CB).
+- Rotations openrouter : 4 relances « cancelled » (annulations externes non diagnostiquées) ; 2 relances deepseek interrompues sur directive opérateur. **Règle** : 2 annulations/échecs successifs post-rotation → **escalader COORD1/opérateur** (ne pas relancer en boucle).
+
+**Matrice révisée (fait autorité — remplace la table n°11 pour les statuts listés)** :
+
+| Statut | Modèle / Provider | Preuve | Action |
+|---|---|---|---|
+| **ACTIF (réautorisé human-in-the-loop)** | `opencode/iceman-free` | Hang matinal tracé ; levée quarantaine par opérateur 2027-01-02 | Réautorisé ; surveillance TO-1 obligatoire |
+| **QUARANTAINE** | `opencode-go/iceman-contributor-free` | Morts 2027-01-01 | Interdit |
+| **QUARANTAINE** | `opencode-go/beam-contributor` | Même famille hang | Interdit |
+| **QUARANTAINE** | `opencode/flint-v1.1-free` | Quota épuisé 2027-01-01 | Interdit jusqu'à sonde |
+| **CIRCUIT OUVERT** | `nvidia/nvidia/nemotron-3-ultra-550b-a55b` (direct) | 4/6 429 dès 1ère requête | Sonde rétablissement avant réutilisation |
+| **GATE** | `vercel/*` | Gate carte bancaire | Hors chaîne |
+| **INDISPONIBLE (à corriger)** | `ollama/qwen2.5-coder:14b-instruct-q3_K_M` | model not found (fallback bootstraps cassé) | Réinstaller OU retirer des bootstraps |
+| **ACTIF PROUVÉ** | `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free` | Sonde OK | Surveiller 20 RPM / 50 req/j (<10 crédits) |
+| **ACTIF PROUVÉ** | `openrouter/z-ai/glm-5.3:free` | Sonde OK | Actif (limites free tier) |
+| **ACTIF PROUVÉ** | `opencode/deepseek-v4.1-flash-free` | Sonde OK | Secondaire |
+| **ACTIF PROUVÉ (durable)** | `opencode/nemotron-3.5-lightning-free` | V4c terminé `bd4157ab` (mission longue) | Actif prouvé |
+
+**Règles rappel (opérationnelles)** : TO-1 (15 min suspect → prompt ; >2× ETA hang → interrupt + escalade/rotation ; 2 échecs post-rotation → escalade COORD1/opérateur) ; TO-2 (silence ≠ santé) ; TO-3 (trace JSONL `model-incident` + finding) ; TO-4 (SUSPECT = sonde `git log --oneline -1` avant relance lourde) ; TO-5 (`interrupt` vérifié cancelled ; automation 30 min contrôle jalons).
+
+**Sources R19** : OpenAI https://developers.openai.com/blog/designing-failover-across-openai-model-providers.md ; LiteLLM https://docs.litellm.ai/docs/router/learn/reliability ; AWS Bedrock https://docs.aws.amazon.com/bedrock/latest/userguide/gateway-reliability.html ; llmopsguide https://llmopsguide.com/articles/llm-failover ; free tiers https://openrouter.ai/blog/tutorials/free-llm-apis-compared/ , https://tracert.site/routes/llm-api-free-tiers , https://www.su8.codes/blog/free-llm-api.
+
+*Preuve détaillée : `docs/rsi-findings/rsi12-model-timeout-2027-01-02.md`. Addendum append-only 2027-01-02.*

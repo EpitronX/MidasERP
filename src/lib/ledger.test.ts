@@ -1252,7 +1252,7 @@ describe("creerEcritureProrata", () => {
     dbMock.__setSelectResults([[{ id: "compte-1" }, { id: "compte-2" }]]);
     // ensuite pour chaque période: select reference existante -> []
     // et insert ecriture -> returning id, insert lignes, insert ecritures_prorata
-    const valeursInserts: unknown[][] = [];
+    const valeursInserts: unknown[] = [];
     const selectQueue: unknown[][] = [[{ id: "compte-1" }, { id: "compte-2" }]];
     for (let i = 0; i < ids.length; i++) {
       selectQueue.push([]); // reference inexistante
@@ -1264,7 +1264,7 @@ describe("creerEcritureProrata", () => {
     (dbMock.insert as ReturnType<typeof vi.fn>).mockImplementation(() => {
       const chain: Record<string, unknown> = {
         values: vi.fn((val: unknown) => {
-          valeursInserts.push(val as unknown[]);
+          valeursInserts.push(val);
           // si c'est un insert ecriture (a reference) on retourne returning avec id
           const isEcriture = val && typeof val === 'object' && !Array.isArray(val) && 'reference' in (val as any) && 'journal' in (val as any);
           if (isEcriture) {

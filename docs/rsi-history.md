@@ -94,3 +94,4 @@
 {"type":"programme-stop","coord":"COORD1","resume":"programme autonome terminé — 5 releases v1.0.0→v1.1.0, RSI triple 0 P0 (87/56/82), démo GO 93/100, ETA opérationnelle, STOP","qualite":1,"duree_s":0}
 
 {"type":"v1.2-stop","coord":"COORD1","resume":"programme v1.2 terminé — T1+T2 livrées, RSI-Q4 T1 86/100 + T2 85/100 GO conditionnel (P1-1/2 fermés, P1-3 dry-run 53272608626 FAILURE bug workflow NODE_ENV->tsx absent, migrations saines IT26 SUCCESS), migrations 0043-0045, STOP","qualite":1.0,"duree_s":0}
+{"type":"dryrun-fix-stop","coord":"COORD1","resume":"workflow migration-dryrun corrigé (NODE_ENV→tsx absent), dry-run VERT run id 53273905704 — P1-3 FERMÉ, GO T2 inconditionnel, STOP","qualite":1,"duree_s":0}

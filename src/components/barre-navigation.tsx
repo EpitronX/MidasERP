@@ -5,6 +5,7 @@ import BoutonDeconnexion from "@/components/bouton-deconnexion";
 import PaletteCommande, {
   type ItemPaletteCommande,
 } from "@/components/palette-commande";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { estAutorise, type Role } from "@/lib/autorisation";
 import styles from "./barre-navigation.module.css";
 
@@ -306,6 +307,9 @@ export default async function BarreNavigation({ role }: { role: string }) {
               >
                 Notifications <BadgeMentions />
               </Link>
+            </li>
+            <li>
+              <ThemeToggle />
             </li>
             <li className="barre-navigation__deconnexion">
               <BoutonDeconnexion />

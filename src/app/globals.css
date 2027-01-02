@@ -963,6 +963,73 @@ nav.barre-navigation .barre-navigation__mobile:not([open]) > .barre-navigation__
   font-size: 0.85rem;
 }
 
+/* --- Squelette shimmer (chargement) --- */
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ink) 8%, transparent) 25%,
+    color-mix(in srgb, var(--ink) 16%, transparent) 37%,
+    color-mix(in srgb, var(--ink) 8%, transparent) 63%
+  );
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  border-radius: var(--rayon);
+}
+
+/* --- Entrée en cascade sobre (stagger) --- */
+@keyframes stagger-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stagger > * {
+  animation: stagger-fade-in 0.45s ease both;
+}
+.stagger > *:nth-child(2) { animation-delay: 0.06s; }
+.stagger > *:nth-child(3) { animation-delay: 0.12s; }
+.stagger > *:nth-child(4) { animation-delay: 0.18s; }
+.stagger > *:nth-child(5) { animation-delay: 0.24s; }
+.stagger > *:nth-child(6) { animation-delay: 0.3s; }
+.stagger > *:nth-child(7) { animation-delay: 0.36s; }
+.stagger > *:nth-child(8) { animation-delay: 0.42s; }
+
+/* --- Soulignement d'onglet actif (helper) --- */
+.tab-actif-souligne {
+  position: relative;
+}
+.tab-actif-souligne::after {
+  content: "";
+  position: absolute;
+  left: 0.6rem;
+  right: 0.6rem;
+  bottom: 0.15rem;
+  height: 2px;
+  background: var(--accent-lien);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s ease;
+}
+.tab-actif-souligne:hover::after,
+.tab-actif-souligne:focus-visible::after,
+.tab-actif-souligne[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
 /* Réduction de mouvement (A11Y + maquette) : neutralise TOUTES les animations/transitions
    décoratives utilitaires. */
 @media (prefers-reduced-motion: reduce) {
@@ -986,5 +1053,14 @@ nav.barre-navigation .barre-navigation__mobile:not([open]) > .barre-navigation__
   }
   .halo::before {
     animation: none !important;
+  }
+  .skeleton {
+    animation: none !important;
+  }
+  .stagger > * {
+    animation: none !important;
+  }
+  .tab-actif-souligne::after {
+    transition: none !important;
   }
 }

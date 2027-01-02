@@ -5,6 +5,11 @@
 # AUCUN secret réel : placeholders uniquement (ex: STRIPE_WEBHOOK_SECRET=demo_placeholder).
 # Ne pas utiliser en production — variables DEMO_MODE, NEXT_PUBLIC_DEMO, DEMO_AUTORISER_PRODUCTION=false.
 # Networks isolé : demo-network (ne communique pas avec le réseau "web" du registre).
+#
+# IntAcgrations optionnelles (Brevo/DeepL/Stripe/VAPID/chiffrement) : interpolAces depuis le
+# fichier `.env` racine (lu automatiquement par Docker Compose) avec dAcfaut sA�r ${VAR:-...}.
+# => Sans `.env`, comportement IDENTIQUE A� l'existant (dAcgradation silencieuse, D13).
+# => Avec `.env` renseignAc, les clAcs sont injectAces sans modifier ce fichier.
 
 services:
   db:
@@ -50,7 +55,8 @@ services:
       DATABASE_URL: postgres://midaserp:demo_password@db:5432/midaserp
       # Secret démo local (>=16 chars, sans tokens interdits par verifierEnvAuDemarrage).
       # Override en déploiement réel : fournir un secret fort via .env / orchestrateur.
-      SESSION_SECRET: demo-4f7c2a9b8d1e6c3f5a7b9d2e4f6a8c1b3d5e7f9
+      # InterpolAc depuis .env si prAcsent ; dAcfaut dAcmo conservAc.
+      SESSION_SECRET: ${SESSION_SECRET:-demo-4f7c2a9b8d1e6c3f5a7b9d2e4f6a8c1b3d5e7f9}
       NODE_ENV: production
       # Mode démo : active les pages et comportements de démonstration
       DEMO_MODE: "true"
@@ -59,16 +65,21 @@ services:
       DEMO_AUTORISER_PRODUCTION: "false"
       # Intégrations optionnelles : absentes = dégradation silencieuse (D13).
       # Ne pas mettre de placeholders non vides (les modules les interprètent comme "configuré").
-      BREVO_QUOTA_CLE_INTERNE: ""
-      CLES_API_CLE_INTERNE: ""
-      SAV_S2S_CLE_INTERNE: ""
-      STRIPE_SECRET_KEY: ""
-      STRIPE_WEBHOOK_SECRET: ""
-      STRIPE_RENOUVELLEMENT_MONTANT_CENTIMES: 500
-      STRIPE_RENOUVELLEMENT_DEVISE: eur
-      API_PUBLIQUE_CLE_PRIVEE: ""
-      API_PUBLIQUE_CLE_PUBLIQUE: ""
-      WEBHOOKS_DISPATCH_SECRET: ""
+      # Valeurs interpolAces depuis .env (dAcfaut vide = dAcgradation silencieuse identique).
+      BREVO_QUOTA_CLE_INTERNE: "${BREVO_QUOTA_CLE_INTERNE:-}"
+      BREVO_CLE_API_TRANSACTIONNEL: "${BREVO_CLE_API_TRANSACTIONNEL:-}"
+      FEEDBACK_EMAIL_DESTINATAIRE: "${FEEDBACK_EMAIL_DESTINATAIRE:-}"
+      FEEDBACK_EMAIL_EXPEDITEUR: "${FEEDBACK_EMAIL_EXPEDITEUR:-}"
+      CLES_API_CLE_INTERNE: "${CLES_API_CLE_INTERNE:-}"
+      SAV_S2S_CLE_INTERNE: "${SAV_S2S_CLE_INTERNE:-}"
+      # Stripe : EN ATTENTE CLAcS OPA�RATEUR (sk_test_/whsec_) -> laisser vide = A-02 bouton dAcsactivAc.
+      STRIPE_SECRET_KEY: "${STRIPE_SECRET_KEY:-}"
+      STRIPE_WEBHOOK_SECRET: "${STRIPE_WEBHOOK_SECRET:-}"
+      STRIPE_RENOUVELLEMENT_MONTANT_CENTIMES: ${STRIPE_RENOUVELLEMENT_MONTANT_CENTIMES:-500}
+      STRIPE_RENOUVELLEMENT_DEVISE: ${STRIPE_RENOUVELLEMENT_DEVISE:-eur}
+      API_PUBLIQUE_CLE_PRIVEE: "${API_PUBLIQUE_CLE_PRIVEE:-}"
+      API_PUBLIQUE_CLE_PUBLIQUE: "${API_PUBLIQUE_CLE_PUBLIQUE:-}"
+      WEBHOOKS_DISPATCH_SECRET: "${WEBHOOKS_DISPATCH_SECRET:-}"
       CONNECTEURS_PROSPECTION_CLE: ""
       # Quotas palier Essentiel (démo)
       PLAFOND_CONTACTS_EMAIL: 150
@@ -83,13 +94,15 @@ services:
       REGISTRE_SECRET: ""
       VITRINE_PORTFOLIO_ACTIVE: "false"
       # Traduction vitrine (inactive sans clé DeepL)
-      DEEPL_API_KEY: ""
-      VITRINE_LANGUES_CIBLES: en
+      # Traduction vitrine (inactive sans clAc DeepL). InterpolAc depuis .env.
+      DEEPL_API_KEY: "${DEEPL_API_KEY:-}"
+      VITRINE_LANGUES_CIBLES: ${VITRINE_LANGUES_CIBLES:-en}
       INTERFACE_LANGUES_CIBLES: ""
       # Push notifications (inactives sans clés VAPID)
-      VAPID_PUBLIC_KEY: ""
-      VAPID_PRIVATE_KEY: ""
-      VAPID_SUBJECT: mailto:demo@midaserp.local
+      # Push notifications (inactives sans clAcs VAPID). InterpolAc depuis .env.
+      VAPID_PUBLIC_KEY: "${VAPID_PUBLIC_KEY:-}"
+      VAPID_PRIVATE_KEY: "${VAPID_PRIVATE_KEY:-}"
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:demo@midaserp.local}
       # Observabilité (inactive sans DSN)
       SENTRY_DSN: ""
       NEXT_PUBLIC_SENTRY_DSN: ""
@@ -126,6 +139,8 @@ services:
       PLAFOND_DOCUMENTS_MO: ""
       PLAFOND_DOCUMENTS_NOMBRE: ""
       # Signature électronique / WhatsApp (inactifs)
+      # Chiffrement donnAces sensibles (AES-256-GCM). InterpolAc depuis .env.
+      CHIFFREMENT_CLE: "${CHIFFREMENT_CLE:-}"
       UNIVERSIGN_API_KEY: ""
       UNIVERSIGN_API_URL: ""
       WHATSAPP_PHONE_NUMBER_ID: ""
@@ -201,11 +216,12 @@ services:
       DATABASE_URL: postgres://midaserp:demo_password@db:5432/midaserp
       NODE_ENV: production
       DEMO_MODE: "true"
-      DEEPL_API_KEY: ""
-      VITRINE_LANGUES_CIBLES: en
+      # InterpolAc depuis .env (dAcfaut vide/en = identique A� l'existant).
+      DEEPL_API_KEY: "${DEEPL_API_KEY:-}"
+      VITRINE_LANGUES_CIBLES: ${VITRINE_LANGUES_CIBLES:-en}
       CONNECTEURS_PROSPECTION_CLE: ""
       INTERFACE_LANGUES_CIBLES: ""
-      WEBHOOKS_DISPATCH_SECRET: ""
+      WEBHOOKS_DISPATCH_SECRET: "${WEBHOOKS_DISPATCH_SECRET:-}"
     depends_on:
       migrate:
         condition: service_completed_successfully

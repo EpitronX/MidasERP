@@ -22,6 +22,8 @@ export default async function AdherentsPage() {
     redirect("/");
   }
 
+  const peutEcrire = estAutorise(session.role as Role, "adherents", "ecriture");
+
   const liste = await db
     .select({
       id: adherents.id,
@@ -35,7 +37,7 @@ export default async function AdherentsPage() {
   return (
     <main>
       <h1>Adhérents</h1>
-      <Link href="/adherents/nouveau">Nouvel adhérent</Link>
+      {peutEcrire && <Link href="/adherents/nouveau">Nouvel adhérent</Link>}
       <table>
         <thead>
           <tr>
@@ -45,6 +47,11 @@ export default async function AdherentsPage() {
           </tr>
         </thead>
         <tbody>
+          {liste.length === 0 && (
+            <tr>
+              <td colSpan={3}>Aucun adhérent pour le moment.</td>
+            </tr>
+          )}
           {liste.map((adherent) => (
             <tr key={adherent.id}>
               <td>

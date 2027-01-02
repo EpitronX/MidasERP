@@ -23,6 +23,8 @@ export default async function UtilisateursPage() {
     redirect("/");
   }
 
+  const peutEcrire = estAutorise(session.role as Role, "utilisateurs", "ecriture");
+
   const liste = await db
     .select({
       id: utilisateurs.id,
@@ -38,7 +40,7 @@ export default async function UtilisateursPage() {
   return (
     <main>
       <h1>Utilisateurs</h1>
-      <Link href="/utilisateurs/nouveau">Nouveau compte</Link>
+      {peutEcrire && <Link href="/utilisateurs/nouveau">Nouveau compte</Link>}
       <table>
         <thead>
           <tr>
@@ -49,6 +51,11 @@ export default async function UtilisateursPage() {
           </tr>
         </thead>
         <tbody>
+          {liste.length === 0 && (
+            <tr>
+              <td colSpan={4}>Aucun utilisateur pour le moment.</td>
+            </tr>
+          )}
           {liste.map((utilisateur) => (
             <tr key={utilisateur.id}>
               <td>

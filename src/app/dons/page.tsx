@@ -21,6 +21,8 @@ export default async function DonsPage() {
     redirect("/");
   }
 
+  const peutEcrire = estAutorise(session.role as Role, "dons", "ecriture");
+
   const liste = await db
     .select({
       id: dons.id,
@@ -35,7 +37,7 @@ export default async function DonsPage() {
   return (
     <main>
       <h1>Dons</h1>
-      <Link href="/dons/nouveau">Nouveau don</Link>
+      {peutEcrire && <Link href="/dons/nouveau">Nouveau don</Link>}
       <table>
         <thead>
           <tr>
@@ -45,6 +47,11 @@ export default async function DonsPage() {
           </tr>
         </thead>
         <tbody>
+          {liste.length === 0 && (
+            <tr>
+              <td colSpan={3}>Aucun don pour le moment.</td>
+            </tr>
+          )}
           {liste.map((don) => (
             <tr key={don.id}>
               <td>{don.dateDon}</td>

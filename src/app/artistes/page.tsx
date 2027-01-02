@@ -21,12 +21,14 @@ export default async function ArtistesPage() {
     redirect("/");
   }
 
+  const peutEcrire = estAutorise(session.role as Role, "artistes", "ecriture");
+
   const liste = await db.select().from(artistes);
 
   return (
     <main>
       <h1>Artistes</h1>
-      <Link href="/artistes/nouveau">Nouvel artiste</Link>
+      {peutEcrire && <Link href="/artistes/nouveau">Nouvel artiste</Link>}
       <table>
         <thead>
           <tr>
@@ -35,6 +37,11 @@ export default async function ArtistesPage() {
           </tr>
         </thead>
         <tbody>
+          {liste.length === 0 && (
+            <tr>
+              <td colSpan={2}>Aucun artiste pour le moment.</td>
+            </tr>
+          )}
           {liste.map((artiste) => (
             <tr key={artiste.id}>
               <td>

@@ -23,12 +23,14 @@ export default async function FinancementsPage() {
     redirect("/");
   }
 
+  const peutEcrire = estAutorise(session.role as Role, "financements", "ecriture");
+
   const liste = await db.select().from(financements);
 
   return (
     <main>
       <h1>Financements</h1>
-      <Link href="/financements/nouveau">Nouveau financement</Link>
+      {peutEcrire && <Link href="/financements/nouveau">Nouveau financement</Link>}
       <table>
         <thead>
           <tr>
@@ -39,6 +41,11 @@ export default async function FinancementsPage() {
           </tr>
         </thead>
         <tbody>
+          {liste.length === 0 && (
+            <tr>
+              <td colSpan={4}>Aucun financement pour le moment.</td>
+            </tr>
+          )}
           {liste.map((financement) => (
             <tr key={financement.id}>
               <td>

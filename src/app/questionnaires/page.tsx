@@ -31,6 +31,8 @@ export default async function QuestionnairesPage() {
     redirect("/");
   }
 
+  const peutEcrire = estAutorise(session.role as Role, "questionnaires", "ecriture");
+
   const liste = await db
     .select()
     .from(questionnaires)
@@ -44,7 +46,7 @@ export default async function QuestionnairesPage() {
         inscriptions... Un questionnaire marqué « accès public » et « publié »
         devient joignable sans connexion via son lien de réponse.
       </p>
-      <Link href="/questionnaires/nouveau">Nouveau questionnaire</Link>
+      {peutEcrire && <Link href="/questionnaires/nouveau">Nouveau questionnaire</Link>}
       <table>
         <thead>
           <tr>
@@ -54,6 +56,11 @@ export default async function QuestionnairesPage() {
           </tr>
         </thead>
         <tbody>
+          {liste.length === 0 && (
+            <tr>
+              <td colSpan={3}>Aucun questionnaire pour le moment.</td>
+            </tr>
+          )}
           {liste.map((questionnaire) => (
             <tr key={questionnaire.id}>
               <td>

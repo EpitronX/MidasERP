@@ -21,6 +21,8 @@ export default async function CotisationsPage() {
     redirect("/");
   }
 
+  const peutEcrire = estAutorise(session.role as Role, "cotisations", "ecriture");
+
   const liste = await db
     .select({
       id: cotisations.id,
@@ -36,7 +38,7 @@ export default async function CotisationsPage() {
   return (
     <main>
       <h1>Cotisations</h1>
-      <Link href="/cotisations/nouveau">Nouvelle cotisation</Link>
+      {peutEcrire && <Link href="/cotisations/nouveau">Nouvelle cotisation</Link>}
       <table>
         <thead>
           <tr>
@@ -46,6 +48,11 @@ export default async function CotisationsPage() {
           </tr>
         </thead>
         <tbody>
+          {liste.length === 0 && (
+            <tr>
+              <td colSpan={3}>Aucune cotisation pour le moment.</td>
+            </tr>
+          )}
           {liste.map((cotisation) => (
             <tr key={cotisation.id}>
               <td>

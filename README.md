@@ -64,6 +64,46 @@ architecture).
   ligne Postgres) puis laisse le conteneur client appeler l'API Brevo
   lui-même.
 
+## Profils d'organisation (AE / Association / PME)
+
+Profil choisi à l'onboarding, modifiable ensuite par l'administrateur
+depuis `/parametres-organisation` (une ligne vivante dans la base du
+client, voir `parametresOrganisation` — distinct du `typeStructure` du
+registre central, qui ne sert qu'à la tarification commerciale).
+
+- **Vocabulaire dynamique** (`src/lib/vocabulaire.ts`) : "Adhérents"/
+  "Cotisations" deviennent "Clients"/"Règlements" pour un profil PME ou
+  auto-entrepreneur. Appliqué à la barre de navigation ; une passe
+  complète sur chaque écran (titres de page, libellés de formulaire) reste
+  à faire, ce chantier n'a posé que le mécanisme et son point d'entrée le
+  plus visible.
+- **TVA** : régime (franchise en base art. 293 B du CGI / réel) et
+  exigibilité (encaissements/débits) configurables. Multi-taux par ligne
+  de facture (`LigneFacture.tauxTva`), ventilé dans le PDF et dans le XML
+  Factur-X (un bloc `ApplicableTradeTax` par taux). La mention légale de
+  franchise s'affiche sur le PDF à la place de la TVA ; l'exigibilité est
+  stockée mais pas encore utilisée pour décaler la date d'une écriture FEC
+  (toujours la date d'émission) — lacune à signaler si le régime
+  encaissements est choisi par un client au réel.
+- **Auto-entrepreneur** : cotisations URSSAF 2026 par activité et suivi
+  des seuils (micro-entreprise, franchise de TVA base/majorée) sur le
+  chiffre d'affaires encaissé (`src/lib/urssaf.ts`,
+  `src/lib/plafond-auto-entrepreneur.ts`), livre des recettes
+  chronologique exportable en CSV (`/livre-recettes`, visible uniquement
+  pour ce profil). Taux et seuils vérifiés en ligne le 27/12/2026
+  (legisocial.fr) : à revérifier chaque 1ᵉʳ janvier. Ne couvre pas l'ACRE
+  ni le versement libératoire de l'impôt sur le revenu.
+- **PME** : export FEC étendu à un journal ventes (factures validées et
+  avoirs, comptes 411/706/445710), rôle `expert_comptable` (lecture seule,
+  mouvements et factures uniquement). Export FEC, Factur-X et calcul
+  d'acompte/règlement restent ceux du module Factures existant (aucune
+  seconde brique de facturation créée).
+- **Association** : suivi budgétaire par subvention/projet en reliant une
+  ligne de `budget` à un `financement` (`budget.financementId`, colonne
+  additive). Les reçus fiscaux Cerfa numérotés (PDF) ne sont **pas**
+  implémentés dans ce chantier : à cadrer séparément (format Cerfa
+  11580*04, numérotation sans trou sur le modèle des factures).
+
 ## Reste à faire
 
 - Migrer les données métier réelles de MIDAS (actuellement sur Google Sheets).

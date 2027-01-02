@@ -8,7 +8,8 @@ export type Role =
   | "mc"
   | "artiste"
   | "pilotage"
-  | "editeur";
+  | "editeur"
+  | "expert_comptable";
 export type Droit = "lecture" | "ecriture" | "suppression";
 
 // Reprend le principe des droits par table de la config DONNEES (Core.gs) :
@@ -65,6 +66,10 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
     pilotage: ["lecture"],
+    // Rôle PME (D, profils d'organisation) : lecture seule, réservée aux
+    // mouvements et factures (export FEC, Factur-X), aucun accès RH,
+    // adhérents ou paramètres.
+    expert_comptable: ["lecture"],
   },
   echeances: {
     administrateur: ["lecture", "ecriture", "suppression"],
@@ -200,6 +205,7 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
     pilotage: ["lecture"],
+    expert_comptable: ["lecture"],
   },
   // Identité légale de l'émetteur (SIRET, TVA...) : réservée à
   // l'administrateur, comme le reste des paramètres de l'association.
@@ -215,6 +221,12 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     gestionnaire: ["lecture"],
   },
   parametresApprobation: {
+    administrateur: ["lecture", "ecriture"],
+    gestionnaire: ["lecture"],
+  },
+  // Profil d'organisation et réglages fiscaux (D) : au même titre que les
+  // autres écrans de paramètres, réservé à l'administrateur en écriture.
+  parametresOrganisation: {
     administrateur: ["lecture", "ecriture"],
     gestionnaire: ["lecture"],
   },

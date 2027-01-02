@@ -51,4 +51,20 @@ describe("genererFacturX", () => {
     const xml = genererFacturX(donnees);
     expect(xml.match(/<ram:IncludedSupplyChainTradeLineItem>/g)).toHaveLength(2);
   });
+
+  it("génère un bloc ApplicableTradeTax par taux sur une facture multi-taux (PME)", () => {
+    const lignes = [
+      { libelle: "Restauration", quantite: 1, prixUnitaireHt: 100, tauxTva: 10 },
+      { libelle: "Boutique", quantite: 1, prixUnitaireHt: 100, tauxTva: 20 },
+    ];
+    const donnees = {
+      ...donneesTest(),
+      lignes,
+      montants: calculerMontantsFacture(lignes, 20),
+    };
+    const xml = genererFacturX(donnees);
+    expect(xml.match(/<ram:RateApplicablePercent>10<\/ram:RateApplicablePercent>/g)?.length).toBeGreaterThanOrEqual(1);
+    expect(xml.match(/<ram:RateApplicablePercent>20<\/ram:RateApplicablePercent>/g)?.length).toBeGreaterThanOrEqual(1);
+    expect(xml).toContain("<ram:BasisAmount>100.00</ram:BasisAmount>");
+  });
 });

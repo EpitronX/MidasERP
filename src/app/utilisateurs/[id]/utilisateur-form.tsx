@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import BoutonSuppression from "@/components/bouton-suppression";
 import type { Role } from "@/lib/autorisation";
 
-const ROLES = ["administrateur", "gestionnaire", "mc", "artiste", "pilotage"] as const;
+const ROLES = ["administrateur", "gestionnaire", "mc", "artiste", "pilotage", "expert_comptable"] as const;
 
 type Utilisateur = {
   id: string;

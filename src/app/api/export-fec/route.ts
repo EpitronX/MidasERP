@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, asc, gte, lte } from "drizzle-orm";
+import { and, asc, eq, gte, lte, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { mouvements } from "@/db/schema-metier";
+import { mouvements, factures, contacts } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
-import { genererFec } from "@/lib/export-fec";
+import { genererFec, type FactureExportFec } from "@/lib/export-fec";
 
 // Export FEC (Fichier des Écritures Comptables) des mouvements de
 // trésorerie sur une période. Réservé à qui a accès en lecture aux
@@ -34,10 +34,47 @@ export async function GET(request: NextRequest) {
     .where(and(gte(mouvements.date, debut), lte(mouvements.date, fin)))
     .orderBy(asc(mouvements.date));
 
-  const resultat = genererFec(liste, {
-    siren: process.env.ASSOCIATION_SIREN,
-    dateCloture: fin,
-  });
+  // Journal ventes (PME au réel) : factures validées ou avoirs émis dans
+  // la période, sur leur date d'émission (voir genererFec).
+  const facturesBrutes = await db
+    .select({
+      id: factures.id,
+      numero: factures.numero,
+      statut: factures.statut,
+      dateEmission: factures.dateEmission,
+      montantHt: factures.montantHt,
+      montantTva: factures.montantTva,
+      montantTtc: factures.montantTtc,
+      contactNom: contacts.nom,
+    })
+    .from(factures)
+    .leftJoin(contacts, eq(factures.contactId, contacts.id))
+    .where(
+      and(
+        inArray(factures.statut, ["validee", "avoir"]),
+        gte(factures.dateEmission, debut),
+        lte(factures.dateEmission, fin),
+      ),
+    );
+
+  const facturesExport: FactureExportFec[] = facturesBrutes
+    .filter((f) => f.numero && f.dateEmission)
+    .map((f) => ({
+      id: f.id,
+      numero: f.numero as string,
+      statut: f.statut as "validee" | "avoir",
+      dateEmission: f.dateEmission as string,
+      montantHt: f.montantHt ?? "0",
+      montantTva: f.montantTva ?? "0",
+      montantTtc: f.montantTtc ?? "0",
+      contactNom: f.contactNom,
+    }));
+
+  const resultat = genererFec(
+    liste,
+    { siren: process.env.ASSOCIATION_SIREN, dateCloture: fin },
+    facturesExport,
+  );
 
   if (apercu) {
     return NextResponse.json({

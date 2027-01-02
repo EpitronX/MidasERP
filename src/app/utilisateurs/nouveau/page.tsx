@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-const ROLES = ["administrateur", "gestionnaire", "mc", "artiste", "pilotage"] as const;
+const ROLES = ["administrateur", "gestionnaire", "mc", "artiste", "pilotage", "expert_comptable"] as const;
 
 export default function NouvelUtilisateurPage() {
   const router = useRouter();

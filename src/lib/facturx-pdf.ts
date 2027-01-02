@@ -57,7 +57,15 @@ export async function genererPdfFacturX(
 
   y -= 10;
   ecrire(`Total HT : ${donnees.montants.montantHt} €`, 11, true);
-  ecrire(`TVA (${donnees.tauxTva} %) : ${donnees.montants.montantTva} €`, 11);
+  if (donnees.mentionLegale) {
+    ecrire(donnees.mentionLegale, 10);
+  } else if (donnees.montants.ventilationTva.length <= 1) {
+    ecrire(`TVA (${donnees.tauxTva} %) : ${donnees.montants.montantTva} €`, 11);
+  } else {
+    for (const v of donnees.montants.ventilationTva) {
+      ecrire(`TVA ${v.taux} % sur ${v.montantHt} € HT : ${v.montantTva} €`, 10);
+    }
+  }
   ecrire(`Total TTC : ${donnees.montants.montantTtc} €`, 13, true);
 
   await pdf.attach(

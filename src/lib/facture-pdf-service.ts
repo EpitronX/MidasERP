@@ -5,9 +5,20 @@
 // l'écrire qu'une fois.
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { factures, contacts, parametresFacturation } from "@/db/schema-metier";
+import {
+  factures,
+  contacts,
+  parametresFacturation,
+  parametresOrganisation,
+} from "@/db/schema-metier";
 import { genererPdfFacturX } from "@/lib/facturx-pdf";
-import type { LigneFacture } from "@/lib/facturation";
+import { calculerMontantsFacture, type LigneFacture } from "@/lib/facturation";
+
+// Mention légale exigée sur les factures d'une organisation en franchise
+// en base de TVA (art. 293 B du CGI) : micro-entreprise ou PME restée sous
+// les seuils. Référence vérifiée en ligne le 27/12/2026.
+const MENTION_FRANCHISE_TVA =
+  "TVA non applicable, art. 293 B du CGI";
 
 export type ResultatPdfFacture =
   | { succes: true; pdf: Uint8Array; numero: string; emailDestinataire: string | null }
@@ -38,6 +49,17 @@ export async function construirePdfFacture(
     : [];
 
   const [parametres] = await db.select().from(parametresFacturation).limit(1);
+  const [organisation] = await db
+    .select()
+    .from(parametresOrganisation)
+    .limit(1);
+
+  const lignes = facture.lignes as LigneFacture[];
+  const tauxTva = Number(facture.tauxTva);
+  // Recalculée plutôt que lue depuis les colonnes dénormalisées : apporte
+  // la ventilation par taux (multi-taux PME), absente au moment où cette
+  // facture a pu être validée par une version antérieure du schéma.
+  const montants = calculerMontantsFacture(lignes, tauxTva);
 
   const pdf = await genererPdfFacturX({
     numero: facture.numero,
@@ -45,13 +67,13 @@ export async function construirePdfFacture(
     dateEmission: facture.dateEmission ?? new Date().toISOString().slice(0, 10),
     emetteur: { nom: parametres?.nomEmetteur || "Association (à configurer)" },
     destinataire: { nom: destinataire?.nom ?? "Destinataire inconnu" },
-    lignes: facture.lignes as LigneFacture[],
-    montants: {
-      montantHt: facture.montantHt ?? "0.00",
-      montantTva: facture.montantTva ?? "0.00",
-      montantTtc: facture.montantTtc ?? "0.00",
-    },
-    tauxTva: Number(facture.tauxTva),
+    lignes,
+    montants,
+    tauxTva,
+    mentionLegale:
+      organisation?.regimeTva === "franchise_base"
+        ? MENTION_FRANCHISE_TVA
+        : undefined,
   });
 
   return {

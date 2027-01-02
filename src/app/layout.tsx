@@ -12,6 +12,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "MIDAS ERP",
   description: "Plateforme de gestion pour associations de spectacle vivant",
+  colorScheme: "dark light",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [{ url: "/favicon-32.png", sizes: "32x32", type: "image/png" }],
@@ -45,7 +46,7 @@ export default async function RootLayout({
   const session = verifierJetonSession(magasinCookies.get("session")?.value ?? "");
 
   return (
-    <html lang="fr">
+    <html lang="fr" data-theme="dark">
       <body>
         <a href="#contenu" className="skip-link">
           Aller au contenu

@@ -118,9 +118,111 @@ function appendJsonl(file: string, obj: unknown): void {
   appendFileSync(join(DOCS_DIR, file), JSON.stringify(obj) + "\n", "utf8");
 }
 
+const PROTECTED_RSI_FILES = new Set([
+  "rsi-history.md",
+  "rsi-rules.md",
+  "rsi-pending-approvals.md",
+]);
+
+function isProtectedRsiFile(file: string): boolean {
+  return PROTECTED_RSI_FILES.has(file);
+}
+
 function writeFile(file: string, content: string): void {
   ensureDocsDir();
-  writeFileSync(join(DOCS_DIR, file), content, "utf8");
+  const target = join(DOCS_DIR, file);
+  // Garde-fou universal (incident RSI7b) : ne JAMAIS écraser un fichier RSI protégé existant.
+  if (isProtectedRsiFile(file) && existsSync(target)) {
+    console.warn(`[RSI][SAFEGUARD] Refus d'écrasement de ${file} (fichier protégé existant) — opération ignorée, préservation append-only.`);
+    return;
+  }
+  writeFileSync(target, content, "utf8");
+}
+
+function ensureFileWithHeader(file: string, header: string): void {
+  ensureDocsDir();
+  const target = join(DOCS_DIR, file);
+  if (!existsSync(target)) {
+    writeFileSync(target, header, "utf8");
+  }
+}
+
+function appendRulesDedup(newRules: string[]): string[] {
+  ensureDocsDir();
+  const file = "rsi-rules.md";
+  const target = join(DOCS_DIR, file);
+  ensureFileWithHeader(file, "# RSI Auto-Applied Rules\n\n");
+  const existing = readFileSafe(target);
+  const existingLines = new Set(
+    existing
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l.startsWith("- ")),
+  );
+  const toAppend: string[] = [];
+  for (const rule of newRules) {
+    const line = `- ${rule}`.trim();
+    // Dédup par ligne exacte ET par clé normalisée (préfixe "script:"/"config:"/"regle:" ou identifiant GV-XX/n°)
+    const key = line.toLowerCase().replace(/\s+/g, " ").trim();
+    const already = [...existingLines].some(
+      (l) => l.toLowerCase().replace(/\s+/g, " ").trim() === key,
+    );
+    if (!already) {
+      toAppend.push(line);
+      existingLines.add(line);
+    }
+  }
+  if (toAppend.length === 0) return [];
+  const needsNewline = existing.length > 0 && !existing.endsWith("\n");
+  const prefix = needsNewline ? "\n" : "";
+  appendFileSync(target, prefix + toAppend.join("\n") + "\n", "utf8");
+  return toAppend;
+}
+
+interface PendingEntry {
+  category: string;
+  subject: string;
+  reason: string;
+}
+
+function normalizePendingKey(subject: string): string {
+  return subject.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+function appendPendingDedup(entries: PendingEntry[]): PendingEntry[] {
+  ensureDocsDir();
+  const file = "rsi-pending-approvals.md";
+  const target = join(DOCS_DIR, file);
+  ensureFileWithHeader(file, "# RSI Pending Human Approval\n\n");
+  const existing = readFileSafe(target);
+  // Extraire les sujets existants pour dédup
+  const existingSubjects = new Set<string>();
+  const subjectRegex = /\*\*\[[^\]]+\]\*\*\s+(.+)/g;
+  let m: RegExpExecArray | null;
+  while ((m = subjectRegex.exec(existing)) !== null) {
+    existingSubjects.add(normalizePendingKey(m[1]));
+  }
+  const toAppend: PendingEntry[] = [];
+  for (const e of entries) {
+    const key = normalizePendingKey(e.subject);
+    if (!existingSubjects.has(key)) {
+      toAppend.push(e);
+      existingSubjects.add(key);
+    }
+  }
+  if (toAppend.length === 0) return [];
+  // Numérotation : compter les entrées existantes
+  const existingCount = (existing.match(/^\d+\.\s+\*\*\[/gm) || []).length;
+  const needsNewline = existing.length > 0 && !existing.endsWith("\n");
+  let out = needsNewline ? "\n" : "";
+  toAppend.forEach((p, i) => {
+    const n = existingCount + i + 1;
+    out += `${n}. **[${p.category}]** ${p.subject}\n   - Reason: ${p.reason}\n\n`;
+  });
+  // Mettre à jour le timestamp "Last updated" si présent, sinon on l'ajoute en append-only safe (pas de réécriture du corps)
+  // Pour respecter l'append-only strict: on n'édite pas le header existant, on append seulement les nouvelles entrées.
+  appendFileSync(target, out, "utf8");
+  return toAppend;
 }
 
 function runCmd(cmd: string, timeoutMs = 120000): { stdout: string; stderr: string; exitCode: number; timedOut: boolean } {
@@ -1053,16 +1155,24 @@ export function verify(report: RsiReport): RsiReport {
   };
   appendJsonl("rsi-history.md", historyEntry);
 
-  // Update rules with applied fixes
-  if (applied.length > 0 && rulesExists) {
-    const rulesContent = `# RSI Auto-Applied Rules\n\nLast updated: ${nowIso()}\n\n${applied.map(a => `- ${a}`).join("\n")}\n`;
-    writeFile("rsi-rules.md", rulesContent);
+  // Update rules with applied fixes (APPEND-ONLY + DEDUP — incident RSI7b : jamais réécrire/tronquer)
+  if (applied.length > 0) {
+    const added = appendRulesDedup(applied);
+    if (added.length > 0) {
+      console.log(`[RSI][RULES] +${added.length} règle(s) ajoutée(s) (append-only, dédup).`);
+    } else {
+      console.log("[RSI][RULES] Aucune nouvelle règle (dédup) — fichier préservé intact.");
+    }
   }
 
-  // Update pending approvals
-  if (pending.length > 0 && pendingExists) {
-    const pendingContent = `# RSI Pending Human Approval\n\nLast updated: ${nowIso()}\n\n${pending.map((p, i) => `${i + 1}. **[${p.category}]** ${p.subject}\n   - Reason: ${p.reason}\n`).join("\n")}\n`;
-    writeFile("rsi-pending-approvals.md", pendingContent);
+  // Update pending approvals (APPEND-ONLY + DEDUP — ne jamais perdre les entrées existantes)
+  if (pending.length > 0) {
+    const addedPending = appendPendingDedup(pending);
+    if (addedPending.length > 0) {
+      console.log(`[RSI][PENDING] +${addedPending.length} entrée(s) ajoutée(s) (append-only, dédup).`);
+    } else {
+      console.log("[RSI][PENDING] Aucune nouvelle entrée (dédup) — fichier préservé intact.");
+    }
   }
 
   // Console output (French, readable)
@@ -1346,7 +1456,21 @@ function identifyNextPatterns(scores: Scores, trend: { patterns: Array<{ pattern
 // MAIN RUNNER
 // ============================================================================
 
+function guardRsiFilesAtStartup(): void {
+  const targets = ["rsi-rules.md", "rsi-history.md", "rsi-pending-approvals.md"];
+  for (const name of targets) {
+    const target = join(DOCS_DIR, name);
+    if (existsSync(target)) {
+      const size = statSync(target).size;
+      console.log(`[RSI][SAFEGUARD] ${name} existe (${size} octets) — mode append/préservation actif (écrasement interdit).`);
+    } else {
+      console.log(`[RSI][SAFEGUARD] ${name} absent — sera créé avec en-tête si nécessaire.`);
+    }
+  }
+}
+
 export function runRsi(deep: boolean = false): RsiReport[] {
+  guardRsiFilesAtStartup();
   const r1 = observe(deep);
   const r2 = analyze(r1);
   const r3 = fix(r2);

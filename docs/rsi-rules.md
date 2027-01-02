@@ -119,3 +119,51 @@ TOUTE passe RSI (audit, revalidation, pré-livraison, post-vague) INCLUT un axe 
 - **Principe** : « ce que l'opérateur doit réclamer pour qu'on l'audite = faille de gouvernance, à graver dans le protocole le jour même ».
 
 *Addendum gravé 2027-01-02 — périmètre docs uniquement, append-only (R18/R19/R23).*
+
+---
+
+## RSI-Q — Exigences qualité des audits RSI (2027-01-02)
+
+**Addendum RSI-Q (2027-01-02, méta-audit RSI-15 e4a3e469 — critique opérateur "pas au point ni assez qualitatif" → barème 6D + exigences qualitatives ; cause racine : accumulation réactive de règles sans spécification qualité a priori)**
+
+**Statut** : règles permanentes, non optionnelles. Source de vérité détaillée : `docs/rsi-rubrique-qualite-2027-01-02.md` (barème, grille 6D, template, calibration rétroactive). Finding source : `docs/rsi-findings/rsi15-meta-methode-rsi-2027-01-02.md` (§3).
+
+### RSI-Q1 — Barème obligatoire
+- Tout score RSI = grille 6 dimensions pondérée (rubrique `docs/rsi-rubrique-qualite-2027-01-02.md` §2) : D1 Couverture 20%, D2 Profondeur 15%, D3 Preuves 20%, D4 Impact utilisateur 15%, D5 Vérifiabilité 15%, D6 Actionnabilité 15%.
+- Interdiction de publier un score sans grille remplie ni d'inventer des sous-scores non rattachés.
+- Bandes (rubrique §1) : 0-40 CRITIQUE / 41-60 INSUFFISANT / 61-75 CORRECTIBLE / 76-89 BON / 90-100 EXCELLENT (descripteurs observables).
+- Toute dimension < 50 impose une limite bloquante explicitée dans le verdict.
+
+### RSI-Q2 — Éléments obligatoires par finding
+Tout finding contient (template rubrique §3) :
+- Contexte ; méthode + base SHA.
+- Constats avec preuve excerpt (fichier:ligne / commande / byte-check).
+- **Scénario d'usage utilisateur par P0/P1** (« quand <rôle> fait <action>, alors <conséquence> au lieu de <attendu> ; impact = <conséquence métier/UX/sécurité> »).
+- Impact (chiffré si possible).
+- Limites explicites.
+- **Plan de re-vérification** (comment prouver le fix + qui vérifie).
+- ETA/E7 (`ETA_decl=[opt,prob]` + réel/écart à la clôture).
+- Verdict grille 6D.
+
+### RSI-Q3 — Runtime obligatoire dès stack disponible
+- Audit qualité livrable = rendu navigateur + console/réseau + Lighthouse (CWV/Perf/Best Practices/SEO/A11y) sur surfaces publiques clés + smoke k6 p95 sur flux critiques.
+- Si stack non monté : mode « statique seulement » déclaré en **LIMITATION BLOQUANTE** + plan runtime précis (commandes, pages à capturer, seuils p95/LCP/INP/CLS) ; interdiction de conclure « zéro erreur runtime » sans exécution.
+- Interdit d'atteindre EXCELLENT sur D4/D5 ou de conclure « zéro erreur runtime » en mode statique.
+
+### RSI-Q4 — Re-vérification indépendante de tout FIX
+- Aucun FIX clos sans re-vérification par agent/audit **indépendant du producteur**.
+- Preuve de clôture = SHA + commande + résultat.
+- Statuts : `OUVERT → CORRIGÉ (à re-vérifier) → VÉRIFIÉ (preuve: <sha/commande>)` / `RÉSIDUEL`.
+- CI ≠ validation fonctionnelle (CI suffit pour non-régression build/lint/test, pas pour la conformité fonctionnelle/UX d'un P0).
+
+### RSI-Q5 — Byte-check encodage avant verdict
+- Tout constat mojibake/UTF-8/BOM exige preuve **byte-level** (U+FFFD/hex/octets) sur la base SHA vérifiée.
+- Verdict interdit sur rendu console cp1252/terminal.
+- Verdict encodage sans byte-check = D3 invalide (leçon ×5+ incidents 2027-01-02 : RSI6c D1, FIX-UI, RSI10, RSI12a P0-04, PG-01, F1 ; BOM Set-Content V-MAQ-4).
+
+### RSI-Q6 — Veille R19 continue (minimum opérationnel)
+- Chaque passe RSI cite ≥3 sources R19 pertinentes dont ≥1 canonique du domaine (perf → web.dev/MDN, sécu → OWASP/NIST, a11y → WCAG/NNg, livraison → DORA/SRE).
+- Sources datées + URLs. La recherche précède le verdict (pas après coup).
+- Aucun verdict de domaine sans ancrage.
+
+*Addendum RSI-Q gravé 2027-01-02 — périmètre docs uniquement, append-only (R18/R19/R23). Consolidation méta-RSI-15 e4a3e469.*

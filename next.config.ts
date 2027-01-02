@@ -1,8 +1,11 @@
 import type { NextConfig } from "next";
 
+// Démo HTTP : HSTS abaissé (1 jour) et sans preload pour éviter un verrouillage
+// durable si l'hôte est un jour servi en HTTPS. En HTTP pur, les navigateurs
+// ignorent HSTS de toute façon ; ce réglage reste sûr en bascule HTTPS.
 const hsts = {
   key: "Strict-Transport-Security",
-  value: "max-age=31536000; includeSubDomains; preload",
+  value: "max-age=86400; includeSubDomains",
 };
 
 const cspDefaut = [
@@ -39,7 +42,8 @@ const nextConfig: NextConfig = {
         // Exclut /widget (iframe cliente) et /billets/scan (caméra pour le
         // scan QR de contrôle d'entrée, accès mobile) des en-têtes communs
         // ci-dessous, chacun ayant sa propre Permissions-Policy.
-        source: "/:chemin((?!widget|billets/scan).*)",
+        // Le pattern couvre aussi la racine "/" (.* matche la chaîne vide).
+        source: "/((?!widget|billets/scan).*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },

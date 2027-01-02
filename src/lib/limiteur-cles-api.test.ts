@@ -186,6 +186,184 @@ describe("limiteur de clés API (Postgres)", () => {
       expect(QUOTA_LICENCE_VERIFIER.fenetreMs).toBe(60_000);
     });
   });
+
+  // --- Fonctions d'entrée principales (intègrent estLimiteCleApi + enregistrerRequeteCleApi) ---
+
+  function requete(): NextRequest {
+    return new Request("https://api.exemple.fr/api/public/v1/evenements") as unknown as NextRequest;
+  }
+
+  describe("verifierDebitCleApi", () => {
+    it("sous quota → retourne null et enregistre la requête", async () => {
+      // compteur sous le seuil : pas limité
+      mockLimit.mockResolvedValue([{ compteur: 10, expireLe: new Date(Date.now() + 60_000) }]);
+
+      const resultat = await verifierDebitCleApi(
+        requete(),
+        CLE_ID,
+        ROUTE,
+        DROIT_LECTURE,
+        DEFAUT_CLE_API_LECTURE,
+      );
+
+      expect(resultat).toBeNull();
+      // enregistrerRequeteCleApi doit avoir été appelé (upsert)
+      expect(mockInsert).toHaveBeenCalled();
+      expect(mockOnConflictDoUpdate).toHaveBeenCalled();
+    });
+
+    it("quota atteint → retourne 429 JSON avec message et header retry-after", async () => {
+      mockLimit.mockResolvedValue([{ compteur: 120, expireLe: new Date(Date.now() + 60_000) }]);
+
+      const resultat = await verifierDebitCleApi(
+        requete(),
+        CLE_ID,
+        ROUTE,
+        DROIT_LECTURE,
+        DEFAUT_CLE_API_LECTURE,
+      );
+
+      expect(resultat).not.toBeNull();
+      expect(resultat?.status).toBe(429);
+      expect(resultat?.headers.get("retry-after")).toBe("60");
+      await expect(resultat?.json()).resolves.toEqual({
+        error: "Trop de requêtes, réessayez plus tard",
+      });
+    });
+
+    it("fail-open DB (estLimiteCleApi erreur) → retourne null (laisse passer) et log console.error", async () => {
+      const erreurConsole = vi.spyOn(console, "error").mockImplementation(() => {});
+      mockLimit.mockRejectedValue(new Error("DB down"));
+
+      const resultat = await verifierDebitCleApi(
+        requete(),
+        CLE_ID,
+        ROUTE,
+        DROIT_LECTURE,
+        DEFAUT_CLE_API_LECTURE,
+      );
+
+      expect(resultat).toBeNull();
+      expect(erreurConsole).toHaveBeenCalled();
+      // Le message de fail-open provient de estLimiteCleApi
+      expect(erreurConsole.mock.calls.some((args) => String(args[0]).includes("[limiteur-cles-api]"))).toBe(true);
+
+      erreurConsole.mockRestore();
+    });
+
+    it("applique les différentes configs (LECTURE, ECRITURE, QUOTA_LICENCE_VERIFIER)", async () => {
+      // LECTURE : 119 < 120 → passe
+      mockLimit.mockResolvedValue([{ compteur: 119, expireLe: new Date(Date.now() + 60_000) }]);
+      await expect(
+        verifierDebitCleApi(requete(), CLE_ID, ROUTE, DROIT_LECTURE, DEFAUT_CLE_API_LECTURE),
+      ).resolves.toBeNull();
+
+      // ECRITURE : 30 >= 30 → bloqué
+      mockLimit.mockResolvedValue([{ compteur: 30, expireLe: new Date(Date.now() + 60_000) }]);
+      const refusEcriture = await verifierDebitCleApi(
+        requete(),
+        CLE_ID,
+        ROUTE,
+        DROIT_ECRITURE,
+        DEFAUT_CLE_API_ECRITURE,
+      );
+      expect(refusEcriture?.status).toBe(429);
+      expect(refusEcriture?.headers.get("retry-after")).toBe("60");
+
+      // QUOTA_LICENCE_VERIFIER : 600 >= 600 → bloqué
+      mockLimit.mockResolvedValue([{ compteur: 600, expireLe: new Date(Date.now() + 60_000) }]);
+      const refusLicence = await verifierDebitCleApi(
+        requete(),
+        CLE_ID,
+        "licence",
+        "verifier",
+        QUOTA_LICENCE_VERIFIER,
+      );
+      expect(refusLicence?.status).toBe(429);
+      expect(refusLicence?.headers.get("retry-after")).toBe("60");
+
+      // QUOTA_LICENCE_VERIFIER : 599 < 600 → passe
+      mockLimit.mockResolvedValue([{ compteur: 599, expireLe: new Date(Date.now() + 60_000) }]);
+      await expect(
+        verifierDebitCleApi(requete(), CLE_ID, "licence", "verifier", QUOTA_LICENCE_VERIFIER),
+      ).resolves.toBeNull();
+    });
+
+    it("ne PAS appeler enregistrerRequeteCleApi si limité (quota atteint)", async () => {
+      mockLimit.mockResolvedValue([{ compteur: 120, expireLe: new Date(Date.now() + 60_000) }]);
+
+      const resultat = await verifierDebitCleApi(
+        requete(),
+        CLE_ID,
+        ROUTE,
+        DROIT_LECTURE,
+        DEFAUT_CLE_API_LECTURE,
+      );
+
+      expect(resultat?.status).toBe(429);
+      // Aucun upsert d'enregistrement ne doit avoir lieu quand la requête est refusée
+      expect(mockInsert).not.toHaveBeenCalled();
+      expect(mockValues).not.toHaveBeenCalled();
+      expect(mockOnConflictDoUpdate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("verifierDebitCleApiProbleme (RFC 7807)", () => {
+    it("sous quota → retourne null", async () => {
+      mockLimit.mockResolvedValue([{ compteur: 0, expireLe: new Date(Date.now() + 60_000) }]);
+
+      const resultat = await verifierDebitCleApiProbleme(
+        requete(),
+        CLE_ID,
+        ROUTE,
+        DROIT_LECTURE,
+        DEFAUT_CLE_API_LECTURE,
+      );
+
+      expect(resultat).toBeNull();
+    });
+
+    it("quota atteint → retourne 429 application/problem+json avec corps RFC 7807 et retry-after conservé", async () => {
+      mockLimit.mockResolvedValue([{ compteur: 120, expireLe: new Date(Date.now() + 60_000) }]);
+
+      const resultat = await verifierDebitCleApiProbleme(
+        requete(),
+        CLE_ID,
+        ROUTE,
+        DROIT_LECTURE,
+        DEFAUT_CLE_API_LECTURE,
+      );
+
+      expect(resultat).not.toBeNull();
+      expect(resultat?.status).toBe(429);
+      expect(resultat?.headers.get("content-type")).toContain("application/problem+json");
+      expect(resultat?.headers.get("retry-after")).toBe("60");
+      await expect(resultat?.json()).resolves.toEqual({
+        type: "about:blank",
+        title: "Trop de requêtes",
+        status: 429,
+        detail: "Quota de requêtes dépassé, réessayez plus tard.",
+      });
+    });
+
+    it("autres statuts → renvoyés inchangés (seul 429 converti, null passe tel quel)", async () => {
+      // Cas non-429 en pratique : null (sous quota) doit être renvoyé inchangé.
+      mockLimit.mockResolvedValue([{ compteur: 1, expireLe: new Date(Date.now() + 60_000) }]);
+
+      const resultat = await verifierDebitCleApiProbleme(
+        requete(),
+        CLE_ID,
+        ROUTE,
+        DROIT_LECTURE,
+        DEFAUT_CLE_API_LECTURE,
+      );
+
+      // Pas de conversion : la réponse null est renvoyée telle quelle
+      expect(resultat).toBeNull();
+      // Et surtout pas une réponse problem+json
+      expect(resultat).not.toBeInstanceOf(Response);
+    });
+  });
 });
 
 describe("verifierDebitCleApi", () => {

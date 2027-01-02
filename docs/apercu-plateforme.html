@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MidasERP — Aperçu statique v2 (bouchonné)</title>
+  <style>
+    /* ============================================================
+       APERÇU STATIQUE v2 (bouchonné) — auto-contenu, zéro ressource externe.
+       Tokens copiés de src/app/globals.css (V-MAQ-1, dark défaut).
+       Police display : pile de repli (Bebas Neue auto-hébergée en prod ; ici fallback).
+       ============================================================ */
+    :root {
+      color-scheme: dark;
+      --bg: #000000;
+      --bg-soft: #161616;
+      --ink: #f3efe9;
+      --ink-soft: #c9beae;
+      --ink-faint: #ab9f93;
+      --line: rgba(243, 239, 233, 0.12);
+      --accent: #ff2e63;
+      --accent-ink: #ffffff;
+      --accent-solid-start: #c4134f;
+      --accent-solid-end: #8a0f35;
+      --accent-solid: linear-gradient(135deg, var(--accent-solid-start), var(--accent-solid-end));
+      --accent-lien: #ff2e63;
+      --glass-bg: rgba(243, 239, 233, 0.08);
+      --glass-border: rgba(243, 239, 233, 0.18);
+      --glass-shadow: rgba(0, 0, 0, 0.5);
+      --ok: #8CBF8A;
+      --warn: #e8903a;
+      --bad: #D98C8C;
+      --disp: "Bebas Neue", Impact, "Arial Black Narrow", "Arial Narrow", system-ui, sans-serif;
+      --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --cut: 16px;
+      --cut-xs: 8px;
+      --couleur-structure: #1f2937;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--body); line-height: 1.5; }
+    a { color: var(--accent-lien); }
+    code, pre { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.88em; }
+    pre { white-space: pre-wrap; word-break: break-word; background: #0d0d0d; border: 1px solid var(--line); padding: 0.9rem 1rem; margin: 0.5rem 0 0; overflow-x: auto; }
+    .cut { clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
+    .cut-xs { clip-path: polygon(0 0, calc(100% - var(--cut-xs)) 0, 100% var(--cut-xs), 100% 100%, var(--cut-xs) 100%, 0 calc(100% - var(--cut-xs))); }
+    .cut-br { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%); }
+
+    /* Bannière */
+    .banniere {
+      background: #3a0f1d;
+      border-bottom: 2px solid var(--accent);
+      color: #fbe9ee;
+      padding: 0.9rem 1.25rem;
+      font-size: 0.92rem;
+    }
+    .banniere strong { color: #fff; }
+    .banniere .tag {
+      display: inline-block;
+      background: var(--accent-solid);
+      color: #fff;
+      padding: 0.15rem 0.55rem;
+      font-weight: 700;
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      margin-right: 0.5rem;
+      vertical-align: middle;
+    }
+
+    /* Top bar d'onglets (V-MAQ-9) */
+    .barre-onglets {
+      background: #0a0a0a;
+      border-bottom: 1px solid var(--line);
+      padding: 0 1rem;
+    }
+    .barre-onglets-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      padding: 0.6rem 0 0.2rem;
+    }
+    .liste-onglets {
+      list-style: none;
+      margin: 0;
+      padding: 0.4rem 0 0.7rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.6rem;
+      align-items: center;
+    }
+    .onglet {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.55rem 1rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ink-soft);
+      background: #1a1a1a;
+      border: 1px solid var(--line);
+      text-decoration: none;
+      letter-spacing: 0.01em;
+    }
+    .onglet.actif {
+      background: var(--accent-solid);
+      color: #fff;
+      border-color: transparent;
+    }
+    .onglet-note { font-size: 0.72rem; color: var(--ink-faint); margin-left: 0.5rem; font-weight: 400; }
+
+    /* Layout */
+    .shell {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      min-height: 60vh;
+    }
+    @media (max-width: 980px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--line); }
+    }
+
+    /* Sidebar (V-MAQ-5 / barre-navigation réelle) */
+    .sidebar {
+      background: var(--couleur-structure);
+      border-right: 1px solid #2a3441;
+      padding: 1rem 0.9rem 1.25rem;
+      color: #e5e7eb;
+    }
+    .marque {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.4rem 0.35rem 1rem;
+      border-bottom: 1px solid #374151;
+      margin-bottom: 0.75rem;
+      text-decoration: none;
+      color: inherit;
+    }
+    .monogramme {
+      width: 44px;
+      height: 44px;
+      background: var(--accent-solid);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--disp);
+      font-size: 1.7rem;
+      line-height: 1;
+      flex: none;
+    }
+    .nom-marque {
+      font-family: var(--disp);
+      font-size: 1.7rem;
+      line-height: 1;
+      letter-spacing: 0.04em;
+      color: #f3efe9;
+      text-transform: uppercase;
+    }
+    .nav-section-label {
+      margin: 1rem 0 0.35rem;
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #9ca3af;
+    }
+    .nav-list { list-style: none; margin: 0; padding: 0; }
+    .nav-list li { margin: 0; }
+    .nav-lien {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.32rem 0.35rem;
+      color: #d1d5db;
+      text-decoration: none;
+      font-size: 0.86rem;
+      border-radius: 3px;
+    }
+    .nav-lien:hover { color: #fff; background: rgba(255,255,255,0.05); }
+    .nav-lien.actif { color: #fff; font-weight: 600; background: rgba(255,46,99,0.14); border-left: 3px solid var(--accent); padding-left: calc(0.35rem - 3px); }
+    .nav-route { color: #9ca3af; font-size: 0.72rem; font-family: ui-monospace, Consolas, monospace; }
+    .badge-role {
+      display: inline-block;
+      font-size: 0.62rem;
+      font-weight: 700;
+      padding: 0.1rem 0.35rem;
+      border-radius: 2px;
+      background: #374151;
+      color: #d1d5db;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      flex: none;
+    }
+    .badge-role.editeur { background: #4c1d95; color: #ede9fe; }
+    .badge-role.admin { background: #7f1d1d; color: #fee2e2; }
+    .badge-role.mixte { background: #1e3a5f; color: #dbeafe; }
+    .nav-sep { border: none; border-top: 1px solid #374151; margin: 0.75rem 0; }
+
+    /* Main */
+    .main { padding: 1.25rem 1.25rem 2rem; min-width: 0; }
+    .page-titre {
+      font-family: var(--disp);
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      line-height: 0.95;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      margin: 0 0 0.25rem;
+      color: var(--ink);
+    }
+    .intro { color: var(--ink-soft); max-width: 72ch; margin: 0.25rem 0 1.25rem; font-size: 0.96rem; }
+
+    /* Panels / cards */
+    .panel {
+      background: #1a1a1a;
+      border: 1px solid var(--line);
+      margin-bottom: 1.25rem;
+    }
+    .panel-header {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .panel-header h2 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--ink); }
+    .panel-header h3 { margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--ink); }
+    .panel-body { padding: 1rem; }
+    .note-donnees { font-size: 0.8rem; color: var(--ink-faint); margin: 0 0 0.9rem; font-style: italic; }
+
+    /* KPI */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+    .kpi-card {
+      background: #141414;
+      border: 1px solid var(--line);
+      padding: 1rem 1rem 0.9rem;
+      min-width: 0;
+    }
+    .kpi-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      margin: 0 0 0.35rem;
+    }
+    .kpi-value {
+      font-family: var(--disp);
+      font-size: clamp(2rem, 4vw, 3rem);
+      line-height: 1;
+      color: var(--ink);
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-fictif { margin: 0.4rem 0 0; font-size: 0.7rem; color: #d9a86c; }
+    .sparkline { margin-top: 0.7rem; display: block; width: 100%; height: 44px; }
+    .kpi-note { margin: 0.35rem 0 0; font-size: 0.72rem; color: var(--ink-faint); }
+
+    /* Etapes */
+    .etapes { margin: 0.5rem 0 0; padding-left: 1.25rem; color: var(--ink-soft); }
+    .etapes li { margin: 0.45rem 0; }
+    .etapes strong { color: var(--ink); }
+    .actions-rapides { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+    .actions-rapides li { padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
+    .actions-rapides li:last-child { border-bottom: none; }
+    .action-lien { font-weight: 700; text-decoration: none; }
+    .action-lien:hover { text-decoration: underline; }
+    .action-desc { color: var(--ink-soft); font-size: 0.9rem; }
+
+    /* Boutons */
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.75rem 1.25rem; border: none; background: var(--accent-solid); color: #fff;
+      font-family: var(--body); font-size: 0.9rem; font-weight: 700; text-decoration: none; cursor: default;
+    }
+    .btn-ghost {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.75rem 1.25rem; background: transparent; color: var(--ink);
+      border: 1px solid var(--glass-border); font-family: var(--body); font-size: 0.9rem; font-weight: 700; text-decoration: none;
+    }
+    .btn-disabled {
+      display: inline-flex; align-items: center; padding: 0.6rem 1rem;
+      background: #2a2a2a; color: #8a8a8a; border: 1px solid #3a3a3a; font-size: 0.88rem; font-weight: 700;
+    }
+
+    /* Parcours cards */
+    .parcours-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+    .parcours-card {
+      background: #141414;
+      border: 1px solid var(--line);
+      padding: 1rem;
+      min-width: 0;
+    }
+    .parcours-card h3 { margin: 0 0 0.25rem; font-size: 0.95rem; color: var(--ink); }
+    .parcours-route {
+      display: inline-block; font-family: ui-monospace, Consolas, monospace; font-size: 0.75rem;
+      color: var(--accent-lien); margin-bottom: 0.6rem;
+    }
+    .parcours-card p, .parcours-card li { font-size: 0.86rem; color: var(--ink-soft); }
+    .parcours-card ul { margin: 0.4rem 0 0; padding-left: 1.1rem; }
+    .mock-login {
+      background: #111; border: 1px solid var(--line); padding: 0.9rem; margin-top: 0.7rem;
+    }
+    .mock-field { margin-bottom: 0.6rem; }
+    .mock-field label { display: block; font-size: 0.74rem; color: var(--ink-faint); margin-bottom: 0.2rem; }
+    .mock-input { display: block; width: 100%; padding: 0.5rem 0.6rem; background: #0b0b0b; border: 1px solid #3a3a3a; color: #8a8a8a; font-size: 0.82rem; }
+    .mini-mono { width: 34px; height: 34px; background: var(--accent-solid); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-family: var(--disp); font-size: 1.3rem; line-height: 1; vertical-align: middle; margin-right: 0.5rem; }
+    .mock-hero-title {
+      font-family: var(--disp); font-size: 2rem; line-height: 0.95; text-transform: uppercase; margin: 0.2rem 0 0.5rem; color: var(--ink);
+    }
+    .kicker { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin: 0; }
+    .event-cards { display: grid; gap: 0.6rem; margin-top: 0.7rem; }
+    .event-card {
+      background: #111; border: 1px solid var(--line); padding: 0.75rem 0.85rem; border-left: 3px solid var(--accent);
+    }
+    .event-date { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-lien); margin: 0 0 0.2rem; }
+    .event-title { margin: 0; font-weight: 700; color: var(--ink); font-size: 0.92rem; }
+    .event-meta { margin: 0.2rem 0 0; font-size: 0.76rem; color: var(--ink-faint); }
+
+    /* Etat bouton achat */
+    .etat-achat { margin-top: 0.8rem; padding: 0.75rem; background: #101010; border: 1px solid var(--line); }
+    .etat-achat h4 { margin: 0 0 0.5rem; font-size: 0.8rem; color: var(--ink); }
+    .etat-achat .champ { margin: 0.45rem 0; }
+    .etat-achat .champ label { display: block; font-size: 0.74rem; color: var(--ink-faint); margin-bottom: 0.2rem; }
+    .etat-achat .champ input { width: 100%; max-width: 180px; padding: 0.45rem 0.55rem; background: #0b0b0b; border: 1px solid #3a3a3a; color: #8a8a8a; font-size: 0.82rem; }
+    .statut-msg { margin: 0.5rem 0 0; font-size: 0.8rem; }
+    .statut-msg.info { color: #d7c9b7; }
+    .statut-msg.err { color: var(--bad); }
+    .divider { border: none; border-top: 1px dashed #3a3a3a; margin: 0.8rem 0; }
+
+    /* Table exemple */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); }
+    td { color: var(--ink-soft); }
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; padding: 5px 10px 5px 8px; line-height: 1.2; white-space: nowrap; }
+    .status-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+    .status-pill--ok { background: rgba(140,191,138,0.18); color: var(--ok); }
+    .status-pill--warn { background: rgba(232,144,58,0.20); color: var(--warn); }
+    .status-pill--bad { background: rgba(217,140,140,0.20); color: var(--bad); }
+    .etat-vide { margin: 0.9rem 0 0; padding: 0.9rem 1rem; background: #111; border: 1px dashed #3a3a3a; color: var(--ink-soft); font-size: 0.88rem; }
+    .etat-vide strong { color: var(--ink); }
+
+    /* Info grids / lists */
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+    .meta-card { background: #141414; border: 1px solid var(--line); padding: 1rem; }
+    .meta-card h3 { margin: 0 0 0.6rem; font-size: 0.92rem; color: var(--ink); }
+    .meta-card ul { margin: 0; padding-left: 1.1rem; color: var(--ink-soft); font-size: 0.86rem; }
+    .meta-card li { margin: 0.35rem 0; }
+    .meta-card p { margin: 0.35rem 0; color: var(--ink-soft); font-size: 0.86rem; }
+    .kv { display: grid; grid-template-columns: minmax(120px, 220px) 1fr; gap: 0.25rem 0.75rem; font-size: 0.86rem; }
+    .kv dt { color: var(--ink-faint); }
+    .kv dd { margin: 0; color: var(--ink-soft); }
+    @media (max-width: 640px) { .kv { grid-template-columns: 1fr; } .kv dt { margin-top: 0.35rem; } }
+
+    .release-list { list-style: none; margin: 0; padding: 0; }
+    .release-list li { padding: 0.55rem 0; border-bottom: 1px solid var(--line); font-size: 0.86rem; color: var(--ink-soft); }
+    .release-list li:last-child { border-bottom: none; }
+    .rel-tag { display: inline-block; min-width: 3.6rem; font-weight: 700; color: var(--ink); }
+    .rel-sha { font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem; color: var(--ink-faint); }
+
+    .pill-ok { color: var(--ok); font-weight: 700; }
+    .pill-warn { color: var(--warn); font-weight: 700; }
+    .pill-bad { color: var(--bad); font-weight: 700; }
+
+    .callout {
+      margin-top: 0.9rem; padding: 0.8rem 0.9rem; background: #15110a; border: 1px solid #5a4520; color: #f0dfc2; font-size: 0.84rem;
+    }
+    .callout strong { color: #fff; }
+
+    /* Footer */
+    .pied {
+      margin-top: 1rem; padding: 1rem 1.25rem 1.5rem; border-top: 1px solid var(--line); color: var(--ink-faint); font-size: 0.8rem;
+      display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; justify-content: space-between; align-items: baseline;
+    }
+    .pied strong { color: var(--ink-soft); }
+
+    @media print {
+      body { background: #fff; color: #111; }
+      .banniere { background: #fce8ee; color: #3a0f1d; border-color: #c4134f; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .panel, .kpi-card, .parcours-card, .meta-card, .mock-login, .etat-achat, .event-card, .etat-vide { border-color: #999; background: #fff; color: #111; }
+      .sidebar { background: #f5f5f5; color: #111; }
+      .nav-lien, .nav-section-label, .nav-route { color: #333; }
+      .nom-marque { color: #111; }
+      .barre-onglets { background: #f5f5f5; }
+      .onglet { background: #eee; color: #222; border-color: #999; }
+      .onglet.actif { background: #c4134f; color: #fff; }
+      pre { background: #f7f7f7; color: #111; }
+      a { color: #a10f40; }
+      .shell { grid-template-columns: 240px 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 1. BANNIÈRE HONNÊTE -->
+  <div class="banniere" role="note" aria-label="Avertissement aperçu statique">
+    <span class="tag cut-xs">APERÇU v2</span>
+    <strong>🧪 APERÇU STATIQUE v2 (bouchonné)</strong> — structure d'interface RÉELLE décrite d'après le code au commit <code>5d8e3977</code> (v1.1.0, 2027-01-02), <strong>DONNÉES FICTIVES</strong>. La plateforme live (localhost:3000) démarrera dès WSL2/Docker (installation opérateur en attente). Version précédente obsolète en temp.
+  </div>
+
+  <!-- 2. TOP-BAR D'ONGLETS (V-MAQ-9) — représentants réels de SECTIONS, gating MATRICE identique nav -->
+  <nav class="barre-onglets" aria-label="Sections (onglets V-MAQ-9)">
+    <div class="barre-onglets-label">Top-bar d'onglets (V-MAQ-9) — onglets réels = représentants de SECTIONS (pas d'onglets fictifs) · gating <code>estAutorise(role, table, "lecture")</code></div>
+    <ul class="liste-onglets">
+      <li><span class="onglet cut-xs actif" aria-current="page">Tableau de bord</span></li>
+      <li><span class="onglet cut-xs">Événements</span></li>
+      <li><span class="onglet cut-xs">Billets</span></li>
+      <li><span class="onglet cut-xs">Comptabilité</span></li>
+      <li><span class="onglet cut-xs">Pages publiques</span></li>
+      <li><span class="onglet cut-xs">Utilisateurs</span></li>
+      <li><span class="onglet-note">→ routes réelles : /pilotage · /evenements · /billets · /comptabilite · /pages-publiques · /utilisateurs</span></li>
+    </ul>
+  </nav>
+
+  <div class="shell">
+    <!-- 2. SIDEBAR NAV MOCKÉE DARK (structure réelle barre-navigation.tsx) -->
+    <aside class="sidebar" aria-label="Navigation principale (mock)">
+      <div class="marque">
+        <span class="monogramme cut-xs" aria-hidden="true">M</span>
+        <span class="nom-marque">MIDAS ERP</span>
+      </div>
+
+      <p class="nav-section-label">Espace artiste (rôle artiste)</p>
+      <ul class="nav-list">
+        <li><span class="nav-lien"><span>Mes dates</span> <span class="badge-role mixte">artiste</span></span></li>
+        <li><span class="nav-lien"><span>Mes paiements</span> <span class="badge-role mixte">artiste</span></span></li>
+        <li><span class="nav-lien"><span>Mes documents</span> <span class="badge-role mixte">artiste</span></span></li>
+      </ul>
+
+      <hr class="nav-sep">
+
+      <p class="nav-section-label">Navigation principale (SECTIONS réelles, filtrées par MATRICE)</p>
+      <ul class="nav-list">
+        <li><span class="nav-lien actif"><span>Tableau de bord <span class="nav-route">/pilotage</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Événements <span class="nav-route">/evenements</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Lieux <span class="nav-route">/lieux</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Artistes <span class="nav-route">/artistes</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Contacts <span class="nav-route">/contacts</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Billets <span class="nav-route">/billets</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Paiements <span class="nav-route">/paiements</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Mouvements <span class="nav-route">/mouvements</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Export FEC <span class="nav-route">/export-fec</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Comptabilité <span class="nav-route">/comptabilite</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Échéances <span class="nav-route">/echeances</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Financements <span class="nav-route">/financements</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Adhérents <span class="nav-route">/adherents</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Cotisations <span class="nav-route">/cotisations</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Dons <span class="nav-route">/dons</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Relevés bancaires <span class="nav-route">/releves-bancaires</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Budget <span class="nav-route">/budget</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Paramètres financiers <span class="nav-route">/parametres-financiers</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Matériel <span class="nav-route">/materiel</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Échanges <span class="nav-route">/echanges</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Consentements <span class="nav-route">/consentements</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Utilisateurs <span class="nav-route">/utilisateurs</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Configuration initiale <span class="nav-route">/configuration-initiale</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Diffusion plateformes <span class="nav-route">/diffusion-plateformes</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Copilote IA <span class="nav-route">/parametres-ia</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Pages publiques <span class="nav-route">/pages-publiques</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Paramètres vitrine <span class="nav-route">/parametres-vitrine</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Questionnaires <span class="nav-route">/questionnaires</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Documents <span class="nav-route">/documents</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Groupes WhatsApp <span class="nav-route">/whatsapp-groupes</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Prospection <span class="nav-route">/prospection</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Comptes de prospection <span class="nav-route">/parametres-prospection</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>Erreurs <span class="nav-route">/erreurs</span></span> <span class="badge-role editeur">éditeur</span></span></li>
+        <li><span class="nav-lien"><span>Retours utilisateurs <span class="nav-route">/retours-utilisateurs</span></span> <span class="badge-role editeur">éditeur</span></span></li>
+      </ul>
+
+      <hr class="nav-sep">
+      <p class="nav-section-label">Liens conditionnels (contexte déploiement / droits)</p>
+      <ul class="nav-list">
+        <li><span class="nav-lien"><span>Support / Tickets SAV <span class="nav-route">/support | /sav</span></span> <span class="badge-role mixte">MATRICE</span></span></li>
+        <li><span class="nav-lien"><span>API publique <span class="nav-route">/parametres-api</span></span> <span class="badge-role mixte">client</span></span></li>
+        <li><span class="nav-lien"><span>Modules <span class="nav-route">/modules-actifs</span></span> <span class="badge-role mixte">client</span></span></li>
+        <li><span class="nav-lien"><span>Store (modération) <span class="nav-route">/modules</span></span> <span class="badge-role admin">registre</span></span></li>
+        <li><span class="nav-lien"><span>Communauté <span class="nav-route">/communaute</span></span> <span class="badge-role mixte">registre</span></span></li>
+        <li><span class="nav-lien"><span>Store <span class="nav-route">/store</span></span> <span class="badge-role mixte">registre</span></span></li>
+        <li><span class="nav-lien"><span>Scan billets <span class="nav-route">/billets/scan</span></span> <span class="badge-role mixte">écriture billets</span></span></li>
+        <li><span class="nav-lien"><span>Notifications <span class="nav-route">/notifications</span></span> <span class="badge-role mixte">session</span></span></li>
+      </ul>
+
+      <hr class="nav-sep">
+      <p style="margin:0.5rem 0 0; font-size:0.74rem; color:#9ca3af;">Rendu réel : <code>&lt;nav aria-label="Navigation principale"&gt;</code> (mobile <code>&lt;details&gt;</code> + Menu) + <code>&lt;nav aria-label="Sections"&gt;</code> (onglets). Filtrage par rôle via <code>estAutorise(role, table, "lecture")</code> (deny-by-default, MATRICE). Artiste = accès scopé (/mes-*) uniquement.</p>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main" id="contenu-principal">
+      <h1 class="page-titre">MIDAS ERP</h1>
+      <p class="intro">Plateforme de gestion pour MIDAS (spectacle vivant, Strasbourg). Utilisez le menu ci-dessus pour accéder aux événements, lieux, artistes, contacts, billets et à la gestion financière. <em>(Texte réel du dashboard <code>src/app/page.tsx</code>.)</em></p>
+
+      <!-- 3. DASHBOARD MOCK (V-MAQ-7) -->
+      <section class="panel cut" aria-labelledby="titre-dashboard">
+        <div class="panel-header">
+          <h2 id="titre-dashboard">Tableau de bord</h2>
+          <span style="font-size:0.75rem; color:var(--ink-faint);">src/app/page.tsx — Panel + KpiCard (V-MAQ-6/7)</span>
+        </div>
+        <div class="panel-body">
+          <p class="note-donnees">Indicateurs calculés sur les données réelles de votre espace (fenêtre 30 jours pour l'activité). <strong>Valeurs fictives en aperçu — réelles en prod.</strong></p>
+          <div class="kpi-grid">
+            <article class="kpi-card cut-xs" aria-label="Événements à venir">
+              <p class="kpi-label">Événements à venir</p>
+              <p class="kpi-value">12</p>
+              <p class="kpi-fictif">valeur fictive (aperçu)</p>
+              <p class="kpi-note">Filtre réel : non archivé, non annulé, date ≥ aujourd'hui.</p>
+            </article>
+
+            <article class="kpi-card cut-xs" aria-label="Billets émis (30 j)">
+              <p class="kpi-label">Billets émis (30 j)</p>
+              <p class="kpi-value">84</p>
+              <p class="kpi-fictif">valeur fictive (aperçu)</p>
+              <!-- Sparkline SVG inline (zéro ressource externe) — forme réelle KpiCard (série 5 périodes) -->
+              <svg class="sparkline" viewBox="0 0 240 44" preserveAspectRatio="none" role="img" aria-label="Billets émis par période sur les 30 derniers jours (données fictives)">
+                <defs>
+                  <linearGradient id="sg" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0%" stop-color="#ff2e63" stop-opacity="0.55"/>
+                    <stop offset="100%" stop-color="#ff2e63" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <polyline fill="url(#sg)" stroke="none" points="0,44 0,36 60,28 120,32 180,14 240,8 240,44"/>
+                <polyline fill="none" stroke="#ff2e63" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="0,36 60,28 120,32 180,14 240,8"/>
+                <circle cx="240" cy="8" r="3" fill="#ff2e63"/>
+              </svg>
+              <p class="kpi-note">Série réelle : 5 périodes × 6 jours (30 j). Affichée si au moins une valeur &gt; 0.</p>
+            </article>
+
+            <article class="kpi-card cut-xs" aria-label="Utilisateurs actifs (30 j)">
+              <p class="kpi-label">Utilisateurs actifs (30 j)</p>
+              <p class="kpi-value">7</p>
+              <p class="kpi-fictif">valeur fictive (aperçu)</p>
+              <p class="kpi-note">Source réelle : distinct <code>audit_log.utilisateur_id</code> sur 30 j.</p>
+            </article>
+
+            <article class="kpi-card cut-xs" aria-label="Pages publiques publiées">
+              <p class="kpi-label">Pages publiques publiées</p>
+              <p class="kpi-value">5</p>
+              <p class="kpi-fictif">valeur fictive (aperçu)</p>
+              <p class="kpi-note">Source réelle : <code>pages_publiques.publie = true</code>.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3b. PROCHAINES ÉTAPES (V-MAQ-7) -->
+      <section class="panel cut" aria-labelledby="titre-etapes">
+        <div class="panel-header">
+          <h2 id="titre-etapes">Prochaines étapes</h2>
+          <span style="font-size:0.75rem; color:var(--ink-faint);">bloc réel page.tsx (parcours activation A-03)</span>
+        </div>
+        <div class="panel-body">
+          <p style="margin:0; color:var(--ink-soft);">Pour démarrer rapidement, suivez ce parcours d'activation :</p>
+          <ol class="etapes">
+            <li><strong>Créer un événement</strong> — renseignez le nom et la date.</li>
+            <li><strong>Ajouter un billet</strong> — enregistrez une première place vendue ou invitée.</li>
+            <li><strong>Vérifier la vitrine</strong> — confirmez que l'événement est visible publiquement.</li>
+          </ol>
+
+          <h3 style="margin:1.1rem 0 0.35rem; font-size:0.95rem; color:var(--ink);">Actions rapides</h3>
+          <ul class="actions-rapides" aria-label="Actions rapides réelles">
+            <li><span class="action-lien">Créer un événement</span> <span class="action-desc">— Démarrer avec votre premier événement (nom + date). <code>/evenements/nouveau</code></span></li>
+            <li><span class="action-lien">Gérer les billets</span> <span class="action-desc">— Enregistrer ou suivre les billets de vos événements. <code>/billets</code></span></li>
+            <li><span class="action-lien">Voir la vitrine</span> <span class="action-desc">— Vérifier ce que le public voit. <code>/vitrine</code></span></li>
+            <li><span class="action-lien">Tableau de bord</span> <span class="action-desc">— Suivre les indicateurs clés de l'activité. <code>/pilotage</code></span></li>
+            <li><span class="action-lien">Paramètres vitrine</span> <span class="action-desc">— Configurer les informations affichées au public. <code>/parametres-vitrine</code></span></li>
+          </ul>
+          <p class="note-donnees" style="margin-top:0.8rem; margin-bottom:0;">Les CTA réels sont calculés par rôle (MATRICE) : artiste → Mes dates/paiements/documents/vitrine ; sinon selon droits lecture/écriture (événements, billets, vitrine, pilotage, paramètres vitrine).</p>
+        </div>
+      </section>
+
+      <!-- 4. PARCOURS PUBLIC -->
+      <section class="panel cut" aria-labelledby="titre-parcours">
+        <div class="panel-header">
+          <h2 id="titre-parcours">Parcours public (structure réelle)</h2>
+          <span style="font-size:0.75rem; color:var(--ink-faint);">pages non authentifiées : /login, /vitrine*, /widget, /repondre/[id], /confidentialite, /mentions-legales</span>
+        </div>
+        <div class="panel-body">
+          <div class="parcours-grid">
+
+            <article class="parcours-card cut-xs">
+              <h3>1) Connexion</h3>
+              <div class="parcours-route">/login</div>
+              <p>Branding réel (V-MAQ-4 / 0f6834e0) : monogramme « M », carte <code>.cut</code>, bouton gradient <code>btn-primary</code>.</p>
+              <div class="mock-login cut">
+                <div style="display:flex; align-items:center; gap:0.6rem; margin-bottom:0.8rem;">
+                  <span class="mini-mono cut-xs" aria-hidden="true">M</span>
+                  <div>
+                    <div class="kicker">Espace de gestion</div>
+                    <div style="font-family:var(--disp); font-size:1.7rem; line-height:1; text-transform:uppercase; color:var(--ink);">MIDAS ERP</div>
+                  </div>
+                </div>
+                <div class="kicker" style="margin-bottom:0.2rem;">Accès sécurisé</div>
+                <div style="font-family:var(--disp); font-size:1.4rem; line-height:1; text-transform:uppercase; margin-bottom:0.2rem;">Connexion</div>
+                <p style="margin:0 0 0.8rem; font-size:0.8rem; color:var(--ink-soft);">Connectez-vous pour accéder à votre espace.</p>
+                <div class="mock-field">
+                  <label>Email</label>
+                  <div class="mock-input">admin.demo@midaserp.local</div>
+                </div>
+                <div class="mock-field">
+                  <label>Mot de passe</label>
+                  <div class="mock-input">••••••••••••••</div>
+                </div>
+                <span class="btn-primary cut-xs" style="font-size:0.82rem; padding:0.6rem 1rem;">Se connecter</span>
+              </div>
+            </article>
+
+            <article class="parcours-card cut-xs">
+              <h3>2) Vitrine — landing</h3>
+              <div class="parcours-route">/vitrine</div>
+              <p>Landing réelle (V-MAQ-3) : hero kicker + Bebas + 2 CTA, carousel scroll-snap cartes événements (<code>.cut-br</code>), bande KPI, info-grid, footer.</p>
+              <p class="kicker" style="margin-top:0.7rem;">Spectacle vivant</p>
+              <div class="mock-hero-title">La scène<br>reprend vie</div>
+              <p style="font-size:0.82rem; margin:0 0 0.7rem;">Retrouvez la programmation, les actualités et les informations pratiques. Réservez votre place pour les prochains événements.</p>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.8rem;">
+                <span class="btn-primary cut-xs" style="font-size:0.78rem; padding:0.55rem 0.9rem;">Voir les événements</span>
+                <span class="btn-ghost cut-xs" style="font-size:0.78rem; padding:0.55rem 0.9rem;">En savoir plus</span>
+              </div>
+              <div class="event-cards" aria-label="Exemple carousel événements (fictif)">
+                <div class="event-card cut-br">
+                  <p class="event-date">12 janv.</p>
+                  <p class="event-title">Cabaret d'ouverture (fictif)</p>
+                  <p class="event-meta">Le Studio · Strasbourg · 12 janvier 2027</p>
+                </div>
+                <div class="event-card cut-br">
+                  <p class="event-date">24 janv.</p>
+                  <p class="event-title">Impro en scène (fictif)</p>
+                  <p class="event-meta">Lieu à confirmer · 24 janvier 2027</p>
+                </div>
+              </div>
+              <p style="font-size:0.74rem; color:var(--ink-faint); margin:0.7rem 0 0;">Aussi : bande KPI (événements à venir / actualités publiées / lieux référencés — données réelles), section « En direct », CTA band, infos pratiques, actualités, footer <code>BadgeMidasErp</code> + <code>PiedPageLegal</code>.</p>
+            </article>
+
+            <article class="parcours-card cut-xs">
+              <h3>3) Détail événement + achat</h3>
+              <div class="parcours-route">/vitrine/evenements/[id]</div>
+              <p>Composant réel <code>bouton-achat.tsx</code> : 2 états selon <code>paiementConfigure</code> (Stripe).</p>
+
+              <div class="etat-achat">
+                <h4>État A — paiement NON configuré (démo sans clés Stripe)</h4>
+                <div class="champ">
+                  <label>Prix (€)</label>
+                  <input type="text" value="" disabled aria-label="Prix euros (désactivé)">
+                </div>
+                <span class="btn-disabled cut-xs" aria-disabled="true">Acheter</span>
+                <p class="statut-msg info" role="status">Paiement en ligne non configuré</p>
+              </div>
+
+              <hr class="divider">
+
+              <div class="etat-achat">
+                <h4>État B — paiement configuré (Stripe actif)</h4>
+                <div class="champ">
+                  <label>Prix (€)</label>
+                  <input type="text" value="15,00" readonly aria-label="Prix euros (exemple)">
+                </div>
+                <span class="btn-primary cut-xs" style="font-size:0.82rem; padding:0.6rem 1rem;">Acheter</span>
+                <p class="statut-msg info" style="color:var(--ink-faint);">Au clic : POST <code>/api/public/billetterie/[evenementId]/checkout</code> → redirection Stripe. Pendant l'appel : « Redirection vers le paiement… » (désactivé). Erreur réseau/API : message <code>role="alert"</code>.</p>
+              </div>
+            </article>
+
+            <article class="parcours-card cut-xs">
+              <h3>4) Réponse formulaire public</h3>
+              <div class="parcours-route">/repondre/[id]</div>
+              <p>Page réelle (a11y corrigée) : labels associés, <code>fieldset/legend</code> pour groupes, erreurs guidées, champs requis explicites.</p>
+              <div class="mock-login cut" style="margin-top:0.7rem;">
+                <div class="mock-field">
+                  <label for="ex-nom">Nom <span style="color:var(--bad);">*</span></label>
+                  <div class="mock-input" id="ex-nom">Ex. Dupont</div>
+                </div>
+                <fieldset style="border:1px solid #3a3a3a; margin:0 0 0.6rem; padding:0.6rem 0.75rem;">
+                  <legend style="font-size:0.74rem; color:var(--ink-faint); padding:0 0.3rem;">Vous participerez ? <span style="color:var(--bad);">*</span></legend>
+                  <div style="font-size:0.82rem; color:var(--ink-soft);"><span style="margin-right:1rem;">○ Oui</span><span>○ Non</span></div>
+                </fieldset>
+                <p class="statut-msg err" role="alert" style="margin-top:0;">Exemple d'erreur guidée : « Veuillez sélectionner une réponse. »</p>
+                <span class="btn-primary cut-xs" style="font-size:0.82rem; padding:0.6rem 1rem; margin-top:0.3rem;">Envoyer la réponse</span>
+              </div>
+              <p style="font-size:0.74rem; color:var(--ink-faint); margin:0.7rem 0 0;">Note : page classée NON MIGRÉE maquette en RSI14-F2 (markup brut) — a11y de base OK ; migration visuelle = backlog vague A.</p>
+            </article>
+
+            <article class="parcours-card cut-xs">
+              <h3>5) Widget embarquable</h3>
+              <div class="parcours-route">/widget</div>
+              <p>Surface publique embarquable (iframe). Exception sécurité réelle : <code>X-Frame-Options</code> autorisé uniquement sur <code>/widget</code> (ailleurs DENY). Caméra autorisée uniquement sur <code>/billets/scan</code>.</p>
+              <div style="margin-top:0.7rem; padding:0.8rem; border:1px dashed #4a4a4a; background:#0d0d0d;">
+                <p class="kicker" style="margin-bottom:0.35rem;">Aperçu widget (fictif)</p>
+                <div style="font-family:var(--disp); font-size:1.2rem; text-transform:uppercase;">Prochains événements</div>
+                <p style="margin:0.35rem 0 0; font-size:0.8rem; color:var(--ink-soft);">Contenu minimal embarquable — migration maquette en backlog (vague A, P0 public).</p>
+              </div>
+            </article>
+
+          </div>
+        </div>
+      </section>            <!-- 5. LISTES INTERNES (exemple pattern V-MAQ-8) -->
+      <section class="panel cut" aria-labelledby="titre-listes">
+        <div class="panel-header">
+          <h2 id="titre-listes">Listes internes — exemple pattern migré (V-MAQ-8)</h2>
+          <span style="font-size:0.75rem; color:var(--ink-faint);">25+ pages listes migrées · primitives V-MAQ-6 (Panel, StatusPill, Button)</span>
+        </div>
+        <div class="panel-body">
+          <p style="margin:0 0 0.8rem; color:var(--ink-soft); font-size:0.9rem;">Exemple représentatif (données fictives) : table + <code>Panel</code> <code>.cut</code> + <code>StatusPill</code> (confirmé / attente / annulé) + état vide « Aucun… pour le moment. ». Les listes réelles utilisent les mêmes primitives et le filtrage MATRICE côté serveur.</p>
+          <div class="table-wrap">
+            <table aria-label="Exemple de liste de billets (données fictives)">
+              <thead>
+                <tr>
+                  <th>Référence</th>
+                  <th>Événement</th>
+                  <th>Acheteur</th>
+                  <th>Montant</th>
+                  <th>Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>BIL-2027-00142</code></td>
+                  <td>Cabaret d'ouverture</td>
+                  <td>Camille Martin (fictif)</td>
+                  <td>15,00 €</td>
+                  <td><span class="status-pill cut-xs status-pill--ok">Confirmé</span></td>
+                </tr>
+                <tr>
+                  <td><code>BIL-2027-00143</code></td>
+                  <td>Impro en scène</td>
+                  <td>Alex Bernard (fictif)</td>
+                  <td>12,00 €</td>
+                  <td><span class="status-pill cut-xs status-pill--warn">En attente</span></td>
+                </tr>
+                <tr>
+                  <td><code>BIL-2027-00144</code></td>
+                  <td>Cabaret d'ouverture</td>
+                  <td>Sam Leroy (fictif)</td>
+                  <td>15,00 €</td>
+                  <td><span class="status-pill cut-xs status-pill--bad">Annulé</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="etat-vide" aria-label="Exemple état vide">
+            <strong>État vide (pattern réel) :</strong> « Aucun billet pour le moment. » — affiché quand la liste est vide (V4.5 / V-MAQ-8), avec action contextuelle quand pertinente.
+          </div>
+          <p class="note-donnees" style="margin-top:0.8rem; margin-bottom:0;">Couverture maquette (RSI14-F2, base <code>5aa0193e</code>) : 28 pages PARTIEL (dont 24 listes + dashboard home + login + vitrine landing), 89 NON MIGRÉES, 0 CONFORME, 0 ÉCART. Primitives V-MAQ-6 présentes sur les listes ; titres Bebas/aff majoritairement absents sur pages internes (backlog vague B).</p>
+        </div>
+      </section>
+
+      <!-- 6. ÉTAT PLATEFORME -->
+      <section class="panel cut" aria-labelledby="titre-etat">
+        <div class="panel-header">
+          <h2 id="titre-etat">État plateforme (factuel)</h2>
+          <span style="font-size:0.75rem; color:var(--ink-faint);">sources : rapport final programme + RSI10/13/14-F1/F2/F3</span>
+        </div>
+        <div class="panel-body">
+          <div class="meta-grid">
+            <div class="meta-card cut-xs">
+              <h3>Releases publiées (5)</h3>
+              <ul class="release-list">
+                <li><span class="rel-tag">v1.0.0</span> <span class="rel-sha">63a74bb</span> — fondation livrée.</li>
+                <li><span class="rel-tag">v1.0.1</span> <span class="rel-sha">17ae9df</span> — correctifs post-fondation.</li>
+                <li><span class="rel-tag">v1.0.2</span> <span class="rel-sha">d3ac222</span> — stabilisation (Release ID 507173170).</li>
+                <li><span class="rel-tag">v1.0.3</span> <span class="rel-sha">1de49d2</span> — vague qualité + fondation design (Release ID 507247693).</li>
+                <li><span class="rel-tag">v1.1.0</span> <span class="rel-sha">5aa0193e</span> — conformité maquette V-MAQ-1→10 (Release ID 507264327).</li>
+              </ul>
+            </div>
+            <div class="meta-card cut-xs">
+              <h3>Scores / verdicts</h3>
+              <ul>
+                <li>Démo (RSI10) : <span class="pill-ok">93/100 — GO DÉMO</span> (14/14 bloquants, 0 restant).</li>
+                <li>Qualité (RSI13) : <span class="pill-ok">90/100</span> (0 régression P0 confirmée ; 2 conditions de preuve).</li>
+                <li>RSI triple : F1 code <span class="pill-ok">87/100</span> · F2 UI <span class="pill-warn">56/100</span> · F3 process/infra/RGPD <span class="pill-ok">82/100</span> — <strong>0 P0</strong>.</li>
+                <li>RGPD (DON1) : <span class="pill-ok">P1 soldés</span> (Sentry 0.1, PURGE_WEBHOOKS_JOURS, métriques adoption déclarées).</li>
+                <li>CI : <span class="pill-ok">verte</span> (run 314 SUCCESS sur <code>cb5164e</code> au STOP ; 9fb2dcaf/279f0d71/315ff1d1/cb5164eb poussés ensuite).</li>
+              </ul>
+            </div>
+            <div class="meta-card cut-xs">
+              <h3>Repères techniques</h3>
+              <dl class="kv">
+                <dt>Tests</dt><dd>1679 (mesure rapport/QA citée) — suite Vitest node, 101 fichiers tests trackés.</dd>
+                <dt>Migrations</dt><dd>0000 → 0042 (<code>drizzle/</code>, journalisées, autocommit).</dd>
+                <dt>HEAD origin/main (STOP)</dt><dd><code>cb5164eb</code> (gap local/origin 0 au moment du STOP).</dd>
+                <dt>Base audit UI (F2)</dt><dd><code>5aa0193e0</code> (origin/main, v1.1.0).</dd>
+                <dt>Branche</dt><dd><code>main</code> (R8 — branche de travail autorisée).</dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. CE QUI MANQUE ENCORE (BACKLOG) -->
+      <section class="panel cut" aria-labelledby="titre-backlog">
+        <div class="panel-header">
+          <h2 id="titre-backlog">Ce qui manque encore (backlog)</h2>
+          <span style="font-size:0.75rem; color:var(--ink-faint);">non bloquant démo · priorisé</span>
+        </div>
+        <div class="panel-body">
+          <div class="meta-grid">
+            <div class="meta-card cut-xs">
+              <h3>Longue traîne UI — 89 pages (F2, 56/100)</h3>
+              <ul>
+                <li><strong>Vague 1 (P0 public, 8 pages)</strong> : <code>widget</code>, <code>repondre/[id]</code>, <code>confidentialite</code>, <code>mentions-legales</code>, <code>vitrine/[id]</code>, <code>vitrine/evenements</code>, <code>vitrine/evenements/[id]</code>, <code>vitrine/informations</code>.</li>
+                <li><strong>Vague 2 (P1, effet massif)</strong> : harmoniser Bebas/display global (<code>globals.css</code>, classe <code>.aff</code> opt-in) + appliquer sur 24 listes PARTIEL + dashboard home/pilotage.</li>
+                <li><strong>Vague 3 (P2, par module)</strong> : détails/formulaires + modules hors-langue-maquette (mes/contacts/documents/sav/support/store/communaute/budget/paiements/parametres/pilotage…) — 89 pages, lots par module, 1 fichier/agent, QA 4/4.</li>
+              </ul>
+            </div>
+            <div class="meta-card cut-xs">
+              <h3>Assets / intégrations / infra</h3>
+              <ul>
+                <li><strong>Logo binaire</strong> en attente dans <code>public/brand/</code> (remplacer le monogramme « M » provisoire ; TODO dans login/vitrine/barre nav).</li>
+                <li><strong>Clés Stripe</strong> (test puis prod) : checkout réel inactif sans clés (refus propre 503/500 JSON — attendu).</li>
+                <li><strong>WSL2 / Docker</strong> : stack démo live non démarrée localement (installation opérateur en attente).</li>
+                <li>Rétention audit_log / OpenReplay à arbitrer ; Node 22 LTS sur démons ; drill restauration VPS ; migration-dryrun à relancer sur HEAD.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="callout">
+            <strong>Au retour opérateur :</strong> checklist 11 items du rapport final (<code>docs/rapport-final-programme-2027-01-02.md</code>, §6) — clés Stripe, WSL2/stack démo live, drill VPS sauvegarde/restauration, grilles paliers tarifaires, Node 22 LTS sur démons, décision deps PDF COORDN-G, emails feedback Brevo, rétention <code>audit_log</code>, relancer migration-dryrun sur HEAD, OpenReplay activer/désactiver, arbitrer Sentry traces défaut.
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. LANCER LA VRAIE DÉMO -->
+      <section class="panel cut" aria-labelledby="titre-demo">
+        <div class="panel-header">
+          <h2 id="titre-demo">Lancer la vraie démo</h2>
+          <span style="font-size:0.75rem; color:var(--ink-faint);">source : docs/guide-demo.md</span>
+        </div>
+        <div class="panel-body">
+          <p style="margin:0 0 0.5rem; color:var(--ink-soft); font-size:0.9rem;">Commandes (PowerShell, depuis la racine du dépôt). Prérequis : Docker Desktop / Docker Compose v2, port 3000 libre.</p>
+          <pre><code># Démarrer la stack démo (db + migrate + seed-demo + app + cron)
+docker compose -f docker-compose.demo.yml up -d --build
+
+# Suivre le seed (attendre la fin avant de se connecter)
+docker compose -f docker-compose.demo.yml logs -f seed-demo
+
+# Vérifier l'état / health
+docker compose -f docker-compose.demo.yml ps
+Invoke-WebRequest -UseBasicParsing http://localhost:3000/api/health | Select-Object StatusCode, Content
+
+# Arrêt (conserve les données) / reset complet
+docker compose -f docker-compose.demo.yml down
+docker compose -f docker-compose.demo.yml down -v</code></pre>
+
+          <div class="meta-grid" style="margin-top:1rem;">
+            <div class="meta-card cut-xs">
+              <h3>Comptes de démonstration</h3>
+              <p style="margin-top:0;">Mot de passe (démo locale par défaut) : <code>DemoDebutante2027!</code></p>
+              <ul>
+                <li><code>admin.demo@midaserp.local</code> — administrateur</li>
+                <li><code>gestion.demo@midaserp.local</code> — gestionnaire</li>
+                <li><code>mc.demo@midaserp.local</code> — mc</li>
+                <li><code>artiste.demo@midaserp.local</code> — artiste</li>
+                <li><code>pilotage.demo@midaserp.local</code> — pilotage</li>
+              </ul>
+            </div>
+            <div class="meta-card cut-xs">
+              <h3>Notes importantes</h3>
+              <ul>
+                <li><strong>Scan caméra</strong> (<code>/billets/scan</code>) : <code>getUserMedia</code> exige un contexte sécurisé = <strong>HTTPS</strong> ou <strong>localhost</strong>. Sur HTTP distant, la caméra sera refusée par le navigateur.</li>
+                <li>Sans clés Stripe : checkout billetterie/don → 503 JSON propre ; paiement cotisation admin → 500 JSON propre. Aucun crash (dégradation attendue).</li>
+                <li>Démo sans clés réelles : Brevo/DeepL/VAPID/WhatsApp/Universign/registre inactifs (dégradation silencieuse).</li>
+                <li>Seed rejouable sans doublon sur les comptes ; <code>db:seed</code> paliers/comptes Brevo = idempotence non garantie (known issue).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- 9. PIED -->
+  <footer class="pied">
+    <div>
+      <strong>Horodatage (ISO) :</strong> <time datetime="2027-01-02T06:35:45.741Z">2027-01-02T06:35:45.741Z</time>
+      &nbsp;·&nbsp; <strong>généré par COORD1 — MidasERP v2</strong>
+    </div>
+    <div>
+      Artefact statique bouchonné · fichier <code>docs/apercu-plateforme.html</code> · aucun commit git effectué par cette mission.
+    </div>
+  </footer>
+</body>
+</html>

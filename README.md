@@ -1,5 +1,7 @@
 # MIDAS ERP — plateforme éditeur
 
+> 📌 **Mise à jour 2027-01-02 — Vague « démo zéro erreur » TERMINÉE** : 14/14 bloquants RSI6 résolus (RSI10 93/100), CI verte sur `0e88c53a` (run 53236482001). Tutoriel démo livré (`docs/guide-demo.md`) + ETA opérationnelle (`docs/eta-matrice-calibration.md`, `scripts/eta-calcul.ts`). **v1.0.2 candidate recommandée (GO opérateur, non publiée).** → Rapport : [`docs/rapport-final-vague-demo-2027-01-02.md`](docs/rapport-final-vague-demo-2027-01-02.md).
+
 Repo de la future plateforme web (Next.js + TypeScript + Drizzle + Postgres),
 qui remplace le classeur Google Sheets / Apps Script comme architecture cible,
 suite à la décision d'abandonner Sheets au profit d'un dépôt GitHub.

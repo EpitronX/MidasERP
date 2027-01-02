@@ -1,18 +1,150 @@
-/* Palette 60/30/10 : fond neutre (60%), marine pour la structure (30%),
-   accent unique pour les actions principales (10%). */
+﻿/* ============================================================
+   MidasERP — Design system (V-MAQ-1, maquette vitrine-creative)
+   Source tokens : docs/maquettes/vitrine-creative/index.html
+   Thèmes : :root = DARK (défaut opérateur) ; [data-theme="light"] = clair.
+   Rétrocompatibilité : variables --couleur-* / --rayon / --espace CONSERVÉES
+   (consommées par les composants existants) et mappées sur les tokens maquette.
+
+   AUDIT CONTRASTE AA (WCAG 1.4.3, calculé 2027-01-02) :
+   - Dark  --accent (#ff2e63, maquette) sur --bg (#000000)      = 5.82:1 PASS (texte)
+   - Dark  --accent (#ff2e63) sur --bg-soft (#161616)           = 5.02:1 PASS (texte)
+   - Dark  blanc (#fff) sur --accent (#ff2e63)                   = 3.61:1 ÉCHEC AA (bouton)
+     => le bouton maquette utilise --accent-solid (gradient sombre), PAS --accent plat.
+   - Dark  blanc (#fff) sur --accent-solid-start (#c4134f)       = 5.91:1 PASS
+   - Dark  blanc (#fff) sur --accent-solid-end   (#8a0f35)       = 9.54:1 PASS
+   - Light --accent (#c4134f, maquette) sur --bg (#ffffff)       = 5.91:1 PASS
+   - Light --accent (#c4134f) sur --bg-soft (#f2f2f1)           = 5.28:1 PASS
+   - Light blanc (#fff) sur --accent (#c4134f)                   = 5.91:1 PASS
+   - Réf.  V4b (ancien light) #d61f50 sur #fff                  = 5.03:1 PASS (conservé en note)
+
+   DÉCISION AA (contrainte non négociable) :
+   * --accent            = accent maquette VIVIDE (texte/décor sur fond). Dark #ff2e63.
+   * --accent-solid-*    = accent maquette SOMBRE (fond de bouton + texte blanc). AA OK.
+   * --couleur-accent    = jeton legacy dual-use (texte + fond bouton dans composants existants).
+     Mappé sur --accent-solid-start (sûr pour blanc-sur-accent, y compris 2 usages inline TSX
+     hors périmètre : banniere-consentement-suivi.tsx). Ratio texte sur --bg dark = 3.55:1
+     (sous 4.5:1) => les règles <a> / .chatter__mention / sélection palette dans CE fichier
+     utilisent --accent-lien (vif, AA sur fond sombre) pour préserver l'AA sans toucher les TSX.
+   * --accent-lien       = alias texte/lien AA-safe sur fond : dark #ff2e63 (5.82:1 sur #000),
+     light #c4134f (5.91:1 sur #fff). Écart maquette : aucun (valeurs maquette exactes).
+   * --couleur-accent-texte = #ffffff (inchangé).
+   * Light : la maquette donne #c4134f qui passe AA (5.91:1) — on l'adopte (≥ #d61f50 V4b).
+   ============================================================ */
+
+/* Police display maquette — auto-hébergée (aucun appel réseau).
+   Licence : SIL Open Font License 1.1 (voir assets/polices/polices.css de la maquette). */
+@font-face {
+  font-family: "Bebas Neue";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/bebas-neue.ttf") format("truetype");
+}
+
+/* ------------------------------------------------------------
+   THÈME SOMBRE (défaut) — valeurs exactes maquette vitrine-creative
+   ------------------------------------------------------------ */
 :root {
-  --couleur-fond: #f7f7f8;
+  color-scheme: dark;
+
+  /* Tokens maquette */
+  --bg: #000000;
+  --bg-soft: #161616;
+  --ink: #f3efe9;
+  --ink-soft: #c9beae;
+  --ink-faint: #ab9f93;
+  --line: rgba(243, 239, 233, 0.12);
+  --accent: #ff2e63;
+  --accent-h: 343;
+  --accent-ink: #ffffff;
+  --accent-solid-start: #c4134f;
+  --accent-solid-end: #8a0f35;
+  --accent-solid: linear-gradient(135deg, var(--accent-solid-start), var(--accent-solid-end));
+  --accent-lien: #ff2e63; /* vif, AA texte sur fond sombre (5.82:1 sur #000) */
+  --glow-orange: #e8903a;
+  --glow-purple: #7c3aed;
+  --glass-bg: rgba(243, 239, 233, 0.08);
+  --glass-border: rgba(243, 239, 233, 0.18);
+  --glass-shadow: rgba(0, 0, 0, 0.5);
+  --ok: #8CBF8A;
+  --warn: #e8903a;
+  --bad: #D98C8C;
+
+  /* Typographie maquette */
+  --disp: "Bebas Neue", system-ui, sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Coins coupés maquette */
+  --cut: 16px;
+  --cut-xs: 8px;
+
+  /* ----------------------------------------------------------
+     Rétrocompatibilité (NOMS EXISTANTS conservés, mappés)
+     ---------------------------------------------------------- */
+  --couleur-fond: var(--bg);
+  --couleur-fond-soft: var(--bg-soft);
+  --couleur-surface: #1a1a1a; /* surfaces cartes/panneaux (legacy) — sombre pour cohérence dark */
+  --couleur-structure: #1f2937; /* conservé (nav/barre sombres existantes) */
+  --couleur-structure-claire: #9ca3af; /* éclairci pour lisibilité texte sur fond sombre */
+  --couleur-accent: var(--accent-solid-start); /* sûr blanc-sur-accent (5.91:1) */
+  --couleur-accent-texte: #ffffff;
+  --couleur-danger: #ef6a6a; /* éclairci pour AA sur fond sombre */
+  --couleur-texte: var(--ink);
+  --couleur-texte-discret: var(--ink-soft);
+  --couleur-bordure: var(--line);
+  --couleur-succes: var(--ok); /* P1 PG-01 : manquant auparavant, désormais défini */
+  --rayon: 6px;
+  --espace: 1rem;
+}
+
+/* ------------------------------------------------------------
+   THÈME CLAIR — valeurs exactes maquette vitrine-creative (light)
+   ------------------------------------------------------------ */
+:root[data-theme="light"],
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #ffffff;
+  --bg-soft: #f2f2f1;
+  --ink: #191918;
+  --ink-soft: #55564f;
+  --ink-faint: #86867d;
+  --line: rgba(20, 20, 18, 0.1);
+  --accent: #c4134f;
+  --accent-h: 343;
+  --accent-ink: #ffffff;
+  --accent-solid-start: #c4134f;
+  --accent-solid-end: #8a0f35;
+  --accent-solid: linear-gradient(135deg, var(--accent-solid-start), var(--accent-solid-end));
+  --accent-lien: #c4134f; /* AA 5.91:1 sur blanc */
+  --glow-orange: #e8903a;
+  --glow-purple: #7c3aed;
+  --glass-bg: rgba(255, 255, 255, 0.6);
+  --glass-border: rgba(20, 20, 18, 0.12);
+  --glass-shadow: rgba(0, 0, 0, 0.12);
+  --ok: #1f5a34;
+  --warn: #6e4610;
+  --bad: #8a3324;
+
+  /* Typographie / coins (identiques, rappelés pour clarté) */
+  --disp: "Bebas Neue", system-ui, sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --cut: 16px;
+  --cut-xs: 8px;
+
+  /* Rétrocompatibilité mappée (light) */
+  --couleur-fond: #f7f7f8; /* conserve le fond clair historique légèrement grisé */
+  --couleur-fond-soft: var(--bg-soft);
+  --couleur-surface: #ffffff; /* surfaces cartes/panneaux (legacy) */
   --couleur-structure: #1f2937;
   --couleur-structure-claire: #374151;
-  /* Accent assombri pour contraste AA (WCAG 1.4.3) : #ff2e63 donnait 3.61:1
-     sur blanc / 3.37:1 sur fond #f7f7f8 (< 4.5:1). #d61f50 donne 5.03:1 sur
-     blanc / 4.70:1 sur fond — passe AA texte normal et blanc-sur-accent. */
-  --couleur-accent: #d61f50;
+  --couleur-accent: #c4134f; /* maquette light, AA 5.91:1 sur blanc ET blanc-sur-accent */
   --couleur-accent-texte: #ffffff;
   --couleur-danger: #b91c1c;
   --couleur-texte: #111827;
   --couleur-texte-discret: #6b7280;
   --couleur-bordure: #d1d5db;
+  --couleur-succes: #1f5a34; /* ok light maquette, AA 8.17:1 sur blanc */
   --rayon: 6px;
   --espace: 1rem;
 }
@@ -25,12 +157,7 @@ body {
   margin: 0;
   background: var(--couleur-fond);
   color: var(--couleur-texte);
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
+  font-family: var(--body);
   line-height: 1.5;
 }
 
@@ -80,8 +207,10 @@ h1 {
   margin-bottom: var(--espace);
 }
 
+/* Lien : --accent-lien (vif, AA sur fond sombre/clair) plutôt que --couleur-accent
+   (qui est mappé sur l'accent solide "bouton-safe" pour les fonds blancs-sur-accent). */
 a {
-  color: var(--couleur-accent);
+  color: var(--accent-lien);
 }
 
 table {
@@ -118,7 +247,7 @@ label {
   flex-direction: column;
   gap: 0.25rem;
   font-size: 0.9rem;
-  color: var(--couleur-structure-claire);
+  color: var(--couleur-texte-discret);
 }
 
 input,
@@ -296,7 +425,7 @@ nav.barre-navigation .barre-navigation__mobile:not([open]) > .barre-navigation__
   flex-direction: column;
   gap: 0.25rem;
   padding: 1rem 1.1rem;
-  background: #ffffff;
+  background: var(--couleur-surface);
   border: 1px solid var(--couleur-bordure);
   border-left: 3px solid var(--couleur-accent);
   border-radius: var(--rayon);
@@ -304,7 +433,7 @@ nav.barre-navigation .barre-navigation__mobile:not([open]) > .barre-navigation__
 
 .tableau-bord__carte strong {
   font-size: 1.6rem;
-  color: var(--couleur-structure);
+  color: var(--couleur-texte);
 }
 
 .tableau-bord__carte span {
@@ -315,14 +444,14 @@ nav.barre-navigation .barre-navigation__mobile:not([open]) > .barre-navigation__
 .tableau-bord__graphique {
   margin-top: var(--espace);
   padding: 1rem;
-  background: #ffffff;
+  background: var(--couleur-surface);
   border: 1px solid var(--couleur-bordure);
   border-radius: var(--rayon);
 }
 
 .tableau-bord__graphique h3 {
   font-size: 0.95rem;
-  color: var(--couleur-structure-claire);
+  color: var(--couleur-texte-discret);
   margin: 0 0 0.5rem;
 }
 
@@ -334,7 +463,7 @@ nav.barre-navigation .barre-navigation__mobile:not([open]) > .barre-navigation__
   flex-wrap: wrap;
   gap: 0.75rem;
   font-size: 0.9rem;
-  color: var(--couleur-structure-claire);
+  color: var(--couleur-texte-discret);
 }
 
 /* Statistiques de questionnaires : largeur de .statistique-questionnaire__barre
@@ -438,7 +567,7 @@ nav.barre-navigation .barre-navigation__mobile:not([open]) > .barre-navigation__
 .chatter__message {
   padding: 0.75rem;
   margin-bottom: 0.5rem;
-  background: #ffffff;
+  background: var(--couleur-surface);
   border: 1px solid var(--couleur-bordure);
   border-radius: var(--rayon);
 }
@@ -448,7 +577,7 @@ nav.barre-navigation .barre-navigation__mobile:not([open]) > .barre-navigation__
   color: var(--couleur-texte-discret);
 }
 .chatter__mention {
-  color: var(--couleur-accent);
+  color: var(--accent-lien);
   font-weight: 600;
 }
 .chatter__pieces-jointes {
@@ -475,7 +604,7 @@ nav.barre-navigation .barre-navigation__mobile:not([open]) > .barre-navigation__
   list-style: none;
   margin: 0;
   padding: 0.25rem;
-  background: #ffffff;
+  background: var(--couleur-surface);
   border: 1px solid var(--couleur-bordure);
   border-radius: var(--rayon);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
@@ -533,6 +662,7 @@ nav.barre-navigation .barre-navigation__mobile:not([open]) > .barre-navigation__
   font-size: 1rem;
   outline: none;
 }
+/* Exception palette cmdk (V4b) : l'input conserve son propre anneau focus-visible. */
 .palette-commande__fenetre [cmdk-input]:focus-visible {
   outline: 3px solid var(--couleur-structure);
   outline-offset: -3px;
@@ -551,7 +681,7 @@ nav.barre-navigation .barre-navigation__mobile:not([open]) > .barre-navigation__
 .palette-commande__fenetre [cmdk-item][data-selected="true"],
 .palette-commande__fenetre [cmdk-item]:hover {
   background: var(--couleur-fond);
-  color: var(--couleur-accent);
+  color: var(--accent-lien);
 }
 .palette-commande__fenetre [cmdk-empty] {
   padding: var(--espace);
@@ -562,7 +692,7 @@ nav.barre-navigation .barre-navigation__mobile:not([open]) > .barre-navigation__
 .assistant-midas {
   margin-top: calc(var(--espace) * 2);
   padding: 1rem 1.1rem;
-  background: #ffffff;
+  background: var(--couleur-surface);
   border: 1px solid var(--couleur-bordure);
   border-left: 3px solid var(--couleur-accent);
   border-radius: var(--rayon);
@@ -625,4 +755,233 @@ nav.barre-navigation .barre-navigation__mobile:not([open]) > .barre-navigation__
   margin-top: 0.5rem;
   font-size: 0.8rem;
   color: var(--couleur-texte-discret);
+}
+
+/* ============================================================
+   UTILITAIRES MAQUETTE (V-MAQ-1) — classes NEUVES, coexistantes.
+   N'altèrent pas les styles existants ; migration par vagues V-MAQ-3/6/8/9.
+   ============================================================ */
+
+/* --- Coins coupés (maquette) --- */
+.cut {
+  /* coupe 16px en haut-droite / bas-gauche */
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut))
+  );
+}
+.cut-xs {
+  /* coupe 8px (petites surfaces / puces / boutons) */
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--cut-xs)) 0,
+    100% var(--cut-xs),
+    100% 100%,
+    var(--cut-xs) 100%,
+    0 calc(100% - var(--cut-xs))
+  );
+}
+.cut-br {
+  /* coupe bas-droite uniquement (cartes événement maquette) */
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%
+  );
+}
+
+/* --- Verre (glassmorphism) --- */
+.glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 8px 24px var(--glass-shadow);
+  backdrop-filter: blur(12px) saturate(120%);
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
+}
+
+/* --- Halo décoratif (à poser sur un conteneur positionné) --- */
+.halo {
+  position: relative;
+  isolation: isolate;
+}
+.halo::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 20% 30%, var(--glow-orange) 0%, transparent 55%),
+    radial-gradient(circle at 80% 70%, var(--glow-purple) 0%, transparent 55%);
+  filter: blur(40px);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* --- Animations sobres (maquette) --- */
+@keyframes halo-derive {
+  0% { transform: translate(0, 0); }
+  50% { transform: translate(-30px, 24px); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes halo-pulse {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(1.06); }
+}
+@keyframes halo-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-14px); }
+}
+
+.anim-derive {
+  animation: halo-derive 18s ease-in-out infinite;
+}
+.anim-pulse {
+  animation: halo-pulse 6s ease-in-out infinite;
+}
+.anim-float {
+  animation: halo-float 8s ease-in-out infinite;
+}
+
+/* --- Pastille de statut (maquette) --- */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 12px 5px 10px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.status-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+.status-pill--ok,
+.status-pill--confirme {
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+  color: var(--ok);
+}
+.status-pill--warn,
+.status-pill--attente {
+  background: color-mix(in srgb, var(--warn) 20%, transparent);
+  color: var(--warn);
+}
+.status-pill--bad,
+.status-pill--annule {
+  background: color-mix(in srgb, var(--bad) 20%, transparent);
+  color: var(--bad);
+}
+
+/* --- KPI display (Bebas Neue, uppercase) --- */
+.kpi-display {
+  font-family: var(--disp);
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.kpi-display__label {
+  font-family: var(--body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* --- Boutons maquette (coins coupés + accent) --- */
+.btn-primary,
+.btn-primaire {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1.4rem;
+  border: none;
+  background: var(--accent-solid);
+  color: var(--accent-ink);
+  font-family: var(--body);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
+}
+.btn-primary:hover,
+.btn-primaire:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.5);
+}
+.btn-primary:active,
+.btn-primaire:active {
+  transform: translateY(0);
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1.4rem;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--glass-border);
+  font-family: var(--body);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.btn-ghost:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  background: var(--glass-bg);
+}
+.btn-ghost:active {
+  transform: translateY(0);
+}
+
+/* Tailles boutons maquette */
+.btn-sm {
+  padding: 0.5rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+/* Réduction de mouvement (A11Y + maquette) : neutralise TOUTES les animations/transitions
+   décoratives utilitaires. */
+@media (prefers-reduced-motion: reduce) {
+  .anim-derive,
+  .anim-pulse,
+  .anim-float {
+    animation: none !important;
+  }
+  .btn-primary,
+  .btn-primaire,
+  .btn-ghost {
+    transition: none !important;
+  }
+  .btn-primary:hover,
+  .btn-primaire:hover,
+  .btn-ghost:hover,
+  .btn-primary:active,
+  .btn-primaire:active,
+  .btn-ghost:active {
+    transform: none !important;
+  }
+  .halo::before {
+    animation: none !important;
+  }
 }

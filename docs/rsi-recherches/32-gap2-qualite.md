@@ -1,0 +1,29 @@
+# 32 — GAP-2 Qualité « toujours mieux » (v1.2) — Recherches (R19)
+
+- **Date** : 2027-01-02
+- **Mission** : GAP-2 (audit ONLY, angle QUALITÉ/EXCELLENCE au-delà des fonctionnalités)
+- **Périmètre** : dette logiciel, robustesse, UX debt, données/pilotage, opérations/observabilité, priorisation (impact×effort) et découpage vagues.
+- **Règle R19** : chaque passe RSI cite ses sources. Axes couverts : méthodologies RSI/auto-amélioration (qualité/dette), production-readiness SaaS/observabilité, CI/CD supply chain (Next.js/Docker/CI), sécurité multi-tenant (surface via CI/observabilité/runbooks), estimation/priorisation produit.
+
+## Sources (5)
+
+| # | Source | Axe | Apport utilisé |
+|---|---|---|---|
+| S1 | GitHub Docs — Security hardening for GitHub Actions / Secure use reference / changelog « policy supports blocking and SHA pinning actions » (2025-08-15) + OWASP GitHub Actions Security Cheat Sheet. URLs: https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions ; https://docs.github.com/en/actions/reference/security/secure-use ; https://github.blog/changelog/2025-08-15-github-actions-policy-now-supports-blocking-and-sha-pinning-actions ; https://cheatsheetseries.owasp.org/cheatsheets/CICD_Security_Cheat_Sheet.html (réf. OWASP) | CI/CD supply chain (sécurité) | Pinner les actions sur un SHA complet (immutabilité) ; politique d'org/repo pour imposer le pin SHA ; risque supply-chain des tags mutables. Justifie le constat P2 « actions CI non pin SHA/digest » (`ci.yml`/`migration-dryrun.yml` utilisent `@v4/@v3/@v6`). |
+| S2 | WatchUp — « The SaaS Monitoring Checklist: What Every Production App Needs in 2025 » (2025-06-01). URL: https://watchup.site/blog/saas-monitoring-checklist ; Google SRE Book — Production Readiness Review / Evolving SRE Engagement Model. URL: https://sre.google/sre-book/evolving-sre-engagement-model/ ; CloudForge — Production Readiness Review Checklist for SRE Teams (2026). URL: https://www.cloudforgeconsult.com/articles/production-readiness-review-checklist | Production-readiness SaaS / observabilité / runbooks | Checklist prod : health endpoint monitoré, alertes actionnables, SLO/latence p95, runbooks liés aux alertes, on-call/escalade, revue post-incident, alerting testé (pas seulement dashboards). Justifie le constat « monitoring compose existe mais alerting réel à configurer (receivers null) + drill/alerting-test manquants ». |
+| S3 | NN/g (Kaley) — « UX Debt: How to Identify, Prioritize, and Resolve » (2018, ref. canonique) https://www.nngroup.com/articles/ux-debt/ ; LogRocket — « Design debt is slowing you down » (2025-05-28) https://blog.logrocket.com/ux-design/design-debt-is-slowing-you-down ; ux.center — « Design debt (UX debt): how to spot it and pay it down » (2026) https://ux.center/en/guides/design-debt | UX debt / priorisation UX | Inventorier la dette UX (description utilisateur, lieu parcours, fréquence, effort, sévérité) ; matrice impact utilisateur × effort ; corriger d'abord high-impact/low-effort (quick wins) et planifier gros chantiers ; garder dette visible (backlog) plutôt qu'ad hoc. Justifie le volet F2 (longue traîne 89 pages) découpé en vagues et le traitement des résidus a11y comme dette UX à score. |
+| S4 | Agile CoLab — « Quality Debt: Balancing the backlog » (2026) https://www.agilecolab.com/colab-insights/quality-debt ; Sekin/PCN — « How to Build a Software Quality Debt Register » / « How to Measure and Reduce Quality Debt » (2026) https://sekin.in/how-to-make-a-software-quality-debt-register ; https://sekin.in/how-to-measure-and-reduce-quality-debt-in-a-software-team | Méthodologie RSI / dette qualité (auto-amélioration) | Rendre la dette visible (registre), prioriser par impact/risque/effort/fréquence de changement (pas par compte brut) ; rythme soutenable ~20-30% capacité qualité ; re-mesurer après correctif borné. Justifie le registre top-15 impact×effort, les quick wins vs chantiers, et le lien avec RSI (mesurer→agir→vérifier). |
+| S5 | Atlassian — « Story points and agile estimation » https://www.atlassian.com/agile/project-management/estimation ; ScaleUpAlly — « Project Estimation Techniques (PERT) » (2024) https://scaleupally.io/blog/project-estimation-techniques-in-software-engineering ; Dotwork — « RICE / roadmap prioritization » https://dotwork.com/post/the-ultimate-guide-to-roadmap-prioritization-a-step-by-step-approach | Estimation / priorisation (R21) | Taille S/M/L + effort relatif ; PERT pour incertitude ; RICE/impact-vs-effort pour ordonnancer. Utilisé pour classer les 15 candidats (S/M/L, impact, effort) et proposer 3 vagues (quick wins S d'abord, puis M, puis L). |
+
+## Notes d'application au contexte MidasERP
+
+- **CI/CD** : S1 s'applique directement (actions taguées v4/v3/v6 → pin SHA + Dependabot). Compatible Node 22 / Next 16 / Docker existants.
+- **Observabilité** : S2 conforte ce qui existe (Prometheus/Grafana/Alertmanager/blackbox/runbook) mais met en évidence le manque d'alerting réel (receivers null) et l'absence de test d'alerte/drill — écart d'opérationnalisation, pas d'outillage.
+- **Dette qualité/UX** : S3+S4 cadrent la longue traîne F2 (89 pages non migrées, 115 titres sans .aff, 24/117 primitives) comme dette UX mesurable à traiter par vagues impact×effort, pas en big-bang.
+- **Sécurité multi-tenant / RGPD** : angle indirect (S2 runbooks/PII logs, S1 supply chain) ; les constats sécurité métier restent ceux de RSI14-F1/F3/DON1 (pas de nouveau scan).
+- **Estimation** : S5 aligne la proposition 3 vagues sur T-shirt + impact/effort (cohérent R21).
+
+## Limites
+
+- Audit documentaire/statique (pas de benchmark k6 exécuté, pas de drill VPS réel, pas de rendu navigateur). Les recommandations perf/ops sont des candidats, à valider par mesure.
+- Sources web consultées le 2027-01-02 ; certaines pages sont datées 2024-2026 (contenu stable sur les bonnes pratiques citées).

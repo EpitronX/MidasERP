@@ -4,7 +4,10 @@
   --couleur-fond: #f7f7f8;
   --couleur-structure: #1f2937;
   --couleur-structure-claire: #374151;
-  --couleur-accent: #ff2e63;
+  /* Accent assombri pour contraste AA (WCAG 1.4.3) : #ff2e63 donnait 3.61:1
+     sur blanc / 3.37:1 sur fond #f7f7f8 (< 4.5:1). #d61f50 donne 5.03:1 sur
+     blanc / 4.70:1 sur fond — passe AA texte normal et blanc-sur-accent. */
+  --couleur-accent: #d61f50;
   --couleur-accent-texte: #ffffff;
   --couleur-danger: #b91c1c;
   --couleur-texte: #111827;
@@ -29,6 +32,41 @@ body {
     Roboto,
     sans-serif;
   line-height: 1.5;
+}
+
+/* Lien d'évitement (WCAG 2.4.1) : masqué hors focus, visible au clavier. */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  z-index: 1000;
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  left: 1rem;
+  top: 1rem;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  padding: 0.5rem 0.75rem;
+  background: var(--couleur-structure);
+  color: #ffffff;
+  border-radius: var(--rayon);
+  outline: 3px solid var(--couleur-accent);
+  outline-offset: 2px;
+  text-decoration: none;
+}
+
+/* Focus visible global (WCAG 2.4.7) : anneau clavier contrasté, sans halo souris. */
+:focus-visible {
+  outline: 3px solid var(--couleur-structure);
+  outline-offset: 2px;
+}
+:focus:not(:focus-visible) {
+  outline: none;
 }
 
 main {
@@ -323,6 +361,7 @@ nav.barre-navigation .barre-navigation__deconnexion {
 }
 .badge-diffusion--rouge {
   background: var(--couleur-danger);
+}
 /* Chatter (fil d'activité + commentaires internes). */
 .chatter {
   margin-top: calc(var(--espace) * 2);
@@ -431,6 +470,10 @@ nav.barre-navigation .barre-navigation__deconnexion {
   border-bottom: 1px solid var(--couleur-bordure);
   font-size: 1rem;
   outline: none;
+}
+.palette-commande__fenetre [cmdk-input]:focus-visible {
+  outline: 3px solid var(--couleur-structure);
+  outline-offset: -3px;
 }
 .palette-commande__fenetre [cmdk-list] {
   max-height: 50vh;

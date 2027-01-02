@@ -47,17 +47,22 @@ export default async function RootLayout({
   return (
     <html lang="fr">
       <body>
+        <a href="#contenu" className="skip-link">
+          Aller au contenu
+        </a>
         {session && <BarreNavigation role={session.role} />}
         {session && (
           <SuiviUxClient userId={session.userId} role={session.role} />
         )}
         {session && <InstallateurPwa />}
         {session && <BoutonFeedback />}
-        {session ? (
-          <SuiviErreursClient>{children}</SuiviErreursClient>
-        ) : (
-          children
-        )}
+        <div id="contenu" tabIndex={-1}>
+          {session ? (
+            <SuiviErreursClient>{children}</SuiviErreursClient>
+          ) : (
+            children
+          )}
+        </div>
         {/* Consentement au suivi UX (P1-C08) : monté hors condition de session
             pour couvrir aussi les pages publiques (/login, /vitrine*, /widget…).
             Le tracker reste gateé côté lib tant que le choix n'est pas exprimé. */}

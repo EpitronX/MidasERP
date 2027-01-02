@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
+import { randomUUID } from "node:crypto";
 import { PostgreSqlContainer, StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
@@ -94,7 +95,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
         dateEcriture: "2024-01-15",
         journal: "VENTES",
         origineType: "manuel",
-        origineId: "test-vente-001",
+        origineId: randomUUID(),
         lignes: [
           { compteId: comptes.get("411")!, sens: "DEBIT", montant: 12000, ordre: 1 }, // 120€ client
           { compteId: comptes.get("706")!, sens: "CREDIT", montant: 10000, ordre: 2 }, // 100€ produit HT
@@ -115,7 +116,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
         dateEcriture: "2024-01-20",
         journal: "BANQUE",
         origineType: "paiement",
-        origineId: "test-paiement-001",
+        origineId: randomUUID(),
         lignes: [
           { compteId: comptes.get("512")!, sens: "DEBIT", montant: 12000, ordre: 1 }, // Banque débitée
           { compteId: comptes.get("411")!, sens: "CREDIT", montant: 12000, ordre: 2 }, // Client crédité
@@ -135,7 +136,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
           dateEcriture: "2024-01-15",
           journal: "VENTES",
           origineType: "manuel",
-          origineId: "test-bad-001",
+          origineId: randomUUID(),
           lignes: [
             { compteId: comptes.get("411")!, sens: "DEBIT", montant: 12000, ordre: 1 },
             { compteId: comptes.get("706")!, sens: "CREDIT", montant: 10000, ordre: 2 }, // Only 10000 credit vs 12000 debit
@@ -154,7 +155,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
           dateEcriture: "2024-01-15",
           journal: "VENTES",
           origineType: "manuel",
-          origineId: "test-nodebit-001",
+          origineId: randomUUID(),
           lignes: [
             { compteId: comptes.get("706")!, sens: "CREDIT", montant: 10000, ordre: 1 },
             { compteId: comptes.get("44571")!, sens: "CREDIT", montant: 2000, ordre: 2 },
@@ -173,7 +174,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
           dateEcriture: "2024-01-15",
           journal: "VENTES",
           origineType: "manuel",
-          origineId: "test-nocredit-001",
+          origineId: randomUUID(),
           lignes: [
             { compteId: comptes.get("411")!, sens: "DEBIT", montant: 12000, ordre: 1 },
             { compteId: comptes.get("606")!, sens: "DEBIT", montant: 10000, ordre: 2 },
@@ -192,7 +193,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
           dateEcriture: "2024-01-15",
           journal: "VENTES",
           origineType: "manuel",
-          origineId: "test-neg-001",
+          origineId: randomUUID(),
           lignes: [
             { compteId: comptes.get("411")!, sens: "DEBIT", montant: -100, ordre: 1 },
             { compteId: comptes.get("706")!, sens: "CREDIT", montant: 100, ordre: 2 },
@@ -211,7 +212,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
           dateEcriture: "2024-01-15",
           journal: "VENTES",
           origineType: "manuel",
-          origineId: "test-float-001",
+          origineId: randomUUID(),
           lignes: [
             { compteId: comptes.get("411")!, sens: "DEBIT", montant: 100.5, ordre: 1 },
             { compteId: comptes.get("706")!, sens: "CREDIT", montant: 100.5, ordre: 2 },
@@ -229,7 +230,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
         dateEcriture: "2024-01-15",
         journal: "VENTES",
         origineType: "manuel",
-        origineId: "test-dup-001",
+        origineId: randomUUID(),
         lignes: [
           { compteId: comptes.get("411")!, sens: "DEBIT", montant: 10000, ordre: 1 },
           { compteId: comptes.get("706")!, sens: "CREDIT", montant: 10000, ordre: 2 },
@@ -243,7 +244,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
           dateEcriture: "2024-01-16",
           journal: "VENTES",
           origineType: "manuel",
-          origineId: "test-dup-002",
+          origineId: randomUUID(),
           lignes: [
             { compteId: comptes.get("411")!, sens: "DEBIT", montant: 5000, ordre: 1 },
             { compteId: comptes.get("706")!, sens: "CREDIT", montant: 5000, ordre: 2 },
@@ -262,7 +263,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
           dateEcriture: "2024-01-15",
           journal: "INVALID",
           origineType: "manuel",
-          origineId: "test-badj-001",
+          origineId: randomUUID(),
           lignes: [
             { compteId: comptes.get("411")!, sens: "DEBIT", montant: 10000, ordre: 1 },
             { compteId: comptes.get("706")!, sens: "CREDIT", montant: 10000, ordre: 2 },
@@ -281,7 +282,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
           dateEcriture: "15/01/2024", // Wrong format
           journal: "VENTES",
           origineType: "manuel",
-          origineId: "test-badd-001",
+          origineId: randomUUID(),
           lignes: [
             { compteId: comptes.get("411")!, sens: "DEBIT", montant: 10000, ordre: 1 },
             { compteId: comptes.get("706")!, sens: "CREDIT", montant: 10000, ordre: 2 },
@@ -301,7 +302,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
         dateEcriture: "2024-01-15",
         journal: "VENTES",
         origineType: "manuel",
-        origineId: "test-get-001",
+        origineId: randomUUID(),
         lignes: [
           { compteId: comptes.get("411")!, sens: "DEBIT", montant: 10000, ordre: 1 },
           { compteId: comptes.get("706")!, sens: "CREDIT", montant: 8000, ordre: 2 },
@@ -330,7 +331,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
     it("should retrieve écritures by origine", async () => {
       const comptes = await creerComptesTest();
 
-      const origineId = "test-origine-001";
+      const origineId = randomUUID();
 
       await creerEcriture({
         reference: "FAC-ORIG-1",
@@ -377,7 +378,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
           dateEcriture: `2024-01-${(10 + i).toString().padStart(2, "0")}`,
           journal: i <= 3 ? "VENTES" : "ACHATS",
           origineType: "manuel",
-          origineId: `test-list-${i}`,
+          origineId: randomUUID(),
           lignes: [
             { compteId: comptes.get("411")!, sens: "DEBIT", montant: 10000 * i, ordre: 1 },
             { compteId: comptes.get(i <= 3 ? "706" : "606")!, sens: "CREDIT", montant: 10000 * i, ordre: 2 },
@@ -427,7 +428,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
         dateEcriture: "2024-01-10",
         journal: "VENTES",
         origineType: "manuel",
-        origineId: "solde-1",
+        origineId: randomUUID(),
         lignes: [
           { compteId: comptes.get("411")!, sens: "DEBIT", montant: 50000, ordre: 1 },
           { compteId: comptes.get("706")!, sens: "CREDIT", montant: 50000, ordre: 2 },
@@ -440,7 +441,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
         dateEcriture: "2024-01-15",
         journal: "BANQUE",
         origineType: "manuel",
-        origineId: "solde-2",
+        origineId: randomUUID(),
         lignes: [
           { compteId: comptes.get("512")!, sens: "DEBIT", montant: 20000, ordre: 1 },
           { compteId: comptes.get("411")!, sens: "CREDIT", montant: 20000, ordre: 2 },
@@ -465,7 +466,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
         dateEcriture: "2023-12-01",
         journal: "VENTES",
         origineType: "manuel",
-        origineId: "solde-date-1",
+        origineId: randomUUID(),
         lignes: [
           { compteId: comptes.get("411")!, sens: "DEBIT", montant: 10000, ordre: 1 },
           { compteId: comptes.get("706")!, sens: "CREDIT", montant: 10000, ordre: 2 },
@@ -478,7 +479,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
         dateEcriture: "2024-01-15",
         journal: "VENTES",
         origineType: "manuel",
-        origineId: "solde-date-2",
+        origineId: randomUUID(),
         lignes: [
           { compteId: comptes.get("411")!, sens: "DEBIT", montant: 20000, ordre: 1 },
           { compteId: comptes.get("706")!, sens: "CREDIT", montant: 20000, ordre: 2 },
@@ -525,7 +526,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
         dateEcriture: "2024-01-15",
         journal: "VENTES",
         origineType: "manuel",
-        origineId: "val-001",
+        origineId: randomUUID(),
         lignes: [
           { compteId: comptes.get("411")!, sens: "DEBIT", montant: 10000, ordre: 1 },
           { compteId: comptes.get("706")!, sens: "CREDIT", montant: 10000, ordre: 2 },
@@ -562,7 +563,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
         dateEcriture: "2024-01-15",
         journal: "VENTES",
         origineType: "manuel",
-        origineId: "val-002",
+        origineId: randomUUID(),
         lignes: [
           { compteId: comptes.get("411")!, sens: "DEBIT", montant: 10000, ordre: 1 },
           { compteId: comptes.get("706")!, sens: "CREDIT", montant: 10000, ordre: 2 },
@@ -583,7 +584,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
         dateEcriture: "2024-01-15",
         journal: "VENTES",
         origineType: "manuel",
-        origineId: "val-003",
+        origineId: randomUUID(),
         lignes: [
           { compteId: comptes.get("411")!, sens: "DEBIT", montant: 10000, ordre: 1 },
           { compteId: comptes.get("706")!, sens: "CREDIT", montant: 10000, ordre: 2 },
@@ -606,7 +607,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
         dateEcriture: "2024-01-15",
         journal: "VENTES",
         origineType: "manuel",
-        origineId: "immu-001",
+        origineId: randomUUID(),
         lignes: [
           { compteId: comptes.get("411")!, sens: "DEBIT", montant: 10000, ordre: 1 },
           { compteId: comptes.get("706")!, sens: "CREDIT", montant: 10000, ordre: 2 },
@@ -628,7 +629,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
         dateEcriture: "2024-01-15",
         journal: "VENTES",
         origineType: "manuel",
-        origineId: "immu-002",
+        origineId: randomUUID(),
         lignes: [
           { compteId: comptes.get("411")!, sens: "DEBIT", montant: 10000, ordre: 1 },
           { compteId: comptes.get("706")!, sens: "CREDIT", montant: 10000, ordre: 2 },
@@ -652,7 +653,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
         dateEcriture: "2024-01-15",
         journal: "VENTES",
         origineType: "manuel",
-        origineId: "immu-003",
+        origineId: randomUUID(),
         lignes: [
           { compteId: comptes.get("411")!, sens: "DEBIT", montant: 10000, ordre: 1 },
           { compteId: comptes.get("706")!, sens: "CREDIT", montant: 10000, ordre: 2 },
@@ -676,7 +677,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
         dateEcriture: "2024-01-10",
         journal: "ACHATS",
         origineType: "manuel",
-        origineId: "achat-001",
+        origineId: randomUUID(),
         lignes: [
           { compteId: comptes.get("606")!, sens: "DEBIT", montant: 50000, ordre: 1 }, // Achats
           { compteId: comptes.get("44566")!, sens: "DEBIT", montant: 10000, ordre: 2 }, // TVA déductible
@@ -691,7 +692,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
         dateEcriture: "2024-01-20",
         journal: "BANQUE",
         origineType: "paiement",
-        origineId: "paiement-four-001",
+        origineId: randomUUID(),
         lignes: [
           { compteId: comptes.get("401")!, sens: "DEBIT", montant: 60000, ordre: 1 }, // Fournisseurs
           { compteId: comptes.get("512")!, sens: "CREDIT", montant: 60000, ordre: 2 }, // Banque
@@ -718,7 +719,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
         dateEcriture: "2024-01-10",
         journal: "VENTES",
         origineType: "manuel",
-        origineId: "fac-001",
+        origineId: randomUUID(),
         lignes: [
           { compteId: comptes.get("411")!, sens: "DEBIT", montant: 12000, ordre: 1 }, // Client
           { compteId: comptes.get("706")!, sens: "CREDIT", montant: 10000, ordre: 2 }, // Produit
@@ -733,7 +734,7 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
         dateEcriture: "2024-01-15",
         journal: "BANQUE",
         origineType: "paiement",
-        origineId: "enc-001",
+        origineId: randomUUID(),
         lignes: [
           { compteId: comptes.get("512")!, sens: "DEBIT", montant: 12000, ordre: 1 }, // Banque
           { compteId: comptes.get("411")!, sens: "CREDIT", montant: 12000, ordre: 2 }, // Client

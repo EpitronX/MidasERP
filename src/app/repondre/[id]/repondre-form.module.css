@@ -1,0 +1,138 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: none;
+  margin: 0;
+}
+
+.resumeErreurs {
+  border: 1px solid var(--bad);
+  border-left: 4px solid var(--bad);
+  padding: 1rem 1.1rem;
+  background: color-mix(in srgb, var(--bad) 8%, transparent);
+}
+
+.resumeErreursTitre {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--bad);
+}
+
+.resumeErreursListe {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.resumeErreursLien {
+  color: var(--accent-lien);
+}
+
+.erreurServeur {
+  margin: 0;
+}
+
+.groupeChamp {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.libelle {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.champTexte {
+  width: 100%;
+  max-width: 100%;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  font-size: 1rem;
+  font-family: inherit;
+  color: var(--ink);
+  background: var(--bg-soft);
+}
+
+.champTexte:focus-visible {
+  outline: 3px solid var(--couleur-structure);
+  outline-offset: 2px;
+}
+
+.zoneTexte {
+  width: 100%;
+  max-width: 100%;
+  min-height: 140px;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  font-size: 1rem;
+  font-family: inherit;
+  color: var(--ink);
+  background: var(--bg-soft);
+  resize: vertical;
+}
+
+.zoneTexte:focus-visible {
+  outline: 3px solid var(--couleur-structure);
+  outline-offset: 2px;
+}
+
+.fieldset {
+  margin: 0;
+  padding: 1rem 1rem 0.75rem;
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+
+.legend {
+  padding: 0 0.35rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0.5rem 0;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.optionInput {
+  margin-top: 0.2rem;
+  flex: none;
+}
+
+.optionLabel {
+  color: var(--ink-soft);
+}
+
+.messageErreur {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.actions {
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.succes {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--ok);
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
+  color: var(--ink);
+  font-weight: 600;
+}

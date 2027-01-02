@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { InferSelectModel } from "drizzle-orm";
 import type { questionsQuestionnaire } from "@/db/schema-metier";
+import styles from "./repondre-form.module.css";
 
 type Question = InferSelectModel<typeof questionsQuestionnaire>;
 
@@ -175,20 +176,20 @@ export default function RepondreForm({
   }
 
   if (envoye) {
-    return <p role="status">Merci, votre réponse a bien été enregistrée.</p>;
+    return <p role="status" className={styles.succes}>Merci, votre réponse a bien été enregistrée.</p>;
   }
 
   const listeErreurs = Object.entries(erreursChamps);
 
   return (
-    <form onSubmit={soumettre} noValidate>
+    <form onSubmit={soumettre} noValidate className={styles.form}>
       {listeErreurs.length > 0 && (
-        <div role="alert" aria-labelledby="resume-erreurs-titre" tabIndex={-1}>
-          <h2 id="resume-erreurs-titre">Il y a un problème</h2>
-          <ul>
+        <div role="alert" aria-labelledby="resume-erreurs-titre" tabIndex={-1} className={styles.resumeErreurs}>
+          <h2 id="resume-erreurs-titre" className={styles.resumeErreursTitre}>Il y a un problème</h2>
+          <ul className={styles.resumeErreursListe}>
             {listeErreurs.map(([cle, erreur]) => (
               <li key={cle}>
-                <a href={`#${erreur.cibleId}`}>
+                <a href={`#${erreur.cibleId}`} className={styles.resumeErreursLien}>
                   {erreur.libelle} : {erreur.message}
                 </a>
               </li>
@@ -197,7 +198,7 @@ export default function RepondreForm({
         </div>
       )}
 
-      {erreurServeur && <p role="alert">{erreurServeur}</p>}
+      {erreurServeur && <p role="alert" className={styles.erreurServeur}>{erreurServeur}</p>}
 
       {questions.map((question) => {
         const options = optionsListe(question.options);
@@ -220,13 +221,14 @@ export default function RepondreForm({
             <fieldset
               key={question.id}
               aria-describedby={erreurChamp ? erreurId : undefined}
+              className={styles.fieldset}
             >
-              <legend>
+              <legend className={styles.legend}>
                 {question.libelle}
                 {question.obligatoire && " *"}
               </legend>
               {erreurChamp && (
-                <p id={erreurId} role="alert">
+                <p id={erreurId} role="alert" className={styles.messageErreur}>
                   {erreurChamp.message}
                 </p>
               )}
@@ -234,7 +236,7 @@ export default function RepondreForm({
                 const optionId = idOption(question.id, index);
                 if (question.type === "choix_multiple") {
                   return (
-                    <div key={optionId}>
+                    <div key={optionId} className={styles.option}>
                       <input
                         id={optionId}
                         type="checkbox"
@@ -252,14 +254,15 @@ export default function RepondreForm({
                         }}
                         aria-invalid={erreurChamp ? true : undefined}
                         aria-describedby={erreurChamp ? erreurId : undefined}
+                        className={styles.optionInput}
                       />
-                      <label htmlFor={optionId}>{option}</label>
+                      <label htmlFor={optionId} className={styles.optionLabel}>{option}</label>
                     </div>
                   );
                 }
 
                 return (
-                  <div key={optionId}>
+                  <div key={optionId} className={styles.option}>
                     <input
                       id={optionId}
                       type="radio"
@@ -269,8 +272,9 @@ export default function RepondreForm({
                       onChange={() => definir(question.id, option)}
                       aria-invalid={erreurChamp ? true : undefined}
                       aria-describedby={erreurChamp ? erreurId : undefined}
+                      className={styles.optionInput}
                     />
-                    <label htmlFor={optionId}>{option}</label>
+                    <label htmlFor={optionId} className={styles.optionLabel}>{option}</label>
                   </div>
                 );
               })}
@@ -283,13 +287,13 @@ export default function RepondreForm({
           question.type === "email" ? "email" : question.type === "date" ? "date" : "text";
 
         return (
-          <div key={question.id}>
-            <label htmlFor={id}>
+          <div key={question.id} className={styles.groupeChamp}>
+            <label htmlFor={id} className={styles.libelle}>
               {question.libelle}
               {question.obligatoire && " *"}
             </label>
             {erreurChamp && (
-              <p id={erreurId} role="alert">
+              <p id={erreurId} role="alert" className={styles.messageErreur}>
                 {erreurChamp.message}
               </p>
             )}
@@ -301,6 +305,7 @@ export default function RepondreForm({
                 aria-invalid={erreurChamp ? true : undefined}
                 aria-describedby={erreurChamp ? erreurId : undefined}
                 onChange={(e) => definir(question.id, e.target.value)}
+                className={styles.zoneTexte}
               />
             ) : (
               <input
@@ -311,14 +316,15 @@ export default function RepondreForm({
                 aria-invalid={erreurChamp ? true : undefined}
                 aria-describedby={erreurChamp ? erreurId : undefined}
                 onChange={(e) => definir(question.id, e.target.value)}
+                className={styles.champTexte}
               />
             )}
           </div>
         );
       })}
 
-      <div>
-        <label htmlFor="repondant-nom">Votre nom (facultatif)</label>
+      <div className={styles.groupeChamp}>
+        <label htmlFor="repondant-nom" className={styles.libelle}>Votre nom (facultatif)</label>
         <input
           id="repondant-nom"
           name="repondant-nom"
@@ -326,12 +332,13 @@ export default function RepondreForm({
           value={repondantNom}
           onChange={(e) => definirRepondantNom(e.target.value)}
           autoComplete="name"
+          className={styles.champTexte}
         />
       </div>
-      <div>
-        <label htmlFor="repondant-email">Votre e-mail (facultatif)</label>
+      <div className={styles.groupeChamp}>
+        <label htmlFor="repondant-email" className={styles.libelle}>Votre e-mail (facultatif)</label>
         {erreursChamps["repondant-email"] && (
-          <p id="repondant-email-erreur" role="alert">
+          <p id="repondant-email-erreur" role="alert" className={styles.messageErreur}>
             {erreursChamps["repondant-email"].message}
           </p>
         )}
@@ -346,10 +353,13 @@ export default function RepondreForm({
             erreursChamps["repondant-email"] ? "repondant-email-erreur" : undefined
           }
           autoComplete="email"
+          className={styles.champTexte}
         />
       </div>
 
-      <button type="submit">Envoyer</button>
+      <div className={styles.actions}>
+        <button type="submit" className="btn-primary cut-xs">Envoyer</button>
+      </div>
     </form>
   );
 }

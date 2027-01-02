@@ -66,26 +66,38 @@ export default async function WidgetPage({
   );
 
   return (
-    <div className="widget">
+    <div className="widget cut">
+      <div className="widget__brand" aria-label="MIDAS">
+        <span className="widget__monogramme cut-xs" aria-hidden="true">
+          M
+        </span>
+        <div>
+          <p className="widget__brand-texte">Programmation</p>
+          <p className="widget__brand-nom">MIDAS</p>
+        </div>
+      </div>
+
       {prochainesDates.length > 0 && (
-        <section>
-          <h2>Prochaines dates</h2>
-          <ul>
+        <section className="widget__section" aria-labelledby="widget-dates-titre">
+          <h2 id="widget-dates-titre" className="widget__titre">Prochaines dates</h2>
+          <ul className="widget__liste">
             {prochainesDates.map((evenement) => (
-              <li key={evenement.id}>
+              <li key={evenement.id} className="widget__item">
                 <strong>{evenement.date}</strong> — {evenement.nom}
               </li>
             ))}
           </ul>
         </section>
       )}
+
       {actus.length > 0 && (
-        <section>
-          <h2>Actualités</h2>
-          <ul>
+        <section className="widget__section" aria-labelledby="widget-actus-titre">
+          <h2 id="widget-actus-titre" className="widget__titre">Actualités</h2>
+          <ul className="widget__liste">
             {actus.map((page) => (
-              <li key={page.id}>
+              <li key={page.id} className="widget__item">
                 <a
+                  className="widget__lien"
                   href={langue ? `/vitrine/${page.id}?lang=${langue.toLowerCase()}` : `/vitrine/${page.id}`}
                   target="_blank"
                   rel="noopener"
@@ -97,10 +109,14 @@ export default async function WidgetPage({
           </ul>
         </section>
       )}
+
       {prochainesDates.length === 0 && actus.length === 0 && (
-        <p>Rien de prévu pour l&apos;instant.</p>
+        <p className="widget__vide">Rien de prévu pour l&apos;instant.</p>
       )}
-      <BadgeMidasErp />
+
+      <div className="widget__pied">
+        <BadgeMidasErp />
+      </div>
     </div>
   );
 }

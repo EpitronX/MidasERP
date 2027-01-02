@@ -1,0 +1,69 @@
+.page {
+  min-height: 100dvh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem 1rem 3rem;
+  max-width: none;
+  margin: 0;
+}
+
+.conteneur {
+  width: 100%;
+  max-width: 760px;
+}
+
+.entete {
+  margin-bottom: 1.25rem;
+}
+
+.surTitre {
+  margin: 0 0 0.35rem 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.titre {
+  margin: 0;
+  font-family: var(--disp);
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  line-height: 0.95;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.description {
+  margin: 0.85rem 0 0;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--ink-soft);
+  max-width: 60ch;
+}
+
+.carte {
+  background: var(--couleur-surface);
+  border: 1px solid var(--line);
+  padding: 1.5rem;
+  box-shadow: 0 16px 40px -20px var(--glass-shadow);
+}
+
+.pied {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.piedMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}

@@ -2,30 +2,110 @@
    enveloppe aussi /widget) pour qu'un futur changement de palette se
    répercute ici sans y toucher. */
 .widget {
-  font-family: system-ui, sans-serif;
+  font-family: var(--body);
   font-size: 0.9rem;
   max-width: 100%;
-  padding: 0.5rem;
+  padding: 0.75rem;
   color: var(--couleur-texte);
+  background: var(--couleur-surface);
+  border: 1px solid var(--line);
 }
 
-.widget h2 {
-  font-size: 1rem;
-  margin: 0.5rem 0 0.25rem;
-  color: var(--couleur-structure);
+.widget__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--line);
 }
 
-.widget ul {
+.widget__monogramme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: var(--accent-solid);
+  color: var(--accent-ink);
+  font-family: var(--disp);
+  font-size: 1.1rem;
+  line-height: 1;
+  flex: none;
+}
+
+.widget__brand-texte {
+  margin: 0;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.widget__brand-nom {
+  margin: 0;
+  font-family: var(--disp);
+  font-size: 1.25rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.widget__section + .widget__section {
+  margin-top: 0.75rem;
+}
+
+.widget__titre {
+  font-family: var(--disp);
+  font-size: 1.05rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  margin: 0 0 0.4rem;
+  color: var(--ink);
+}
+
+.widget__liste {
   list-style: none;
   padding: 0;
   margin: 0;
 }
 
-.widget li {
-  padding: 0.25rem 0;
-  border-bottom: 1px solid var(--couleur-bordure);
+.widget__item {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 0.85rem;
 }
 
-.widget a {
-  color: inherit;
+.widget__item:last-child {
+  border-bottom: none;
+}
+
+.widget__item strong {
+  color: var(--ink);
+}
+
+.widget__lien {
+  color: var(--accent-lien);
+  text-decoration: none;
+}
+
+.widget__lien:hover,
+.widget__lien:focus-visible {
+  text-decoration: underline;
+}
+
+.widget__vide {
+  margin: 0.25rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.widget__pied {
+  margin-top: 0.75rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
 }

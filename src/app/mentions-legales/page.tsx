@@ -1,3 +1,8 @@
+import Link from "next/link";
+import BadgeMidasErp from "@/components/badge-midaserp";
+import PiedPageLegal from "@/components/pied-page-legal";
+import styles from "./page-legale.module.css";
+
 export const dynamic = "force-dynamic";
 
 // Contenu minimal exigé pour un site d'éditeur de logiciel et pour chaque
@@ -17,18 +22,55 @@ export default function MentionsLegalesPage() {
   const clientNom = process.env.CLIENT_NOM ?? "[nom de l'association cliente à renseigner]";
 
   return (
-    <main>
-      <h1>Mentions légales</h1>
-      <h2>Éditeur du logiciel</h2>
-      <p>
-        {editeur}, {editeurAdresse}, {editeurRcs}. Contact : {editeurContact}.
-      </p>
-      <h2>Responsable de la publication de ce site</h2>
-      <p>{clientNom}, utilisateur de la plateforme MIDAS ERP.</p>
-      <h2>Hébergement</h2>
-      <p>
-        {hebergeurNom}, {hebergeurAdresse}.
-      </p>
+    <main className={styles.page}>
+      <header className={styles.entete}>
+        <p className={styles.surTitre}>Informations légales</p>
+        <h1 className={styles.titre}>Mentions légales</h1>
+        <p className={styles.intro}>
+          Informations relatives à l&apos;éditeur du logiciel, au responsable de la publication
+          et à l&apos;hébergement de ce site.
+        </p>
+      </header>
+
+      <nav className={`${styles.toc} cut`} aria-label="Sommaire des mentions légales">
+        <p className={styles.tocTitre}>Sommaire</p>
+        <ul className={styles.tocListe}>
+          <li><a className={styles.tocLien} href="#editeur-logiciel">Éditeur du logiciel</a></li>
+          <li><a className={styles.tocLien} href="#responsable-publication">Responsable de la publication de ce site</a></li>
+          <li><a className={styles.tocLien} href="#hebergement">Hébergement</a></li>
+        </ul>
+      </nav>
+
+      <div className={styles.sections}>
+        <section className={`${styles.section} cut`} aria-labelledby="editeur-logiciel">
+          <h2 id="editeur-logiciel" className={styles.sectionTitre}>Éditeur du logiciel</h2>
+          <p>
+            {editeur}, {editeurAdresse}, {editeurRcs}. Contact : {editeurContact}.
+          </p>
+        </section>
+
+        <section className={`${styles.section} cut`} aria-labelledby="responsable-publication">
+          <h2 id="responsable-publication" className={styles.sectionTitre}>Responsable de la publication de ce site</h2>
+          <p>{clientNom}, utilisateur de la plateforme MIDAS ERP.</p>
+        </section>
+
+        <section className={`${styles.section} cut`} aria-labelledby="hebergement">
+          <h2 id="hebergement" className={styles.sectionTitre}>Hébergement</h2>
+          <p>
+            {hebergeurNom}, {hebergeurAdresse}.
+          </p>
+        </section>
+      </div>
+
+      <footer className={styles.pied}>
+        <div className={styles.piedMeta}>
+          <BadgeMidasErp />
+          <PiedPageLegal />
+        </div>
+        <div className={styles.piedLiens}>
+          <Link className={styles.piedLien} href="/confidentialite">Politique de confidentialité</Link>
+        </div>
+      </footer>
     </main>
   );
 }

@@ -36,12 +36,12 @@ export default async function ContactsPage() {
     <main>
       <h1>Contacts</h1>
       <Link href="/contacts/nouveau">Nouveau contact</Link>
-      <table>
+      <table aria-label="Liste des contacts">
         <thead>
           <tr>
-            <th>Nom</th>
-            <th>Email</th>
-            <th>Accepte les e-mails</th>
+            <th scope="col">Nom</th>
+            <th scope="col">Email</th>
+            <th scope="col">Accepte les e-mails</th>
           </tr>
         </thead>
         <tbody>

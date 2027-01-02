@@ -284,7 +284,10 @@ button:hover {
   opacity: 0.9;
 }
 
-button[type="button"] {
+/* Convention ERP : type="button" = action danger/secondaire. Exclusion explicite des
+   boutons maquette (.btn-primary/.btn-ghost/.btn-primaire) pour éviter le conflit de
+   spécificité (V-MAQ-s, ancien contournement inline dans Button/Drawer). */
+button[type="button"]:not(.btn-primary):not(.btn-ghost):not(.btn-primaire) {
   background: transparent;
   color: var(--couleur-danger);
   border: 1px solid var(--couleur-danger);

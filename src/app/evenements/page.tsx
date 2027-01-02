@@ -138,13 +138,13 @@ export default async function EvenementsPage({
           </Button>
         </div>
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={styles.table} aria-label="Liste des événements">
             <thead>
               <tr>
-                <th>Nom</th>
-                <th>Date</th>
-                <th>Statut</th>
-                <th>Diffusion</th>
+                <th scope="col">Nom</th>
+                <th scope="col">Date</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Diffusion</th>
               </tr>
             </thead>
             <tbody>

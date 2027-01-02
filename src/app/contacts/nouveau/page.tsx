@@ -91,9 +91,14 @@ export default function NouveauContactPage() {
         >
           {rechercheEnCours ? "Recherche…" : "Rechercher cette entreprise (SIRET)"}
         </button>
-        {erreurRecherche && <p role="alert">{erreurRecherche}</p>}
+        <div aria-live="polite" aria-atomic="true">
+          {erreurRecherche && <p role="alert">{erreurRecherche}</p>}
+          {candidats.length > 0 && (
+            <p>{candidats.length} résultat{candidats.length > 1 ? "s" : ""} trouvé{candidats.length > 1 ? "s" : ""}.</p>
+          )}
+        </div>
         {candidats.length > 0 && (
-          <ul>
+          <ul aria-label="Résultats de recherche d'entreprise">
             {candidats.map((candidat) => (
               <li key={candidat.siren}>
                 <button type="button" onClick={() => choisirCandidat(candidat)}>

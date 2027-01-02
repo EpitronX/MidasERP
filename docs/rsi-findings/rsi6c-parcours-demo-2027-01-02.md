@@ -1,3 +1,8 @@
+> **?? NOTE DE RE-VALIDATION 2027-01-02 (RSI10, agent general, HEAD 8ab6c39f / origin/main)**
+> - **D1 ? mojibake g?n?ralis? ? = FAUX POSITIF de lecture PowerShell sur les sources** : scan Node byte-level sur origin (e2e/evenement-billet.spec.ts, src/app/page.tsx, src/app/pilotage/page.tsx, src/app/evenements/page.tsx, src/app/billets/scan/scanner-billets.tsx) ? 0 U+FFFD, 0 C1 controls, 0 double-encodage, UTF-8 round-trip OK ; e2e contient les accents FR corrects (?/?/?, preuves cp U+00E9/U+00E8). Les fichiers source D1 sont propres sur origin (correctif FIX-UI `3478eb36`).
+> - Le pr?sent document contient des caract?res U+FFFD **uniquement comme citations** du mojibake observ? ? l'?poque (preuve documentaire), pas comme corruption du fichier.
+> - **Autres constats RSI6 revalid?s RSI10** : D2/D3 (not-found/error.tsx) R?SOLUS `3478eb36`, D4 (login try/catch) R?SOLU, D5 (scan cam?ra HTTP) R?SOLU PAR DOCUMENTATION HTTPS/localhost (`cb2d6504` guide-demo + guard navigateur) ? contrainte navigateur r?siduelle, D6 HSTS abaiss? 86400 sans preload R?SOLU `3478eb36`, bloqueurs infra/config (migrator CMD tsx, HOSTNAME, seed-demo target cron, SESSION_SECRET durci, sentinelles env, seed-demo mdp d?terministe DemoDebutante2027! + garde prod, alertmanager statique, k6 double-else) R?SOLUS `3f7b5927`/`fe55d4b8`. Voir `docs/rsi-findings/rsi10-revalidation-demo-2027-01-02.md`.
+
 # RSI 6c — Audit extra-deep : parcours démo utilisateurs de bout en bout
 
 **Date** : 2027-01-02  

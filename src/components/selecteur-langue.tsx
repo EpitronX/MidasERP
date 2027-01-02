@@ -15,16 +15,33 @@ export default function SelecteurLangue({
   if (langues.length === 0) return null;
 
   return (
-    <p>
-      <Link href={cheminBase}>{langueActuelle ? "FR" : <strong>FR</strong>}</Link>
-      {langues.map((langue) => (
-        <span key={langue}>
-          {" · "}
-          <Link href={`${cheminBase}?lang=${langue.toLowerCase()}`}>
-            {langueActuelle === langue ? <strong>{langue}</strong> : langue}
-          </Link>
-        </span>
-      ))}
-    </p>
+    <nav aria-label="Choix de langue">
+      <p>
+        <Link
+          href={cheminBase}
+          hrefLang="fr"
+          aria-current={langueActuelle ? undefined : "true"}
+          style={{ padding: "0.25rem 0.375rem", display: "inline-block" }}
+        >
+          {langueActuelle ? "FR" : <strong>FR</strong>}
+        </Link>
+        {langues.map((langue) => {
+          const active = langueActuelle === langue;
+          return (
+            <span key={langue}>
+              <span aria-hidden="true">{" • "}</span>
+              <Link
+                href={`${cheminBase}?lang=${langue.toLowerCase()}`}
+                hrefLang={langue.toLowerCase()}
+                aria-current={active ? "true" : undefined}
+                style={{ padding: "0.25rem 0.375rem", display: "inline-block" }}
+              >
+                {active ? <strong>{langue}</strong> : langue}
+              </Link>
+            </span>
+          );
+        })}
+      </p>
+    </nav>
   );
 }

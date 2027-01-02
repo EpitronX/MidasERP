@@ -37,10 +37,10 @@ describe("Migration chain validation (0000->0041) - CI ONLY", () => {
     await container?.stop();
   }, 30000);
 
-  it("should apply all 42 migrations successfully (0000 through 0041)", async () => {
+  it("should apply all 41 migrations successfully (0000 through 0041)", async () => {
     // Verify drizzle meta table exists and has entries
     const metaResult = await client`SELECT * FROM drizzle.__drizzle_migrations ORDER BY created_at`;
-    expect(metaResult.length).toBeGreaterThanOrEqual(42); // 0000 to 0041 = 42 migrations
+    expect(metaResult.length).toBeGreaterThanOrEqual(41); // 0000 to 0041 = 41 migrations (journal idx 0..40)
   });
 
   it("should have all expected tables from schema-metier.ts", async () => {

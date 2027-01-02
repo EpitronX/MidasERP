@@ -26,6 +26,12 @@ export default async function ConsentementsPage() {
     redirect("/");
   }
 
+  const peutEcrire = estAutorise(
+    session.role as Role,
+    "consentements",
+    "ecriture",
+  );
+
   const liste = await db
     .select({
       id: consentements.id,
@@ -41,7 +47,7 @@ export default async function ConsentementsPage() {
   return (
     <main>
       <h1>Consentements</h1>
-      <Link href="/consentements/nouveau">Nouveau consentement</Link>
+      {peutEcrire && <Link href="/consentements/nouveau">Nouveau consentement</Link>}
       <table>
         <thead>
           <tr>
@@ -51,6 +57,11 @@ export default async function ConsentementsPage() {
           </tr>
         </thead>
         <tbody>
+          {liste.length === 0 && (
+            <tr>
+              <td colSpan={3}>Aucun consentement pour le moment.</td>
+            </tr>
+          )}
           {liste.map((consentement) => (
             <tr key={consentement.id}>
               <td>

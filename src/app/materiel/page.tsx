@@ -20,12 +20,14 @@ export default async function MaterielPage() {
     redirect("/");
   }
 
+  const peutEcrire = estAutorise(session.role as Role, "materiel", "ecriture");
+
   const liste = await db.select().from(materiel);
 
   return (
     <main>
       <h1>Matériel</h1>
-      <Link href="/materiel/nouveau">Nouveau matériel</Link>
+      {peutEcrire && <Link href="/materiel/nouveau">Nouveau matériel</Link>}
       <table>
         <thead>
           <tr>
@@ -35,6 +37,11 @@ export default async function MaterielPage() {
           </tr>
         </thead>
         <tbody>
+          {liste.length === 0 && (
+            <tr>
+              <td colSpan={3}>Aucun matériel pour le moment.</td>
+            </tr>
+          )}
           {liste.map((item) => (
             <tr key={item.id}>
               <td>

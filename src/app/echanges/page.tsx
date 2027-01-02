@@ -23,6 +23,8 @@ export default async function EchangesPage() {
     redirect("/");
   }
 
+  const peutEcrire = estAutorise(session.role as Role, "echanges", "ecriture");
+
   const liste = await db
     .select({
       id: echanges.id,
@@ -38,7 +40,7 @@ export default async function EchangesPage() {
   return (
     <main>
       <h1>Échanges</h1>
-      <Link href="/echanges/nouveau">Nouvel échange</Link>
+      {peutEcrire && <Link href="/echanges/nouveau">Nouvel échange</Link>}
       <table>
         <thead>
           <tr>
@@ -48,6 +50,11 @@ export default async function EchangesPage() {
           </tr>
         </thead>
         <tbody>
+          {liste.length === 0 && (
+            <tr>
+              <td colSpan={3}>Aucun échange pour le moment.</td>
+            </tr>
+          )}
           {liste.map((echange) => (
             <tr key={echange.id}>
               <td>

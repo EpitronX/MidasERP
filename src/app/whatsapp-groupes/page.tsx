@@ -23,6 +23,12 @@ export default async function WhatsappGroupesPage() {
     redirect("/");
   }
 
+  const peutEcrire = estAutorise(
+    session.role as Role,
+    "whatsappGroupes",
+    "ecriture",
+  );
+
   const liste = await db.select().from(whatsappGroupes);
 
   return (
@@ -33,7 +39,7 @@ export default async function WhatsappGroupesPage() {
         seule, aucun envoi individuel). Un groupe sans identifiant est en
         attente de création côté WhatsApp Business.
       </p>
-      <Link href="/whatsapp-groupes/nouveau">Nouveau groupe</Link>
+      {peutEcrire && <Link href="/whatsapp-groupes/nouveau">Nouveau groupe</Link>}
       <table>
         <thead>
           <tr>
@@ -43,6 +49,11 @@ export default async function WhatsappGroupesPage() {
           </tr>
         </thead>
         <tbody>
+          {liste.length === 0 && (
+            <tr>
+              <td colSpan={3}>Aucun groupe WhatsApp pour le moment.</td>
+            </tr>
+          )}
           {liste.map((groupe) => (
             <tr key={groupe.id}>
               <td>

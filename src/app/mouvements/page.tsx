@@ -21,6 +21,8 @@ export default async function MouvementsPage() {
     redirect("/");
   }
 
+  const peutEcrire = estAutorise(session.role as Role, "mouvements", "ecriture");
+
   const liste = await db
     .select()
     .from(mouvements)
@@ -29,7 +31,7 @@ export default async function MouvementsPage() {
   return (
     <main>
       <h1>Mouvements</h1>
-      <Link href="/mouvements/nouveau">Nouveau mouvement</Link>
+      {peutEcrire && <Link href="/mouvements/nouveau">Nouveau mouvement</Link>}
       <table>
         <thead>
           <tr>
@@ -40,6 +42,11 @@ export default async function MouvementsPage() {
           </tr>
         </thead>
         <tbody>
+          {liste.length === 0 && (
+            <tr>
+              <td colSpan={4}>Aucun mouvement pour le moment.</td>
+            </tr>
+          )}
           {liste.map((mouvement) => (
             <tr key={mouvement.id}>
               <td>

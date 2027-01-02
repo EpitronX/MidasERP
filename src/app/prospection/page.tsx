@@ -23,6 +23,12 @@ export default async function ProspectionPage() {
     redirect("/");
   }
 
+  const peutEcrire = estAutorise(
+    session.role as Role,
+    "campagnesProspection",
+    "ecriture",
+  );
+
   const campagnes = await db.select().from(campagnesProspection);
 
   return (
@@ -32,7 +38,7 @@ export default async function ProspectionPage() {
         Recherche de salle, d&apos;artiste ou envoi groupé : créez une
         campagne puis ajoutez les destinataires à démarcher.
       </p>
-      <Link href="/prospection/nouvelle">Nouvelle campagne</Link>
+      {peutEcrire && <Link href="/prospection/nouvelle">Nouvelle campagne</Link>}
       <table>
         <thead>
           <tr>
@@ -43,6 +49,11 @@ export default async function ProspectionPage() {
           </tr>
         </thead>
         <tbody>
+          {campagnes.length === 0 && (
+            <tr>
+              <td colSpan={4}>Aucune campagne de prospection pour le moment.</td>
+            </tr>
+          )}
           {campagnes.map((campagne) => (
             <tr key={campagne.id}>
               <td>

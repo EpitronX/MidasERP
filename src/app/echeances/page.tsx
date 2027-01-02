@@ -21,6 +21,8 @@ export default async function EcheancesPage() {
     redirect("/");
   }
 
+  const peutEcrire = estAutorise(session.role as Role, "echeances", "ecriture");
+
   const liste = await db
     .select()
     .from(echeances)
@@ -29,7 +31,7 @@ export default async function EcheancesPage() {
   return (
     <main>
       <h1>Échéances</h1>
-      <Link href="/echeances/nouveau">Nouvelle échéance</Link>
+      {peutEcrire && <Link href="/echeances/nouveau">Nouvelle échéance</Link>}
       <table>
         <thead>
           <tr>
@@ -40,6 +42,11 @@ export default async function EcheancesPage() {
           </tr>
         </thead>
         <tbody>
+          {liste.length === 0 && (
+            <tr>
+              <td colSpan={4}>Aucune échéance pour le moment.</td>
+            </tr>
+          )}
           {liste.map((echeance) => (
             <tr key={echeance.id}>
               <td>

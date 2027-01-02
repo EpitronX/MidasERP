@@ -26,6 +26,8 @@ export default async function PagesPubliquesPage() {
     redirect("/");
   }
 
+  const peutEcrire = estAutorise(session.role as Role, "pagesPubliques", "ecriture");
+
   const liste = await db
     .select()
     .from(pagesPubliques)
@@ -55,7 +57,7 @@ export default async function PagesPubliquesPage() {
           Aperçu : <Link href="/widget">/widget</Link>
         </p>
       </section>
-      <Link href="/pages-publiques/nouveau">Nouvelle page</Link>
+      {peutEcrire && <Link href="/pages-publiques/nouveau">Nouvelle page</Link>}
       <table>
         <thead>
           <tr>
@@ -66,6 +68,11 @@ export default async function PagesPubliquesPage() {
           </tr>
         </thead>
         <tbody>
+          {liste.length === 0 && (
+            <tr>
+              <td colSpan={4}>Aucune page publique pour le moment.</td>
+            </tr>
+          )}
           {liste.map((page) => (
             <tr key={page.id}>
               <td>

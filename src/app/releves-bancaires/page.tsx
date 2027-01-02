@@ -93,6 +93,11 @@ export default async function RelevesBancairesPage() {
           </tr>
         </thead>
         <tbody>
+          {lignes.length === 0 && (
+            <tr>
+              <td colSpan={6}>Aucun relevé bancaire pour le moment.</td>
+            </tr>
+          )}
           {lignes.map((ligne) => (
             <LigneRapprochement
               key={ligne.id}

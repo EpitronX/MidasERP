@@ -58,6 +58,11 @@ export default async function ErreursPage() {
           </tr>
         </thead>
         <tbody>
+          {liste.length === 0 && (
+            <tr>
+              <td colSpan={7}>Aucune erreur pour le moment.</td>
+            </tr>
+          )}
           {liste.map((ligne) => (
             <tr key={ligne.id}>
               <td>{new Date(ligne.horodatage).toLocaleString("fr-FR")}</td>

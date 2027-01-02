@@ -30,6 +30,13 @@ Protocole file-based "DHCP-like" pour coordinateurs enfants interchangeables. Ch
 - Pose un lock fichier `docs/lock-<slug>.md` avant toute édition de la cible. Le lock contient : `id`, `tâche/slug`, `fichier cible`, `horodatage`, `statut=locké`. Ne touche jamais un fichier locké par un autre.
 - Si aucune tâche disponible : fais un audit lecture seule P1 sur un périmètre non locké et consigne les constats dans ton rapport (aucune édition hors rapport/heartbeat/registre).
 
+## DA graphiques
+
+- Registre des directions artistiques : `docs/da/README.md` (multi-DA, convention `docs/da/<id>-v<version>.md`, processus d'ajout documenté).
+- DA en vigueur — `cabaret-midas` v1.2 (communiqués de presse + documents internes Association MIDAS) : `docs/da/cabaret-midas-communiques-v1-2.md` (couleurs `#4F8F53` / `#1F2A22` / `#EEF4EE` / `#5F665F`, police unique Carlito/Calibri, A4 bandeau 52 mm + liseré vert, phrase-titre obligatoire en communiqué).
+- Toute génération de document PDF/communiqué Midas suit la DA du registre ; en cas de doute entre le texte de la DA et un PDF de référence, le PDF fait foi.
+- Ajout d'une nouvelle DA : déposer la source dans `docs/da/`, créer la spec `<id>-v<version>.md`, référencer dans le registre, validation COORD1.
+
 ## Règles
 
 - 1 agent = 1 fichier/module cible. Jamais 2 agents sur le même fichier.

@@ -42,6 +42,13 @@ Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Dr
 - Pattern attendu : mettre la logique testable dans des fonctions pures de `src/lib/` et les tester avec des stubs d'env (`vi.stubEnv`), plutôt que d'improviser des tests d'intégration DB.
 - ESLint flat (`eslint.config.mjs`) : `js.configs.recommended` + `typescript-eslint` recommended, ignore `.next`, `node_modules`, `drizzle`, `public/sw.js`.
 
+## DA graphiques
+
+- Registre des directions artistiques : `docs/da/README.md` (multi-DA, convention `docs/da/<id>-v<version>.md`, processus d'ajout documenté).
+- DA en vigueur — `cabaret-midas` v1.2 (communiqués de presse + documents internes Association MIDAS) : `docs/da/cabaret-midas-communiques-v1-2.md` (couleurs `#4F8F53` / `#1F2A22` / `#EEF4EE` / `#5F665F`, police unique Carlito/Calibri, A4 bandeau 52 mm + liseré vert, phrase-titre obligatoire en communiqué).
+- Toute génération de document PDF/communiqué Midas suit la DA du registre ; en cas de doute entre le texte de la DA et un PDF de référence, le PDF fait foi.
+- Ajout d'une nouvelle DA : déposer la source dans `docs/da/`, créer la spec `<id>-v<version>.md`, référencer dans le registre, validation COORD1.
+
 ## Sous-agents OpenCode
 
 - `.opencode/agents/` définit les agents projet : `coordinator` (primaire), `architect`, `db-api`, `ui-next`, `biz-logic`, `devops-sec`, `qa-tests`, `explore`, `general` — tous sur `nvidia/nvidia/nemotron-3-ultra-550b-a55b` (Ollama fallback).
@@ -84,7 +91,7 @@ Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript strict, Dr
 | R22 | USER FLOW OPTIMISATION | Toute interface/composant/fonctionnalité applique la charte UX (docs/charte-ux-userflow.md) : chemin le plus court (Happy Path, clics/écrans évalués AVANT code), Loi de Hick (champs strictement nécessaires, options avancées repliables), validation inline temps réel sans impasse ni perte de saisie, raccourcis/modales/actions groupées |
 | R23 | VÉRIFICATION DES ACTIONS DÉLÉGUÉES | COORD1 vérifie systématiquement la bonne exécution des actions par les sessions enfants : preuves matérielles obligatoires (lignes horodatées au bus, commits git, artefacts fichiers, rapports ETAT-*) — jamais de conformité déclarée sans preuve ; vérification sélective priorisée (pushes, schémas DB, sécurité en tête) ; non-conformité → interruption + reprise en main (escalade automate) |
 | R24 | COMMUNICATION EN BOUCLE FERMÉE | Tout ordre opérationnel suit le cycle ÉMISSION → ACCUSÉ-INTERPRÉTATION (le destinataire reformule intention + étapes prévues) → VALIDATION (l'émetteur confirme) → EXÉCUTION → PREUVE (bus) → VÉRIFICATION COORD1. Performatives bus normalisées : [ORDRE], [ACCUSÉ], [ETAT], [PREUVE], [ETAT-BLOQUE], [ETAT-FIN] — avec identifiant de message (anti-rejeu). Un ACCUSÉ est TERMINAL : n'y répondre jamais (boucles d'acquittement interdites). Un COORDN transmet l'intention exacte sans jamais l'élargir (fidélité des ordres) |
-
+| R25 | CITATION OBLIGATOIRE DES SESSIONS ENFANTS | Tout message mentionnant une session enfant (COORDN) doit inclure le COORD-ID, le session ID et le lien cliquable `opencode session attach <session-id>`. S'applique à TOUS les messages, rapports et communications. |
 ## État RSI (2026-12-31 — POST VAGUES B/C)
 
 **TAUX GLOBAL : 95 %** — Technique 100 % + Coordination 100 % + Livrabilité 85 %.

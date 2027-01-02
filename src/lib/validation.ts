@@ -9,6 +9,13 @@ export const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide
 export const evenementSchema = z.object({
   nom: z.string().trim().min(1, "Le nom est requis").max(200),
   date: dateSchema,
+  // Facultative : sert uniquement au calcul du délai de 3 heures de la
+  // libération éclair de liste d'attente (voir listeAttente).
+  heureDebut: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/, "Heure invalide (HH:MM)")
+    .nullable()
+    .optional(),
   lieuId: z.string().uuid().nullable().optional(),
 });
 
@@ -431,6 +438,48 @@ export const signalementCommunauteSchema = z.object({
 
 export const decisionSignalementCommunauteSchema = z.object({
   statut: z.enum(["traite", "rejete"]),
+});
+
+// Tampon & signature de l'organisation (Stamp & Sign) : chaque image est
+// optionnelle indépendamment (on peut configurer d'abord le cachet, puis la
+// signature, ou l'inverse), fournie en base64 par l'écran de réglage
+// (import de fichier ou dessin sur écran converti en PNG côté client).
+export const tamponOrganisationSchema = z.object({
+  cachetBase64: z.string().trim().min(1).nullable().optional(),
+  signatureBase64: z.string().trim().min(1).nullable().optional(),
+});
+
+export const evenementLocalSchema = z.object({
+  nom: z.string().trim().min(1, "Le nom est requis").max(200),
+  ville: z.string().trim().min(1, "La ville est requise").max(200),
+  dateDebut: dateSchema,
+  dateFin: dateSchema,
+  source: z.string().trim().max(500).nullable().optional(),
+});
+
+export const listeAttenteSchema = z.object({
+  evenementId: z.string().uuid(),
+  contactId: z.string().uuid().nullable().optional(),
+  nom: z.string().trim().min(1, "Le nom est requis").max(200),
+  email: z.string().trim().email().nullable().optional().or(z.literal("")),
+  telephone: z.string().trim().max(50).nullable().optional(),
+});
+
+// Une ligne par payeur ; la somme des montants doit correspondre au
+// montant de l'échéance (vérifié côté route, pas ici : cette validation ne
+// connaît pas l'échéance visée).
+export const repartitionEcheanceSchema = z.object({
+  lignes: z
+    .array(
+      z.object({
+        payeurNom: z.string().trim().min(1, "Le nom du payeur est requis").max(200),
+        payeurContactId: z.string().uuid().nullable().optional(),
+        pourcentage: z.number().min(0).max(100).nullable().optional(),
+        montant: z.number().positive("Le montant doit être positif"),
+        genererFacture: z.boolean().optional(),
+      }),
+    )
+    .min(2, "Au moins deux payeurs sont requis pour une répartition"),
 });
 
 export function validerCorps<T>(

@@ -9,6 +9,7 @@ import {
   date,
   pgEnum,
   unique,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 export const roleEnum = pgEnum("role", [
@@ -94,6 +95,12 @@ export const evenements = pgTable("evenements", {
   id: uuid("id").primaryKey().defaultRandom(),
   nom: text("nom").notNull(),
   date: date("date").notNull(),
+  // Heure de début (format HH:MM, facultative) : sert uniquement au calcul
+  // du délai "moins de 3 heures avant l'événement" de la libération éclair
+  // de liste d'attente (voir listeAttente). Un événement sans heure
+  // renseignée est traité comme non concerné par ce délai (voir
+  // src/lib/liste-attente.ts), jamais comme "toujours dans les 3 heures".
+  heureDebut: text("heure_debut"),
   lieuId: uuid("lieu_id").references(() => lieux.id),
   statut: text("statut").notNull().default("prevu"),
   archive: boolean("archive").notNull().default(false),
@@ -124,6 +131,12 @@ export const billets = pgTable("billets", {
   // se scanne qu'une fois).
   scanneLe: timestamp("scanne_le"),
   scannePar: uuid("scanne_par").references(() => utilisateurs.id),
+  // Annulation (retrait logique, jamais de suppression physique) : une
+  // annulation à moins de 3 heures de l'événement déclenche la
+  // libération éclair de liste d'attente (voir listeAttente ci-dessous et
+  // POST /api/billets/[id]/annuler).
+  annuleLe: timestamp("annule_le"),
+  annuleParId: uuid("annule_par_id").references(() => utilisateurs.id),
 });
 
 export const paiements = pgTable("paiements", {
@@ -424,6 +437,34 @@ export const documents = pgTable("documents", {
   // l'application (Sheets historique).
   retireLe: timestamp("retire_le"),
   retireParId: uuid("retire_par_id").references(() => utilisateurs.id),
+  // Tampon & signature en 1 clic (distinct de la signature électronique
+  // Universign ci-dessus, qui fait circuler le document vers des
+  // signataires externes) : apposition immédiate du cachet/de la signature
+  // de l'organisation sur un PDF. Ne modifie jamais le fichier original,
+  // renseigné uniquement sur le document généré (voir
+  // POST /api/documents/[id]/tampon) pour garder une trace de qui a
+  // apposé le tampon et sur quelle pièce.
+  tamponneLe: timestamp("tamponne_le"),
+  tamponneParId: uuid("tamponne_par_id").references(() => utilisateurs.id),
+  // Renseigné uniquement sur le document généré par l'apposition du
+  // tampon : identifie le document PDF d'origine dont il est la copie
+  // tamponnée, pour remonter à la pièce non modifiée.
+  documentOrigineId: uuid("document_origine_id").references(
+    (): AnyPgColumn => documents.id,
+  ),
+});
+
+// Cachet et signature manuscrite de l'organisation (Stamp & Sign), une
+// seule ligne par organisation (conteneur client) : images importées ou
+// dessinées à l'écran (voir /parametres-tampon), réutilisées à chaque
+// apposition en 1 clic sur un PDF entrant ou sortant.
+export const tamponsOrganisation = pgTable("tampons_organisation", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  cachetCheminFichier: text("cachet_chemin_fichier"),
+  cachetAjouteLe: timestamp("cachet_ajoute_le"),
+  signatureCheminFichier: text("signature_chemin_fichier"),
+  signatureAjouteeLe: timestamp("signature_ajoutee_le"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
 // Suivi d'erreurs applicatif, local à ce conteneur client (un conteneur par
@@ -496,6 +537,14 @@ export const whatsappGroupes = pgTable("whatsapp_groupes", {
   notifieTicketSupportOuvert: boolean("notifie_ticket_support_ouvert")
     .notNull()
     .default(true),
+  // Libération éclair de liste d'attente (Flash Seat Release) : prévient
+  // l'équipe qu'une vague de notifications vient d'être envoyée, avec les
+  // liens de réclamation à transmettre manuellement (aucun canal d'envoi
+  // direct aux spectateurs n'est câblé aujourd'hui, voir
+  // src/lib/liste-attente.ts).
+  notifieListeAttenteLiberee: boolean("notifie_liste_attente_liberee")
+    .notNull()
+    .default(true),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -524,4 +573,69 @@ export const preferencesNotifications = pgTable("preferences_notifications", {
     .references(() => utilisateurs.id),
   financier: boolean("financier").notNull().default(true),
   billetterie: boolean("billetterie").notNull().default(true),
+});
+
+// Liste d'attente par événement (Flash Seat Release) : une inscription par
+// personne intéressée, dans l'ordre d'arrivée (createdAt). Quand un billet
+// est annulé à moins de 3 heures de l'événement (voir billets.annuleLe et
+// src/lib/liste-attente.ts), les premières lignes non notifiées sont
+// notifiées simultanément avec un délai de validation ; la première à
+// valider obtient la place (placeAttribueeLe + billetId renseignés,
+// les autres notifications de la même vague restent simplement expirées).
+export const listeAttente = pgTable("liste_attente", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  evenementId: uuid("evenement_id")
+    .notNull()
+    .references(() => evenements.id),
+  contactId: uuid("contact_id").references(() => contacts.id),
+  nom: text("nom").notNull(),
+  email: text("email"),
+  telephone: text("telephone"),
+  // Jeton à usage unique pour le lien de réclamation envoyé par
+  // notification (pas de compte requis) : voir POST
+  // /api/liste-attente/[id]/reclamer.
+  jeton: text("jeton").notNull().unique(),
+  notifieLe: timestamp("notifie_le"),
+  expireLe: timestamp("expire_le"),
+  placeAttribueeLe: timestamp("place_attribuee_le"),
+  billetId: uuid("billet_id").references(() => billets.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Référentiel des événements majeurs locaux (Alerte Événements Majeurs
+// Locaux) : liste entretenue manuellement par l'équipe (pas d'appel à une
+// API externe en temps réel), affichée comme indicateur contextuel dans le
+// sélecteur de date d'événement quand les dates se recoupent (voir
+// GET /api/evenements-locaux et src/app/evenements/nouveau). Additif :
+// une ligne par édition annuelle d'un événement récurrent plutôt qu'une
+// règle de récurrence, pour ne jamais afficher une date non vérifiée.
+export const evenementsLocauxReference = pgTable("evenements_locaux_reference", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nom: text("nom").notNull(),
+  ville: text("ville").notNull(),
+  dateDebut: date("date_debut").notNull(),
+  dateFin: date("date_fin").notNull(),
+  source: text("source"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Co-facturation & répartition multi-payeurs (Split Billing), appliquée à
+// une échéance existante (le montant à venir le plus proche, dans ce
+// schéma, d'une "facture" à répartir entre plusieurs financeurs) : l'action
+// "Répartir" (voir POST /api/echeances/[id]/repartir) ventile le montant
+// de l'échéance en plusieurs lignes, chacune pouvant générer son propre
+// document PDF de facture distincte (documentFactureId). Additif : ne
+// modifie jamais l'échéance d'origine, dont le montant reste la référence
+// pour vérifier que la somme des répartitions correspond bien au total.
+export const echeancesRepartitions = pgTable("echeances_repartitions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  echeanceId: uuid("echeance_id")
+    .notNull()
+    .references(() => echeances.id),
+  payeurNom: text("payeur_nom").notNull(),
+  payeurContactId: uuid("payeur_contact_id").references(() => contacts.id),
+  pourcentage: numeric("pourcentage"),
+  montant: numeric("montant").notNull(),
+  documentFactureId: uuid("document_facture_id").references(() => documents.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });

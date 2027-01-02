@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { db } from "@/db";
 import { billets, evenements, contacts } from "@/db/schema-metier";
 import BilletForm from "../billet-form";
+import AnnulerBillet from "../annuler-billet";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +53,14 @@ export default async function BilletPage({
             : "Pas encore scanné."}
         </p>
       </section>
+
+      {billet.annuleLe ? (
+        <p role="status">
+          Billet annulé le {new Date(billet.annuleLe).toLocaleString("fr-FR")}.
+        </p>
+      ) : (
+        <AnnulerBillet billetId={billet.id} />
+      )}
     </main>
   );
 }

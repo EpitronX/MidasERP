@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { evenements } from "@/db/schema-metier";
 import EvenementForm from "./evenement-form";
+import ListeAttenteEvenement from "./liste-attente";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,7 @@ export default async function EvenementPage({
     <main>
       <h1>{evenement.nom}</h1>
       <EvenementForm evenement={evenement} />
+      <ListeAttenteEvenement evenementId={evenement.id} />
     </main>
   );
 }

@@ -32,6 +32,7 @@ export async function POST(request: NextRequest) {
     .values({
       nom: validation.donnees.nom,
       date: validation.donnees.date,
+      heureDebut: validation.donnees.heureDebut ?? null,
       lieuId: validation.donnees.lieuId ?? null,
     })
     .returning();

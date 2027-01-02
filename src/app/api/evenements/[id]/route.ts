@@ -47,6 +47,7 @@ export async function PATCH(
     .set({
       nom: validation.donnees.nom,
       date: validation.donnees.date,
+      heureDebut: validation.donnees.heureDebut ?? null,
       lieuId: validation.donnees.lieuId ?? null,
       statut: validation.donnees.statut,
       archive: validation.donnees.archive,

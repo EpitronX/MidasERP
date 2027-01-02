@@ -15,6 +15,7 @@ import {
   RepartitionStatutsGraphique,
   TresorerieTendanceGraphique,
 } from "./graphiques";
+import { BriefingAudio } from "./briefing-audio";
 
 export const dynamic = "force-dynamic";
 
@@ -189,6 +190,8 @@ export default async function PilotagePage() {
         de l&apos;ERP. Pour le détail, utilisez les écrans Événements,
         Mouvements, Paiements, Échéances, Budget, Adhérents et Cotisations.
       </p>
+
+      <BriefingAudio />
 
       <section className="tableau-bord__section">
         <h2>Événements</h2>

@@ -36,11 +36,13 @@ import { whatsappGroupes } from "@/db/schema-metier";
 // jamais en remplaçant une valeur existante.
 export type DeclencheurWhatsapp =
   | "paiement_sans_facture"
-  | "ticket_support_ouvert";
+  | "ticket_support_ouvert"
+  | "place_liberee_liste_attente";
 
 const COLONNE_PAR_DECLENCHEUR: Record<DeclencheurWhatsapp, string> = {
   paiement_sans_facture: "notifiePaiementSansFacture",
   ticket_support_ouvert: "notifieTicketSupportOuvert",
+  place_liberee_liste_attente: "notifieListeAttenteLiberee",
 };
 
 export function colonneDeclencheur(declencheur: DeclencheurWhatsapp): string {
@@ -97,7 +99,9 @@ export async function notifierGroupesWhatsapp(
   const colonne =
     declencheur === "paiement_sans_facture"
       ? whatsappGroupes.notifiePaiementSansFacture
-      : whatsappGroupes.notifieTicketSupportOuvert;
+      : declencheur === "ticket_support_ouvert"
+        ? whatsappGroupes.notifieTicketSupportOuvert
+        : whatsappGroupes.notifieListeAttenteLiberee;
 
   const groupes = await db
     .select()

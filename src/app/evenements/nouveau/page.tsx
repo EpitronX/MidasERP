@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import AlerteEvenementLocal from "../alerte-evenement-local";
 
 export default function NouvelEvenementPage() {
   const router = useRouter();
   const [nom, setNom] = useState("");
   const [date, setDate] = useState("");
+  const [heureDebut, setHeureDebut] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
 
   async function soumettre(event: React.FormEvent) {
@@ -16,7 +18,7 @@ export default function NouvelEvenementPage() {
     const response = await fetch("/api/evenements", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nom, date }),
+      body: JSON.stringify({ nom, date, heureDebut: heureDebut || null }),
     });
 
     if (!response.ok) {
@@ -43,6 +45,15 @@ export default function NouvelEvenementPage() {
             value={date}
             onChange={(e) => setDate(e.target.value)}
             required
+          />
+        </label>
+        <AlerteEvenementLocal date={date} />
+        <label>
+          Heure de début (facultatif)
+          <input
+            type="time"
+            value={heureDebut}
+            onChange={(e) => setHeureDebut(e.target.value)}
           />
         </label>
         {erreur && <p role="alert">{erreur}</p>}

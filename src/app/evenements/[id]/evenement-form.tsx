@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
 import type { evenements } from "@/db/schema-metier";
 import BoutonSuppression from "@/components/bouton-suppression";
+import AlerteEvenementLocal from "../alerte-evenement-local";
 
 type Evenement = InferSelectModel<typeof evenements>;
 
@@ -16,6 +17,7 @@ export default function EvenementForm({
   const router = useRouter();
   const [nom, setNom] = useState(evenement.nom);
   const [date, setDate] = useState(evenement.date);
+  const [heureDebut, setHeureDebut] = useState(evenement.heureDebut ?? "");
   const [statut, setStatut] = useState(evenement.statut);
   const [erreur, setErreur] = useState<string | null>(null);
 
@@ -26,7 +28,7 @@ export default function EvenementForm({
     const response = await fetch(`/api/evenements/${evenement.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nom, date, statut }),
+      body: JSON.stringify({ nom, date, heureDebut: heureDebut || null, statut }),
     });
 
     if (!response.ok) {
@@ -50,6 +52,15 @@ export default function EvenementForm({
           value={date}
           onChange={(e) => setDate(e.target.value)}
           required
+        />
+      </label>
+      <AlerteEvenementLocal date={date} />
+      <label>
+        Heure de début (facultatif)
+        <input
+          type="time"
+          value={heureDebut}
+          onChange={(e) => setHeureDebut(e.target.value)}
         />
       </label>
       <label>

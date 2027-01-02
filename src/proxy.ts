@@ -52,6 +52,12 @@ const CHEMINS_PUBLICS = [
   // (src/lib/autorisation.ts, verifierDroitApiPublique), jamais par
   // session de navigateur.
   "/api/public",
+  // Lien de réclamation de place (Flash Seat Release) : authentifié par le
+  // jeton à usage unique de la ligne de liste d'attente (voir la route
+  // elle-même), jamais par session de navigateur. Pas de compte requis
+  // pour la personne en liste d'attente.
+  "/liste-attente/reclamer",
+  "/api/liste-attente/reclamer",
 ];
 
 // Soumission d'une réponse à un questionnaire public : accessible sans

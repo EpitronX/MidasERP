@@ -177,6 +177,31 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     pilotage: ["ecriture"],
     editeur: ["lecture", "ecriture", "suppression"],
   },
+  // Tampon & signature de l'organisation (Stamp & Sign) : réglage global,
+  // même droit que Documents.
+  tamponsOrganisation: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+  },
+  // Référentiel des événements majeurs locaux : lecture ouverte à qui peut
+  // déjà créer un événement, écriture (entretien de la liste) réservée à
+  // l'administrateur et au gestionnaire.
+  evenementsLocaux: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    mc: ["lecture"],
+  },
+  // Liste d'attente (Flash Seat Release) : mêmes droits que Billets.
+  listeAttente: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    mc: ["lecture"],
+  },
+  // Répartition d'échéance (Split Billing) : mêmes droits que Échéances.
+  echeancesRepartitions: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+  },
 };
 
 export function estAutorise(role: Role, table: string, droit: Droit): boolean {

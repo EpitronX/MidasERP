@@ -1,0 +1,88 @@
+"use client";
+
+import { useState } from "react";
+
+type Props = {
+  evenementId: string;
+  paiementConfigure: boolean;
+  libelle: string;
+};
+
+export default function BoutonAchat({ evenementId, paiementConfigure, libelle }: Props) {
+  const [prix, setPrix] = useState("");
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  const desactive = !paiementConfigure || enCours;
+
+  async function acheter() {
+    if (!paiementConfigure || enCours) return;
+    setErreur(null);
+
+    const montant = Number(prix);
+    if (!Number.isFinite(montant) || montant <= 0) {
+      setErreur("Veuillez saisir un prix valide (montant positif).");
+      return;
+    }
+
+    setEnCours(true);
+    try {
+      const reponse = await fetch(`/api/public/billetterie/${evenementId}/checkout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prix: montant, source: "vitrine" }),
+      });
+
+      const donnees = (await reponse.json().catch(() => null)) as
+        | { url?: string; error?: string }
+        | null;
+
+      if (!reponse.ok) {
+        setErreur(donnees?.error ?? "Impossible de créer la session de paiement.");
+        setEnCours(false);
+        return;
+      }
+
+      if (typeof donnees?.url === "string" && donnees.url.length > 0) {
+        window.location.href = donnees.url;
+        return;
+      }
+
+      setErreur("Réponse de paiement invalide.");
+      setEnCours(false);
+    } catch {
+      setErreur("Impossible de contacter le serveur de paiement.");
+      setEnCours(false);
+    }
+  }
+
+  return (
+    <div>
+      <p>{libelle}</p>
+      <label>
+        Prix (€)
+        <input
+          type="number"
+          min="0.01"
+          step="0.01"
+          inputMode="decimal"
+          value={prix}
+          onChange={(e) => setPrix(e.target.value)}
+          disabled={desactive}
+        />
+      </label>
+      <button
+        type="button"
+        onClick={acheter}
+        disabled={desactive}
+        aria-disabled={desactive}
+      >
+        {enCours ? "Redirection vers le paiement…" : "Acheter"}
+      </button>
+      {!paiementConfigure && (
+        <p role="status">Paiement en ligne non configuré</p>
+      )}
+      {erreur && <p role="alert">{erreur}</p>}
+    </div>
+  );
+}

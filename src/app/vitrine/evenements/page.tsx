@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, asc, eq, gte, ne } from "drizzle-orm";
 import { db } from "@/db";
@@ -53,14 +54,22 @@ export default async function VitrineEvenementsPage({
       <ul>
         {liste.map((evenement) => (
           <li key={evenement.id}>
-            <strong>{evenement.date}</strong> — {evenement.nom}
-            {evenement.lieuNom && (
-              <>
-                {" "}
-                ({evenement.lieuNom}
-                {evenement.lieuVille ? `, ${evenement.lieuVille}` : ""})
-              </>
-            )}
+            <Link
+              href={
+                langue
+                  ? `/vitrine/evenements/${evenement.id}?lang=${langue.toLowerCase()}`
+                  : `/vitrine/evenements/${evenement.id}`
+              }
+            >
+              <strong>{evenement.date}</strong> — {evenement.nom}
+              {evenement.lieuNom && (
+                <>
+                  {" "}
+                  ({evenement.lieuNom}
+                  {evenement.lieuVille ? `, ${evenement.lieuVille}` : ""})
+                </>
+              )}
+            </Link>
           </li>
         ))}
       </ul>

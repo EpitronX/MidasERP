@@ -22,6 +22,7 @@
 // instances (comme les autres caches du repo).
 
 import { createHash, randomUUID } from "node:crypto";
+import { estSentinelleEnv } from "@/lib/env";
 
 // --- Bornes et constantes (T-050) -----------------------------------------
 
@@ -122,15 +123,23 @@ export interface TransactionUniversign {
   documentId?: string;
 }
 
+function valeurUniversign(nom: "UNIVERSIGN_API_KEY" | "UNIVERSIGN_API_URL"): string | undefined {
+  const valeur = process.env[nom];
+  if (typeof valeur !== "string") return undefined;
+  const nettoyee = valeur.trim();
+  if (nettoyee === "" || estSentinelleEnv(nettoyee)) return undefined;
+  return nettoyee;
+}
+
 export function universignConfigure(): boolean {
-  return Boolean(process.env.UNIVERSIGN_API_KEY);
+  return valeurUniversign("UNIVERSIGN_API_KEY") !== undefined;
 }
 
 // Hôte de production par défaut. Pour tester sans frais, définir
 // UNIVERSIGN_API_URL=https://api.alpha.universign.com/v1 (environnement
 // alpha / bac à sable d'Universign).
 function universignBase(): string {
-  const base = process.env.UNIVERSIGN_API_URL || "https://api.universign.com/v1";
+  const base = valeurUniversign("UNIVERSIGN_API_URL") || "https://api.universign.com/v1";
   // L'URL est validée par src/lib/env.ts (urlHttp) si le module est chargé,
   // mais ce fichier lit process.env directement : garde locale fail-closed
   // (longueur bornée, schéma http(s) uniquement — aucun `javascript:`, etc.).
@@ -143,7 +152,7 @@ function universignBase(): string {
 }
 
 function universignCle(): string {
-  const cle = process.env.UNIVERSIGN_API_KEY;
+  const cle = valeurUniversign("UNIVERSIGN_API_KEY");
   // Dégradation silencieuse documentée (règle D13) : si la variable est
   // absente, universignConfigure() renvoie false et l'appelant saute
   // l'étape de signature électronique sans bloquer le flux principal
@@ -152,7 +161,7 @@ function universignCle(): string {
   // malgré l'absence de clé (erreur de programmation) : message homogène
   // en français, sans valeur d'environnement ni URL.
   if (!cle) {
-    throw new Error("UNIVERSIGN_API_KEY n'est pas défini");
+    throw new Error("UNIVERSIGN_API_KEY n'est pas defini (ou valeur placeholder). Signature electronique desactivee.");
   }
   return cle;
 }

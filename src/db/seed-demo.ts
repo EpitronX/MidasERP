@@ -3,6 +3,7 @@ import { hasherMotDePasse } from "../lib/auth";
 import {
   construireJeuDemo,
   genererMotDePasseDemo,
+  MOT_DE_PASSE_DEMO_DEFAUT,
   motDePasseDemoValide,
   PROFILS_DEMO,
   verifierAutorisationSeedDemo,
@@ -40,12 +41,21 @@ async function seedDemo() {
     process.exit(1);
   }
 
-  // Determiner le mot de passe : variable d'env ou generation aleatoire
-  let motDePasse = process.env.DEMO_MOT_DE_PASSE;
+  // Determiner le mot de passe : variable d'env, ou deterministe en demo locale,
+  // ou aleatoire uniquement en production explicitement autorisee (jamais de defaut predictable en prod).
+  const motDePasseFourni = process.env.DEMO_MOT_DE_PASSE?.trim();
+  const prodAutorisee = process.env.NODE_ENV === "production" && process.env.DEMO_AUTORISER_PRODUCTION === "true";
+  let motDePasse;
   let motDePasseGenere = false;
-  if (!motDePasse || motDePasse.trim() === "") {
+  let motDePasseDeterministe = false;
+  if (motDePasseFourni) {
+    motDePasse = motDePasseFourni;
+  } else if (prodAutorisee) {
     motDePasse = genererMotDePasseDemo();
     motDePasseGenere = true;
+  } else {
+    motDePasse = MOT_DE_PASSE_DEMO_DEFAUT;
+    motDePasseDeterministe = true;
   }
 
   if (!motDePasseDemoValide(motDePasse)) {
@@ -233,9 +243,17 @@ async function seedDemo() {
   }
   console.log(`Mouvement ${mouvementExistant ? "existant" : "cree"}.`);
 
+  const infoMdp = motDePasseGenere
+    ? `, mot de passe genere (a conserver) : ${motDePasse}`
+    : motDePasseDeterministe
+      ? `, mot de passe demo : ${motDePasse} (demo locale uniquement ? changez en prod)`
+      : "";
   console.log(
-    `Seed de demonstration termine : ${PROFILS_DEMO.length} comptes${motDePasseGenere ? `, mot de passe genere : ${motDePasse}` : ""} (developpement uniquement).`,
+    `Seed de demonstration termine : ${PROFILS_DEMO.length} comptes${infoMdp}.`,
   );
+  if (motDePasseDeterministe) {
+    console.log("Comptes demo : " + PROFILS_DEMO.map((p) => `${p.role}=${p.email}`).join(", "));
+  }
 }
 
 seedDemo()

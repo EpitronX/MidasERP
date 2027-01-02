@@ -2,6 +2,8 @@
 // des clés de l'API publique (REGISTRE_URL + CLIENT_ID), même principe
 // non bloquant que sav-registre.ts (D13) : si le registre est injoignable,
 // l'écran /parametres-api l'affiche sans faire planter l'application.
+import { estSentinelleEnv } from "@/lib/env";
+
 export type CleApi = {
   id: string;
   nom: string;
@@ -17,10 +19,18 @@ export type JetonCleApi = {
   scopes: string[];
 };
 
+function valeurRegistre(nom: "REGISTRE_URL" | "CLIENT_ID" | "CLES_API_CLE_INTERNE"): string | undefined {
+  const valeur = process.env[nom];
+  if (typeof valeur !== "string") return undefined;
+  const nettoyee = valeur.trim();
+  if (nettoyee === "" || estSentinelleEnv(nettoyee)) return undefined;
+  return nettoyee;
+}
+
 function configuration(): { urlRegistre: string; clientId: string; cleInterne: string } | undefined {
-  const urlRegistre = process.env.REGISTRE_URL;
-  const clientId = process.env.CLIENT_ID;
-  const cleInterne = process.env.CLES_API_CLE_INTERNE;
+  const urlRegistre = valeurRegistre("REGISTRE_URL");
+  const clientId = valeurRegistre("CLIENT_ID");
+  const cleInterne = valeurRegistre("CLES_API_CLE_INTERNE");
   if (!urlRegistre || !clientId || !cleInterne) return undefined;
   return { urlRegistre, clientId, cleInterne };
 }

@@ -1,4 +1,4 @@
-import * as webpush from "web-push";
+﻿import * as webpush from "web-push";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -6,24 +6,41 @@ import {
   preferencesNotifications,
   utilisateurs,
 } from "@/db/schema-metier";
+import { estSentinelleEnv } from "@/lib/env";
 
-// Notifications push (accès mobile, choix D2/D5). Catégories disponibles :
-// "financier" (échéances, paiements) et "billetterie" (ventes de billets,
-// événements). Désactivées par défaut si les clés VAPID ne sont pas
-// configurées, pour ne jamais faire échouer une action métier à cause d'une
-// fonctionnalité annexe.
+// Notifications push (acces mobile, choix D2/D5). Categories disponibles :
+// "financier" (echeances, paiements) et "billetterie" (ventes de billets,
+// evenements). Desactivees par defaut si les cles VAPID ne sont pas
+// configurees, pour ne jamais faire echouer une action metier a cause d'une
+// fonctionnalite annexe.
 export type CategorieNotification = "financier" | "billetterie";
 
 let vapidConfigure = false;
+let avertissementVapidLogue = false;
+
+function lireVapid(nom: "VAPID_PUBLIC_KEY" | "VAPID_PRIVATE_KEY" | "VAPID_SUBJECT"): string | undefined {
+  const valeur = process.env[nom];
+  if (typeof valeur !== "string") return undefined;
+  const nettoyee = valeur.trim();
+  if (nettoyee === "" || estSentinelleEnv(nettoyee)) return undefined;
+  return nettoyee;
+}
 
 function sAssurerVapidConfigure(): boolean {
   if (vapidConfigure) return true;
 
-  const clePublique = process.env.VAPID_PUBLIC_KEY;
-  const clePrivee = process.env.VAPID_PRIVATE_KEY;
-  const sujet = process.env.VAPID_SUBJECT;
+  const clePublique = lireVapid("VAPID_PUBLIC_KEY");
+  const clePrivee = lireVapid("VAPID_PRIVATE_KEY");
+  const sujet = lireVapid("VAPID_SUBJECT");
 
-  if (!clePublique || !clePrivee || !sujet) return false;
+  if (!clePublique || !clePrivee || !sujet) {
+    if (!avertissementVapidLogue && (process.env.VAPID_PUBLIC_KEY || process.env.VAPID_PRIVATE_KEY || process.env.VAPID_SUBJECT)) {
+      // Config partielle/placeholder : degrader silencieusement mais signaler une fois.
+      console.warn("[push] Configuration VAPID absente/incomplete/placeholder : notifications push desactivees.");
+      avertissementVapidLogue = true;
+    }
+    return false;
+  }
 
   webpush.setVapidDetails(sujet, clePublique, clePrivee);
   vapidConfigure = true;
@@ -36,8 +53,8 @@ export type ChargeNotification = {
   url?: string;
 };
 
-// Rôles destinataires des notifications métier : le staff qui gère au
-// quotidien finances et billetterie (même périmètre que la matrice de
+// Roles destinataires des notifications metier : le staff qui gere au
+// quotidien finances et billetterie (meme perimetre que la matrice de
 // droits sur ces tables, voir src/lib/autorisation.ts).
 const ROLES_DESTINATAIRES = ["administrateur", "gestionnaire"] as const;
 
@@ -66,13 +83,13 @@ export async function notifier(
 
     const cible = destinataires.filter((d) => {
       const prefValeur = categorie === "financier" ? d.financier : d.billetterie;
-      // Pas de ligne de préférences = activé par défaut (choix D5).
+      // Pas de ligne de preferences = active par defaut (choix D5).
       return prefValeur !== false;
     });
 
     await Promise.allSettled(cible.map((d) => envoyerAuxClesEtNettoyer(d, charge)));
   } catch {
-    // Fonctionnalité annexe : ne jamais faire échouer l'action métier appelante.
+    // Fonctionnalite annexe : ne jamais faire echouer l'action metier appelante.
   }
 }
 
@@ -97,26 +114,26 @@ async function envoyerAuxClesEtNettoyer(
       erreur && typeof erreur === "object" && "statusCode" in erreur
         ? (erreur as { statusCode?: number }).statusCode
         : undefined;
-    // Abonnement expiré/révoqué côté navigateur : on le retire, sans
-    // jamais faire échouer l'action métier qui a déclenché l'envoi.
+    // Abonnement expire/revoque cote navigateur : on le retire, sans
+    // jamais faire echouer l'action metier qui a declenche l'envoi.
     if (statusCode === 404 || statusCode === 410) {
       try {
         await db
           .delete(abonnementsPush)
           .where(eq(abonnementsPush.endpoint, destinataire.endpoint));
       } catch {
-        // Nettoyage best-effort : l'abonnement sera retenté au prochain envoi.
+        // Nettoyage best-effort : l'abonnement sera retente au prochain envoi.
       }
     }
   }
 }
 
-// Mention dans le chatter (choix D-CHAT2) : notification directe à une
-// personne précise, pas une diffusion par catégorie financier/billetterie
-// avec préférence désactivable, donc pas de jointure sur
-// preferencesNotifications ici. Toujours envoyée quand un abonnement push
-// existe pour cette personne : être mentionné attend une réponse, pas un
-// flux d'actualité qu'on choisit de couper.
+// Mention dans le chatter (choix D-CHAT2) : notification directe a une
+// personne precise, pas une diffusion par categorie financier/billetterie
+// avec preference desactivable, donc pas de jointure sur
+// preferencesNotifications ici. Toujours envoyee quand un abonnement push
+// existe pour cette personne : etre mentionne attend une reponse, pas un
+// flux d'actualite qu'on choisit de couper.
 export async function notifierMention(
   utilisateurId: string,
   charge: ChargeNotification,
@@ -137,6 +154,6 @@ export async function notifierMention(
       destinataires.map((d) => envoyerAuxClesEtNettoyer(d, charge)),
     );
   } catch {
-    // Fonctionnalité annexe : ne jamais faire échouer l'action métier appelante.
+    // Fonctionnalite annexe : ne jamais faire echouer l'action metier appelante.
   }
 }

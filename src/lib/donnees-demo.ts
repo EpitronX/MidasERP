@@ -33,6 +33,10 @@ export const PROFILS_DEMO = [
 
 export const LONGUEUR_MIN_MOT_DE_PASSE = 12;
 export const LONGUEUR_MIN_MOT_DE_PASSE_GENERE = 16;
+// Mot de passe demo deterministe (documentation/demo locale uniquement).
+// Utilise UNIQUEMENT quand DEMO_MOT_DE_PASSE est absent ET que l'on n'est
+// pas en production explicitement autorisee. En prod, fournir DEMO_MOT_DE_PASSE.
+export const MOT_DE_PASSE_DEMO_DEFAUT = "DemoDebutante2027!";
 
 export function dateIsoDansJours(reference: Date, jours: number): string {
   const date = new Date(reference.getTime() + jours * 24 * 60 * 60 * 1000);

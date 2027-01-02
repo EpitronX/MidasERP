@@ -12,6 +12,7 @@ import {
   verify as verifierSignatureCrypto,
 } from "node:crypto";
 import { z } from "zod";
+import { estSentinelleEnv } from "@/lib/env";
 
 interface JwkRsa extends JsonWebKey {
   kid?: string;
@@ -44,7 +45,9 @@ const enteteJwsSchema = z.object({
 // du prestataire ne sont rétropropagés à l'appelant (la route les convertit
 // en 400/502 sans message d'erreur d'origine).
 function universignBase(): string {
-  return process.env.UNIVERSIGN_API_URL || "https://api.universign.com/v1";
+  const valeur = process.env.UNIVERSIGN_API_URL;
+  const base = typeof valeur === "string" && valeur.trim() !== "" && !estSentinelleEnv(valeur) ? valeur.trim() : "https://api.universign.com/v1";
+  return base;
 }
 
 // Cache différé du JWKS (P1-C13) : le document n'est récupéré qu'au

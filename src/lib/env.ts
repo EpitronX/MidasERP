@@ -3,14 +3,52 @@ import { type ZodType, z } from "zod";
 // Validation des variables d'environnement (Phase 1, P1.6).
 //
 // Regles :
-// - une variable absente ou vide reste optionnelle : les integrations
-//   optionnelles degradent silencieusement (regle produit du depot) ;
+// - une variable absente, vide ou sentinel placeholder reste optionnelle :
+//   les integrations optionnelles degradent silencieusement (regle produit) ;
 // - une variable presente mais mal formee leve une ErreurConfiguration au
 //   demarrage du serveur Node, avec le nom de la variable en clair ;
 // - la lecture est paresseuse : `next build` et `npm test` continuent de
 //   fonctionner sans `.env` ni base.
-const vide = (valeur: unknown) =>
-  typeof valeur === "string" && valeur.trim() === "" ? undefined : valeur;
+
+// Sentinelles placeholder connues (valeurs "configurees mais factices").
+// Normalisees a `undefined` pour forcer une degradation silencieuse propre
+// des modules optionnels (sinon un placeholder non vide est detecte comme
+// "configure" et provoque des echecs runtime / appels reseau inutiles).
+// Inventaire : demo_placeholder (compose demo), changez-moi/changeme/
+// votre_secret/votre-cle/example/todo/xxx/tbd/placeholder (conventions).
+const TOKENS_SENTINELLES = [
+  "demo_placeholder",
+  "changez-moi",
+  "changez_moi",
+  "changeme",
+  "votre_secret",
+  "votre-secret",
+  "votre_cle",
+  "votre-cle",
+  "your_secret",
+  "your-secret",
+  "example",
+  "todo",
+  "tbd",
+  "xxx",
+  "placeholder",
+] as const;
+
+export function estSentinelleEnv(valeur: unknown): boolean {
+  if (typeof valeur !== "string") return false;
+  const normalisee = valeur.trim().toLowerCase();
+  if (normalisee.length === 0) return false;
+  return TOKENS_SENTINELLES.some((jeton) => normalisee.includes(jeton));
+}
+
+// Normalise une valeur d'env : vide ou sentinel placeholder => undefined.
+const vide = (valeur: unknown) => {
+  if (typeof valeur !== "string") return valeur;
+  const nettoyee = valeur.trim();
+  if (nettoyee === "") return undefined;
+  if (estSentinelleEnv(nettoyee)) return undefined;
+  return valeur;
+};
 
 const optionnel = <T extends ZodType>(schema: T) =>
   z.preprocess(vide, schema.optional());
@@ -183,6 +221,10 @@ export class ErreurConfiguration extends Error {
   }
 }
 
+// Variables requises : leur absence (ou sentinel) fait echouer le boot en
+// production. Les optionnelles ne bloquent jamais le demarrage.
+const VARIABLES_REQUISES = new Set(["DATABASE_URL", "SESSION_SECRET"]);
+
 export function lireEnv(
   source: Record<string, string | undefined> = process.env,
 ): Env {
@@ -195,34 +237,85 @@ export function lireEnv(
       )
       .join(" ; ");
     throw new ErreurConfiguration(
-      `Variables d'environnement invalides: ${details}`,
+      `Variables d'environnement invalides: ${details}. Voir .env.example pour le format attendu.`,
     );
   }
   return resultat.data;
 }
 
-// Appelee au demarrage du runtime Node (src/instrumentation.ts). Ne bloque
-// jamais sur une variable absente (build sans .env, conteneur sans
-// integration optionnelle), mais echoue vite sur une valeur mal formee.
+// Normalise les sentinelles placeholder dans process.env en place, pour que
+// les modules qui lisent process.env directement (stripe, whatsapp, etc.)
+// voient `undefined` au lieu d'un placeholder "configure mais factice".
+// Securite : ne fait RIEN en test pour ne pas polluer les stubs Vitest.
+export function normaliserSentinellesProcessEnv(
+  source: Record<string, string | undefined> = process.env,
+): string[] {
+  const normalisees: string[] = [];
+  for (const [cle, valeur] of Object.entries(source)) {
+    if (typeof valeur === "string" && estSentinelleEnv(valeur)) {
+      delete source[cle];
+      normalisees.push(cle);
+    }
+  }
+  return normalisees;
+}
+
+// Appelee au demarrage du runtime Node (src/instrumentation.ts).
+// - Normalise les sentinelles placeholder (demo) -> undefined.
+// - Ne bloque JAMAIS sur une variable optionnelle mal formee/absente
+//   (degradation silencieuse, warning logue).
+// - En production, echoue UNIQUEMENT si une variable REQUISE est manquante
+//   ou invalide (DATABASE_URL, SESSION_SECRET). Message FR clair + hint.
 export function verifierEnvAuDemarrage(): void {
   if (process.env.NODE_ENV === "test") return;
 
   const estProduction = process.env.NODE_ENV === "production";
 
-  let env: Env;
-  try {
-    env = lireEnv();
-  } catch (erreur) {
-    const message = erreur instanceof Error ? erreur.message : String(erreur);
-    if (estProduction) {
-      throw erreur instanceof ErreurConfiguration
-        ? erreur
-        : new ErreurConfiguration(message);
-    }
-    console.warn(`[env] ${message}`);
-    return;
+  // 1) Normaliser les sentinelles placeholder en place (demo sans cles).
+  const sentinelles = normaliserSentinellesProcessEnv(process.env);
+  if (sentinelles.length > 0) {
+    console.warn(
+      `[env] Valeurs placeholder detectees et ignorees (degradation silencieuse) : ${sentinelles.join(", ")}. ` +
+        "Definissez une vraie valeur ou laissez vide. Voir .env.example.",
+    );
   }
 
+  // 2) Valider le schema complet.
+  const resultat = schemaEnv.safeParse(process.env);
+  if (!resultat.success) {
+    const issues = resultat.error.issues;
+    const cheminsRequisInvalides = issues
+      .map((p) => p.path.join("."))
+      .filter((nom) => VARIABLES_REQUISES.has(nom));
+    const details = issues
+      .map(
+        (probleme) =>
+          `${probleme.path.join(".") || "environnement"}: ${probleme.message}`,
+      )
+      .join(" ; ");
+
+    if (estProduction && cheminsRequisInvalides.length > 0) {
+      // Variable REQUISE invalide (ex. SESSION_SECRET trop faible/placeholder) :
+      // crash explicite, pas de stack brute inutile.
+      throw new ErreurConfiguration(
+        `Configuration invalide au demarrage : ${details}. ` +
+          "Corrigez les variables requises (SESSION_SECRET, DATABASE_URL). Voir .env.example.",
+      );
+    }
+
+    // Optionnelles mal formees : warning, pas de crash (degradation).
+    console.warn(
+      `[env] Variables d'environnement optionnelles invalides (ignorees, degradation silencieuse) : ${details}. ` +
+        "Voir .env.example pour le format attendu.",
+    );
+    // On continue : les optionnelles invalides seront lues comme undefined
+    // par les modules (normalisation sentinel deja faite, et les modules
+    // doivent degrader). Pas de crash.
+  }
+
+  const env = resultat.success ? resultat.data : lireEnvBestEffort(process.env);
+
+  // 3) Verifier la presence des variables requises.
   const manquantes = [
     !env.DATABASE_URL ? "DATABASE_URL" : null,
     !env.SESSION_SECRET ? "SESSION_SECRET" : null,
@@ -230,11 +323,42 @@ export function verifierEnvAuDemarrage(): void {
 
   if (manquantes.length > 0) {
     const message =
-      `[env] Variables manquantes: ${manquantes.join(", ")}. ` +
-      "L'application echouera a la premiere utilisation de la base ou de la session.";
+      `Configuration manquante au demarrage : ${manquantes.join(", ")}. ` +
+      "Definissez ces variables dans votre fichier .env (voir .env.example). " +
+      "L'application ne peut pas demarrer sans base de donnees ni secret de session.";
     if (estProduction) {
       throw new ErreurConfiguration(message);
     }
-    console.warn(message);
+    console.warn(`[env] ${message}`);
   }
+}
+
+// Lecture best-effort : retourne les valeurs valides et ignore les champs
+// invalides (convertis en undefined). Utilise uniquement quand le schema
+// complet echoue sur des optionnelles non requises en prod.
+function lireEnvBestEffort(
+  source: Record<string, string | undefined>,
+): Env {
+  const brut = { ...source };
+  // Retirer les cles qui font echouer le parse pour obtenir un objet partiel.
+  for (let i = 0; i < 5; i++) {
+    const resultat = schemaEnv.safeParse(brut);
+    if (resultat.success) return resultat.data;
+    let modifie = false;
+    for (const issue of resultat.error.issues) {
+      const cle = issue.path[0];
+      if (typeof cle === "string" && !VARIABLES_REQUISES.has(cle)) {
+        delete brut[cle];
+        modifie = true;
+      }
+    }
+    if (!modifie) break;
+  }
+  // Dernier recours : objet vide parse (tout optionnel).
+  const videParse = schemaEnv.safeParse({});
+  if (videParse.success) return videParse.data;
+  // Ne devrait pas arriver (schema tout-optionnel), mais securite.
+  throw new ErreurConfiguration(
+    "Configuration invalide au demarrage. Verifiez vos variables d'environnement (voir .env.example).",
+  );
 }

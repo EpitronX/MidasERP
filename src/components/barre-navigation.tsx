@@ -16,6 +16,11 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
   { href: "/paiements", libelle: "Paiements", table: "paiements" },
   { href: "/mouvements", libelle: "Mouvements", table: "mouvements" },
   { href: "/export-fec", libelle: "Export FEC", table: "mouvements" },
+  {
+    href: "/comptabilite",
+    libelle: "Comptabilité",
+    table: "ecrituresComptables",
+  },
   { href: "/echeances", libelle: "Échéances", table: "echeances" },
   { href: "/financements", libelle: "Financements", table: "financements" },
   { href: "/adherents", libelle: "Adhérents", table: "adherents" },
@@ -36,6 +41,21 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
   { href: "/echanges", libelle: "Échanges", table: "echanges" },
   { href: "/consentements", libelle: "Consentements", table: "consentements" },
   { href: "/utilisateurs", libelle: "Utilisateurs", table: "utilisateurs" },
+  {
+    href: "/configuration-initiale",
+    libelle: "Configuration initiale",
+    table: "parametresEntite",
+  },
+  {
+    href: "/diffusion-plateformes",
+    libelle: "Diffusion plateformes",
+    table: "diffusionPlateformes",
+  },
+  {
+    href: "/parametres-ia",
+    libelle: "Copilote IA",
+    table: "copiloteIa",
+  },
   {
     href: "/pages-publiques",
     libelle: "Pages publiques",

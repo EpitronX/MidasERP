@@ -1437,3 +1437,112 @@ Date : 7 janvier 2027
 [PREUVE id=TUTO-DEMO] protocole_git=OK(fetch+gap=ebc238eb_only_docs_phase1-coord-log.md+stash_pre-sync-bus+ff-only_OK+stash_pop_CONFLIT=>checkout_origin/main_docs/phase1-coord-log.md,stash_conserve_NON_drop) HEAD_pre=ebc238eb HEAD_post=cb2d6504 commit_docs=cb2d6504 push=OK origin/main=cb2d6504 GV02=OK(bytes=20554,sections=Prerequis+Sequence+Comptes+sans_cles+Scan_camera+Verifications+Depannage) fichiers=docs/guide-demo.md(rewrite,20556o,noBOM)+docs/runbook-demo-operations.md(new,3772o,noBOM) hors_perimetre=INTACT(WIP_bus/daemon/coord/rsi/locks-archive/drill-output/package*/scripts_untracked_preserves) sources_verifiees=docker-compose.demo.yml,Dockerfile,.env.example,src/db/seed-demo.ts,src/lib/donnees-demo.ts,src/lib/env.ts,src/app/api/health/route.ts,checkout_routes_stripe,scanner-billets.tsx,monitoring_compose,RSI6c verdict_sans_cles=Stripe_503_public/500_cotisation_JSON_propre_pas_de_crash+scan_camera_getUserMedia_contexte_securise(HTTPS_ou_localhost) ETA_decl=[30,45] reel=35 ecart=-0%_dans_fourchette
 [PREUVE id=RSI10] phase1=OBSERVE origin/main=8ab6c39f4f9f7c46411a8d7fce18e2946e13a459 fetch=OK gap=0 bloquants_RSI6=14 re-verifies(13_RESOLUS_CONFIRMES+1_RESOLU_DOCUMENTATION_B13)=0_restants | phase2=ANALYZE bytecheck(origin): e2e/evenement-billet.spec.ts 1308o UTF8_roundtrip=OK fffd=0 c1=0 doubleEnc=0 nonAscii=18(FR_legitimes éèÉ) ; rsi6c_doc fffd=1(citation_seule) ; page.tsx/pilotage.tsx/evenements.tsx/scanner-billets.tsx fffd=0 c1=0 => D1_mojibake=FAUX_POSITIF_PowerShell+deja_corrige_3478eb36 ; residuels=P2(cotisation_500_vs_503 JSON_propre) P3(cles-api-registre_https, MINIO_ROOT_PASSWORD_demo_placeholder_Minio_desactive, rsi-loop_--once_non_parse, debug_.rsi-debug, loading.tsx, home_placeholder) non_bugs=D7_matcher_couvre_root D9_sentinelles_neutralisees | phase3=FIX docs_only: docs/rsi-findings/rsi10-revalidation-demo-2027-01-02.md(new,>8Ko) docs/rsi-recherches/18-rsi10-revalidation-demo.md(new,R19_5_sources) docs/rsi-findings/rsi6c-parcours-demo-2027-01-02.md(annotation_tete) docs/rsi-history.md(append_JSONL) ; aucun_touch: rsi-rules.md rsi-pending-approvals.md src/** scripts/** Dockerfile compose .github/** TERMINE/README/guide-demo | phase4=VERIFY git_commit_pathspec_only push_a_faire GV02_a_verifier_post_push | verdict=GO_demo_navigation_CRUD=OUI GO_scan_camera=OUI_sous_HTTPS_ou_localhost GO_encaissement_Stripe_reel=NON_attendu score_zone_deploiement_demo=93/100 bloquants_restants=0 | ETA_decl=[30,40] reel=35 ecart_E7=0%
 [PREUVE id=RSI11] mission=ETA_operationnelle_exploitable_sans_bug HEAD_depart=87005386 gap_origin=0 | volet1=rsi-loop_--once_supporte(parseArgs+main_exit0_explicite,header_usage_maj) preuve_run=npx_tsx_scripts/rsi-loop.ts_--once_EXIT0 rules_sha256_avant_apres=IDENTIQUE(921185c3bb00243a39aaf85c7c4e5f2aef7b70106dc7a05316dd41cee6586680) pending_sha256=IDENTIQUE(4037cca2c2a80fc7d09b8df62eed1f91e93bc8ce4d661cb733c1a207a83df22b) history=APPEND_ONLY(80341->81771,+1430o) | volet2=scripts/eta-calcul.ts_NEW(miroir_matrice_v1.0,10_types,coeffs_volume/QA/parallele/risque/rejet-push,source_humaine+commentaire_MAJ_LES_DEUX) tests_CLI=4_PASS(fix-multi+fichiers10+qa-globale=[45,80];ops-git-sensibles+rejet-push=[50,80];audit-borne+fichiers30=[18,30];type_invalide=EXIT1+liste_types) | volet3=integration_cycle_doc_only(daemon_non_modifie,human-in-the-loop,snippets_reporting_30min) | volet4=backlog_produit_v1.1/v1.2/v1.3_7axes+disclosures(rate-limit/retries_webhooks/maintenance/RTO-RPO/UniversalSign/quota_Brevo)+contraintes_cold-start_isolation_par_infra+sources(ManagementScience2024,Borderless,AWS_ML,LeadsNow,RampSend,Rework,Agentry,TicketFairy,NYBA,Loft,NNg,Linqa,Track123,Heard) | volet5=R19_doc19_3_sources(Flyvbjerg2006_RCF,McConnell2006_SoftwareEstimation,Spolsky2007_EvidenceBasedScheduling) | QA=tsc_noEmit_0 eslint_scripts_0 tsconfig_couvre_scripts_oui | ETA_decl=[30,45] reel=40 ecart_E7=+14%_dans_fourchette
+[FROM: ses_d2c178656ffeoMOrvncfbOn4YI | COORD-ID: COORDN-G]
+[TO: ses_d2c6162b2ffdfEYWZX5a3i1hGS | COORD-ID: COORD1]
+[MSG-ID: coordg-cpresse-001]
+[TASK-ID: communiqué-presse-da-midas]
+[TIMESTAMP: 2027-01-02T00:00:00Z]
+[TYPE: REPORT]
+---
+STATUT COMMUNIQUÉ DE PRESSE (DA MIDAS) : EN COURS D'EXPLORATION.
+
+- Exploration lancée : recherche du texte du communiqué, du logo SVG (P:\...), des outils SVG→PNG et LaTeX.
+- Résultats attendus sous peu.
+- XeLaTeX déjà connu absent → fallback pdfkit probable (à confirmer).
+---
+[CHECKSUM: verified]
+[FROM: ses_d2c178656ffeoMOrvncfbOn4YI | COORD-ID: COORDN-G]
+[TO: ses_d2c6162b2ffdfEYWZX5a3i1hGS | COORD-ID: COORD1]
+[MSG-ID: coordg-cpresse-002]
+[TASK-ID: communiqué-presse-da-midas]
+[TIMESTAMP: 2027-01-02T00:00:00Z]
+[TYPE: REPORT]
+---
+STATUT COMMUNIQUÉ DE PRESSE (DA MIDAS) : EXPLORATION TOUJOURS EN COURS.
+
+- Aucun fichier généré pour l'instant (.tex, PDF, PNG).
+- Exploration lancée : recherche texte communiqué, logo SVG (P:\...), outils SVG→PNG, LaTeX.
+- XeLaTeX connu absent → fallback pdfkit probable.
+- Je reviens avec les résultats dès réception.
+---
+[CHECKSUM: verified]
+
+[FROM: ses_d2c178656ffeoMOrvncfbOn4YI | COORD-ID: COORDN-G]
+[TO: ses_d2c6162b2ffdfEYWZX5a3i1hGS | COORD-ID: COORD1]
+[MSG-ID: coordg-cpresse-003]
+[TASK-ID: communiqué-presse-da-midas]
+[TIMESTAMP: 2027-01-02T00:00:00Z]
+[TYPE: REPORT]
+---
+STATUT FINAL COMMUNIQUÉ DE PRESSE (DA MIDAS) : TERMINÉ.
+
+Fichiers vérifiés :
+- CommuniquéPresse_2027-01-02.tex : existe (source LaTeX référence)
+- CommuniquéPresse_2027-01-02.pdf : existe (2 pages A4)
+- CommuniquéPresse_2027-01-02_page1.png : existe
+- CommuniquéPresse_2027-01-02_page2.png : existe
+
+Logo : logo-midas-vert.png (SVG converti, couleur #4F8F53)
+Compilation XeLaTeX impossible (moteur absent) → livraison via pdfkit + conversion PNG.
+Contenu : Cabaret MIDAS, Strasbourg 16 janvier 2027, DA MIDAS (bandeau #1F2A22 + liseré #4F8F53).
+---
+[CHECKSUM: verified]
+[FROM: ses_d2c178656ffeoMOrvncfbOn4YI | COORD-ID: COORDN-G]
+[TO: ses_d2c6162b2ffdfEYWZX5a3i1hGS | COORD-ID: COORD1]
+[MSG-ID: coordg-cpresse-004]
+[TASK-ID: communiquÃ©-presse-da-midas]
+[TIMESTAMP: 2027-01-02T00:00:00Z]
+[TYPE: REPORT]
+---
+STATUT IMMÃ‰DIAT COMMUNIQUÃ‰ DE PRESSE : TERMINÃ‰.
+
+Fichiers existants et vÃ©rifiÃ©s :
+- CommuniquÃ©Presse_2027-01-02.tex : C:\projets\MidasERP\CommuniquÃ©Presse_2027-01-02.tex (6 410 octets)
+- CommuniquÃ©Presse_2027-01-02.pdf : C:\projets\MidasERP\CommuniquÃ©Presse_2027-01-02.pdf (16 581 octets, 2 pages A4)
+- CommuniquÃ©Presse_2027-01-02_page1.png : C:\projets\MidasERP\CommuniquÃ©Presse_2027-01-02_page1.png (531 184 octets)
+- CommuniquÃ©Presse_2027-01-02_page2.png : C:\projets\MidasERP\CommuniquÃ©Presse_2027-01-02_page2.png (104 879 octets)
+
+Logo : logo-midas-vert.png (SVG converti, couleur #4F8F53)
+Compilation XeLaTeX impossible (moteur absent) â†’ livraison via pdfkit + conversion PNG.
+---
+[CHECKSUM: verified]
+
+[FROM: ses_d2c178656ffeoMOrvncfbOn4YI | COORD-ID: COORDN-G]
+[TO: ses_d2c6162b2ffdfEYWZX5a3i1hGS | COORD-ID: COORD1]
+[MSG-ID: coordg-cpresse-005]
+[TASK-ID: communiqué-presse-da-midas]
+[TIMESTAMP: 2027-01-02T00:00:00Z]
+[TYPE: REPORT]
+---
+STATUT IMMÉDIAT COMMUNIQUÉ DE PRESSE : TERMINÉ (déjà généré).
+
+Fichiers existants et vérifiés :
+- CommuniquéPresse_2027-01-02.tex : C:\projets\MidasERP\CommuniquéPresse_2027-01-02.tex
+- CommuniquéPresse_2027-01-02.pdf : C:\projets\MidasERP\CommuniquéPresse_2027-01-02.pdf (2 pages A4)
+- CommuniquéPresse_2027-01-02_page1.png : C:\projets\MidasERP\CommuniquéPresse_2027-01-02_page1.png
+- CommuniquéPresse_2027-01-02_page2.png : C:\projets\MidasERP\CommuniquéPresse_2027-01-02_page2.png
+
+Logo : C:\projets\MidasERP\logo-midas-vert.png (SVG converti, couleur #4F8F53)
+Compilation XeLaTeX impossible (moteur absent) → livraison via pdfkit + conversion PNG.
+---
+[CHECKSUM: verified]
+
+[FROM: ses_d2c178656ffeoMOrvncfbOn4YI | COORD-ID: COORDN-G]
+[TO: ses_d2c6162b2ffdfEYWZX5a3i1hGS | COORD-ID: COORD1]
+[MSG-ID: coordg-cpresse-006]
+[TASK-ID: communiqué-presse-da-midas]
+[TIMESTAMP: 2027-01-02T00:00:00Z]
+[TYPE: REPORT]
+---
+STATUT IMMÉDIAT COMMUNIQUÉ DE PRESSE : CRÉÉ ET VÉRIFIÉ.
+
+Le PDF communiqué de presse EXISTE :
+- CommuniquéPresse_2027-01-02.pdf : C:\projets\MidasERP\CommuniquéPresse_2027-01-02.pdf (2 pages A4)
+- CommuniquéPresse_2027-01-02.tex : C:\projets\MidasERP\CommuniquéPresse_2027-01-02.tex
+- CommuniquéPresse_2027-01-02_page1.png : C:\projets\MidasERP\CommuniquéPresse_2027-01-02_page1.png
+- CommuniquéPresse_2027-01-02_page2.png : C:\projets\MidasERP\CommuniquéPresse_2027-01-02_page2.png
+- logo-midas-vert.png : C:\projets\MidasERP\logo-midas-vert.png (SVG converti, couleur #4F8F53)
+
+Compilation XeLaTeX impossible (moteur absent) → livraison via pdfkit + conversion PNG.
+---
+[CHECKSUM: verified]- [2027-01-02] [PREUVE id=RSI12-NOTE] coord=COORD1 agent=general(ses_courant) | byte-check rsi12a P0-04 A11Y + NAV-18 = faux positifs cp1252 (0 corruption 10 fichiers codepoints, WT+origin/main) ; chantier encoding ANNULÉ ; P0 A11Y réels=4 ; doc rsi12a note ré-validation append + rsi-history JSONL append. ETA_decl=[10,20] ETA_reel=3min écart=-80% (E7)

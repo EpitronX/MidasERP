@@ -158,3 +158,20 @@
 2. **Vague A11Y-P1 (socle)** : `globals.css` (focus-visible + tokens contraste) + `layout.tsx` (skip link) + scan fallback manuel.
 3. **Vague A11Y-P2** : modale palette focus trap, nav `aria-current`, tables caption/scope, chatter.
 4. **Gate de sortie** : re-audit outillé (axe-core Playwright tag wcag22aa) + test clavier manuel + test lecteur d'écran (NVDA/Firefox ou VoiceOver) sur parcours publics (`/login`, `/vitrine`, `/vitrine/[id]`, `/repondre/[id]`, `/widget`, `/billets/scan`).
+
+## ⚠️ NOTE DE RÉ-VALIDATION COORD1 (2027-01-02, post-audit)
+
+**Objet :** réconciliation du constat A11Y-P0-04 « mojibake systémique » (tranche RSI12a, conflit agent ses_d2ba4a9f1ffeXVhOE5XosH8zfS / NAV-18 RSI12b).
+
+**Méthode (preuve matérielle) :** byte-check Node sur codepoints des 10 fichiers cités (`src/app/error.tsx`, `src/app/not-found.tsx`, `src/components/barre-navigation.tsx`, `src/app/login/page.tsx`, `src/app/billets/scan/scanner-billets.tsx`, `src/app/repondre/[id]/repondre-form.tsx`, `src/components/selecteur-langue.tsx`, `src/app/confidentialite/page.tsx`, `src/app/mentions-legales/page.tsx`, `src/app/billets/page.tsx`), sur **working tree + origin/main**.
+
+**Résultat :** 0 séquence de corruption détectée. Patterns recherchés tous absents : `Ã[-¿]` (double-encodage UTF-8→cp1252), `â€.`, `U+FFFD`, `Â`, `Å“`. Tous les non-ASCII observés sont des accents FR légitimes (é=U+00E9 c3 a9, É=U+00C9 c3 89, à=U+00E0 c3 a0, ê=U+00EA c3 aa, è=U+00E8 c3 a8, ç=U+00E7 c3 a7, ô=U+00B4 c3 b4, …=U+2026 e2 80 a6, €=U+20AC e2 82 ac). Signature d'un vrai double-encodage (`c3 83 c2 a9`) absente.
+
+**Verdict :** A11Y-P0-04 = **FAUX POSITIF PROUVÉ** (artefact d'affichage console cp1252, 4e occurrence du phénomène — leçons RSI10/RSI12). NAV-18 (RSI12b) = même verdict.
+
+**Impact sur le plan A11Y (§6) :**
+- P0 réels = **4** (P0-01 / P0-02 / P0-03 `repondre-form` + P0-05 `selecteur-langue`). P0-04 retiré.
+- **Chantier mojibake/encodage ANNULÉ** (aucun correctif requis ; prévention : ne pas lancer de modifications hasardeuses sur ces fichiers).
+- Score global RSI12a (§1, 72/100) : inchangé en l'état (le constat P0-04 faisait partie des 5 P0 listés ; la réconciliation ne modifie pas les autres constats). **Score révisé à recalculer par la consolidation RSI12 globale** (cette note documente uniquement la réconciliation factuelle).
+
+*Note de ré-validation append-only — ne modifie pas le corps du rapport original.*

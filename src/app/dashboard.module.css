@@ -1,0 +1,67 @@
+.grilleKpi {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.sectionDashboard {
+  margin-top: 1.5rem;
+}
+
+.sectionProchainesEtapes {
+  margin-top: 1.5rem;
+}
+
+.intro {
+  margin-top: 0.5rem;
+  max-width: 72ch;
+}
+
+.listeEtapes {
+  margin: 0.75rem 0 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.actionsRapides {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.actionRapideLien {
+  color: var(--accent-lien);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.actionRapideLien:hover,
+.actionRapideLien:focus-visible {
+  text-decoration: underline;
+}
+
+.actionRapideDescription {
+  color: var(--muted);
+}
+
+.noteDonnees {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 900px) {
+  .grilleKpi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .grilleKpi {
+    grid-template-columns: 1fr;
+  }
+}

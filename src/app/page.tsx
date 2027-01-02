@@ -1,7 +1,15 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
+import { and, count, eq, gte, ne } from "drizzle-orm";
+import { db } from "@/db";
+import { auditLog } from "@/db/schema-audit";
+import { billets, evenements, pagesPubliques } from "@/db/schema-metier";
 import { verifierJetonSession } from "@/lib/auth";
 import { estAutorise, type Role } from "@/lib/autorisation";
+import { KpiCard, Panel } from "@/components/ui";
+import styles from "./dashboard.module.css";
+
+export const dynamic = "force-dynamic";
 
 type Cta = { href: string; libelle: string; description: string };
 
@@ -93,47 +101,188 @@ function construireCtas(role: Role | null): Cta[] {
   return ctas.slice(0, 5);
 }
 
+type KpiDashboard = {
+  label: string;
+  value: string;
+  serie?: number[];
+  serieLabel?: string;
+};
+
+function serieBilletsParPeriode(
+  datesBillets: Date[],
+  maintenant: Date,
+  nbPeriodes = 5,
+  joursParPeriode = 6,
+): number[] {
+  const fin = maintenant.getTime();
+  const totalMs = nbPeriodes * joursParPeriode * 24 * 60 * 60 * 1000;
+  const debut = fin - totalMs;
+  const buckets = Array.from({ length: nbPeriodes }, () => 0);
+  for (const dateAchat of datesBillets) {
+    const t = dateAchat.getTime();
+    if (t < debut || t > fin) continue;
+    const idx = Math.min(
+      nbPeriodes - 1,
+      Math.floor((t - debut) / (joursParPeriode * 24 * 60 * 60 * 1000)),
+    );
+    buckets[idx] += 1;
+  }
+  return buckets;
+}
+
+async function chargerKpis(role: Role): Promise<KpiDashboard[]> {
+  const maintenant = new Date();
+  const aujourdhui = maintenant.toISOString().slice(0, 10);
+  const seuil30j = new Date(maintenant.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const kpis: KpiDashboard[] = [];
+
+  if (estAutorise(role, "evenements", "lecture")) {
+    const [row] = await db
+      .select({ valeur: count() })
+      .from(evenements)
+      .where(
+        and(
+          eq(evenements.archive, false),
+          ne(evenements.statut, "annule"),
+          gte(evenements.date, aujourdhui),
+        ),
+      );
+    kpis.push({
+      label: "Événements à venir",
+      value: String(row?.valeur ?? 0),
+    });
+  }
+
+  if (estAutorise(role, "billets", "lecture")) {
+    const billets30j = await db
+      .select({ dateAchat: billets.dateAchat })
+      .from(billets)
+      .where(gte(billets.dateAchat, seuil30j))
+      .limit(5000);
+    const serie = serieBilletsParPeriode(
+      billets30j.map((b) => b.dateAchat),
+      maintenant,
+    );
+    const aUneSerieReelle = serie.some((v) => v > 0);
+    kpis.push({
+      label: "Billets émis (30 j)",
+      value: String(billets30j.length),
+      ...(aUneSerieReelle
+        ? { serie, serieLabel: "Billets émis par période sur les 30 derniers jours" }
+        : {}),
+    });
+  }
+
+  if (estAutorise(role, "tableauBord", "lecture")) {
+    const lignesActivite = await db
+      .select({ utilisateurId: auditLog.utilisateurId })
+      .from(auditLog)
+      .where(gte(auditLog.horodatage, seuil30j))
+      .limit(20000);
+    const utilisateursActifs30j = new Set(
+      lignesActivite.map((l) => l.utilisateurId).filter(Boolean),
+    ).size;
+    kpis.push({
+      label: "Utilisateurs actifs (30 j)",
+      value: String(utilisateursActifs30j),
+    });
+  }
+
+  if (estAutorise(role, "pagesPubliques", "lecture")) {
+    const [row] = await db
+      .select({ valeur: count() })
+      .from(pagesPubliques)
+      .where(eq(pagesPubliques.publie, true));
+    kpis.push({
+      label: "Pages publiques publiées",
+      value: String(row?.valeur ?? 0),
+    });
+  }
+
+  return kpis.slice(0, 4);
+}
+
 export default async function HomePage() {
   const magasinCookies = await cookies();
   const session = verifierJetonSession(magasinCookies.get("session")?.value ?? "");
   const role = (session?.role as Role | undefined) ?? null;
   const ctas = construireCtas(role);
 
+  // Artiste / non connecté : pas de KPI globaux sensibles (deny-by-default).
+  const afficherKpis = role !== null && role !== "artiste";
+  const kpis = afficherKpis ? await chargerKpis(role) : [];
+
   return (
     <main>
       <h1>MIDAS ERP</h1>
-      <p>
+      <p className={styles.intro}>
         Plateforme de gestion pour MIDAS (spectacle vivant, Strasbourg).
         Utilisez le menu ci-dessus pour accéder aux événements, lieux,
         artistes, contacts, billets et à la gestion financière.
       </p>
 
-      <section aria-labelledby="prochaines-etapes">
-        <h2 id="prochaines-etapes">Prochaines étapes</h2>
-        <p>
-          Pour démarrer rapidement, suivez ce parcours d&apos;activation :
-        </p>
-        <ol>
-          <li>
-            <strong>Créer un événement</strong> — renseignez le nom et la date.
-          </li>
-          <li>
-            <strong>Ajouter un billet</strong> — enregistrez une première place vendue ou invitée.
-          </li>
-          <li>
-            <strong>Vérifier la vitrine</strong> — confirmez que l&apos;événement est visible publiquement.
-          </li>
-        </ol>
+      {kpis.length > 0 ? (
+        <section className={styles.sectionDashboard} aria-labelledby="tableau-de-bord">
+          <Panel
+            cut
+            header={
+              <h2 id="tableau-de-bord" style={{ margin: 0, fontSize: "1rem", fontWeight: 700, color: "var(--couleur-texte)" }}>
+                Tableau de bord
+              </h2>
+            }
+          >
+            <p className={styles.noteDonnees}>
+              Indicateurs calculés sur les données réelles de votre espace (fenêtre 30 jours pour l&apos;activité).
+            </p>
+            <div className={styles.grilleKpi}>
+              {kpis.map((kpi) => (
+                <KpiCard
+                  key={kpi.label}
+                  label={kpi.label}
+                  value={kpi.value}
+                  serie={kpi.serie}
+                  serieLabel={kpi.serieLabel}
+                />
+              ))}
+            </div>
+          </Panel>
+        </section>
+      ) : null}
 
-        <h3>Actions rapides</h3>
-        <ul>
-          {ctas.map((cta) => (
-            <li key={cta.href}>
-              <Link href={cta.href}>{cta.libelle}</Link>
-              <span> — {cta.description}</span>
+      <section className={styles.sectionProchainesEtapes} aria-labelledby="prochaines-etapes">
+        <Panel
+          cut
+          header={
+            <h2 id="prochaines-etapes" style={{ margin: 0, fontSize: "1rem", fontWeight: 700, color: "var(--couleur-texte)" }}>
+              Prochaines étapes
+            </h2>
+          }
+        >
+          <p>
+            Pour démarrer rapidement, suivez ce parcours d&apos;activation :
+          </p>
+          <ol className={styles.listeEtapes}>
+            <li>
+              <strong>Créer un événement</strong> — renseignez le nom et la date.
             </li>
-          ))}
-        </ul>
+            <li>
+              <strong>Ajouter un billet</strong> — enregistrez une première place vendue ou invitée.
+            </li>
+            <li>
+              <strong>Vérifier la vitrine</strong> — confirmez que l&apos;événement est visible publiquement.
+            </li>
+          </ol>
+
+          <h3>Actions rapides</h3>
+          <ul className={styles.actionsRapides}>
+            {ctas.map((cta) => (
+              <li key={cta.href}>
+                <Link className={styles.actionRapideLien} href={cta.href}>{cta.libelle}</Link>
+                <span className={styles.actionRapideDescription}> — {cta.description}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       </section>
     </main>
   );

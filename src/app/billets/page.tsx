@@ -61,6 +61,11 @@ export default async function BilletsPage() {
               <td>{billet.source}</td>
             </tr>
           ))}
+          {liste.length === 0 && (
+            <tr>
+              <td colSpan={4}>Aucun billet pour le moment.</td>
+            </tr>
+          )}
         </tbody>
       </table>
     </main>

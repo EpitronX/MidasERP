@@ -44,6 +44,11 @@ export default async function LieuxPage() {
               <td>{lieu.capacite}</td>
             </tr>
           ))}
+          {liste.length === 0 && (
+            <tr>
+              <td colSpan={3}>Aucun lieu pour le moment.</td>
+            </tr>
+          )}
         </tbody>
       </table>
     </main>

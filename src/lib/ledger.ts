@@ -23,6 +23,7 @@ import {
   dons,
   mouvements,
   utilisateurs,
+  ecrituresProrata,
 } from "@/db/schema-metier";
 import { eq, and, gte, lte, sum, sql, desc, inArray } from "drizzle-orm";
 import {
@@ -284,13 +285,13 @@ function periodesProrataPourMode(
 export async function creerEcritureProrata(
   params: CreerEcritureProrataParams,
 ): Promise<string[]> {
-  // Validations métier
+  // Validations mActier
   if (!Number.isInteger(params.montantTotal) || params.montantTotal <= 0) {
     throw new Error("montantTotal doit être un entier strictement positif (centimes)");
   }
   validerModeProrata(params.mode);
 
-  // Calcule les sous-périodes (les helpers valident le format des dates
+  // Calcule les sous-pAcriodes (les helpers valident le format des dates
   // et la période non vide : dateFin doit être postérieure à dateDebut).
   const periodes = periodesProrataPourMode(
     params.mode,
@@ -299,27 +300,83 @@ export async function creerEcritureProrata(
     params.dateFin,
   );
 
-  // Une écriture équilibrée par sous-période :
-  // ligne 1 (débit) = montant de la sous-période sur le compte débit,
-  // ligne 2 (crédit) = même montant sur le compte crédit.
-  const ids: string[] = [];
-  for (let index = 0; index < periodes.length; index++) {
-    const periode = periodes[index];
-    const centimes = Math.round(periode.montant * 100); // centimes de la sous-période
-    const id = await creerEcriture({
-      reference: `${params.reference}_P${index}`,
-      libelle: `${params.libelle} — ${periode.periodeDebut}..${periode.periodeFin}`,
-      dateEcriture: periode.periodeDebut,
-      journal: params.journal,
-      origineType: params.origineType,
-      origineId: params.origineId,
-      lignes: [
-        { compteId: params.compteDebitId, sens: "DEBIT", montant: centimes, ordre: 1 },
-        { compteId: params.compteCreditId, sens: "CREDIT", montant: centimes, ordre: 2 },
-      ],
-    });
-    ids.push(id);
-  }
+  // Transaction atomique : toutes les écritures + traces prorata, ou rien.
+  const ids = await db.transaction(async (tx) => {
+    const idsTx: string[] = [];
+
+    // Vérifier comptes actifs (une fois)
+    const compteIds = [params.compteDebitId, params.compteCreditId];
+    const comptesExistants = await tx
+      .select({ id: comptesComptables.id })
+      .from(comptesComptables)
+      .where(and(eq(comptesComptables.actif, true), inArray(comptesComptables.id, compteIds)));
+    if (comptesExistants.length !== new Set(compteIds).size) {
+      const trouves = new Set(comptesExistants.map((c) => c.id));
+      const manquants = compteIds.filter((id) => !trouves.has(id));
+      throw new Error(`Comptes introuvables ou inactifs : ${manquants.join(", ")}`);
+    }
+
+    for (let index = 0; index < periodes.length; index++) {
+      const periode = periodes[index];
+      const centimes = Math.round(periode.montant * 100); // centimes de la sous-période
+      const reference = `${params.reference}_P${index}`;
+
+      // Unicité référence
+      const referenceExistante = await tx
+        .select({ id: ecrituresComptables.id })
+        .from(ecrituresComptables)
+        .where(eq(ecrituresComptables.reference, reference))
+        .limit(1);
+      if (referenceExistante.length > 0) {
+        throw new Error(`Une écriture avec la référence "${reference}" existe déjà`);
+      }
+
+      const [ecriture] = await tx
+        .insert(ecrituresComptables)
+        .values({
+          reference,
+          libelle: `${params.libelle} ?" ${periode.periodeDebut}..${periode.periodeFin}`,
+          dateEcriture: periode.periodeDebut,
+          journal: params.journal,
+          origineType: params.origineType,
+          origineId: params.origineId,
+          validee: false,
+        })
+        .returning({ id: ecrituresComptables.id });
+
+      await tx.insert(lignesEcriture).values([
+        {
+          ecritureId: ecriture.id,
+          compteId: params.compteDebitId,
+          sens: "DEBIT",
+          montant: centimesVersEurosDecimal(centimes),
+          ordre: 1,
+        },
+        {
+          ecritureId: ecriture.id,
+          compteId: params.compteCreditId,
+          sens: "CREDIT",
+          montant: centimesVersEurosDecimal(centimes),
+          ordre: 2,
+        },
+      ]);
+
+      // Traçabilité prorata (table ecritures_prorata)
+      await tx.insert(ecrituresProrata).values({
+        ecritureMereId: ecriture.id,
+        referenceMere: params.reference,
+        sousPeriodeIndex: index,
+        periodeDebut: periode.periodeDebut,
+        periodeFin: periode.periodeFin,
+        montant: centimesVersEurosDecimal(centimes),
+        mode: params.mode,
+      });
+
+      idsTx.push(ecriture.id);
+    }
+
+    return idsTx;
+  });
 
   return ids;
 }

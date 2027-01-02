@@ -10,6 +10,15 @@ export const DOSSIER_DOCUMENTS = path.join(
   "documents",
 );
 
+// Cachet et signature de l'organisation (Stamp & Sign) : volume distinct de
+// DOSSIER_DOCUMENTS, ce ne sont pas des pièces classées (factures,
+// contrats...) mais des images réutilisées à chaque apposition en 1 clic.
+export const DOSSIER_TAMPONS = path.join(
+  process.cwd(),
+  "stockage",
+  "tampons",
+);
+
 export const EXTENSIONS_PAR_MIME: Record<string, string> = {
   "application/pdf": "pdf",
   "image/jpeg": "jpg",

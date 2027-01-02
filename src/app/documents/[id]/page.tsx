@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { documents } from "@/db/schema-metier";
 import BoutonSuppression from "@/components/bouton-suppression";
 import SignatureForm from "./signature-form";
+import TamponBouton from "./tampon-bouton";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,15 @@ export default async function DocumentPage({
           documentId={document.id}
           statutSignature={document.statutSignature}
         />
+      )}
+      {document.typeMime === "application/pdf" && (
+        <TamponBouton documentId={document.id} />
+      )}
+      {document.tamponneLe && (
+        <p>
+          Copie tamponnée le{" "}
+          {new Date(document.tamponneLe).toLocaleString("fr-FR")}.
+        </p>
       )}
       <BoutonSuppression
         url={`/api/documents/${document.id}`}

@@ -9,10 +9,21 @@ import {
   modules,
   revenusAuteursModules,
 } from "@/db/schema";
-import { cotisations, dons, pagesPubliques, webhooksStripeTraites } from "@/db/schema-metier";
+import {
+  contacts,
+  cotisations,
+  dons,
+  evenements,
+  lieux,
+  pagesPubliques,
+  webhooksStripeTraites,
+} from "@/db/schema-metier";
 import { calculerExpiration } from "@/lib/expiration-pages";
 import { obtenirStripe } from "@/lib/stripe";
 import { reserverBilletAvecGestionCapacite } from "@/lib/billetterie-anti-surreservation";
+import { envoyerEmailBrevo } from "@/lib/notifications/brevo";
+import { notifier } from "@/lib/push";
+import { construireMessageConfirmationBillet } from "@/lib/rappels";
 
 // Part reversée par défaut à l'auteur d'un module communautaire payant
 // (D4, confirmée à 70 %).
@@ -227,6 +238,8 @@ export async function POST(request: NextRequest) {
     // Billetterie publique (vitrine) : création du billet avec anti-surréservation
     // atomique (SELECT ... FOR UPDATE sur l'événement). Idempotent : le webhook
     // peut être rejoué, la réservation ne créera qu'un seul billet confirmé.
+    // Idempotence emails/push : ce bloc n'est exécuté qu'une fois par event.id
+    // grâce à l'insert webhooksStripeTraites (dédup 23505) en amont.
     if (session.metadata?.type === "billet" && session.metadata?.evenementId) {
       const evenementId = session.metadata.evenementId;
       const prixCentimes = Number(session.metadata.prix ?? "0");
@@ -240,12 +253,81 @@ export async function POST(request: NextRequest) {
         const payee =
           session.payment_status === "paid" || session.status === "complete";
         if (payee) {
-          await reserverBilletAvecGestionCapacite({
+          const reservation = await reserverBilletAvecGestionCapacite({
             evenementId,
             contactId,
             prix: prixCentimes / 100, // reserverBillet attend un prix en euros
             source,
           });
+
+          // Confirmation post-paiement (GAP-1 #4) : email Brevo + push staff.
+          // Dégradation silencieuse si Brevo/VAPID absents (D13) ; ne doit
+          // jamais faire échouer le webhook (le billet est déjà créé).
+          if (reservation?.billet && reservation.billet.statut === "confirme") {
+            try {
+              const [evt] = await db
+                .select({
+                  nom: evenements.nom,
+                  date: evenements.date,
+                  lieuId: evenements.lieuId,
+                })
+                .from(evenements)
+                .where(eq(evenements.id, evenementId))
+                .limit(1);
+
+              let lieuNom: string | null = null;
+              if (evt?.lieuId) {
+                const [lieu] = await db
+                  .select({ nom: lieux.nom })
+                  .from(lieux)
+                  .where(eq(lieux.id, evt.lieuId))
+                  .limit(1);
+                lieuNom = lieu?.nom ?? null;
+              }
+
+              const contact =
+                contactId
+                  ? (
+                      await db
+                        .select({ nom: contacts.nom, email: contacts.email })
+                        .from(contacts)
+                        .where(eq(contacts.id, contactId))
+                        .limit(1)
+                    )[0]
+                  : undefined;
+
+              const nomEvenement = evt?.nom ?? "Événement";
+              const dateEvenement = evt?.date ?? "";
+              const message = construireMessageConfirmationBillet({
+                nomEvenement,
+                dateEvenement,
+                lieuNom,
+                nomContact: contact?.nom ?? null,
+                montantEuros: prixCentimes / 100,
+              });
+
+              if (contact?.email) {
+                await envoyerEmailBrevo({
+                  destinataire: contact.email,
+                  nomDestinataire: contact.nom,
+                  sujet: message.sujet,
+                  texte: message.texte,
+                });
+              }
+
+              // Push staff (notifier existant) : notification billetterie.
+              // Les abonnements push sont côté utilisateurs (staff) ; notifier()
+              // ne cible que les abonnés staff (dégradation silencieuse sinon).
+              await notifier("billetterie", {
+                titre: "Billet confirmé",
+                corps: `Billet confirmé pour « ${nomEvenement} »${contact?.nom ? ` (${contact.nom})` : ""}.`,
+                url: `/billets/${reservation.billet.id}`,
+              });
+            } catch (erreurNotification) {
+              // Dégradation silencieuse : la confirmation ne doit pas invalider le webhook.
+              console.error("[stripe-webhook] Confirmation billet (email/push) échouée :", erreurNotification);
+            }
+          }
         }
       }
     }

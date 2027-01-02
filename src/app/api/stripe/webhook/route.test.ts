@@ -46,7 +46,7 @@ function creerChaineUpdate(donnees: unknown[]): UpdateChaine {
 }
 
 // Factory pour créer une chaîne Drizzle mockée (insert)
-function creerChaineInsert(donnees: unknown[]): InsertChaine {
+function _creerChaineInsert(donnees: unknown[]): InsertChaine {
   const chaine = Promise.resolve(donnees) as InsertChaine;
   chaine.values = vi.fn(() => chaine);
   chaine.returning = vi.fn(() => chaine);
@@ -54,20 +54,50 @@ function creerChaineInsert(donnees: unknown[]): InsertChaine {
 }
 
 // Factory pour créer une chaîne Drizzle mockée (select)
-function creerChaineSelect(donnees: unknown[]): SelectChaine {
+function _creerChaineSelect(donnees: unknown[]): SelectChaine {
   const chaine = Promise.resolve(donnees) as SelectChaine;
   chaine.where = vi.fn(() => chaine);
   chaine.limit = vi.fn(() => chaine);
   return chaine;
 }
 
+const etatDb = vi.hoisted(() => ({
+  eventIdsTraites: new Set<string>(),
+}));
+
 vi.mock("@/db", () => ({
   db: {
     update: vi.fn(() => creerChaineUpdate([])),
-    insert: vi.fn(() => creerChaineInsert([])),
-    select: vi.fn(() => creerChaineSelect([])),
+    insert: vi.fn(() => ({
+      values: vi.fn((val: Record<string, unknown>) => {
+        if (val && typeof val === "object" && "eventId" in val && typeof val.eventId === "string") {
+          if (etatDb.eventIdsTraites.has(val.eventId)) {
+            const err = Object.assign(new Error("duplicate key value violates unique constraint"), { code: "23505" as string });
+            return Object.assign(Promise.reject(err), { returning: vi.fn(() => Promise.reject(err)) });
+          }
+          etatDb.eventIdsTraites.add(val.eventId);
+        }
+        const p: Promise<unknown[]> & { returning?: ReturnType<typeof vi.fn> } = Promise.resolve([]);
+        (p as unknown as { returning: ReturnType<typeof vi.fn> }).returning = vi.fn(() => Promise.resolve([]));
+        return p;
+      }),
+    })),
+    select: vi.fn(() => {
+      const chaine: Record<string, unknown> & Promise<unknown[]> = Object.assign(Promise.resolve([] as unknown[]), {} as Record<string, unknown>);
+      chaine.from = vi.fn(() => chaine);
+      chaine.innerJoin = vi.fn(() => chaine);
+      chaine.where = vi.fn(() => chaine);
+      chaine.limit = vi.fn(() => chaine);
+      return chaine;
+    }),
+    delete: vi.fn(() => {
+      const chaine: Record<string, unknown> & Promise<unknown[]> = Object.assign(Promise.resolve([] as unknown[]), {} as Record<string, unknown>);
+      (chaine as Record<string, unknown>).where = vi.fn(() => chaine);
+      return chaine;
+    }),
   },
 }));
+
 vi.mock("@/lib/stripe", () => ({
   stripeConfigure: mocks.stripeConfigure,
   obtenirStripe: mocks.obtenirStripe,
@@ -163,6 +193,7 @@ const PAYLOAD_PAGE_PUBLIQUE = JSON.stringify(
 describe("POST /api/stripe/webhook (extensions billet/don)", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    etatDb.eventIdsTraites.clear();
     // Remettre le secret valide pour chaque test
     vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_test_secret_123456789012345678901234");
     mocks.stripeConfigure.mockReturnValue(true);
@@ -414,24 +445,76 @@ describe("POST /api/stripe/webhook (extensions billet/don)", () => {
     expect(reponse.status).toBe(200);
   });
 
-  // --- Idempotence / rejeu ---
+  // --- Idempotence / rejeu (event_id Stripe) ---
 
-  it("rejeu webhook billet : reserverBillet est rappelé (idempotence gérée par la fonction anti-surréservation)", async () => {
+  it("rejeu webhook billet (même event.id) : dédupliqué -> un seul appel réservation", async () => {
     mocks.constructEvent.mockReturnValue(JSON.parse(PAYLOAD_BILLET) as Stripe.Event);
 
-    await POST(creerRequest(PAYLOAD_BILLET));
-    await POST(creerRequest(PAYLOAD_BILLET)); // Rejeu
+    const r1 = await POST(creerRequest(PAYLOAD_BILLET));
+    const r2 = await POST(creerRequest(PAYLOAD_BILLET)); // Rejeu même event Stripe
 
-    expect(mocks.reserverBilletAvecGestionCapacite).toHaveBeenCalledTimes(2);
+    expect(r1.status).toBe(200);
+    expect(r2.status).toBe(200);
+    const body2 = await r2.json();
+    expect(body2).toEqual({ received: true, duplicate: true });
+    expect(mocks.reserverBilletAvecGestionCapacite).toHaveBeenCalledTimes(1);
   });
 
-  it("rejeu webhook don : insert appelé à chaque fois (comportement voulu : dons multiples possibles)", async () => {
+  it("rejeu webhook don (même event.id) : dédupliqué -> pas de double traitement", async () => {
     mocks.constructEvent.mockReturnValue(JSON.parse(PAYLOAD_DON) as Stripe.Event);
 
-    await POST(creerRequest(PAYLOAD_DON));
-    await POST(creerRequest(PAYLOAD_DON)); // Rejeu
+    const r1 = await POST(creerRequest(PAYLOAD_DON));
+    const r2 = await POST(creerRequest(PAYLOAD_DON)); // Rejeu
 
-    // On ne peut pas facilement vérifier db.insert sans refactorer le mock
-    // Le test passe si pas d'erreur
+    expect(r1.status).toBe(200);
+    expect((await r2.json()).duplicate).toBe(true);
+  });
+
+  it("rejeu invoice.paid (même event.id) : un seul traitement (pas de double revenu)", async () => {
+    const invoice = {
+      id: "in_test_123",
+      object: "invoice",
+      parent: { subscription_details: { subscription: "sub_test_123" } },
+    };
+    const evt = {
+      id: "evt_invoice_paid_1",
+      object: "event",
+      type: "invoice.paid",
+      data: { object: invoice },
+      created: Math.floor(Date.now() / 1000),
+      livemode: false,
+      pending_webhooks: 0,
+      request: null,
+    } as unknown as Stripe.Event;
+    mocks.constructEvent.mockReturnValue(evt);
+
+    const r1 = await POST(creerRequest(JSON.stringify(evt)));
+    const r2 = await POST(creerRequest(JSON.stringify(evt))); // Rejeu même event
+
+    expect(r1.status).toBe(200);
+    expect(r2.status).toBe(200);
+    expect((await r2.json()).duplicate).toBe(true);
+    expect(mocks.reserverBilletAvecGestionCapacite).not.toHaveBeenCalled();
+  });
+
+  it("deux events différents (ids distincts) pour même don : tous deux traités", async () => {
+    const mk = (id: string) => JSON.stringify({
+      id,
+      object: "event",
+      type: "checkout.session.completed",
+      data: { object: sessionCheckoutCompleted({ amount_total: 1000, metadata: { type: "don", montant: "1000", donateurId: "", commentaire: "" } }) },
+      created: Math.floor(Date.now() / 1000),
+      livemode: false,
+      pending_webhooks: 0,
+      request: null,
+    });
+    mocks.constructEvent.mockReturnValueOnce(JSON.parse(mk("evt_don_a")) as Stripe.Event);
+    const r1 = await POST(creerRequest(mk("evt_don_a")));
+    mocks.constructEvent.mockReturnValueOnce(JSON.parse(mk("evt_don_b")) as Stripe.Event);
+    const r2 = await POST(creerRequest(mk("evt_don_b")));
+
+    expect(r1.status).toBe(200);
+    expect(r2.status).toBe(200);
+    expect((await r2.json()).duplicate).toBeUndefined();
   });
 });

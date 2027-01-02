@@ -193,6 +193,7 @@ export async function POST(request: NextRequest) {
     throw err;
   }
 
+  try {
   if (evenement.type === "checkout.session.completed") {
     const session = evenement.data.object as Stripe.Checkout.Session;
     const pagePubliqueId = session.metadata?.pagePubliqueId;
@@ -299,5 +300,13 @@ export async function POST(request: NextRequest) {
     await resilierAbonnementsModule(subscription.id);
   }
 
-  return NextResponse.json({ received: true });
+    return NextResponse.json({ received: true });
+  } catch (err) {
+    // Libérer le claim pour permettre le retry Stripe si le traitement échoue.
+    await db
+      .delete(webhooksStripeTraites)
+      .where(eq(webhooksStripeTraites.eventId, evenement.id))
+      .catch(() => {});
+    throw err;
+  }
 }

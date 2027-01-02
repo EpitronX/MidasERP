@@ -115,6 +115,7 @@ vi.mock("@/db", () => {
 import { db } from "@/db";
 import {
   creerEcriture,
+  centimesVersEurosDecimal,
   creerEcritureProrata,
   validerEcriture,
   getEcriture,
@@ -1338,14 +1339,15 @@ describe("creerEcritureProrata", () => {
     for (let i = 0; i < periodes.length; i++) {
       const centimesAttendus = Math.round(periodes[i].montant * 100);
       sommeCentimes += centimesAttendus;
+      const decimalAttendu = `${Math.floor(centimesAttendus / 100)}.${String(centimesAttendus % 100).padStart(2, "0")}`;
       const lignes = valeursInserts[2 * i + 1] as unknown as LigneValeurInsert[];
       expect(lignes).toHaveLength(2);
       expect(lignes[0]?.compteId).toBe("compte-1");
       expect(lignes[0]?.sens).toBe("DEBIT");
-      expect(lignes[0]?.montant).toBe(String(centimesAttendus));
+      expect(lignes[0]?.montant).toBe(decimalAttendu);
       expect(lignes[1]?.compteId).toBe("compte-2");
       expect(lignes[1]?.sens).toBe("CREDIT");
-      expect(lignes[1]?.montant).toBe(String(centimesAttendus));
+      expect(lignes[1]?.montant).toBe(decimalAttendu);
     }
     expect(sommeCentimes).toBe(30000);
   });
@@ -1375,11 +1377,30 @@ describe("creerEcritureProrata", () => {
     for (let i = 0; i < periodes.length; i++) {
       const centimesAttendus = Math.round(periodes[i].montant * 100);
       sommeCentimes += centimesAttendus;
+      const decimalAttendu = `${Math.floor(centimesAttendus / 100)}.${String(centimesAttendus % 100).padStart(2, "0")}`;
       expect(valeursInserts[2 * i]?.reference).toBe(`PRORATA-2024-001_P${i}`);
       const lignes = valeursInserts[2 * i + 1] as unknown as LigneValeurInsert[];
-      expect(lignes[0]?.montant).toBe(String(centimesAttendus));
-      expect(lignes[1]?.montant).toBe(String(centimesAttendus));
+      expect(lignes[0]?.montant).toBe(decimalAttendu);
+      expect(lignes[1]?.montant).toBe(decimalAttendu);
     }
     expect(sommeCentimes).toBe(10000);
+  });
+});
+
+describe("centimesVersEurosDecimal (unité monétaire)", () => {
+  it("convertit 1 centime -> 0.01", () => {
+    expect(centimesVersEurosDecimal(1)).toBe("0.01");
+  });
+  it("convertit 3333 centimes -> 33.33", () => {
+    expect(centimesVersEurosDecimal(3333)).toBe("33.33");
+  });
+  it("convertit 123456 centimes -> 1234.56", () => {
+    expect(centimesVersEurosDecimal(123456)).toBe("1234.56");
+  });
+  it("gère les montants entiers en euros (10000 centimes -> 100.00)", () => {
+    expect(centimesVersEurosDecimal(10000)).toBe("100.00");
+  });
+  it("refuse un non-entier", () => {
+    expect(() => centimesVersEurosDecimal(12.34)).toThrow("entier attendu");
   });
 });

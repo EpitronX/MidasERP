@@ -78,6 +78,22 @@ function validerMontantCentimes(montant: number, contexte: string): void {
   }
 }
 
+/**
+ * Convertit un montant en centimes (entier) vers une chaîne décimale euros "123.45".
+ * Arithmétique entière uniquement (pas de float) pour éviter les dérives monétaires.
+ */
+export function centimesVersEurosDecimal(centimes: number): string {
+  if (!Number.isInteger(centimes)) {
+    throw new Error(`centimesVersEurosDecimal: entier attendu, reçu ${centimes}`);
+  }
+  const signe = centimes < 0 ? "-" : "";
+  const abs = Math.abs(centimes);
+  const euros = Math.floor(abs / 100);
+  const reste = abs % 100;
+  return `${signe}${euros}.${String(reste).padStart(2, "0")}`;
+}
+
+
 function validerJournal(journal: string): void {
   if (!JOURNAUX_AUTORISES.includes(journal as (typeof JOURNAUX_AUTORISES)[number])) {
     throw new Error(`Journal invalide : "${journal}". Journaux autorisés : ${JOURNAUX_AUTORISES.join(", ")}`);
@@ -194,7 +210,7 @@ export async function creerEcriture(params: CreerEcritureParams): Promise<string
       ecritureId: ecriture.id,
       compteId: ligne.compteId,
       sens: ligne.sens,
-      montant: ligne.montant.toString(), // numeric en base, string accepté par drizzle
+      montant: centimesVersEurosDecimal(ligne.montant), // numeric en base, string accepté par drizzle
       ordre: ligne.ordre,
     }))
   );

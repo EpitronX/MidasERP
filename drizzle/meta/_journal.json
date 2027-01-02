@@ -281,6 +281,13 @@
       "when": 1798833580459,
       "tag": "0040_prorata_ecritures",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798848234790,
+      "tag": "0041_webhooks_stripe_traites",
+      "breakpoints": true
     }
   ]
 }

@@ -66,25 +66,22 @@ export default function LoginPage() {
             marginBottom: "1.5rem",
           }}
         >
-          <span
-            className="cut-xs"
+          {/* Logo marque (V4.5-B PG-01) — décoratif, le h1 porte le nom. */}
+          <img
+            src="/brand/logo-midas-vert.png"
+            alt=""
             aria-hidden="true"
+            width={64}
+            height={64}
+            className="cut-xs"
             style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: "52px",
-              height: "52px",
-              background: "var(--accent-solid)",
-              color: "var(--accent-ink)",
-              fontFamily: "var(--disp)",
-              fontSize: "2rem",
-              lineHeight: 1,
+              display: "block",
+              width: "64px",
+              height: "64px",
+              objectFit: "contain",
               flex: "none",
             }}
-          >
-            M
-          </span>
+          />
           <div>
             <p
               style={{

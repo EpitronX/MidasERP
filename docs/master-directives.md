@@ -718,3 +718,21 @@ vidia/nvidia/nemotron-3-ultra-550b-a55b (Nemotron 3 Ultra, modèle session COORD
 **Règle absolue (leçon RSI) :** COORD1 passe **TOUJOURS** le paramètre model explicite dans chaque lancement 	ask (jamais dépendre du défaut structurel d'agent). En cas de 429/timeout/quota : 1 retry max sur le même modèle, puis bascule immédiate au modèle suivant de la chaîne, log [ETAT-BLOQUE]/[ETAT] au bus avec cause factuelle.
 
 **Preuve RSI2 :** docs/rsi-findings/rsi2-coordination-2027-01-01.md, docs/rsi-recherches/10-rsi2-coordination.md.
+
+
+## Directive operateur n9 (2027-01-02) - Ordonnancement par graphe de dependances (anti sous-parallelisme)
+
+**Constat (incident reel v1.0.1, reconnu COORD1, 2027-01-02)** : sous-parallelisme par defaut. P0 #2/#3 sur le meme fichier `src/lib/ledger.ts` (+ prorata) -> serialisation **legitime** (R4/G1). Mais les dettes P1 a scopes **disjoints** (test `origine_id` dans `src/integration/`, rate limit jeton dans `src/app/api/cles-api/`) ont ete serialisees par habitude alors que des slots agents etaient libres (P0 #4 livre 92026cc pendant que B8 enchainait seul). Causes : (1) vision tunnel du critical path (pas de re-mapping des slots libres apres livraison), (2) generalisation abusive de R4 au-dela du meme fichier, (3) crainte excessive du quota partage (incidents 429/quota), (4) absence de regle de decision imposant de cartographier le graphe de dependances avant de serialiser. Cout : delai v1.0.1 allonge, capacite sous-utilisee.
+
+**Regle n9 - Ordonnancement par graphe de dependances (obligatoire, COORD1 + tout COORDN)** :
+
+| # | Regle | Prescription operationnelle |
+|---|-------|-----------------------------|
+| D1 | Cartographier avant d'ordonner | AVANT toute attribution séquentielle, cartographier les scopes de **FICHIERS** des tâches (graphe de dépendances fichier). Identifier explicitement : même fichier / dépendance d'ordre réel vs scopes disjoints. |
+| D2 | Disjoint = parallèle obligatoire | Scopes **disjoints** → **dispatch parallèle OBLIGATOIRE** (≤10, G1-G10, 1 fichier = 1 agent R4). Ne jamais sérialiser des tâches disjointes. |
+| D3 | Serialisation = exception justifiee | Serialisation UNIQUEMENT si dependance fichier / vrai ordre. **Justification tracee au bus** : `[ETAT id=X-SERIAL] raison=<dependance fichier|ordre> fichiers=<...>`. |
+| D4 | Re-mapping après chaque livraison | Re-mapper les slots libres après **CHAQUE** livraison ; dispatcher immédiatement le travail disjoint prêt (ordonnancement readiness-based, pas lot figé). |
+| D5 | Quota ≠ dépendance | Quota partagé / incidents 429 ≠ raison de sérialiser. Gérer par la chaîne de fallback modèle (addendum RSI2) ; rapports partiels honnêtes prévus. La sérialisation ne « protège » pas le quota, elle gaspille le temps. |
+| D6 | Auto-audit sous-parallélisme | Si un agent livre pendant qu'un slot est libre ET que du travail disjoint existe → **alerte COORD1** + dispatch immédiat. Non-conformité = incident de coordination à tracer. |
+
+**Fondement (Amdahl / R19)** : la fraction dependante (meme fichier, vrai ordre) = (1-P) sequentielle incompressible ; les scopes disjoints = P parallelisable. Overhead de coordination croit avec N -> N borne a <=10 (G1-G10). Ref. detail : `docs/rsi-findings/rsi4-sous-parallelisme-2027-01-02.md`, `docs/rsi-recherches/12-rsi4-sous-parallelisme.md`.

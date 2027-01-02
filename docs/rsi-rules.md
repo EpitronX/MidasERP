@@ -1,6 +1,6 @@
 # RSI Auto-Applied Rules
 
-Last updated: 2027-01-01T18:09:19.088Z
+Last updated: 2027-01-02T00:09:19.851Z
 
 - script: fixed ES module entry point (require.main -> import.meta.url)
-- config: model-default-switch-2027-01-01 — défaut structurel sous-agents : opencode-go/iceman-contributor-free RETIRÉ (timeout-loop 5/5) → opencode/flint-v1.1-free ; règle COORD1 : model explicite Nemotron 3 Ultra OBLIGATOIRE à chaque lancement task
+- regle: n9 Ordonnancement par graphe de dependances (2027-01-02) — AVANT attribution sequentielle cartographier scopes FICHIERS; scopes disjoints => dispatch parallele OBLIGATOIRE (<=10,G1-G10); serialisation UNIQUEMENT si dependance fichier/vrai ordre + trace bus [ETAT id=X-SERIAL]; re-mapper slots libres apres CHAQUE livraison; quota/429 != raison de serialiser; auto-audit (livraison + slot libre + travail disjoint => alerte COORD1). Ref: docs/rsi-findings/rsi4-sous-parallelisme-2027-01-02.md §11.12

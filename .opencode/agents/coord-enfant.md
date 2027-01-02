@@ -38,6 +38,18 @@ FIN / HANDOFF :
 - Mise a jour heartbeat + registry + rapport (faits/preuves/commit/risques/prochaine action sure).
 - `statut=libre` (ou `termine`) dans heartbeat et registre ; libere ton lock si la tache est close.
 
+## Ordonnancement (obligatoire, anti sous-parallelisme - regle n9 / §11.12)
+
+Avant toute attribution sequentielle, applique le graphe de dependances de fichiers :
+
+- **(a) Cartographier** : AVANT d'ordonner, cartographier les scopes de **FICHIERS** des taches (meme fichier / dependance d'ordre reel vs scopes disjoints).
+- **(b) Disjoint = parallele obligatoire** : scopes **disjoints** -> **dispatch parallele OBLIGATOIRE** (<=10, G1-G10, 1 fichier = 1 agent R4). Ne jamais serialiser des taches disjointes.
+- **(c) Serialisation = exception justifiee** : serialiser UNIQUEMENT si dependance fichier / vrai ordre. **Justification tracee au bus** : `[ETAT id=X-SERIAL] raison=<dependance fichier|ordre> fichiers=<...>`.
+- **(d) Re-mapping apres chaque livraison** : re-mapper les slots libres apres **CHAQUE** livraison ; dispatcher immediatement le travail disjoint pret.
+- **(e) Quota != dependance** : quota partage / 429 != raison de serialiser (rapports partiels honnetes prevus ; fallback modele gere par addendum RSI2).
+- **(f) Auto-audit** : si un agent livre pendant qu'un slot est libre ET que du travail disjoint existe -> alerte COORD1 + dispatch immediat.
+
+
 ## MÉTHODE RSI FORMELLE (OBLIGATOIRE — 4 PHASES)
 
 ### Outil : `scripts/rsi-loop.ts`

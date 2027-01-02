@@ -98,7 +98,7 @@ const SECTION_MODERATION_MODULES = {
 
 // Modules du store souscrits par la structure, côté conteneur client
 // uniquement (interroge le registre central via REGISTRE_URL/CLIENT_ID) :
-// ouvert à tout utilisateur connecté, pas de droit table-wide dédié.
+// même garde que la page (/modules-actifs) — droit abonnementsModules:lecture.
 const SECTION_MODULES_ACTIFS = { href: "/modules-actifs", libelle: "Modules" };
 
 // Clés de l'API publique, côté conteneur client uniquement (le registre
@@ -123,11 +123,14 @@ export default function BarreNavigation({ role }: { role: string }) {
   // Scan QR des billets (contrôle d'entrée, accès mobile) : réservé à qui
   // peut déjà modifier les billets, même périmètre que MATRICE.
   const peutScannerBillets = estAutorise(role as Role, "billets", "ecriture");
+  const peutVoirModulesActifs =
+    estConteneurClient &&
+    estAutorise(role as Role, "abonnementsModules", "lecture");
   const sections =
     role === "artiste"
       ? [
           ...SECTIONS_ARTISTE,
-          ...(estConteneurClient ? [SECTION_MODULES_ACTIFS] : []),
+          ...(peutVoirModulesActifs ? [SECTION_MODULES_ACTIFS] : []),
         ]
       : [
           ...[
@@ -138,7 +141,7 @@ export default function BarreNavigation({ role }: { role: string }) {
           ].filter((section) =>
             estAutorise(role as Role, section.table, "lecture"),
           ),
-          ...(estConteneurClient ? [SECTION_MODULES_ACTIFS] : []),
+          ...(peutVoirModulesActifs ? [SECTION_MODULES_ACTIFS] : []),
         ];
 
   const itemsPalette: ItemPaletteCommande[] = [

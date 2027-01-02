@@ -773,16 +773,23 @@ Sources : A2A Protocol (a2a-protocol.org), AWS Well-Architected Agentic AI Lens,
 - Engagement conditionnel sous incertitude : https://www.sciencedirect.com/science/article/pii/S0004370223000103 ; https://arxiv.org/pdf/2601.21146.pdf ; https://arxiv.org/html/2610.41837v1 ; ancre interne GenCoord/µACP (RSI②, `docs/rsi-recherches/02-rsi2-communication-coordination.md`).
 - Amdahl/overhead coordination/straggler (wall-clock = max, pas somme) : https://en.wikipedia.org/wiki/Amdahl%27s_law ; https://www.geeksforgeeks.org/computer-organization-architecture/computer-organization-amdahls-law-and-its-proof/ ; https://syncstaff.ai/blog/amdahl-s-law ; https://crashtech.in/articles/why-distributed-systems-prefer-independence-over-coordination ; https://www.splunk.com/en_us/blog/learn/amdahls-law.html
 
-**Base de calibration mesurée (MidasERP, 2027-01-02 — à enrichir, cf. recalibration continue)** :
-| Type de mission | Réel observé (référence analogique) |
-|---|---|
-| Audit lecture-seule 693 fichiers (couche 1) | ≈ 2 h |
-| Fix chirurgical simple | ≈ 15-30 min |
-| Fix multi-fichiers | ≈ 45-90 min |
-| Audit 4-5 fichiers | ≈ 30-45 min |
-| Migrations / drizzle | ≈ 20-40 min |
-| Docs / addendum | ≈ 25-40 min |
-| Facteur d'écart ETA déclaré / réel observé | ×1,5-3 (marge insuffisante si non appliquée) |
+**Base de calibration RSI9 mesurée (MidasERP, 2027-01-02 — 11 missions, à enrichir, cf. recalibration continue)** :
+
+| Type de mission (coefficient mesuré) | Fourchette calibrée [opt, prob] | Référence analogique mesurée |
+|---|---|---|
+| Audit lecture-seule (périmètre borné, ~15-20 fichiers) | [0.4×, 0.7×] de l'estimation intuitive | RSI6a ~35 min (ETA [45,70]) ; RSI6b ~25 min (ETA [45,70]) ; RSI6c ~35 min (ETA [45,70]) |
+| Audit lecture-seule large (693 fichiers, couche 1) | ≈ 2 h (référence fixe) | Couche 1 2027-01-02 ≈ 2 h |
+| Fix chirurgical ≤5 fichiers (sans QA globale lourde) | [0.7×, 1.0×] de l'estimation intuitive | Hardening rsi-loop ~25 min (ETA [25,40]) ; FIX-UI ~45 min (ETA [60,90]) |
+| Fix multi >5 fichiers avec QA globale | [1.0×, 1.3×] de l'estimation intuitive | FIX-CONFIG ~55 min (ETA [45,70], QA 1638 tests) ; FIX-INFRA ~50 min (ETA [60,90]) |
+| Ops git sensibles (destructives, multi-rounds, push/rejet) | [1.5×, 2.5×] de l'estimation intuitive | RSI7a ~75 min (ETA [40,60], 2 rounds + STOP) |
+| Docs / addendum / gouvernance | [0.8×, 1.0×] de l'estimation intuitive | RSI8 ~30 min (ETA [30,45]) ; calibration nominale 25-40 min |
+| Migrations / drizzle | 20-40 min (référence fixe, inchangée) | Historique MidasERP |
+| Vague parallèle (scopes disjoints) | wall-clock = max(membres) × [1.2, 1.5] + [10,20] min coordination | Overhead coordination/merge/revue/bus, straggler (Amdahl) |
+| Majoration QA globale (suite ≥1600 tests) | +10 min fixes sur la borne probable | FIX-CONFIG : +~10 min observé (1638 tests) |
+
+**Règle de calibration (RSI9)** : la fourchette `[opt, prob]` sert au planning (**`prob` = borne de wall-clock**) ; `opt` = meilleur cas sans incident. Le **plafond ×2-3** est réservé aux **risques QUOTA/modèle** (429, épuisement, timeouts provider) — **PAS au travail nominal**. En cas de risque quota identifié, annoncer explicitement la **majoration quota** en sus de la fourchette nominale. Recalibration continue : consigner l'écart ETA/réel à chaque [ETAT-FIN] (E7 renforcé).
+
+**Base OPÉRATIONNELLE (consultation obligatoire à chaque attribution)** : `docs/eta-matrice-calibration.md` (Tableaux 1-3 : base par type, coefficients multiplicatifs, règles d'usage U1-U5 ; versionnée, horodatée).
 
 **Règles (obligatoires, ETA & diffusion) :**
 
@@ -798,3 +805,12 @@ Sources : A2A Protocol (a2a-protocol.org), AWS Well-Architected Agentic AI Lens,
 | E8 | Anti-panique / traçabilité | ETA glissée = **[ETAT] révisée** au bus (traçabilité), **pas de silence** (renforce directive n°8 C6 auto-audit). Un retard signalé tôt est gérable ; un retard tu est un incident de coordination. |
 
 **Liens** : étend la directive n°6 (reporting d'avancement → + ETA chiffrée/fourchette) ; renforce R24 (ACCUSÉ) et §11.3 (contrat de délégation) ; complète n°8 C6 (auto-audit contexte) et n°9 D1-D6 (parallèle → wall-clock max). Détail opérationnel enfants : §11.14 du `docs/coord-protocol.md`. Findings : `docs/rsi-findings/rsi8-eta-diffusion-2027-01-02.md`.
+
+## R25 — Citation obligatoire des sessions enfants
+
+Tout message mentionnant une session enfant (COORDN) doit inclure :
+- Le COORD-ID (ex: COORDN-G, COORDN-E, COORDN-RSI)
+- Le session ID (ex: ses_d2c178656ffeoMOrvncfbOn4YI)
+- Le lien cliquable : `opencode session attach <session-id>`
+Cette règle s'applique à TOUS les messages, rapports et communications entre sessions.
+Aucune mention d'un enfant sans son lien cliquable.

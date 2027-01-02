@@ -1,8 +1,9 @@
-// rsi-loop.ts — Boucle RSI formelle (OBSERVE/ANALYZE/FIX/VERIFY) — Version approfondie
+// rsi-loop.ts - Boucle RSI formelle (OBSERVE/ANALYZE/FIX/VERIFY) - Version approfondie
 // Projet : MidasERP
-// Usage : npx.cmd tsx scripts/rsi-loop.ts [coordinateur] [--deep]
+// Usage : npx.cmd tsx scripts/rsi-loop.ts [coordinateur] [--deep] [--once]
 // Contrat : 4 phases OBSERVE/ANALYZE/FIX/VERIFY, JSONL append-only dans docs/rsi-history.md,
-// snapshot atomique, détection bus_mouvement_pendant_run, horodatages UTC strict Z, UTF-8 explicite.
+// snapshot atomique, detection bus_mouvement_pendant_run, horodatages UTC strict Z, UTF-8 explicite.
+// --once : un seul passage RSI puis exit 0 (comportement par defaut ; flag explicite accepte).
 
 import { execSync } from "node:child_process";
 import { writeFileSync, appendFileSync, mkdirSync, existsSync, readFileSync, statSync, readdirSync, unlinkSync } from "node:fs";
@@ -100,11 +101,12 @@ export interface TrendAnalysis {
   }>;
 }
 
-function parseArgs(): { coordinator?: string; deep: boolean } {
+function parseArgs(): { coordinator?: string; deep: boolean; once: boolean } {
   const args = process.argv.slice(2);
   const deep = args.includes("--deep");
+  const once = args.includes("--once");
   const coordinator = args.find(a => !a.startsWith("--"));
-  return { coordinator: coordinator ?? undefined, deep };
+  return { coordinator: coordinator ?? undefined, deep, once };
 }
 
 function ensureDocsDir(): void {
@@ -1487,19 +1489,26 @@ function isMainModule(): boolean {
 }
 
 if (isMainModule()) {
-  const { coordinator, deep } = parseArgs();
+  const { coordinator, deep, once } = parseArgs();
   const label = coordinator ? ` [${coordinator}]` : "";
-  console.log(`RSI Loop${label} — mode ${deep ? "PROFOND (--deep)" : "STANDARD"} — démarrage ${nowIso()}`);
+  const onceLabel = once ? " [--once]" : "";
+  console.log(`RSI Loop${label} - mode ${deep ? "PROFOND (--deep)" : "STANDARD"}${onceLabel} - demarrage ${nowIso()}`);
 
   const startTotal = Date.now();
   const results = runRsi(deep);
   const totalDuration = Date.now() - startTotal;
 
-  console.log(`\n⏱ Durée totale : ${totalDuration} ms`);
-  console.log(`📝 Entrées JSONL ajoutées à docs/rsi-history.md`);
+  console.log(`\nDuree totale : ${totalDuration} ms`);
+  console.log(`Entrees JSONL ajoutees a docs/rsi-history.md`);
+  if (once) {
+    console.log("Mode --once : passage unique termine, exit 0.");
+  }
 
   // Optionally output JSON for programmatic consumption
   if (process.env.RSI_JSON_OUTPUT === "1") {
     console.log(JSON.stringify(results, null, 2));
   }
+
+  // --once (ou comportement par defaut) : un seul passage puis sortie propre.
+  process.exit(0);
 }

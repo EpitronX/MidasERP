@@ -1,15 +1,21 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { gte } from "drizzle-orm";
 import { db } from "@/db";
+import { auditLog } from "@/db/schema-audit";
 import {
   adherents,
+  billets,
   budget,
   cotisations,
   echeances,
   evenements,
   mouvements,
   paiements,
+  questionnaires,
+  reponsesQuestionnaire,
+  utilisateurs,
 } from "@/db/schema-metier";
 import { verifierJetonSession } from "@/lib/auth";
 import { copiloteIaEstActif } from "@/lib/ia/parametres";
@@ -19,6 +25,7 @@ import {
   LIBELLES_ETAT_DIFFUSION,
   obtenirAvancementDiffusionPourEvenements,
 } from "@/lib/diffusion";
+import { calculerMetriquesAdoption } from "@/lib/metrics-adoption";
 import { obtenirPrevisionnelTresorerie } from "@/lib/previsionnel-tresorerie";
 import {
   RepartitionStatutsGraphique,
@@ -78,8 +85,10 @@ export default async function PilotagePage() {
     redirect("/");
   }
 
-  const aujourdhui = new Date().toISOString().slice(0, 10);
-  const anneeCourante = new Date().getFullYear();
+  const maintenant = new Date();
+  const aujourdhui = maintenant.toISOString().slice(0, 10);
+  const anneeCourante = maintenant.getFullYear();
+  const seuil30j = new Date(maintenant.getTime() - 30 * 24 * 60 * 60 * 1000);
 
   const previsionnel = await obtenirPrevisionnelTresorerie();
 
@@ -91,6 +100,11 @@ export default async function PilotagePage() {
     listeBudget,
     listeAdherents,
     listeCotisations,
+    listeUtilisateurs,
+    listeBillets,
+    listeQuestionnaires,
+    listeReponsesQuestionnaires,
+    activiteAudit30j,
   ] = await Promise.all([
     db
       .select({
@@ -100,6 +114,7 @@ export default async function PilotagePage() {
         date: evenements.date,
         archive: evenements.archive,
         communicationForcee: evenements.communicationForcee,
+        createdAt: evenements.createdAt,
       })
       .from(evenements),
     db
@@ -138,6 +153,37 @@ export default async function PilotagePage() {
         datePaiement: cotisations.datePaiement,
       })
       .from(cotisations),
+    db
+      .select({
+        createdAt: utilisateurs.createdAt,
+        role: utilisateurs.role,
+      })
+      .from(utilisateurs),
+    db
+      .select({
+        dateAchat: billets.dateAchat,
+      })
+      .from(billets),
+    db
+      .select({
+        createdAt: questionnaires.createdAt,
+      })
+      .from(questionnaires),
+    db
+      .select({
+        soumisLe: reponsesQuestionnaire.soumisLe,
+      })
+      .from(reponsesQuestionnaire),
+    // Borne RGPD/perf : fenêtre 30j uniquement, colonnes minimales, pas d'ID exposé.
+    db
+      .select({
+        utilisateurId: auditLog.utilisateurId,
+        table: auditLog.table,
+        horodatage: auditLog.horodatage,
+      })
+      .from(auditLog)
+      .where(gte(auditLog.horodatage, seuil30j))
+      .limit(20000),
   ]);
 
   // Événements
@@ -237,6 +283,33 @@ export default async function PilotagePage() {
   const cotisationsEnAttente =
     cotisationsAnnee.length - cotisationsEncaissees.length;
   const copiloteActif = await copiloteIaEstActif();
+
+  const metriquesAdoption = calculerMetriquesAdoption({
+    evenements: listeEvenements.map((e) => ({
+      createdAt: e.createdAt,
+      statut: e.statut,
+      archive: e.archive,
+    })),
+    utilisateurs: listeUtilisateurs.map((u) => ({
+      createdAt: u.createdAt,
+      role: u.role,
+    })),
+    activiteAudit: activiteAudit30j.map((l) => ({
+      utilisateurId: l.utilisateurId,
+      table: l.table,
+      horodatage: l.horodatage,
+    })),
+    billets: listeBillets.map((b) => ({ dateAchat: b.dateAchat })),
+    questionnaires: listeQuestionnaires.map((q) => ({ createdAt: q.createdAt })),
+    reponsesQuestionnaires: listeReponsesQuestionnaires.map((r) => ({ soumisLe: r.soumisLe })),
+    maintenant,
+  });
+  const aDesDonneesUsage =
+    metriquesAdoption.utilisateursActifs30j > 0 ||
+    metriquesAdoption.evenementsCrees30j > 0 ||
+    metriquesAdoption.billetsEmis30j > 0 ||
+    metriquesAdoption.questionnairesCrees30j > 0 ||
+    metriquesAdoption.reponsesQuestionnaires30j > 0;
 
   return (
     <main>
@@ -439,6 +512,106 @@ export default async function PilotagePage() {
             <span>Cotisations {anneeCourante} en attente</span>
           </article>
         </div>
+      </section>
+
+      <section className="tableau-bord__section">
+        <h2>Adoption &amp; usage</h2>
+        <p>
+          Mesure interne agrégée (fenêtres 7 / 30 jours) — aucune donnée
+          personnelle, aucun identifiant exposé.
+        </p>
+        {!aDesDonneesUsage ? (
+          <p>
+            Pas encore de données d&apos;usage — l&apos;outil mesure
+            l&apos;activité dès les premières écritures.
+          </p>
+        ) : (
+          <>
+            <div className="tableau-bord__grille">
+              <article className="tableau-bord__carte">
+                <strong>{metriquesAdoption.activationEvenement ? "Oui" : "Non"}</strong>
+                <span>
+                  Activation (≥ 1 événement actif, non archivé/annulé)
+                </span>
+              </article>
+              <article className="tableau-bord__carte">
+                <strong>
+                  {metriquesAdoption.ttvJours === null
+                    ? "—"
+                    : `${metriquesAdoption.ttvJours} j`}
+                </strong>
+                <span>
+                  Temps avant 1er événement (proxy : création admin → 1er
+                  événement)
+                </span>
+              </article>
+              <article className="tableau-bord__carte">
+                <strong>{metriquesAdoption.wau}</strong>
+                <span>Utilisateurs actifs en écriture (7 jours)</span>
+              </article>
+              <article className="tableau-bord__carte">
+                <strong>{metriquesAdoption.mau}</strong>
+                <span>Utilisateurs actifs en écriture (30 jours)</span>
+              </article>
+              <article className="tableau-bord__carte">
+                <strong>
+                  {metriquesAdoption.stickinessPct === null
+                    ? "—"
+                    : `${metriquesAdoption.stickinessPct} %`}
+                </strong>
+                <span>Récurrence WAU/MAU (30 jours)</span>
+              </article>
+              <article className="tableau-bord__carte">
+                <strong>{metriquesAdoption.evenementsCrees30j}</strong>
+                <span>Événements créés (30 jours)</span>
+              </article>
+              <article className="tableau-bord__carte">
+                <strong>{metriquesAdoption.billetsEmis30j}</strong>
+                <span>Billets émis (30 jours)</span>
+              </article>
+              <article className="tableau-bord__carte">
+                <strong>{metriquesAdoption.questionnairesCrees30j}</strong>
+                <span>Questionnaires créés (30 jours)</span>
+              </article>
+              <article className="tableau-bord__carte">
+                <strong>{metriquesAdoption.reponsesQuestionnaires30j}</strong>
+                <span>Réponses aux questionnaires (30 jours)</span>
+              </article>
+              <article className="tableau-bord__carte">
+                <strong>{metriquesAdoption.utilisateursActifs30j}</strong>
+                <span>Utilisateurs actifs distincts (30 jours)</span>
+              </article>
+            </div>
+            <h3>Adoption par module (30 jours)</h3>
+            {metriquesAdoption.utilisateursActifs30j === 0 ? (
+              <p>Aucune activité d&apos;écriture sur les 30 derniers jours.</p>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    <th>Module</th>
+                    <th>Utilisateurs actifs</th>
+                    <th>Part des actifs 30 j</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {metriquesAdoption.adoptionModules.map((m) => (
+                    <tr key={m.table}>
+                      <td>{m.libelle}</td>
+                      <td>{m.utilisateursActifs}</td>
+                      <td>{m.tauxPct === null ? "—" : `${m.tauxPct} %`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <p>
+              <small>
+                Limites connues (données réelles) : {metriquesAdoption.metriquesNonCalculables.join(" ")}
+              </small>
+            </p>
+          </>
+        )}
       </section>
 
       {copiloteActif && <AssistantMidas />}

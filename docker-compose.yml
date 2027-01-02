@@ -25,6 +25,37 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # Copilote IA local (Ollama). Aucune donnée comptable ou personnelle ne
+  # quitte jamais ce conteneur : seul ce service, sur le réseau interne
+  # docker-compose, reçoit les questions de l'Assistant MIDAS (voir
+  # src/lib/ia/ollama-client.ts). Le modèle par défaut (qwen2.5:4b) tourne
+  # sur CPU seul ; ollama.com/library/qwen3 pour basculer sur qwen3:8b via
+  # OLLAMA_MODEL (.env) si un GPU est disponible. Le profil "gpu" reste
+  # optionnel : `docker compose --profile gpu up` active l'accès GPU,
+  # sinon le service démarre normalement en CPU.
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama_modeles:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  ollama-gpu:
+    extends:
+      service: ollama
+    profiles: ["gpu"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
   app:
     build: .
     ports:
@@ -32,6 +63,8 @@ services:
     environment:
       DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir .env.example)}@db:5432/midaserp
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET doit être défini (voir .env.example)}
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:4b}
     volumes:
       # Fichiers uploadés (photos des pages publiques), persistés hors de
       # l'image : survit à un redéploiement/rebuild du conteneur.
@@ -61,3 +94,4 @@ volumes:
   db_data:
   uploads_data:
   wasm_modules_data:
+  ollama_modeles:

@@ -177,6 +177,22 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     pilotage: ["ecriture"],
     editeur: ["lecture", "ecriture", "suppression"],
   },
+  // Copilote IA ("Assistant MIDAS") : lecture seule par défaut sur des
+  // agrégats déjà couverts par tableauBord, donc ouvert aux mêmes rôles.
+  // L'écriture ne sert qu'à activer/désactiver le commutateur (réservée à
+  // l'administrateur, au même titre que les autres réglages du conteneur).
+  copiloteIa: {
+    administrateur: ["lecture", "ecriture"],
+    gestionnaire: ["lecture"],
+    pilotage: ["lecture"],
+  },
+  // Journal d'audit IA : lecture réservée à l'administrateur et à
+  // l'équipe MIDAS (même principe que erreursApplication), jamais aux
+  // rôles clients autres qu'administrateur.
+  journalIa: {
+    administrateur: ["lecture"],
+    editeur: ["lecture"],
+  },
 };
 
 export function estAutorise(role: Role, table: string, droit: Droit): boolean {

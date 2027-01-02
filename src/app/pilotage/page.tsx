@@ -11,6 +11,8 @@ import {
   cotisations,
 } from "@/db/schema-metier";
 import { verifierJetonSession } from "@/lib/auth";
+import { copiloteIaEstActif } from "@/lib/ia/parametres";
+import AssistantMidas from "@/components/assistant-midas";
 import {
   RepartitionStatutsGraphique,
   TresorerieTendanceGraphique,
@@ -180,6 +182,7 @@ export default async function PilotagePage() {
     0,
   );
   const cotisationsEnAttente = cotisationsAnnee.length - cotisationsEncaissees.length;
+  const copiloteActif = await copiloteIaEstActif();
 
   return (
     <main>
@@ -276,6 +279,8 @@ export default async function PilotagePage() {
           </article>
         </div>
       </section>
+
+      {copiloteActif && <AssistantMidas />}
     </main>
   );
 }

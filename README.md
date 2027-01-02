@@ -256,6 +256,40 @@ de traduction à chaque page vue). Fournisseur : DeepL.
 - **Non testé avec une vraie clé DeepL** (aucune fournie pendant le
   développement) : à vérifier avant la première exécution réelle.
 
+## Copilote IA local (Ollama + MCP)
+
+Assistant d'analyse 100 % local, sans aucun envoi de donnée comptable ou
+personnelle vers un service cloud externe. Étape 1 du chantier (infra de
+base) :
+
+- **Séparation stricte orchestration / calculs** : le modèle de langage
+  (Ollama, service `ollama` du `docker-compose.yml`) n'effectue jamais
+  lui-même de calcul ; il appelle des outils MCP déterministes
+  (`src/scripts/mcp-serveur-metier.ts`, validés par Zod) qui lisent la
+  base et renvoient des chiffres exacts. Quatre outils disponibles :
+  `getTreasuryRunway`, `simulateUrssaf` (taux indicatifs, voir
+  avertissement dans `src/lib/ia/outils.ts`), `analyzeEventFillRate`,
+  `getOverdueInvoices`.
+- **Modèle léger et souverain** : `qwen2.5:4b` par défaut (CPU seul),
+  `qwen3:8b` en variante qualité via la variable `OLLAMA_MODEL`
+  (`.env.example`).
+- **Protection anti-injection de prompt indirecte**
+  (`src/lib/ia/untrusted.ts`) : toute donnée externe fournie en contexte
+  est encapsulée dans des délimiteurs `<untrusted_data>` et bloque
+  l'exécution de tout outil d'écriture tant qu'elle est chargée.
+- **Garde-fou d'activation** : commutateur stocké en base
+  (table `parametres_ia`, une ligne par conteneur/organisation),
+  modifiable sans redéploiement.
+- **Traçabilité** : chaque question, les outils réellement appelés et un
+  résumé de la réponse sont journalisés (table `journal_ia`).
+- **Panneau "Assistant MIDAS"** (`/pilotage`, lecture seule dans cette
+  étape) : `src/components/assistant-midas.tsx`.
+
+Prochaines étapes (PRs séparées) : recherche sémantique `pgvector` sur les
+contrats/PV d'AG/fiches techniques, pré-calcul nocturne des analyses
+lourdes, moteur de suggestions avec validation humaine avant toute
+écriture, suite de tests de non-régression MCP (golden dataset).
+
 ## Limites connues (à arbitrer, pas des bugs)
 
 - **Pas de pagination ni de recherche** sur les listes (Événements, Contacts,

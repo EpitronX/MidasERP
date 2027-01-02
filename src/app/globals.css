@@ -256,3 +256,71 @@ nav.barre-navigation .barre-navigation__deconnexion {
   border-radius: var(--rayon);
   min-width: 2px;
 }
+
+.assistant-midas {
+  margin-top: calc(var(--espace) * 2);
+  padding: 1rem 1.1rem;
+  background: #ffffff;
+  border: 1px solid var(--couleur-bordure);
+  border-left: 3px solid var(--couleur-accent);
+  border-radius: var(--rayon);
+}
+
+.assistant-midas h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.25rem;
+}
+
+.assistant-midas__note {
+  color: var(--couleur-texte-discret);
+  font-size: 0.85rem;
+  margin: 0 0 var(--espace);
+}
+
+.assistant-midas__formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.assistant-midas__formulaire textarea {
+  font-family: inherit;
+  font-size: 0.95rem;
+  padding: 0.5rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  resize: vertical;
+}
+
+.assistant-midas__formulaire button {
+  align-self: flex-start;
+  background: var(--couleur-accent);
+  color: var(--couleur-accent-texte);
+  border: none;
+  border-radius: var(--rayon);
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+}
+
+.assistant-midas__formulaire button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.assistant-midas__erreur {
+  color: var(--couleur-danger);
+  font-size: 0.9rem;
+}
+
+.assistant-midas__reponse {
+  margin-top: var(--espace);
+  padding-top: var(--espace);
+  border-top: 1px solid var(--couleur-bordure);
+  white-space: pre-wrap;
+}
+
+.assistant-midas__outils {
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--couleur-texte-discret);
+}

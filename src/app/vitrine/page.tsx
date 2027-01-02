@@ -397,14 +397,7 @@ export default async function VitrinePage({
 
       <footer className={styles.footer}>
         <div className={styles.footerMeta}>
-          {/* Logo marque (V4.5-B PG-01) — sobre, footer. */}
-          <img
-            src="/brand/logo-midas-vert.png"
-            alt="Logo MIDAS ERP"
-            width={36}
-            height={36}
-            style={{ display: "block", width: 36, height: 36, objectFit: "contain", flex: "none" }}
-          />
+          {/* TODO: Remplacer par <img /brand/logo-midas-vert.png> dès dépôt du binaire public/brand/ (branding V4.5-B). */}
           <BadgeMidasErp />
           <PiedPageLegal />
         </div>

@@ -66,22 +66,26 @@ export default function LoginPage() {
             marginBottom: "1.5rem",
           }}
         >
-          {/* Logo marque (V4.5-B PG-01) — décoratif, le h1 porte le nom. */}
-          <img
-            src="/brand/logo-midas-vert.png"
-            alt=""
-            aria-hidden="true"
-            width={64}
-            height={64}
+          {/* TODO: Remplacer par <img /brand/logo-midas-vert.png> dès dépôt du binaire public/brand/ (branding V4.5-B). */}
+          <span
             className="cut-xs"
+            aria-hidden="true"
             style={{
-              display: "block",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
               width: "64px",
               height: "64px",
-              objectFit: "contain",
+              background: "var(--accent-solid)",
+              color: "var(--accent-ink)",
+              fontFamily: "var(--disp)",
+              fontSize: "2rem",
+              lineHeight: 1,
               flex: "none",
             }}
-          />
+          >
+            M
+          </span>
           <div>
             <p
               style={{

@@ -29,7 +29,8 @@ export const metadata: Metadata = {
     statusBarStyle: "black-translucent",
     title: "MIDAS ERP",
   },
-  // PG-01 (V4.5-B) : meta OpenGraph/Twitter — image carrée 223x223 (logo vert).
+  // PG-01 (V4.5-B) : meta OpenGraph/Twitter — icône trackée (fallback sûr, logo binaire absent).
+  // TODO: Remplacer par /brand/logo-midas-vert.png dès dépôt du binaire public/brand/ (branding V4.5-B).
   // Limitation : OG recommande 1200x630 ; pas d'asset dédié disponible → backlog "OG image dédiée".
   openGraph: {
     title: "MIDAS ERP",
@@ -37,10 +38,10 @@ export const metadata: Metadata = {
     siteName: "MIDAS ERP",
     images: [
       {
-        url: "/brand/logo-midas-vert.png",
+        url: "/icons/icon-dark-512.png",
         alt: "MIDAS ERP",
-        width: 223,
-        height: 223,
+        width: 512,
+        height: 512,
       },
     ],
   },
@@ -48,7 +49,7 @@ export const metadata: Metadata = {
     card: "summary",
     title: "MIDAS ERP",
     description: "Plateforme de gestion pour associations de spectacle vivant",
-    images: ["/brand/logo-midas-vert.png"],
+    images: ["/icons/icon-dark-512.png"],
   },
 };
 

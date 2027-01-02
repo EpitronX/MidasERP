@@ -14,6 +14,9 @@ export type DonneesFacturX = {
   lignes: LigneFacture[];
   montants: MontantsFacture;
   tauxTva: number;
+  // Mention légale à afficher à la place de la TVA (ex. franchise en base,
+  // art. 293 B du CGI) : PDF uniquement, n'affecte pas le XML Factur-X.
+  mentionLegale?: string;
 };
 
 // Code UNTDID 1001 du type de document : 380 = facture commerciale,
@@ -36,7 +39,8 @@ function dateAuFormatCii(dateIso: string): string {
   return dateIso.replaceAll("-", "");
 }
 
-function genererLigne(ligne: LigneFacture, index: number, tauxTva: number) {
+function genererLigne(ligne: LigneFacture, index: number, tauxTvaDefaut: number) {
+  const tauxTva = ligne.tauxTva ?? tauxTvaDefaut;
   const montantLigne = (ligne.quantite * ligne.prixUnitaireHt).toFixed(2);
   return `
     <ram:IncludedSupplyChainTradeLineItem>
@@ -65,6 +69,25 @@ function genererLigne(ligne: LigneFacture, index: number, tauxTva: number) {
         </ram:SpecifiedTradeSettlementLineMonetarySummation>
       </ram:SpecifiedLineTradeSettlement>
     </ram:IncludedSupplyChainTradeLineItem>`;
+}
+
+// Un bloc ApplicableTradeTax par taux effectivement présent sur la
+// facture (voir calculerMontantsFacture.ventilationTva) : le cas à un seul
+// taux (association, auto-entrepreneur) ne produit qu'un bloc, identique
+// au comportement précédent.
+function genererVentilationTva(donnees: DonneesFacturX): string {
+  return donnees.montants.ventilationTva
+    .map(
+      (v) => `
+      <ram:ApplicableTradeTax>
+        <ram:CalculatedAmount>${v.montantTva}</ram:CalculatedAmount>
+        <ram:TypeCode>VAT</ram:TypeCode>
+        <ram:BasisAmount>${v.montantHt}</ram:BasisAmount>
+        <ram:CategoryCode>S</ram:CategoryCode>
+        <ram:RateApplicablePercent>${v.taux}</ram:RateApplicablePercent>
+      </ram:ApplicableTradeTax>`,
+    )
+    .join("");
 }
 
 // Génère le XML CII (Cross Industry Invoice) du profil Factur-X BASIC WL,
@@ -103,14 +126,7 @@ export function genererFacturX(donnees: DonneesFacturX): string {
     </ram:ApplicableHeaderTradeAgreement>
     <ram:ApplicableHeaderTradeDelivery/>
     <ram:ApplicableHeaderTradeSettlement>
-      <ram:InvoiceCurrencyCode>${devise}</ram:InvoiceCurrencyCode>
-      <ram:ApplicableTradeTax>
-        <ram:CalculatedAmount>${donnees.montants.montantTva}</ram:CalculatedAmount>
-        <ram:TypeCode>VAT</ram:TypeCode>
-        <ram:BasisAmount>${donnees.montants.montantHt}</ram:BasisAmount>
-        <ram:CategoryCode>S</ram:CategoryCode>
-        <ram:RateApplicablePercent>${donnees.tauxTva}</ram:RateApplicablePercent>
-      </ram:ApplicableTradeTax>
+      <ram:InvoiceCurrencyCode>${devise}</ram:InvoiceCurrencyCode>${genererVentilationTva(donnees)}
       <ram:SpecifiedTradeSettlementHeaderMonetarySummation>
         <ram:TaxBasisTotalAmount>${donnees.montants.montantHt}</ram:TaxBasisTotalAmount>
         <ram:TaxTotalAmount currencyID="${devise}">${donnees.montants.montantTva}</ram:TaxTotalAmount>

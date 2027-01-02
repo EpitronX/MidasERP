@@ -1,6 +1,7 @@
 import Link from "next/link";
 import BoutonDeconnexion from "@/components/bouton-deconnexion";
 import { estAutorise, type Role } from "@/lib/autorisation";
+import { obtenirVocabulaire, obtenirProfilOrganisation } from "@/lib/vocabulaire";
 
 const SECTIONS: { href: string; libelle: string; table: string }[] = [
   { href: "/pilotage", libelle: "Tableau de bord", table: "tableauBord" },
@@ -26,6 +27,11 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
     href: "/parametres-vitrine",
     libelle: "Paramètres vitrine",
     table: "vitrineInformations",
+  },
+  {
+    href: "/parametres-organisation",
+    libelle: "Profil d'organisation",
+    table: "parametresOrganisation",
   },
   { href: "/questionnaires", libelle: "Questionnaires", table: "questionnaires" },
   {
@@ -87,11 +93,28 @@ const SECTIONS_ARTISTE = [
   { href: "/mes-documents", libelle: "Mes documents" },
 ];
 
-export default function BarreNavigation({ role }: { role: string }) {
+export default async function BarreNavigation({ role }: { role: string }) {
   const estConteneurClient = Boolean(process.env.CLIENT_ID);
   // Scan QR des billets (contrôle d'entrée, accès mobile) : réservé à qui
   // peut déjà modifier les billets, même périmètre que MATRICE.
   const peutScannerBillets = estAutorise(role as Role, "billets", "ecriture");
+  // Vocabulaire dynamique par profil d'organisation (D, adhérents/
+  // cotisations deviennent clients/règlements pour un profil PME ou
+  // auto-entrepreneur) : seul le registre central (hors conteneur client)
+  // n'a pas de profil propre, "association" par défaut y est sans effet
+  // visible (aucun lien adhérents/cotisations dans ce contexte).
+  const profil = estConteneurClient ? await obtenirProfilOrganisation() : null;
+  const vocabulaire = estConteneurClient ? await obtenirVocabulaire() : null;
+  const appliquerVocabulaire = (section: { href: string; libelle: string; table?: string }) => {
+    if (!vocabulaire) return section;
+    if (section.href === "/adherents") return { ...section, libelle: vocabulaire.adherents };
+    if (section.href === "/cotisations") return { ...section, libelle: vocabulaire.cotisations };
+    return section;
+  };
+  // Livre des recettes chronologique : module propre au profil
+  // auto-entrepreneur (D, profils d'organisation), masqué pour les deux
+  // autres profils plutôt que montré sans objet.
+  const SECTION_LIVRE_RECETTES = { href: "/livre-recettes", libelle: "Livre des recettes", table: "mouvements" };
   const sections =
     role === "artiste"
       ? [...SECTIONS_ARTISTE, ...(estConteneurClient ? [SECTION_MODULES_ACTIFS] : [])]
@@ -101,7 +124,10 @@ export default function BarreNavigation({ role }: { role: string }) {
             SECTION_SAV(estConteneurClient),
             ...(estConteneurClient ? [SECTION_PARAMETRES_API] : []),
             ...(estConteneurClient ? [] : [SECTION_MODERATION_MODULES]),
-          ].filter((section) => estAutorise(role as Role, section.table, "lecture")),
+            ...(profil === "auto_entrepreneur" ? [SECTION_LIVRE_RECETTES] : []),
+          ]
+            .filter((section) => estAutorise(role as Role, section.table, "lecture"))
+            .map(appliquerVocabulaire),
           ...(estConteneurClient ? [SECTION_MODULES_ACTIFS] : []),
         ];
 

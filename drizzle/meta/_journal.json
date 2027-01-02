@@ -183,6 +183,13 @@
       "when": 1798394891474,
       "tag": "0025_ajoute_moteur_approbation",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798852529329,
+      "tag": "0026_ajoute_profils_organisation",
+      "breakpoints": true
     }
   ]
 }

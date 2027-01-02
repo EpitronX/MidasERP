@@ -169,7 +169,14 @@ export const vitrineInformationsSchema = z.object({
 export const utilisateurSchema = z.object({
   nom: z.string().trim().min(1, "Le nom est requis").max(200),
   email: z.string().trim().email("Email invalide"),
-  role: z.enum(["administrateur", "gestionnaire", "mc", "artiste", "pilotage"]),
+  role: z.enum([
+    "administrateur",
+    "gestionnaire",
+    "mc",
+    "artiste",
+    "pilotage",
+    "expert_comptable",
+  ]),
   actif: z.boolean().optional(),
   // Requis à la création, optionnel à l'édition (laisser vide = inchangé).
   motDePasse: z
@@ -475,6 +482,21 @@ export const parametresFacturationSchema = z.object({
   adresseEmetteur: z.string().trim().max(500).nullable().optional(),
   siret: z.string().trim().max(50).nullable().optional(),
   tvaIntracommunautaire: z.string().trim().max(50).nullable().optional(),
+});
+
+export const parametresOrganisationSchema = z.object({
+  profil: z.enum(["auto_entrepreneur", "association", "pme"]),
+  activiteAutoEntrepreneur: z
+    .enum([
+      "vente_marchandises",
+      "prestations_bic",
+      "prestations_bnc",
+      "liberale_cipav",
+    ])
+    .nullable()
+    .optional(),
+  regimeTva: z.enum(["franchise_base", "reel"]),
+  tvaExigibilite: z.enum(["encaissements", "debits"]),
 });
 
 export const facturePaiementSchema = z.object({

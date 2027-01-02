@@ -11,6 +11,7 @@ describe("calculerMontantsFacture", () => {
       montantHt: "100.00",
       montantTva: "20.00",
       montantTtc: "120.00",
+      ventilationTva: [{ taux: 20, montantHt: "100.00", montantTva: "20.00" }],
     });
   });
 
@@ -40,7 +41,25 @@ describe("calculerMontantsFacture", () => {
       montantHt: "0.00",
       montantTva: "0.00",
       montantTtc: "0.00",
+      ventilationTva: [],
     });
+  });
+
+  it("ventile par taux quand les lignes ont des taux de TVA différents (multi-taux PME)", () => {
+    const resultat = calculerMontantsFacture(
+      [
+        { libelle: "Restauration", quantite: 2, prixUnitaireHt: 10, tauxTva: 10 },
+        { libelle: "Boutique", quantite: 1, prixUnitaireHt: 50, tauxTva: 20 },
+      ],
+      20,
+    );
+    expect(resultat.montantHt).toBe("70.00");
+    expect(resultat.ventilationTva).toEqual([
+      { taux: 10, montantHt: "20.00", montantTva: "2.00" },
+      { taux: 20, montantHt: "50.00", montantTva: "10.00" },
+    ]);
+    expect(resultat.montantTva).toBe("12.00");
+    expect(resultat.montantTtc).toBe("82.00");
   });
 });
 

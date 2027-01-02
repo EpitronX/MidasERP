@@ -6,12 +6,29 @@ export type LigneFacture = {
   libelle: string;
   quantite: number;
   prixUnitaireHt: number;
+  // Taux de TVA propre à cette ligne (multi-taux PME, ex. 10 % + 20 % sur
+  // une même facture) ; absent = reprend le taux de la facture (paramètre
+  // `tauxTva` de calculerMontantsFacture ci-dessous), comportement
+  // inchangé pour une facture à taux unique (association, auto-
+  // entrepreneur en franchise).
+  tauxTva?: number;
+};
+
+// Sous-total par taux de TVA effectivement utilisé sur la facture (un seul
+// élément si toutes les lignes partagent le même taux). Sert à la fois à
+// l'affichage (PDF) et à la ventilation légale exigée par Factur-X quand
+// plusieurs taux coexistent sur un même document.
+export type VentilationTva = {
+  taux: number;
+  montantHt: string;
+  montantTva: string;
 };
 
 export type MontantsFacture = {
   montantHt: string;
   montantTva: string;
   montantTtc: string;
+  ventilationTva: VentilationTva[];
 };
 
 // Arrondi au centime, exigé par Factur-X (les montants légaux d'une
@@ -26,18 +43,41 @@ export function calculerMontantsFacture(
   lignes: LigneFacture[],
   tauxTva: number,
 ): MontantsFacture {
+  const baseHtParTaux = new Map<number, number>();
+  for (const ligne of lignes) {
+    const taux = ligne.tauxTva ?? tauxTva;
+    baseHtParTaux.set(
+      taux,
+      (baseHtParTaux.get(taux) ?? 0) + ligne.quantite * ligne.prixUnitaireHt,
+    );
+  }
+
+  const ventilationTva: VentilationTva[] = [...baseHtParTaux.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([taux, baseHt]) => {
+      const ht = arrondiCentimes(baseHt);
+      return {
+        taux,
+        montantHt: ht.toFixed(2),
+        montantTva: arrondiCentimes(ht * (taux / 100)).toFixed(2),
+      };
+    });
+
   const montantHt = arrondiCentimes(
     lignes.reduce(
       (total, ligne) => total + ligne.quantite * ligne.prixUnitaireHt,
       0,
     ),
   );
-  const montantTva = arrondiCentimes(montantHt * (tauxTva / 100));
+  const montantTva = arrondiCentimes(
+    ventilationTva.reduce((total, v) => total + Number(v.montantTva), 0),
+  );
   const montantTtc = arrondiCentimes(montantHt + montantTva);
   return {
     montantHt: montantHt.toFixed(2),
     montantTva: montantTva.toFixed(2),
     montantTtc: montantTtc.toFixed(2),
+    ventilationTva,
   };
 }
 

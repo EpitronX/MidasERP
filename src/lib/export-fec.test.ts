@@ -5,7 +5,21 @@ import {
   normaliserSens,
   dateFec,
   type MouvementExportFec,
+  type FactureExportFec,
 } from "./export-fec";
+
+function facture(partiel: Partial<FactureExportFec> & { id: string }): FactureExportFec {
+  return {
+    numero: "FA-2026-0001",
+    statut: "validee",
+    dateEmission: "2026-03-01",
+    montantHt: "100.00",
+    montantTva: "20.00",
+    montantTtc: "120.00",
+    contactNom: "Sponsor SARL",
+    ...partiel,
+  };
+}
 
 function mouvement(
   partiel: Partial<MouvementExportFec> & { id: string },
@@ -159,5 +173,47 @@ describe("genererFec", () => {
       dateCloture: "2026-12-31",
     });
     expect(resultat.nomFichier).toBe("123456789FEC20261231.txt");
+  });
+
+  it("ajoute une écriture équilibrée par facture validée (journal VE)", () => {
+    const resultat = genererFec(
+      [],
+      { dateCloture: "2026-12-31" },
+      [facture({ id: "f1" })],
+    );
+    expect(resultat.nombreMouvementsExportes).toBe(1);
+    expect(resultat.totalDebit).toBe("120,00");
+    expect(resultat.totalCredit).toBe("120,00");
+    expect(resultat.equilibre).toBe(true);
+    expect(resultat.contenu).toContain("706000");
+    expect(resultat.contenu).toContain("445710");
+    expect(resultat.contenu).toContain("FA-2026-0001");
+  });
+
+  it("inverse débit/crédit pour un avoir, reste équilibré", () => {
+    const resultat = genererFec(
+      [],
+      { dateCloture: "2026-12-31" },
+      [facture({ id: "f1", statut: "avoir", numero: "AV-2026-0001" })],
+    );
+    expect(resultat.equilibre).toBe(true);
+    expect(resultat.totalDebit).toBe("120,00");
+  });
+
+  it("omet la ligne TVA collectée quand la TVA est nulle (franchise en base)", () => {
+    const resultat = genererFec(
+      [],
+      { dateCloture: "2026-12-31" },
+      [
+        facture({
+          id: "f1",
+          montantHt: "100.00",
+          montantTva: "0.00",
+          montantTtc: "100.00",
+        }),
+      ],
+    );
+    expect(resultat.contenu).not.toContain("445710");
+    expect(resultat.equilibre).toBe(true);
   });
 });

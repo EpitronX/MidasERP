@@ -30,7 +30,68 @@ export const roleEnum = pgEnum("role", [
   // `npm run db:creer-editeur` (creer-editeur.ts), pour qu'un administrateur
   // client ne puisse pas se l'auto-attribuer.
   "editeur",
+  // Lecture seule, réservé aux clients au profil PME : mouvements et
+  // factures uniquement (FEC, Factur-X), aucun accès RH, adhérents ou
+  // paramètres (voir MATRICE dans autorisation.ts). Compte créé par un
+  // administrateur comme les autres rôles, depuis l'écran Utilisateurs.
+  "expert_comptable",
 ]);
+
+// Profil d'organisation (D, choisi à l'onboarding) : adapte le vocabulaire
+// de l'interface (src/lib/vocabulaire.ts) et les règles de TVA propres à
+// chaque forme juridique. Distinct de `typeStructure` du registre central
+// (schema.ts), qui ne sert qu'à la tarification commerciale : ce profil vit
+// dans la base de CE client, modifiable par l'administrateur sans
+// redéploiement (décision confirmée dans le fil "Gérer les profils
+// d'organisation").
+export const profilOrganisationEnum = pgEnum("profil_organisation", [
+  "auto_entrepreneur",
+  "association",
+  "pme",
+]);
+
+// Auto-entrepreneur uniquement : conditionne le taux de cotisation URSSAF
+// (src/lib/urssaf.ts) et, avec le chiffre d'affaires encaissé, le seuil de
+// franchise de TVA applicable (src/lib/plafond-auto-entrepreneur.ts).
+// Référence vérifiée en ligne le 27/12/2026 (legisocial.fr, taux 2026).
+export const activiteAutoEntrepreneurEnum = pgEnum(
+  "activite_auto_entrepreneur",
+  ["vente_marchandises", "prestations_bic", "prestations_bnc", "liberale_cipav"],
+);
+
+// "franchise_base" : mention légale art. 293 B du CGI, pas de TVA
+// facturée (PME en dessous du seuil, ou auto-entrepreneur par défaut).
+// "reel" : TVA facturée normalement (multi-taux sur les factures, voir
+// factures.lignes), avec choix de l'exigibilité ci-dessous.
+export const regimeTvaEnum = pgEnum("regime_tva", ["franchise_base", "reel"]);
+
+// Régime d'exigibilité de la TVA (PME au régime réel) : "encaissements"
+// (prestations de services, le plus courant) rend la TVA exigible au
+// paiement, "debits" (ventes de biens) dès la facturation. Répercuté dans
+// le FEC (src/lib/export-fec.ts) via la date retenue pour l'écriture de
+// TVA collectée.
+export const tvaExigibiliteEnum = pgEnum("tva_exigibilite", [
+  "encaissements",
+  "debits",
+]);
+
+// Réglages fiscaux du déploiement, une seule ligne vivante (singleton),
+// par analogie avec parametresFacturation. Valeur par défaut "association"
+// reprise du typeStructure du registre central à la création du client
+// (voir scripts/provisionner-client.sh) ; modifiable ensuite depuis
+// /parametres-organisation par un administrateur.
+export const parametresOrganisation = pgTable("parametres_organisation", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  profil: profilOrganisationEnum("profil").notNull().default("association"),
+  activiteAutoEntrepreneur: activiteAutoEntrepreneurEnum(
+    "activite_auto_entrepreneur",
+  ),
+  regimeTva: regimeTvaEnum("regime_tva").notNull().default("franchise_base"),
+  tvaExigibilite: tvaExigibiliteEnum("tva_exigibilite")
+    .notNull()
+    .default("debits"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
 
 export const questionnaireStatutEnum = pgEnum("questionnaire_statut", [
   "brouillon",
@@ -347,6 +408,12 @@ export const budget = pgTable("budget", {
   poste: text("poste").notNull(),
   sens: text("sens").notNull(),
   montantPrevu: numeric("montant_prevu").notNull(),
+  // Suivi budgétaire par subvention/projet (module Associations) : une
+  // ligne de budget peut être rattachée à un financement existant pour
+  // voir, poste par poste, ce qui a été prévu face à ce qui a été obtenu
+  // (src/lib/budget-financement.ts). NULL = ligne de budget générale, non
+  // rattachée à un financement particulier (comportement actuel inchangé).
+  financementId: uuid("financement_id").references(() => financements.id),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
   // Suppression logique (corbeille, restauration sous 30 jours) :

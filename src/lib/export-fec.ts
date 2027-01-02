@@ -35,6 +35,22 @@ export type MouvementExportFec = {
   ecritureLib: string | null;
 };
 
+// Facture émise validée (ou avoir), pour le journal ventes (VE) du FEC
+// (PME au réel). Une facture ne connaît pas de "compte métier" par
+// mouvement comme la trésorerie associative : on retient les comptes
+// standards du plan comptable général (706 vente de prestations, 445710
+// TVA collectée, 411 client), suffisants pour un export FEC basique.
+export type FactureExportFec = {
+  id: string;
+  numero: string;
+  statut: "validee" | "avoir";
+  dateEmission: string; // AAAA-MM-JJ
+  montantHt: string;
+  montantTva: string;
+  montantTtc: string;
+  contactNom: string | null;
+};
+
 export type LacuneFec = {
   mouvementId: string;
   date: string;
@@ -142,6 +158,7 @@ function ligneFec(valeurs: Record<(typeof ENTETES)[number], string>): string {
 export function genererFec(
   mouvements: MouvementExportFec[],
   options: { siren?: string; dateCloture: string },
+  factures: FactureExportFec[] = [],
 ): ResultatFec {
   const tries = [...mouvements].sort((a, b) => {
     if (a.date !== b.date) return a.date < b.date ? -1 : 1;
@@ -247,6 +264,79 @@ export function genererFec(
     const centimes = montantEnCentimes(montant);
     totalDebitCentimes += centimes;
     totalCreditCentimes += centimes;
+  }
+
+  // Journal ventes (VE) : une facture émise validée (ou un avoir) par
+  // écriture, 411 (client) contrepartie de 706 (vente) + 445710 (TVA
+  // collectée). Sur un avoir, débit/crédit sont inversés (annule la
+  // vente d'origine). Toujours équilibrée par construction (TTC = HT +
+  // TVA), donc jamais en lacune.
+  const facturesTriees = [...factures].sort((a, b) =>
+    a.dateEmission === b.dateEmission
+      ? a.id < b.id
+        ? -1
+        : 1
+      : a.dateEmission < b.dateEmission
+        ? -1
+        : 1,
+  );
+  for (const facture of facturesTriees) {
+    const montantHt = montantAbsoluFec(facture.montantHt);
+    const montantTva = montantAbsoluFec(facture.montantTva);
+    const montantTtc = montantAbsoluFec(facture.montantTtc);
+    if (!montantHt || !montantTtc) continue; // TVA nulle possible (franchise), HT/TTC jamais nuls sur une facture validée
+
+    numero += 1;
+    const ecritureNum = String(numero).padStart(6, "0");
+    const ecritureDate = dateFec(facture.dateEmission);
+    const estAvoir = facture.statut === "avoir";
+    const zero = "0,00";
+
+    const commun = {
+      EcritureNum: ecritureNum,
+      EcritureDate: ecritureDate,
+      CompAuxNum: "",
+      CompAuxLib: "",
+      PieceRef: facture.numero,
+      PieceDate: ecritureDate,
+      EcritureLib: facture.contactNom ?? facture.numero,
+      EcritureLet: "",
+      DateLet: "",
+      ValidDate: ecritureDate,
+      Montantdevise: "",
+      Idevise: "",
+    };
+
+    const ecritures: [string, string, string, string][] = [
+      ["411000", "Clients", estAvoir ? zero : montantTtc, estAvoir ? montantTtc : zero],
+      ["706000", "Prestations de services", estAvoir ? montantHt : zero, estAvoir ? zero : montantHt],
+    ];
+    if (montantTva) {
+      ecritures.push([
+        "445710",
+        "TVA collectée",
+        estAvoir ? montantTva : zero,
+        estAvoir ? zero : montantTva,
+      ]);
+    }
+
+    for (const [compteNum, compteLib, debit, credit] of ecritures) {
+      lignes.push(
+        ligneFec({
+          JournalCode: "VE",
+          JournalLib: "Ventes",
+          CompteNum: compteNum,
+          CompteLib: compteLib,
+          Debit: debit,
+          Credit: credit,
+          ...commun,
+        }),
+      );
+    }
+
+    nombreMouvementsExportes += 1;
+    totalDebitCentimes += montantEnCentimes(montantTtc);
+    totalCreditCentimes += montantEnCentimes(montantTtc);
   }
 
   const totalDebit = centimesVersMontant(totalDebitCentimes);

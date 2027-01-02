@@ -265,6 +265,22 @@ export async function POST(request: NextRequest) {
           try {
             // Prix unitaire (euros) : metadata.prix = total centimes (T2-a).
             const prixUnitaireEuros = (prixCentimes / quantite) / 100;
+            // T2-d : références Stripe persistées pour fermer le remboursement de bout-en-bout.
+            // - session.id (cs_...) est toujours présent sur une Checkout Session.
+            // - session.payment_intent est soit une string (pi_...), soit un objet PaymentIntent expandable
+            //   (on lit .id), soit null/absent (paiement asynchrone non résolu / mode sans PI) => null.
+            // Défensif : on accepte les deux formes Stripe sans lever d'erreur (backward-compat).
+            const stripeSessionId = typeof session.id === "string" && session.id.length > 0 ? session.id : null;
+            const paymentIntentBrut = (session as unknown as { payment_intent?: unknown }).payment_intent;
+            const stripePaymentIntentId =
+              typeof paymentIntentBrut === "string" && paymentIntentBrut.length > 0
+                ? paymentIntentBrut
+                : paymentIntentBrut &&
+                    typeof paymentIntentBrut === "object" &&
+                    typeof (paymentIntentBrut as { id?: unknown }).id === "string" &&
+                    ((paymentIntentBrut as { id: string }).id.length > 0)
+                  ? (paymentIntentBrut as { id: string }).id
+                  : null;
             const reservation = await reserverBilletAvecGestionCapacite({
               evenementId,
               contactId,
@@ -272,6 +288,8 @@ export async function POST(request: NextRequest) {
               source,
               quantite,
               tarifId,
+              stripeSessionId,
+              stripePaymentIntentId,
             });
 
             // Confirmation post-paiement (GAP-1 #4) : email Brevo + push staff.

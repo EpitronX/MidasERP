@@ -59,6 +59,19 @@ export type DonneesReservationBillet = {
   quantite?: number;
   /** Tarif rattaché (grille tarifaire, nullable). */
   tarifId?: string | null;
+  /**
+   * Références Stripe de la session Checkout (T2-d, fermeture remboursement de bout-en-bout).
+   * Persistées sur chaque billet du lot pour permettre le remboursement via /api/billets/[id]/rembourser.
+   * - stripeSessionId : ID de la Checkout Session (cs_...), toujours présent côté webhook.
+   * - stripePaymentIntentId : ID du PaymentIntent (pi_...), peut être absent (mode sans PI, paiement asynchrone
+   *   non résolu, ou forme objet expandable non résolue) => null. La route remboursement gère l'absence (409).
+   * Les N billets d'un même lot partagent les MÊMES références (un seul paiement Stripe) : le remboursement
+   * par billet utilise une clé d'idempotence dérivée de l'ID DU BILLET, donc aucun risque de collision Stripe
+   * même si plusieurs billets pointent le même payment_intent.
+   * Défaut null = backward-compat (billets legacy/invités/sans Stripe).
+   */
+  stripeSessionId?: string | null;
+  stripePaymentIntentId?: string | null;
 };
 
 export type ResultatReservation = {
@@ -97,6 +110,10 @@ export async function reserverBilletAvecGestionCapacite(
   // Défaut 1 (legacy) + garde défensive bornée (checkout plafonne à 10).
   const quantiteDemandee = Math.min(10, Math.max(1, quantiteBrute));
   const tarifId = donnees.tarifId ?? null;
+  // T2-d : références Stripe persistées sur chaque billet du lot (mêmes valeurs pour les N billets).
+  // Null par défaut => backward-compat (billets legacy/invités/sans Stripe).
+  const stripeSessionId = donnees.stripeSessionId ?? null;
+  const stripePaymentIntentId = donnees.stripePaymentIntentId ?? null;
 
   const resultat = await db.transaction(async (tx) => {
     const lignesEvenement = await tx.execute<{ capacite: number | null }>(sql`
@@ -143,6 +160,8 @@ export async function reserverBilletAvecGestionCapacite(
           statut,
           rangListeAttente,
           tarifId,
+          stripeSessionId,
+          stripePaymentIntentId,
         })
         .returning();
 

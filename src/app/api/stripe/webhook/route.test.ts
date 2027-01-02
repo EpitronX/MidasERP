@@ -429,6 +429,91 @@ describe("POST /api/stripe/webhook (extensions billet/don)", () => {
     );
   });
 
+  it("billet (T2-d) : persiste stripeSessionId + payment_intent (forme string) pour remboursement bout-en-bout", async () => {
+    const payload = JSON.stringify(
+      evenementStripe("checkout.session.completed", sessionCheckoutCompleted({
+        id: "cs_test_session_abc",
+        amount_total: 2550,
+        payment_intent: "pi_test_intent_123",
+        metadata: {
+          type: "billet",
+          evenementId: "evenement-456",
+          prix: "2550",
+          contactId: "contact-789",
+          source: "vitrine",
+        },
+      })),
+    );
+    mocks.constructEvent.mockReturnValue(JSON.parse(payload) as Stripe.Event);
+
+    const reponse = await POST(creerRequest(payload));
+
+    expect(reponse.status).toBe(200);
+    expect(mocks.reserverBilletAvecGestionCapacite).toHaveBeenCalledWith(
+      expect.objectContaining({
+        evenementId: "evenement-456",
+        stripeSessionId: "cs_test_session_abc",
+        stripePaymentIntentId: "pi_test_intent_123",
+      }),
+    );
+  });
+
+  it("billet (T2-d) : persiste payment_intent quand Stripe renvoie un objet expandable {id}", async () => {
+    const payload = JSON.stringify(
+      evenementStripe("checkout.session.completed", sessionCheckoutCompleted({
+        id: "cs_test_session_obj",
+        amount_total: 2550,
+        payment_intent: { id: "pi_test_from_object", object: "payment_intent" },
+        metadata: {
+          type: "billet",
+          evenementId: "evenement-456",
+          prix: "2550",
+          contactId: "contact-789",
+          source: "vitrine",
+        },
+      })),
+    );
+    mocks.constructEvent.mockReturnValue(JSON.parse(payload) as Stripe.Event);
+
+    const reponse = await POST(creerRequest(payload));
+
+    expect(reponse.status).toBe(200);
+    expect(mocks.reserverBilletAvecGestionCapacite).toHaveBeenCalledWith(
+      expect.objectContaining({
+        stripeSessionId: "cs_test_session_obj",
+        stripePaymentIntentId: "pi_test_from_object",
+      }),
+    );
+  });
+
+  it("billet (T2-d) : session sans payment_intent => références null sans erreur (backward-compat)", async () => {
+    const payload = JSON.stringify(
+      evenementStripe("checkout.session.completed", sessionCheckoutCompleted({
+        id: "cs_test_no_pi",
+        amount_total: 2550,
+        payment_intent: null,
+        metadata: {
+          type: "billet",
+          evenementId: "evenement-456",
+          prix: "2550",
+          contactId: "contact-789",
+          source: "vitrine",
+        },
+      })),
+    );
+    mocks.constructEvent.mockReturnValue(JSON.parse(payload) as Stripe.Event);
+
+    const reponse = await POST(creerRequest(payload));
+
+    expect(reponse.status).toBe(200);
+    expect(mocks.reserverBilletAvecGestionCapacite).toHaveBeenCalledWith(
+      expect.objectContaining({
+        stripeSessionId: "cs_test_no_pi",
+        stripePaymentIntentId: null,
+      }),
+    );
+  });
+
   it("billet : rejeu même event.id (quantite=3) => 1 seul lot, pas de doublons (idempotence)", async () => {
     const payloadMulti = JSON.stringify(
       evenementStripe("checkout.session.completed", sessionCheckoutCompleted({

@@ -102,6 +102,17 @@ function readMigrationSql(projectRoot: string, tag: string): string {
 }
 
 /**
+ * Supprime un BOM UTF-8 (U+FEFF) en tete de contenu SQL.
+ * Defensif : certains fichiers de migration peuvent etre ecrits avec un BOM
+ * (PowerShell here-string, editeur Windows), que Postgres rejette en tete du
+ * premier statement. Le hash de bookkeeping reste calcule sur le contenu brut
+ * lu (compatibilite drizzle-kit) ; seul le contenu execute est nettoye.
+ */
+function stripUtf8Bom(sqlContent: string): string {
+  return sqlContent.charCodeAt(0) === 0xfeff ? sqlContent.slice(1) : sqlContent;
+}
+
+/**
  * Decoupe un fichier de migration en statements, comme drizzle-orm :
  * split sur "--> statement-breakpoint", puis on ne garde que les chunks non vides.
  */
@@ -256,7 +267,8 @@ export async function appliquerMigrationsAutocommit(options?: {
         continue;
       }
 
-      const statements = splitStatements(content);
+      // Durcissement defensif : strip BOM avant parsing/execution (Postgres rejette U+FEFF).
+      const statements = splitStatements(stripUtf8Bom(content));
       logInfo(
         `APPLIQUE idx=${idx} tag=${tag} statements=${statements.length} hash=${hash.slice(0, 12)}...`,
       );

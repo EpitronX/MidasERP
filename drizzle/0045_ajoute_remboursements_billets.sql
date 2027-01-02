@@ -1,4 +1,4 @@
-﻿CREATE TABLE "remboursements_billets" (
+CREATE TABLE "remboursements_billets" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"billet_id" uuid,
 	"stripe_refund_id" text NOT NULL,

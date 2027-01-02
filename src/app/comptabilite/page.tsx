@@ -10,6 +10,7 @@ import {
   type EcritureAvecLignes,
   type ListEcrituresFilters,
 } from "@/lib/ledger";
+import { Panel, StatusPill } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -207,38 +208,39 @@ export default async function ComptabilitePage({
         <p role="alert">{erreurChargement}</p>
       ) : null}
 
-      <section aria-labelledby="titre-comptes">
-        <h2 id="titre-comptes">Comptes comptables</h2>
+      <Panel cut title="Comptes comptables">
         <p>{comptes.length} compte{comptes.length > 1 ? "s" : ""} actif{comptes.length > 1 ? "s" : ""}.</p>
         {comptes.length === 0 ? (
           <p>Aucun compte comptable actif pour le moment.</p>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Numéro</th>
-                <th>Nom</th>
-                <th>Type</th>
-                <th>Sens normal</th>
-              </tr>
-            </thead>
-            <tbody>
-              {comptes.map((compte) => (
-                <tr key={compte.id}>
-                  <td>{compte.numero}</td>
-                  <td>{compte.nom}</td>
-                  <td>{libelleTypeCompte(compte.type)}</td>
-                  <td>{libelleSensNormal(compte.sensNormal)}</td>
+          <div style={{ overflowX: "auto" }}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Numéro</th>
+                  <th>Nom</th>
+                  <th>Type</th>
+                  <th>Sens normal</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {comptes.map((compte) => (
+                  <tr key={compte.id}>
+                    <td>{compte.numero}</td>
+                    <td>{compte.nom}</td>
+                    <td>{libelleTypeCompte(compte.type)}</td>
+                    <td>{libelleSensNormal(compte.sensNormal)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-      </section>
+      </Panel>
 
-      <section aria-labelledby="titre-ecritures">
-        <h2 id="titre-ecritures">Écritures comptables</h2>
+      <div style={{ height: "1rem" }} />
 
+      <Panel cut title="Écritures comptables">
         <form method="get" action="/comptabilite">
           <fieldset>
             <legend>Filtres</legend>
@@ -279,8 +281,8 @@ export default async function ComptabilitePage({
                 <option value="false">Non validées</option>
               </select>
             </label>{" "}
-            <button type="submit">Filtrer</button>{" "}
-            <Link href="/comptabilite">Réinitialiser</Link>
+            <button type="submit" className="btn-ghost btn-sm cut-xs">Filtrer</button>{" "}
+            <Link className="btn-ghost btn-sm cut-xs" href="/comptabilite">Réinitialiser</Link>
           </fieldset>
         </form>
 
@@ -294,92 +296,100 @@ export default async function ComptabilitePage({
         ) : null}
 
         {!erreurChargement && ecritures.length > 0 ? (
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Référence</th>
-                <th>Libellé</th>
-                <th>Journal</th>
-                <th>Origine</th>
-                <th>Statut</th>
-                <th>Lignes (débit / crédit)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ecritures.map(({ ecriture, lignes }) => {
-                const totalDebit = lignes
-                  .filter((l) => l.sens === "DEBIT")
-                  .reduce((sum, l) => sum + Number(l.montant ?? 0), 0);
-                const totalCredit = lignes
-                  .filter((l) => l.sens === "CREDIT")
-                  .reduce((sum, l) => sum + Number(l.montant ?? 0), 0);
-                return (
-                  <tr key={ecriture.id}>
-                    <td>{formaterDateFr(ecriture.dateEcriture)}</td>
-                    <td>{ecriture.reference}</td>
-                    <td>{ecriture.libelle}</td>
-                    <td>{libelleJournal(ecriture.journal)}</td>
-                    <td>
-                      {libelleOrigine(ecriture.origineType)}
-                      {ecriture.origineId ? (
-                        <span title={ecriture.origineId}> (réf. {ecriture.origineId.slice(0, 8)})</span>
-                      ) : null}
-                    </td>
-                    <td>
-                      {ecriture.validee ? (
-                        <span title={ecriture.valideeLe ? `Validée le ${formaterDateHeureFr(ecriture.valideeLe)}` : "Validée"}>
-                          Validée
-                        </span>
-                      ) : (
-                        "Brouillon"
-                      )}
-                    </td>
-                    <td>
-                      <details>
-                        <summary>
-                          {lignes.length} ligne{lignes.length > 1 ? "s" : ""} — Débit{" "}
-                          {formaterEuros(totalDebit)} / Crédit {formaterEuros(totalCredit)}
-                        </summary>
-                        <table>
-                          <thead>
-                            <tr>
-                              <th>Ordre</th>
-                              <th>Compte</th>
-                              <th>Sens</th>
-                              <th>Montant</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {lignes.map((ligne) => {
-                              const compte = comptesParId.get(ligne.compteId);
-                              const libelleCompte = compte
-                                ? `${compte.numero} — ${compte.nom}`
-                                : ligne.compteId;
-                              return (
-                                <tr key={ligne.id}>
-                                  <td>{ligne.ordre}</td>
-                                  <td>{libelleCompte}</td>
-                                  <td>{ligne.sens === "DEBIT" ? "Débit" : "Crédit"}</td>
-                                  <td data-openreplay-obscured>{formaterEuros(ligne.montant)}</td>
+          <div style={{ overflowX: "auto" }}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Référence</th>
+                  <th>Libellé</th>
+                  <th>Journal</th>
+                  <th>Origine</th>
+                  <th>Statut</th>
+                  <th>Lignes (débit / crédit)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ecritures.map(({ ecriture, lignes }) => {
+                  const totalDebit = lignes
+                    .filter((l) => l.sens === "DEBIT")
+                    .reduce((sum, l) => sum + Number(l.montant ?? 0), 0);
+                  const totalCredit = lignes
+                    .filter((l) => l.sens === "CREDIT")
+                    .reduce((sum, l) => sum + Number(l.montant ?? 0), 0);
+                  return (
+                    <tr key={ecriture.id}>
+                      <td>{formaterDateFr(ecriture.dateEcriture)}</td>
+                      <td>{ecriture.reference}</td>
+                      <td>{ecriture.libelle}</td>
+                      <td>{libelleJournal(ecriture.journal)}</td>
+                      <td>
+                        {libelleOrigine(ecriture.origineType)}
+                        {ecriture.origineId ? (
+                          <span title={ecriture.origineId}> (réf. {ecriture.origineId.slice(0, 8)})</span>
+                        ) : null}
+                      </td>
+                      <td>
+                        {ecriture.validee ? (
+                          <StatusPill
+                            variant="ok"
+                            title={ecriture.valideeLe ? `Validée le ${formaterDateHeureFr(ecriture.valideeLe)}` : "Validée"}
+                          >
+                            Validée
+                          </StatusPill>
+                        ) : (
+                          <StatusPill variant="attente">Brouillon</StatusPill>
+                        )}
+                      </td>
+                      <td>
+                        <details>
+                          <summary>
+                            {lignes.length} ligne{lignes.length > 1 ? "s" : ""} — Débit{" "}
+                            {formaterEuros(totalDebit)} / Crédit {formaterEuros(totalCredit)}
+                          </summary>
+                          <div style={{ overflowX: "auto" }}>
+                            <table>
+                              <thead>
+                                <tr>
+                                  <th>Ordre</th>
+                                  <th>Compte</th>
+                                  <th>Sens</th>
+                                  <th>Montant</th>
                                 </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </details>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                              </thead>
+                              <tbody>
+                                {lignes.map((ligne) => {
+                                  const compte = comptesParId.get(ligne.compteId);
+                                  const libelleCompte = compte
+                                    ? `${compte.numero} — ${compte.nom}`
+                                    : ligne.compteId;
+                                  return (
+                                    <tr key={ligne.id}>
+                                      <td>{ligne.ordre}</td>
+                                      <td>{libelleCompte}</td>
+                                      <td>{ligne.sens === "DEBIT" ? "Débit" : "Crédit"}</td>
+                                      <td data-openreplay-obscured>{formaterEuros(ligne.montant)}</td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </details>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         ) : null}
 
         {!erreurChargement && total > LIMITE_PAR_PAGE ? (
-          <nav aria-label="Pagination des écritures">
+          <nav aria-label="Pagination des écritures" style={{ marginTop: "0.75rem" }}>
             {aPrecedent ? (
               <Link
+                className="btn-ghost btn-sm cut-xs"
                 href={construireHrefComptabilite({
                   dateDebut,
                   dateFin,
@@ -392,7 +402,7 @@ export default async function ComptabilitePage({
                 Page précédente
               </Link>
             ) : (
-              <span>Page précédente</span>
+              <span className="btn-ghost btn-sm cut-xs" aria-disabled="true">Page précédente</span>
             )}
             {" · "}
             <span>
@@ -401,6 +411,7 @@ export default async function ComptabilitePage({
             {" · "}
             {aSuivant ? (
               <Link
+                className="btn-ghost btn-sm cut-xs"
                 href={construireHrefComptabilite({
                   dateDebut,
                   dateFin,
@@ -413,11 +424,11 @@ export default async function ComptabilitePage({
                 Page suivante
               </Link>
             ) : (
-              <span>Page suivante</span>
+              <span className="btn-ghost btn-sm cut-xs" aria-disabled="true">Page suivante</span>
             )}
           </nav>
         ) : null}
-      </section>
+      </Panel>
     </main>
   );
 }

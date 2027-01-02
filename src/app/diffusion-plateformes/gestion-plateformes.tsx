@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Panel, StatusPill } from "@/components/ui";
 
 type Plateforme = {
   id: string;
@@ -183,20 +184,22 @@ export default function GestionPlateformes({
   }
 
   return (
-    <section>
-      {peutEcrire && !afficherFormulaire && (
-        <p>
-          <button type="button" onClick={ouvrirCreation}>
+    <Panel
+      cut
+      title="Plateformes"
+      actions={
+        peutEcrire && !afficherFormulaire ? (
+          <button type="button" className="btn-ghost btn-sm cut-xs" onClick={ouvrirCreation}>
             Ajouter une plateforme
           </button>
-        </p>
-      )}
-
+        ) : undefined
+      }
+    >
       {peutEcrire && afficherFormulaire && (
         <form onSubmit={soumettre} aria-label="Formulaire plateforme de diffusion">
-          <h2>
+          <h3>
             {idEdition ? "Modifier la plateforme" : "Ajouter une plateforme"}
-          </h2>
+          </h3>
 
           <label>
             Nom
@@ -251,14 +254,14 @@ export default function GestionPlateformes({
           {erreur && <p role="alert">{erreur}</p>}
 
           <div>
-            <button type="submit" disabled={enCours}>
+            <button type="submit" className="btn-primary btn-sm cut-xs" disabled={enCours}>
               {enCours
                 ? "Enregistrement…"
                 : idEdition
                   ? "Enregistrer les modifications"
                   : "Créer la plateforme"}
-            </button>
-            <button type="button" onClick={reinitialiser} disabled={enCours}>
+            </button>{" "}
+            <button type="button" className="btn-ghost btn-sm cut-xs" onClick={reinitialiser} disabled={enCours}>
               Annuler
             </button>
           </div>
@@ -270,66 +273,79 @@ export default function GestionPlateformes({
       {plateformes.length === 0 ? (
         <p>Aucune plateforme de diffusion configurée pour le moment.</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Nom</th>
-              <th>Obligatoire</th>
-              <th>Ordre</th>
-              <th>Statut</th>
-              {(peutEcrire || peutSupprimer) && <th>Actions</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {plateformes.map((plateforme) => {
-              const actionEnCours = actionEnCoursId === plateforme.id;
-              return (
-                <tr key={plateforme.id}>
-                  <td>{plateforme.nom}</td>
-                  <td>{plateforme.obligatoire ? "Oui" : "Non"}</td>
-                  <td>{plateforme.ordre}</td>
-                  <td>{plateforme.actif ? "Active" : "Inactive"}</td>
-                  {(peutEcrire || peutSupprimer) && (
+        <div style={{ overflowX: "auto" }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Nom</th>
+                <th>Obligatoire</th>
+                <th>Ordre</th>
+                <th>Statut</th>
+                {(peutEcrire || peutSupprimer) && <th>Actions</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {plateformes.map((plateforme) => {
+                const actionEnCours = actionEnCoursId === plateforme.id;
+                return (
+                  <tr key={plateforme.id}>
+                    <td>{plateforme.nom}</td>
                     <td>
-                      {peutEcrire && (
-                        <>
+                      <StatusPill variant={plateforme.obligatoire ? "warn" : "annule"}>
+                        {plateforme.obligatoire ? "Oui" : "Non"}
+                      </StatusPill>
+                    </td>
+                    <td>{plateforme.ordre}</td>
+                    <td>
+                      <StatusPill variant={plateforme.actif ? "ok" : "bad"}>
+                        {plateforme.actif ? "Active" : "Inactive"}
+                      </StatusPill>
+                    </td>
+                    {(peutEcrire || peutSupprimer) && (
+                      <td>
+                        {peutEcrire && (
+                          <>
+                            <button
+                              type="button"
+                              className="btn-ghost btn-sm cut-xs"
+                              onClick={() => ouvrirEdition(plateforme)}
+                              disabled={enCours}
+                            >
+                              Modifier
+                            </button>{" "}
+                            <button
+                              type="button"
+                              className="btn-ghost btn-sm cut-xs"
+                              onClick={() => void basculerActif(plateforme)}
+                              disabled={actionEnCours}
+                            >
+                              {actionEnCours
+                                ? "…"
+                                : plateforme.actif
+                                  ? "Désactiver"
+                                  : "Activer"}
+                            </button>{" "}
+                          </>
+                        )}
+                        {peutSupprimer && (
                           <button
                             type="button"
-                            onClick={() => ouvrirEdition(plateforme)}
-                            disabled={enCours}
-                          >
-                            Modifier
-                          </button>{" "}
-                          <button
-                            type="button"
-                            onClick={() => void basculerActif(plateforme)}
+                            className="btn-ghost btn-sm cut-xs"
+                            onClick={() => void supprimer(plateforme)}
                             disabled={actionEnCours}
                           >
-                            {actionEnCours
-                              ? "…"
-                              : plateforme.actif
-                                ? "Désactiver"
-                                : "Activer"}
-                          </button>{" "}
-                        </>
-                      )}
-                      {peutSupprimer && (
-                        <button
-                          type="button"
-                          onClick={() => void supprimer(plateforme)}
-                          disabled={actionEnCours}
-                        >
-                          {actionEnCours ? "…" : "Supprimer"}
-                        </button>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                            {actionEnCours ? "…" : "Supprimer"}
+                          </button>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
-    </section>
+    </Panel>
   );
 }

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { listerModulesSouscritsDistant } from "@/lib/modules-client";
 import { estAutorise, type Role } from "@/lib/autorisation";
 import { verifierJetonSession } from "@/lib/auth";
+import { Panel } from "@/components/ui";
 import ModuleActif from "./module-actif";
 
 export const dynamic = "force-dynamic";
@@ -39,25 +40,31 @@ export default async function ModulesActifsPage() {
       </p>
 
       {!resultat.disponible && (
-        <p role="alert">
-          {resultat.raison === "non_configure"
-            ? "Le store de modules n'est pas disponible pour votre structure."
-            : "Le store de modules est momentanément indisponible. Réessayez dans quelques instants."}
-        </p>
+        <Panel cut title="Store indisponible">
+          <p role="alert">
+            {resultat.raison === "non_configure"
+              ? "Le store de modules n'est pas disponible pour votre structure."
+              : "Le store de modules est momentanément indisponible. Réessayez dans quelques instants."}
+          </p>
+        </Panel>
       )}
 
       {resultat.disponible && resultat.modules.length === 0 && (
-        <p>Votre structure n&apos;a souscrit aucun module pour l&apos;instant.</p>
+        <Panel cut title="Modules souscrits">
+          <p>Votre structure n&apos;a souscrit aucun module pour l&apos;instant.</p>
+        </Panel>
       )}
 
       {resultat.disponible && resultat.modules.length > 0 && (
-        <ul>
-          {resultat.modules.map((module_) => (
-            <li key={module_.slug}>
-              <ModuleActif module={module_} />
-            </li>
-          ))}
-        </ul>
+        <Panel cut title="Modules souscrits">
+          <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: "1rem" }}>
+            {resultat.modules.map((module_) => (
+              <li key={module_.slug}>
+                <ModuleActif module={module_} />
+              </li>
+            ))}
+          </ul>
+        </Panel>
       )}
     </main>
   );

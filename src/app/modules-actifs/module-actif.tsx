@@ -76,8 +76,15 @@ export default function ModuleActif({
   }
 
   return (
-    <article>
-      <h2>{module_.nom}</h2>
+    <article
+      style={{
+        border: "1px solid var(--couleur-bordure)",
+        borderRadius: "var(--rayon)",
+        padding: "1rem",
+        background: "var(--couleur-surface)",
+      }}
+    >
+      <h2 style={{ marginTop: 0 }}>{module_.nom}</h2>
       <p>{module_.description}</p>
       {module_.categorie && <p>Catégorie : {module_.categorie}</p>}
 
@@ -103,7 +110,7 @@ export default function ModuleActif({
             />
           </label>
         </details>
-        <button type="submit" disabled={enCours}>
+        <button type="submit" className="btn-primary btn-sm cut-xs" disabled={enCours}>
           {enCours ? "Lancement…" : "Lancer ce module"}
         </button>
       </form>
@@ -112,7 +119,7 @@ export default function ModuleActif({
       {sortie && (
         <div>
           <p>Résultat :</p>
-          <pre>{sortie}</pre>
+          <pre style={{ overflowX: "auto" }}>{sortie}</pre>
         </div>
       )}
     </article>

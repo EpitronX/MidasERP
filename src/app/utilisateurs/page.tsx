@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { utilisateurs } from "@/db/schema-metier";
 import { estAutorise, type Role } from "@/lib/autorisation";
 import { verifierJetonSession } from "@/lib/auth";
+import { Button, Panel, StatusPill } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -40,36 +41,53 @@ export default async function UtilisateursPage() {
   return (
     <main>
       <h1>Utilisateurs</h1>
-      {peutEcrire && <Link href="/utilisateurs/nouveau">Nouveau compte</Link>}
-      <table>
-        <thead>
-          <tr>
-            <th>Nom</th>
-            <th>E-mail</th>
-            <th>Rôle</th>
-            <th>Actif</th>
-          </tr>
-        </thead>
-        <tbody>
-          {liste.length === 0 && (
-            <tr>
-              <td colSpan={4}>Aucun utilisateur pour le moment.</td>
-            </tr>
-          )}
-          {liste.map((utilisateur) => (
-            <tr key={utilisateur.id}>
-              <td>
-                <Link href={`/utilisateurs/${utilisateur.id}`}>
-                  {utilisateur.nom}
-                </Link>
-              </td>
-              <td data-openreplay-hidden>{utilisateur.email}</td>
-              <td>{utilisateur.role}</td>
-              <td>{utilisateur.actif ? "Oui" : "Non"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <Panel
+        cut
+        title="Comptes"
+        actions={
+          peutEcrire ? (
+            <Button href="/utilisateurs/nouveau" variant="ghost" size="sm">
+              Nouveau compte
+            </Button>
+          ) : undefined
+        }
+      >
+        <div style={{ overflowX: "auto" }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Nom</th>
+                <th>E-mail</th>
+                <th>Rôle</th>
+                <th>Statut</th>
+              </tr>
+            </thead>
+            <tbody>
+              {liste.length === 0 && (
+                <tr>
+                  <td colSpan={4}>Aucun utilisateur pour le moment.</td>
+                </tr>
+              )}
+              {liste.map((utilisateur) => (
+                <tr key={utilisateur.id}>
+                  <td>
+                    <Link href={`/utilisateurs/${utilisateur.id}`}>
+                      {utilisateur.nom}
+                    </Link>
+                  </td>
+                  <td data-openreplay-hidden>{utilisateur.email}</td>
+                  <td>{utilisateur.role}</td>
+                  <td>
+                    <StatusPill variant={utilisateur.actif ? "ok" : "bad"}>
+                      {utilisateur.actif ? "Actif" : "Inactif"}
+                    </StatusPill>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
     </main>
   );
 }

@@ -7,6 +7,7 @@ import { pagesPubliques } from "@/db/schema-metier";
 import { estAutorise, type Role } from "@/lib/autorisation";
 import { verifierJetonSession } from "@/lib/auth";
 import { estExpiree } from "@/lib/expiration-pages";
+import { Button, Panel, StatusPill } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -44,8 +45,7 @@ export default async function PagesPubliquesPage() {
         Visibles par vos visiteurs, sans connexion, sur{" "}
         <Link href="/vitrine">/vitrine</Link>.
       </p>
-      <section>
-        <h2>Encadré intégrable sur votre site existant</h2>
+      <Panel cut title="Encadré intégrable sur votre site existant">
         <p>
           Vous avez déjà un site ? Collez ce code à l&apos;endroit voulu pour
           afficher vos prochaines dates et dernières actus :
@@ -56,39 +56,57 @@ export default async function PagesPubliquesPage() {
         <p>
           Aperçu : <Link href="/widget">/widget</Link>
         </p>
-      </section>
-      {peutEcrire && <Link href="/pages-publiques/nouveau">Nouvelle page</Link>}
-      <table>
-        <thead>
-          <tr>
-            <th>Titre</th>
-            <th>Date</th>
-            <th>Publiée</th>
-            <th>Expire le</th>
-          </tr>
-        </thead>
-        <tbody>
-          {liste.length === 0 && (
-            <tr>
-              <td colSpan={4}>Aucune page publique pour le moment.</td>
-            </tr>
-          )}
-          {liste.map((page) => (
-            <tr key={page.id}>
-              <td>
-                <Link href={`/pages-publiques/${page.id}`}>{page.titre}</Link>
-              </td>
-              <td>{page.date ?? "—"}</td>
-              <td>{page.publie ? "Oui" : "Non"}</td>
-              <td>
-                {page.expireLe
-                  ? `${page.expireLe}${estExpiree(page.expireLe) ? " (expirée)" : ""}`
-                  : "jamais"}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      </Panel>
+      <div style={{ height: "1rem" }} />
+      <Panel
+        cut
+        title="Liste des pages"
+        actions={
+          peutEcrire ? (
+            <Button href="/pages-publiques/nouveau" variant="ghost" size="sm">
+              Nouvelle page
+            </Button>
+          ) : undefined
+        }
+      >
+        <div style={{ overflowX: "auto" }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Titre</th>
+                <th>Date</th>
+                <th>Publiée</th>
+                <th>Expire le</th>
+              </tr>
+            </thead>
+            <tbody>
+              {liste.length === 0 && (
+                <tr>
+                  <td colSpan={4}>Aucune page publique pour le moment.</td>
+                </tr>
+              )}
+              {liste.map((page) => (
+                <tr key={page.id}>
+                  <td>
+                    <Link href={`/pages-publiques/${page.id}`}>{page.titre}</Link>
+                  </td>
+                  <td>{page.date ?? "—"}</td>
+                  <td>
+                    <StatusPill variant={page.publie ? "ok" : "annule"}>
+                      {page.publie ? "Oui" : "Non"}
+                    </StatusPill>
+                  </td>
+                  <td>
+                    {page.expireLe
+                      ? `${page.expireLe}${estExpiree(page.expireLe) ? " (expirée)" : ""}`
+                      : "jamais"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
     </main>
   );
 }

@@ -63,8 +63,11 @@ export default function ConfidentialitePage() {
           obligations légales ;
         </li>
         <li>
-          la sécurité du site et la prévention des abus : notre intérêt
-          légitime.
+          la sécurité du site, la prévention des abus, la détection des
+          erreurs et l&apos;exploitation du service (journalisation technique,
+          supervision des erreurs) : notre intérêt légitime, proportionné et
+          minimisé (données pseudonymisées, masquage applicatif des données
+          personnelles dans les événements techniques).
         </li>
       </ul>
       <h2>Destinataires des données</h2>
@@ -83,36 +86,60 @@ export default function ConfidentialitePage() {
               {hebergeurAdresse !== "" ? `, ${hebergeurAdresse}` : ""})
             </>
           )}
-          ;
+          {" "}— hébergement et exploitation de l&apos;application ;
         </li>
         <li>
-          Brevo, prestataire d&apos;envoi d&apos;e-mails, si l&apos;envoi
-          d&apos;e-mails est activé sur ce site ;
+          le registre central de la plateforme MIDAS — vérification de licence
+          (transmission bornée aux informations techniques nécessaires à cette
+          vérification) et routage des demandes de support ;
         </li>
         <li>
-          Stripe, prestataire de paiement, si le paiement en ligne est
-          activé sur ce site ;
+          Brevo — envoi d&apos;e-mails transactionnels et, le cas échéant, de
+          communications auxquelles vous avez consenti (si l&apos;envoi
+          d&apos;e-mails est activé) ;
         </li>
         <li>
-          le registre central de la plateforme MIDAS, contacté par votre
-          conteneur pour la vérification de licence (transmission bornée aux
-          informations techniques nécessaires à cette vérification) ;
+          Stripe — encaissement des paiements en ligne (si le paiement en
+          ligne est activé) ;
         </li>
         <li>
-          le cas échéant, d&apos;autres services optionnels (traduction
-          automatique, signature électronique, messagerie, notifications
-          push), uniquement lorsqu&apos;ils sont activés et utilisés.
+          DeepL — traduction automatique des contenus de vitrine (texte
+          transmis pour traduction, uniquement si la traduction est activée) ;
+        </li>
+        <li>
+          OpenReplay (outil de mesure d&apos;audience / session replay,
+          auto-hébergé) — mesure d&apos;expérience utilisateur, uniquement si
+          activé et uniquement après votre consentement préalable explicite ;
+        </li>
+        <li>
+          le service de notifications push du navigateur (protocole
+          VAPID/Web Push) — envoi de notifications si vous y avez consenti ;
+        </li>
+        <li>
+          GlitchTip / Sentry (compatible SDK Sentry, auto-hébergeable) —
+          collecte des erreurs techniques et mesures de performance minimisées,
+          pour la sécurité et l&apos;exploitation du service (intérêt légitime
+          minimisé, scrubbing applicatif des données personnelles, pas de
+          cookies ni d&apos;IP joints par défaut) ;
+        </li>
+        <li>
+          le cas échéant, d&apos;autres services optionnels (signature
+          électronique, messagerie WhatsApp), uniquement lorsqu&apos;ils sont
+          activés et utilisés.
         </li>
       </ul>
       <h2>Transferts hors de l&apos;Union européenne</h2>
       <p>
-        Le cas échéant, tout transfert de données hors de l&apos;Union
-        européenne est encadré par des garanties appropriées.
+        Selon les sous-traitants listés ci-dessus et leur configuration, des
+        données peuvent être traitées hors de l&apos;Union européenne. Le cas
+        échéant, ces transferts sont encadrés par des garanties appropriées
+        (clauses contractuelles types / accord de traitement des données) à
+        solliciter auprès du responsable de traitement.
       </p>
       <h2>Durée de conservation</h2>
       <p>
         Les données sont conservées pour la durée nécessaire à ces finalités,
-        et supprimées ou anonymisées au-delà.
+        puis supprimées ou anonymisées, sauf obligation légale contraire.
       </p>
       <ul>
         <li>
@@ -132,6 +159,26 @@ export default function ConfidentialitePage() {
         <li>
           pièces de facturation : conservées le temps prévu par les
           obligations comptables et fiscales applicables ;
+        </li>
+        <li>
+          journal des erreurs techniques (erreurs applicatives) : conservé 90
+          jours par défaut, puis purgé automatiquement ;
+        </li>
+        <li>
+          journal d&apos;audit de traçabilité (actions métier) : conservation
+          liée aux obligations légales/comptables et à la sécurité ; aucune
+          purge automatique par défaut (durée à statuer par le responsable de
+          traitement) ;
+        </li>
+        <li>
+          traces techniques de webhooks de paiement (identifiant d&apos;événement,
+          charge utile) : conservées pour l&apos;idempotence puis purgées
+          automatiquement après la durée de rétention configurée (180 jours
+          par défaut) ;
+        </li>
+        <li>
+          demandes d&apos;amélioration / retours utilisateurs : conservées le
+          temps du traitement du retour (pas de purge automatique par défaut) ;
         </li>
         <li>
           séances de suivi d&apos;expérience (le cas échéant) : conservées
@@ -154,9 +201,9 @@ export default function ConfidentialitePage() {
         Vous disposez d&apos;un droit d&apos;accès, de rectification,
         d&apos;effacement et de portabilité de vos données, ainsi que du
         droit de retirer votre consentement à tout moment. Pour exercer ces
-        droits, contactez {contactDpo}. Vous disposez aussi du droit
-        d&apos;introduire une réclamation auprès de la CNIL
-        (www.cnil.fr).
+        droits, contactez {contactDpo} ou utilisez le canal de support (SAV)
+        disponible dans l&apos;application. Vous disposez aussi du droit
+        d&apos;introduire une réclamation auprès de la CNIL (www.cnil.fr).
       </p>
       {suiviUxActif && (
         <>

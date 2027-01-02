@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
+import { lireTauxEchantillonnageTraces, sanitizerEventSentry } from "@/lib/sentry-sanitize";
 
 // Observabilité technique (GlitchTip auto-hébergé, compatible SDK Sentry —
 // voir README "Observabilité"). Additif au suivi d'erreurs maison
@@ -14,15 +15,25 @@ Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
   environment: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? process.env.NODE_ENV,
   release: process.env.NEXT_PUBLIC_SENTRY_RELEASE,
-  tracesSampleRate: Number(process.env.NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE ?? "1.0"),
+  // RGPD (D12, V-COMP P1-2) : taux par défaut abaissé à 0.1 (10 %) pour
+  // minimiser les données de performance collectées. Surchargable par env.
+  tracesSampleRate: lireTauxEchantillonnageTraces(process.env.NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE),
   // RGPD (D12 et consignes projet) : par défaut, ce SDK ne joint ni IP ni
-  // cookies aux évènements (aucune option sendDefaultPii à activer).
+  // cookies aux événements (aucune option sendDefaultPii à activer).
+  // Scrubbing applicatif (défense en profondeur) : masque PII dans les
+  // événements/transactions avant envoi (emails, téléphones, query strings).
+  beforeSend(event) {
+    return sanitizerEventSentry(event);
+  },
+  beforeSendTransaction(event) {
+    return sanitizerEventSentry(event);
+  },
 });
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
 
 // Corrélation avec OpenReplay (autre chantier) : couplage volontairement
-// lâche, par évènement DOM plutôt que par import direct du tracker, pour
+// lâche, par événement DOM plutôt que par import direct du tracker, pour
 // que ce fichier n'ait pas à connaître son code. Le chantier OpenReplay
 // doit, une fois sa session démarrée (tracker.start().then(...)), déclencher :
 //

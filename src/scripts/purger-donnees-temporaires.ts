@@ -3,7 +3,7 @@ import { createRequire } from "module";
 import path from "path";
 import { lt } from "drizzle-orm";
 import { db } from "../db";
-import { documents, erreursApplication } from "../db/schema-metier";
+import { documents, erreursApplication, webhooksStripeTraites } from "../db/schema-metier";
 
 // require plutôt qu'un import statique : la dépendance "@aws-sdk/client-s3"
 // n'est ajoutée au projet (package.json) que par le fil "Préparer l'ERP
@@ -22,19 +22,37 @@ const require = createRequire(import.meta.url);
 // Usage : DATABASE_URL=... npm run hygiene:purger
 //
 // Durées de rétention personnalisables par variable d'environnement
-// (en heures), valeurs par défaut ci-dessous (voir la Demande de MAJ v1,
-// point FinOps).
+// (en heures, ou en jours pour les webhooks), valeurs par défaut ci-dessous
+// (voir la Demande de MAJ v1, point FinOps ; V-COMP P1-3 RGPD).
+//
+// Tableau de rétention (réel, code) :
+// - erreurs_application          : PURGE_LOGS_HEURES (défaut 2160 h = 90 j) -> purge automatique
+// - exports temporaires (FS)     : PURGE_EXPORTS_HEURES (défaut 24 h)       -> purge automatique
+// - orphelins MinIO (documents)  : PURGE_ORPHELINS_HEURES (défaut 720 h = 30 j) -> purge auto si MinIO configuré
+// - webhooks_stripe_traites      : PURGE_WEBHOOKS_JOURS (défaut 180 j)      -> purge automatique (lignes entières, idempotence expirée)
+// - audit_log                    : AUCUNE purge automatique (immutabilité volontaire + portée comptable/légale ; décision opérateur)
+// - demandes_amelioration        : AUCUNE purge automatique (feedback utilisateur ; décision opérateur / backlog)
 const RETENTION_EXPORTS_HEURES = heuresEnv("PURGE_EXPORTS_HEURES", 24);
 const RETENTION_ORPHELINS_HEURES = heuresEnv("PURGE_ORPHELINS_HEURES", 30 * 24);
 const RETENTION_LOGS_HEURES = heuresEnv("PURGE_LOGS_HEURES", 90 * 24);
+const RETENTION_WEBHOOKS_JOURS = joursEnv("PURGE_WEBHOOKS_JOURS", 180);
 
 function heuresEnv(nomVariable: string, defautHeures: number): number {
   const valeur = process.env[nomVariable];
   return valeur ? Number(valeur) : defautHeures;
 }
 
+function joursEnv(nomVariable: string, defautJours: number): number {
+  const valeur = process.env[nomVariable];
+  return valeur ? Number(valeur) : defautJours;
+}
+
 function seuil(retentionHeures: number): Date {
   return new Date(Date.now() - retentionHeures * 60 * 60 * 1000);
+}
+
+function seuilJours(retentionJours: number): Date {
+  return new Date(Date.now() - retentionJours * 24 * 60 * 60 * 1000);
 }
 
 // Convention pour toute future fonctionnalité d'export (CSV, FEC, PDF en
@@ -183,10 +201,25 @@ async function purgerLogsExpires() {
   );
 }
 
+// Webhooks Stripe traités (idempotence). On supprime les lignes entières au-delà
+// de la rétention : l'idempotence long terme n'a plus d'objet. La colonne de date
+// utilisée est `traite_le` (schéma : src/db/schema-metier.ts, webhooks_stripe_traites).
+// On ne purge NI audit_log (immuable, décision opérateur) NI demandes_amelioration.
+async function purgerWebhooksStripeTraites() {
+  const supprimes = await db
+    .delete(webhooksStripeTraites)
+    .where(lt(webhooksStripeTraites.traiteLe, seuilJours(RETENTION_WEBHOOKS_JOURS)))
+    .returning({ eventId: webhooksStripeTraites.eventId });
+  console.log(
+    `Webhooks Stripe : ${supprimes.length} ligne(s) webhooks_stripe_traites supprimée(s) (plus de ${RETENTION_WEBHOOKS_JOURS}j).`,
+  );
+}
+
 async function main() {
   await purgerExportsTemporaires();
   await purgerOrphelinsStockage();
   await purgerLogsExpires();
+  await purgerWebhooksStripeTraites();
 }
 
 main()

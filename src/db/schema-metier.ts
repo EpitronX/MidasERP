@@ -867,6 +867,46 @@ export const preferencesNotifications = pgTable("preferences_notifications", {
   billetterie: boolean("billetterie").notNull().default(true),
 });
 
+// --- Copilote IA local (Ollama + MCP) ------------------------------------
+//
+// Un conteneur par client, donc par organisation (voir commentaire sur
+// erreursApplication) : "par organisation" se traduit ici par une seule
+// ligne de réglage pour tout le conteneur, modifiable depuis l'écran
+// Paramètres sans redéploiement (au lieu d'une variable d'environnement
+// figée). Toujours au plus une ligne ; créée à la demande avec actif=true
+// par défaut (voir src/lib/ia/parametres.ts).
+export const parametresIa = pgTable("parametres_ia", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  actif: boolean("actif").notNull().default(true),
+  misAJourLe: timestamp("mis_a_jour_le").notNull().defaultNow(),
+  misAJourParId: uuid("mis_a_jour_par_id").references(() => utilisateurs.id),
+});
+
+export const statutJournalIaEnum = pgEnum("statut_journal_ia", [
+  "succes",
+  "erreur",
+  // Question bloquée par le garde-fou anti-injection (contexte externe
+  // chargé + tentative de déclenchement d'une action d'écriture) ou par
+  // le commutateur d'activation désactivé.
+  "refuse",
+]);
+
+// Traçabilité IA (conformité AI Act / RGPD) : chaque question posée au
+// copilote, les outils MCP réellement appelés (jamais les calculs
+// eux-mêmes, faits par le code des outils, jamais par le modèle) et un
+// résumé de la réponse, pour audit. Une ligne par question, jamais
+// modifiée ni supprimée ensuite.
+export const journalIa = pgTable("journal_ia", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  utilisateurId: uuid("utilisateur_id").references(() => utilisateurs.id),
+  question: text("question").notNull(),
+  outilsAppeles: jsonb("outils_appeles").notNull().default([]),
+  reponseResume: text("reponse_resume"),
+  statut: statutJournalIaEnum("statut").notNull().default("succes"),
+  dureeMs: integer("duree_ms"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 // Chatter (collaboration façon Odoo, choix D-CHAT1 : posé sur les 5 fiches
 // métier principales dès cette version). entiteType + entiteId forment une
 // clé polymorphe vers la fiche commentée (voir src/lib/chatter.ts pour

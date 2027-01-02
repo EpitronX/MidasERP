@@ -82,6 +82,16 @@ RUN addgroup --system --gid 1001 nodejs \
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+# Copilote IA (src/lib/ia/mcp-client.ts) : lance le serveur MCP d'outils
+# métiers (src/scripts/mcp-serveur-metier.ts) via tsx, en sous-processus,
+# à l'exécution. Ni ce script ni ses dépendances ne sont tracés par le
+# bundler Next.js (standalone), il faut donc les fournir explicitement :
+# le node_modules complet (tsx, @modelcontextprotocol/sdk, drizzle-orm,
+# postgres, zod...) et le dossier src (imports relatifs uniquement dans
+# ce sous-arbre, voir commentaire dans requetes.ts).
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules ./node_modules
+COPY --from=builder --chown=nextjs:nodejs /app/src ./src
+COPY --from=builder --chown=nextjs:nodejs /app/tsconfig.json ./tsconfig.json
 # Dossiers montés en volume en production (photos des pages publiques, GED,
 # pièces jointes du chatter) : doivent exister et appartenir à
 # l'utilisateur non root pour que chaque volume hérite des bonnes

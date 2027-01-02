@@ -288,6 +288,13 @@
       "when": 1798848234790,
       "tag": "0041_webhooks_stripe_traites",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798852461782,
+      "tag": "0042_ajoute_copilote_ia",
+      "breakpoints": true
     }
   ]
 }

@@ -55,25 +55,49 @@ export type DonneesReservationBillet = {
   contactId: string | null;
   prix: number;
   source: string | null;
+  /** Nombre de billets à réserver atomiquement (défaut 1). Utilisé par le webhook Stripe multi-billets (T2-b1). */
+  quantite?: number;
+  /** Tarif rattaché (grille tarifaire, nullable). */
+  tarifId?: string | null;
 };
 
 export type ResultatReservation = {
+  /** Premier billet créé (rétrocompatibilité appelants historiques). */
   billet: Billet;
+  /** Tous les billets créés dans cette réservation atomique. */
+  billets: Billet[];
+  /** Vrai si AU MOINS un billet de la réservation est en liste d'attente. */
   misEnListeAttente: boolean;
   alerteRemplissage: boolean;
 };
 
 /**
- * Réserve un billet en tenant compte de la jauge de l'événement, de façon
+ * Réserve N billets (défaut 1) en tenant compte de la jauge de l'événement, de façon
  * atomique : un verrou de ligne (SELECT ... FOR UPDATE, même principe que
  * reserverEnvoiBrevo dans src/lib/brevo-quota.ts) sur l'événement sérialise
  * les réservations concurrentes, pour qu'une affluence simultanée ne
  * dépasse jamais la capacité saisie. Utilisée par les deux points d'entrée
- * de création de billet (vente interne et billetterie publique).
+ * de création de billet (vente interne et billetterie publique) et par le
+ * webhook Stripe (T2-b1, quantite > 1).
+ *
+ * Choix T2-b1 : la quantité est matérialisée en N INSERT dans la MÊME transaction
+ * (un seul FOR UPDATE) plutôt qu'en N appels séparés, afin de garantir l'atomicité
+ * du lot (tout-ou-rien en cas d'erreur DB) et d'éviter les courses inter-appels.
+ * La capacité est évaluée billet par billet à l'intérieur du lot (cohérent avec le
+ * pré-contrôle checkout) ; si la capacité a changé entre le checkout et le webhook,
+ * les billets excédentaires basculent en liste d'attente (comportement existant),
+ * jamais de surbooking confirmé.
  */
 export async function reserverBilletAvecGestionCapacite(
   donnees: DonneesReservationBillet,
 ): Promise<ResultatReservation | null> {
+  const quantiteBrute = Number.isFinite(donnees.quantite)
+    ? Math.trunc(donnees.quantite as number)
+    : 1;
+  // Défaut 1 (legacy) + garde défensive bornée (checkout plafonne à 10).
+  const quantiteDemandee = Math.min(10, Math.max(1, quantiteBrute));
+  const tarifId = donnees.tarifId ?? null;
+
   const resultat = await db.transaction(async (tx) => {
     const lignesEvenement = await tx.execute<{ capacite: number | null }>(sql`
       SELECT capacite FROM evenements WHERE id = ${donnees.evenementId} FOR UPDATE
@@ -88,38 +112,61 @@ export async function reserverBilletAvecGestionCapacite(
       .from(billets)
       .where(and(eq(billets.evenementId, donnees.evenementId), eq(billets.statut, "confirme")));
 
-    const statut = determinerStatutReservation(capacite, nombreConfirmesAvant);
+    const [{ valeur: nombreEnAttenteAvant }] = await tx
+      .select({ valeur: sql<number>`count(*)::int` })
+      .from(billets)
+      .where(and(eq(billets.evenementId, donnees.evenementId), eq(billets.statut, "liste_attente")));
 
-    let rangListeAttente: number | null = null;
-    if (statut === "liste_attente") {
-      const [{ valeur: nombreEnAttente }] = await tx
-        .select({ valeur: sql<number>`count(*)::int` })
-        .from(billets)
-        .where(and(eq(billets.evenementId, donnees.evenementId), eq(billets.statut, "liste_attente")));
-      rangListeAttente = nombreEnAttente + 1;
+    const billetsCrees: Billet[] = [];
+    let nombreConfirmesCourant = nombreConfirmesAvant;
+    let nombreEnAttenteCourant = nombreEnAttenteAvant;
+    let alerteRemplissage = false;
+    let misEnListeAttente = false;
+
+    for (let i = 0; i < quantiteDemandee; i += 1) {
+      const statut = determinerStatutReservation(capacite, nombreConfirmesCourant);
+
+      let rangListeAttente: number | null = null;
+      if (statut === "liste_attente") {
+        nombreEnAttenteCourant += 1;
+        rangListeAttente = nombreEnAttenteCourant;
+        misEnListeAttente = true;
+      }
+
+      const [billet] = await tx
+        .insert(billets)
+        .values({
+          evenementId: donnees.evenementId,
+          contactId: donnees.contactId,
+          prix: donnees.prix.toString(),
+          source: donnees.source,
+          statut,
+          rangListeAttente,
+          tarifId,
+        })
+        .returning();
+
+      const nombreConfirmesApres = statut === "confirme" ? nombreConfirmesCourant + 1 : nombreConfirmesCourant;
+      const doitAlerter = doitAlerterRemplissage({
+        capacite,
+        nombreConfirmesAvant: nombreConfirmesCourant,
+        nombreConfirmesApres,
+        misEnListeAttente: statut === "liste_attente",
+        rangListeAttente,
+      });
+      if (doitAlerter) alerteRemplissage = true;
+
+      if (statut === "confirme") {
+        nombreConfirmesCourant = nombreConfirmesApres;
+      }
+
+      billetsCrees.push(billet);
     }
 
-    const [billet] = await tx
-      .insert(billets)
-      .values({
-        evenementId: donnees.evenementId,
-        contactId: donnees.contactId,
-        prix: donnees.prix.toString(),
-        source: donnees.source,
-        statut,
-        rangListeAttente,
-      })
-      .returning();
+    const billet = billetsCrees[0];
+    if (!billet) return null;
 
-    const alerteRemplissage = doitAlerterRemplissage({
-      capacite,
-      nombreConfirmesAvant,
-      nombreConfirmesApres: statut === "confirme" ? nombreConfirmesAvant + 1 : nombreConfirmesAvant,
-      misEnListeAttente: statut === "liste_attente",
-      rangListeAttente,
-    });
-
-    return { billet, misEnListeAttente: statut === "liste_attente", alerteRemplissage };
+    return { billet, billets: billetsCrees, misEnListeAttente, alerteRemplissage };
   });
 
   if (!resultat) return null;

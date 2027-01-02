@@ -202,6 +202,7 @@ describe("POST /api/stripe/webhook (extensions billet/don)", () => {
     });
     mocks.reserverBilletAvecGestionCapacite.mockResolvedValue({
       billet: { id: "billet-new", statut: "confirme" },
+      billets: [{ id: "billet-new", statut: "confirme" }],
       misEnListeAttente: false,
       alerteRemplissage: false,
     });
@@ -365,6 +366,103 @@ describe("POST /api/stripe/webhook (extensions billet/don)", () => {
     expect(mocks.reserverBilletAvecGestionCapacite).toHaveBeenCalledWith(
       expect.objectContaining({ contactId: null }),
     );
+  });
+
+  it("billet : quantite=3 => réserve 3 billets (prix unitaire) + tarifId rattaché (T2-b1)", async () => {
+    const payloadMulti = JSON.stringify(
+      evenementStripe("checkout.session.completed", sessionCheckoutCompleted({
+        amount_total: 7650, // 3 x 25.50 €
+        metadata: {
+          type: "billet",
+          evenementId: "evenement-456",
+          prix: "7650",
+          contactId: "contact-789",
+          source: "vitrine",
+          quantite: "3",
+          tarifId: "tarif-123",
+        },
+      })),
+    );
+    mocks.constructEvent.mockReturnValue(JSON.parse(payloadMulti) as Stripe.Event);
+    mocks.reserverBilletAvecGestionCapacite.mockResolvedValue({
+      billet: { id: "billet-1", statut: "confirme" },
+      billets: [
+        { id: "billet-1", statut: "confirme" },
+        { id: "billet-2", statut: "confirme" },
+        { id: "billet-3", statut: "confirme" },
+      ],
+      misEnListeAttente: false,
+      alerteRemplissage: false,
+    });
+
+    const reponse = await POST(creerRequest(payloadMulti));
+
+    expect(reponse.status).toBe(200);
+    expect(mocks.reserverBilletAvecGestionCapacite).toHaveBeenCalledTimes(1);
+    expect(mocks.reserverBilletAvecGestionCapacite).toHaveBeenCalledWith(
+      expect.objectContaining({
+        evenementId: "evenement-456",
+        contactId: "contact-789",
+        prix: 25.5, // prix unitaire = 7650/3/100
+        source: "vitrine",
+        quantite: 3,
+        tarifId: "tarif-123",
+      }),
+    );
+  });
+
+  it("billet : quantite absente => 1 billet (rétrocompat legacy, tarifId null)", async () => {
+    mocks.constructEvent.mockReturnValue(JSON.parse(PAYLOAD_BILLET) as Stripe.Event);
+
+    const reponse = await POST(creerRequest(PAYLOAD_BILLET));
+
+    expect(reponse.status).toBe(200);
+    expect(mocks.reserverBilletAvecGestionCapacite).toHaveBeenCalledTimes(1);
+    expect(mocks.reserverBilletAvecGestionCapacite).toHaveBeenCalledWith(
+      expect.objectContaining({
+        evenementId: "evenement-456",
+        prix: 25.5,
+        quantite: 1,
+        tarifId: null,
+      }),
+    );
+  });
+
+  it("billet : rejeu même event.id (quantite=3) => 1 seul lot, pas de doublons (idempotence)", async () => {
+    const payloadMulti = JSON.stringify(
+      evenementStripe("checkout.session.completed", sessionCheckoutCompleted({
+        amount_total: 7650,
+        metadata: {
+          type: "billet",
+          evenementId: "evenement-456",
+          prix: "7650",
+          contactId: "contact-789",
+          source: "vitrine",
+          quantite: "3",
+          tarifId: "tarif-123",
+        },
+      })),
+    );
+    mocks.constructEvent.mockReturnValue(JSON.parse(payloadMulti) as Stripe.Event);
+    mocks.reserverBilletAvecGestionCapacite.mockResolvedValue({
+      billet: { id: "billet-1", statut: "confirme" },
+      billets: [
+        { id: "billet-1", statut: "confirme" },
+        { id: "billet-2", statut: "confirme" },
+        { id: "billet-3", statut: "confirme" },
+      ],
+      misEnListeAttente: false,
+      alerteRemplissage: false,
+    });
+
+    const r1 = await POST(creerRequest(payloadMulti));
+    const r2 = await POST(creerRequest(payloadMulti)); // rejeu même event.id
+
+    expect(r1.status).toBe(200);
+    expect(r2.status).toBe(200);
+    expect(await r2.json()).toEqual({ received: true, duplicate: true });
+    // Un seul appel réservation => un seul lot de 3, jamais 6 billets.
+    expect(mocks.reserverBilletAvecGestionCapacite).toHaveBeenCalledTimes(1);
   });
 
   // --- Nouveaux cas : Don ---

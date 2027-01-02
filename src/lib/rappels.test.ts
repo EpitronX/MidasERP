@@ -161,6 +161,51 @@ describe("confirmation billet - message", () => {
     expect(msg.texte).toContain("Lieu non renseigné");
     expect(msg.texte).not.toContain("Montant");
   });
+
+  it("mentionne la quantité quand plusieurs billets sont confirmés (T2-b1)", () => {
+    const msg = construireMessageConfirmationBillet({
+      nomEvenement: "Gala",
+      dateEvenement: "2027-02-10",
+      lieuNom: "Théâtre",
+      nomContact: "Alice",
+      montantEuros: 75,
+      quantite: 3,
+    });
+    expect(msg.sujet).toContain("Confirmation de billets");
+    expect(msg.sujet).toContain("(3)");
+    expect(msg.texte).toContain("3 billet(s)");
+    expect(msg.texte).toContain("Quantité : 3 billet(s)");
+    expect(msg.texte).toContain("Vos 3 billet(s) sont confirmés");
+    expect(msg.texte).toContain("75.00 €");
+  });
+
+  it("mentionne le libellé du tarif quand fourni (T2-b1)", () => {
+    const msg = construireMessageConfirmationBillet({
+      nomEvenement: "Gala",
+      dateEvenement: "2027-02-10",
+      lieuNom: "Théâtre",
+      nomContact: "Alice",
+      montantEuros: 50,
+      quantite: 2,
+      tarifLibelle: "Tarif réduit",
+    });
+    expect(msg.texte).toContain("Tarif : Tarif réduit");
+    expect(msg.texte).toContain("2 billet(s)");
+  });
+
+  it("rétrocompat : quantite absente/1 => message legacy sans ligne quantité", () => {
+    const msg = construireMessageConfirmationBillet({
+      nomEvenement: "Gala",
+      dateEvenement: "2027-02-10",
+      lieuNom: "Théâtre",
+      nomContact: "Alice",
+      montantEuros: 25.5,
+      quantite: 1,
+    });
+    expect(msg.sujet).toBe("[MIDAS ERP] Confirmation de billet — Gala");
+    expect(msg.texte).toContain("Votre billet est confirmé");
+    expect(msg.texte).not.toContain("Quantité :");
+  });
 });
 
 describe("alerte quota 80 % - calcul", () => {

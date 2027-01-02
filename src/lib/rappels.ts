@@ -121,24 +121,43 @@ export function construireMessageConfirmationBillet(params: {
   lieuNom?: string | null;
   nomContact?: string | null;
   montantEuros?: number | null;
+  /** Nombre de billets confirmés (défaut 1). T2-b1 : multi-billets. */
+  quantite?: number | null;
+  /** Libellé du tarif (si grille tarifaire). */
+  tarifLibelle?: string | null;
 }): { sujet: string; texte: string } {
   const lieu = params.lieuNom?.trim() ? params.lieuNom.trim() : "Lieu non renseigné";
   const nom = params.nomContact?.trim() ? params.nomContact.trim() : null;
+  const quantite =
+    typeof params.quantite === "number" && Number.isFinite(params.quantite) && params.quantite > 1
+      ? Math.trunc(params.quantite)
+      : 1;
   const lignes = [
     nom ? `Bonjour ${nom},` : "Bonjour,",
     "",
-    `Votre billet est confirmé pour « ${params.nomEvenement} ».`,
+    quantite > 1
+      ? `Vos ${quantite} billet(s) sont confirmés pour « ${params.nomEvenement} ».`
+      : `Votre billet est confirmé pour « ${params.nomEvenement} ».`,
     "",
     `Événement : ${params.nomEvenement}`,
     `Date : ${params.dateEvenement}`,
     `Lieu : ${lieu}`,
   ];
+  if (quantite > 1) {
+    lignes.push(`Quantité : ${quantite} billet(s)`);
+  }
+  if (params.tarifLibelle?.trim()) {
+    lignes.push(`Tarif : ${params.tarifLibelle.trim()}`);
+  }
   if (typeof params.montantEuros === "number" && Number.isFinite(params.montantEuros)) {
     lignes.push(`Montant : ${params.montantEuros.toFixed(2)} €`);
   }
   lignes.push("", "Conservez cet email comme confirmation.", "", "— MIDAS ERP");
   return {
-    sujet: `[MIDAS ERP] Confirmation de billet — ${params.nomEvenement}`,
+    sujet:
+      quantite > 1
+        ? `[MIDAS ERP] Confirmation de billets (${quantite}) — ${params.nomEvenement}`
+        : `[MIDAS ERP] Confirmation de billet — ${params.nomEvenement}`,
     texte: lignes.join("\n"),
   };
 }

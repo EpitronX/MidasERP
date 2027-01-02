@@ -16,6 +16,7 @@ import {
   evenements,
   lieux,
   pagesPubliques,
+  tarifsBillets,
   webhooksStripeTraites,
 } from "@/db/schema-metier";
 import { calculerExpiration } from "@/lib/expiration-pages";
@@ -235,9 +236,9 @@ export async function POST(request: NextRequest) {
         );
     }
 
-    // Billetterie publique (vitrine) : création du billet avec anti-surréservation
+    // Billetterie publique (vitrine) : création du/des billet(s) avec anti-surréservation
     // atomique (SELECT ... FOR UPDATE sur l'événement). Idempotent : le webhook
-    // peut être rejoué, la réservation ne créera qu'un seul billet confirmé.
+    // peut être rejoué, la réservation ne créera qu'un seul lot confirmé.
     // Idempotence emails/push : ce bloc n'est exécuté qu'une fois par event.id
     // grâce à l'insert webhooksStripeTraites (dédup 23505) en amont.
     if (session.metadata?.type === "billet" && session.metadata?.evenementId) {
@@ -245,6 +246,13 @@ export async function POST(request: NextRequest) {
       const prixCentimes = Number(session.metadata.prix ?? "0");
       const contactId = session.metadata.contactId || null;
       const source = session.metadata.source ?? "vitrine";
+      // T2-b1 : quantité multi-billets (metadata T2-a). Défaut 1 = rétrocompat sessions legacy.
+      const quantiteBrute = Number(session.metadata.quantite ?? "1");
+      const quantite = Number.isFinite(quantiteBrute)
+        ? Math.min(10, Math.max(1, Math.trunc(quantiteBrute)))
+        : 1;
+      const tarifIdBrut = session.metadata.tarifId;
+      const tarifId = typeof tarifIdBrut === "string" && tarifIdBrut.trim() !== "" ? tarifIdBrut : null;
 
       // Vérification de cohérence : le montant Stripe doit correspondre au prix attendu.
       if (session.amount_total === prixCentimes && prixCentimes > 0) {
@@ -253,80 +261,108 @@ export async function POST(request: NextRequest) {
         const payee =
           session.payment_status === "paid" || session.status === "complete";
         if (payee) {
-          const reservation = await reserverBilletAvecGestionCapacite({
-            evenementId,
-            contactId,
-            prix: prixCentimes / 100, // reserverBillet attend un prix en euros
-            source,
-          });
+          try {
+            // Prix unitaire (euros) : metadata.prix = total centimes (T2-a).
+            const prixUnitaireEuros = (prixCentimes / quantite) / 100;
+            const reservation = await reserverBilletAvecGestionCapacite({
+              evenementId,
+              contactId,
+              prix: prixUnitaireEuros,
+              source,
+              quantite,
+              tarifId,
+            });
 
-          // Confirmation post-paiement (GAP-1 #4) : email Brevo + push staff.
-          // Dégradation silencieuse si Brevo/VAPID absents (D13) ; ne doit
-          // jamais faire échouer le webhook (le billet est déjà créé).
-          if (reservation?.billet && reservation.billet.statut === "confirme") {
-            try {
-              const [evt] = await db
-                .select({
-                  nom: evenements.nom,
-                  date: evenements.date,
-                  lieuId: evenements.lieuId,
-                })
-                .from(evenements)
-                .where(eq(evenements.id, evenementId))
-                .limit(1);
-
-              let lieuNom: string | null = null;
-              if (evt?.lieuId) {
-                const [lieu] = await db
-                  .select({ nom: lieux.nom })
-                  .from(lieux)
-                  .where(eq(lieux.id, evt.lieuId))
+            // Confirmation post-paiement (GAP-1 #4) : email Brevo + push staff.
+            // Dégradation silencieuse si Brevo/VAPID absents (D13) ; ne doit
+            // jamais faire échouer le webhook (le billet est déjà créé).
+            const billetsConfirmes = (reservation?.billets ?? []).filter((b) => b.statut === "confirme");
+            if (reservation && billetsConfirmes.length > 0) {
+              try {
+                const [evt] = await db
+                  .select({
+                    nom: evenements.nom,
+                    date: evenements.date,
+                    lieuId: evenements.lieuId,
+                  })
+                  .from(evenements)
+                  .where(eq(evenements.id, evenementId))
                   .limit(1);
-                lieuNom = lieu?.nom ?? null;
-              }
 
-              const contact =
-                contactId
-                  ? (
-                      await db
-                        .select({ nom: contacts.nom, email: contacts.email })
-                        .from(contacts)
-                        .where(eq(contacts.id, contactId))
-                        .limit(1)
-                    )[0]
-                  : undefined;
+                let lieuNom: string | null = null;
+                if (evt?.lieuId) {
+                  const [lieu] = await db
+                    .select({ nom: lieux.nom })
+                    .from(lieux)
+                    .where(eq(lieux.id, evt.lieuId))
+                    .limit(1);
+                  lieuNom = lieu?.nom ?? null;
+                }
 
-              const nomEvenement = evt?.nom ?? "Événement";
-              const dateEvenement = evt?.date ?? "";
-              const message = construireMessageConfirmationBillet({
-                nomEvenement,
-                dateEvenement,
-                lieuNom,
-                nomContact: contact?.nom ?? null,
-                montantEuros: prixCentimes / 100,
-              });
+                const contact =
+                  contactId
+                    ? (
+                        await db
+                          .select({ nom: contacts.nom, email: contacts.email })
+                          .from(contacts)
+                          .where(eq(contacts.id, contactId))
+                          .limit(1)
+                      )[0]
+                    : undefined;
 
-              if (contact?.email) {
-                await envoyerEmailBrevo({
-                  destinataire: contact.email,
-                  nomDestinataire: contact.nom,
-                  sujet: message.sujet,
-                  texte: message.texte,
+                const nomEvenement = evt?.nom ?? "Événement";
+                const dateEvenement = evt?.date ?? "";
+                const nombreBillets = billetsConfirmes.length;
+                let tarifLibelle: string | null = null;
+                if (tarifId) {
+                  const [tarif] = await db
+                    .select({ libelle: tarifsBillets.libelle })
+                    .from(tarifsBillets)
+                    .where(eq(tarifsBillets.id, tarifId))
+                    .limit(1);
+                  tarifLibelle = tarif?.libelle ?? null;
+                }
+                const message = construireMessageConfirmationBillet({
+                  nomEvenement,
+                  dateEvenement,
+                  lieuNom,
+                  nomContact: contact?.nom ?? null,
+                  montantEuros: prixCentimes / 100,
+                  quantite: nombreBillets,
+                  tarifLibelle,
                 });
-              }
 
-              // Push staff (notifier existant) : notification billetterie.
-              // Les abonnements push sont côté utilisateurs (staff) ; notifier()
-              // ne cible que les abonnés staff (dégradation silencieuse sinon).
-              await notifier("billetterie", {
-                titre: "Billet confirmé",
-                corps: `Billet confirmé pour « ${nomEvenement} »${contact?.nom ? ` (${contact.nom})` : ""}.`,
-                url: `/billets/${reservation.billet.id}`,
-              });
-            } catch (erreurNotification) {
-              // Dégradation silencieuse : la confirmation ne doit pas invalider le webhook.
-              console.error("[stripe-webhook] Confirmation billet (email/push) échouée :", erreurNotification);
+                if (contact?.email) {
+                  await envoyerEmailBrevo({
+                    destinataire: contact.email,
+                    nomDestinataire: contact.nom,
+                    sujet: message.sujet,
+                    texte: message.texte,
+                  });
+                }
+
+                // Push staff (notifier existant) : notification billetterie.
+                // Les abonnements push sont côté utilisateurs (staff) ; notifier()
+                // ne cible que les abonnés staff (dégradation silencieuse sinon).
+                const billetReference = billetsConfirmes[0] ?? reservation.billet;
+                await notifier("billetterie", {
+                  titre: "Billet confirmé",
+                  corps: `${nombreBillets} billet(s) confirmé(s) pour « ${nomEvenement} »${contact?.nom ? ` (${contact.nom})` : ""}.`,
+                  url: `/billets/${billetReference.id}`,
+                });
+              } catch (erreurNotification) {
+                // Dégradation silencieuse : la confirmation ne doit pas invalider le webhook.
+                console.error("[stripe-webhook] Confirmation billet (email/push) échouée :", erreurNotification);
+              }
+            } else if (!reservation) {
+              // Événement introuvable (réservation null) : log, webhook 200 maintenu.
+              console.error("[stripe-webhook] Réservation billet impossible (événement introuvable)", { evenementId, eventId: evenement.id });
             }
+          } catch (erreurReservation) {
+            // T2-b1 : échec réservation (ex. course capacité/DB). La transaction interne
+            // est rollback ; on log et on maintient le webhook 200 (dégradation, pas de 5xx
+            // Stripe en boucle). Le claim idempotence est déjà posé : pas de retry auto.
+            console.error("[stripe-webhook] Réservation billet échouée (rollback, webhook 200 maintenu) :", erreurReservation);
           }
         }
       }

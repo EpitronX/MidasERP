@@ -735,4 +735,66 @@ vidia/nvidia/nemotron-3-ultra-550b-a55b (Nemotron 3 Ultra, modèle session COORD
 | D5 | Quota ≠ dépendance | Quota partagé / incidents 429 ≠ raison de sérialiser. Gérer par la chaîne de fallback modèle (addendum RSI2) ; rapports partiels honnêtes prévus. La sérialisation ne « protège » pas le quota, elle gaspille le temps. |
 | D6 | Auto-audit sous-parallélisme | Si un agent livre pendant qu'un slot est libre ET que du travail disjoint existe → **alerte COORD1** + dispatch immédiat. Non-conformité = incident de coordination à tracer. |
 
-**Fondement (Amdahl / R19)** : la fraction dependante (meme fichier, vrai ordre) = (1-P) sequentielle incompressible ; les scopes disjoints = P parallelisable. Overhead de coordination croit avec N -> N borne a <=10 (G1-G10). Ref. detail : `docs/rsi-findings/rsi4-sous-parallelisme-2027-01-02.md`, `docs/rsi-recherches/12-rsi4-sous-parallelisme.md`.
+## RSI 2027-01-02 — Standardisation communication inter-agents
+
+### Recherche en ligne effectuée
+Sources : A2A Protocol (a2a-protocol.org), AWS Well-Architected Agentic AI Lens, Agent Best Practices (agentpractices.dev), MPAC Protocol (arxiv.org), Scixa.com (6-layer stack).
+
+### Constats
+1. Le bus fichiers seul est insuffisant pour la coordination temps réel
+2. Les messages directs (opencode.session.prompt) étaient utilisés de façon ad-hoc
+3. Pas d'identification standardisée de l'interlocuteur
+4. Pas de format de message structuré
+5. Pas de corrélation entre messages (pas de message ID)
+
+### Corrections appliquées
+1. Format de message standardisé (FROM/TO/MSG-ID/TASK-ID/TIMESTAMP/TYPE)
+2. Règles standardisées (identification, corrélation, ACK, erreur, timeout, escalation, audit)
+3. Agent cards (capabilities declaration à CONNECT)
+4. R24 enrichi avec messages directs
+5. docs/rsi-recherches/agent-communication-standard.md créé
+6. docs/coord-protocol.md mis à jour
+
+### Leçons RSI
+1. Le bus fichiers = source de vérité (persistance, audit) — obligatoire
+2. Les messages directs = complément temps réel (notification, ordres) — obligatoire
+3. Les deux canaux sont complémentaires, pas optionnels
+4. L'identification de l'interlocuteur est obligatoire dans tout message
+5. La corrélation (MSG-ID, TASK-ID) est obligatoire pour le suivi
+
+## Directive opérateur n°10 (2027-01-02) — ETA & diffusion des estimations
+
+**Constat (empirique, MidasERP 2027-01-02)** : la directive n°6 impose un reporting d'avancement (tableau chantiers % + en vol + reste) à chaque cycle automation + événements majeurs, mais **sans dimension ETA chiffrée**. Incidents du jour : B3 prorata ETA « ~20 min » ≠ réalité (sous-estimation) ; B5 silence 3 h après ETA 60-90 (glissement non signalé). Les quotas modèles (flint-v1.1 épuisé ~1 h, Nemotron 429 ×3, contributor-free timeouts) rendent les ETA incertains. La règle n°9 (graphe de dépendances) autorise le parallèle sur scopes disjoints mais le wall-clock d'une vague = max des ETA, pas la somme. Facteur d'écart observé ETA déclaré/réel ≈ ×1,5-3.
+
+**Sources R19 (recherche 2027-01-02, `docs/rsi-recherches/16-rsi8-eta-diffusion.md`)** :
+- Three-point/PERT (E=(O+4M+P)/6, σ=(P-O)/6) : https://en.wikipedia.org/wiki/Three-point_estimation ; https://www.techademy.com/blog/pert-estimation-technique/ ; https://onplana.com/blog/pert-estimation-three-point-guide/
+- Cône d'incertitude (Boehm/McConnell, erreur ×0,25-4 en amont) : https://en.wikipedia.org/wiki/Cone_of_Uncertainty ; https://www.sei.cmu.edu/blog/software-cost-estimation-explained/ ; calibration analogique https://www.statisticalpert.com/
+- Heartbeat/reporting périodique (liveness/progrès, silence = anomalie) : https://martinfowler.com/articles/patterns-of-distributed-systems/heartbeat.html ; https://www.systemdesignhandbook.com/guides/heartbeat-distributed-systems/
+- Engagement conditionnel sous incertitude : https://www.sciencedirect.com/science/article/pii/S0004370223000103 ; https://arxiv.org/pdf/2601.21146.pdf ; https://arxiv.org/html/2610.41837v1 ; ancre interne GenCoord/µACP (RSI②, `docs/rsi-recherches/02-rsi2-communication-coordination.md`).
+- Amdahl/overhead coordination/straggler (wall-clock = max, pas somme) : https://en.wikipedia.org/wiki/Amdahl%27s_law ; https://www.geeksforgeeks.org/computer-organization-architecture/computer-organization-amdahls-law-and-its-proof/ ; https://syncstaff.ai/blog/amdahl-s-law ; https://crashtech.in/articles/why-distributed-systems-prefer-independence-over-coordination ; https://www.splunk.com/en_us/blog/learn/amdahls-law.html
+
+**Base de calibration mesurée (MidasERP, 2027-01-02 — à enrichir, cf. recalibration continue)** :
+| Type de mission | Réel observé (référence analogique) |
+|---|---|
+| Audit lecture-seule 693 fichiers (couche 1) | ≈ 2 h |
+| Fix chirurgical simple | ≈ 15-30 min |
+| Fix multi-fichiers | ≈ 45-90 min |
+| Audit 4-5 fichiers | ≈ 30-45 min |
+| Migrations / drizzle | ≈ 20-40 min |
+| Docs / addendum | ≈ 25-40 min |
+| Facteur d'écart ETA déclaré / réel observé | ×1,5-3 (marge insuffisante si non appliquée) |
+
+**Règles (obligatoires, ETA & diffusion) :**
+
+| # | Règle | Prescription opérationnelle |
+|---|-------|-----------------------------|
+| E1 | ETA bornée obligatoire à l'attribution | Toute mission attribuée (enfant/subagent) reçoit une **ETA bornée** (estimation analogique ancrée sur la base de calibration ci-dessus). Le contrat de délégation (§11.3) inclut l'ETA. |
+| E2 | Fourchette [optimale, probable], jamais point unique | L'ETA est communiquée en **fourchette [optimale, probable]** (three-point). Point unique interdit. Facteur de calibration **×1,5-3** appliqué aux estimations enfants non validées / non calibrées (le probable = optimiste × facteur). |
+| E3 | Confirmation/révision dans l'ACCUSÉ | L'enfant **confirme ou révise** l'ETA dans son ACCUSÉ (R24, règle existante renforcée) : `ETA=[optimale,probable] (base=<référence analogique>)`. Désaccord → renégociation AVANT exécution. |
+| E4 | Révision OBLIGATOIRE si ×2 écoulée sans jalon | Si **×2 le temps écoulé** de l'ETA probable (ou de la borne haute) s'écoule **sans jalon livrable**, l'enfant émet un **[ETAT] de révision ETA** au bus (nouvelle fourchette + cause + prochain jalon). **Jamais de silence.** |
+| E5 | Diffusion — tableau ETA vivant (extension n°6) | COORD1 publie un **tableau ETA vivant** à chaque cycle automation + chaque événement majeur (extension directive n°6) : `| chantier | ETA restante [opt,prob] | % | prochaine mise à jour | statut |`. La diffusion rend les glissements visibles avant qu'ils ne deviennent des surprises. |
+| E6 | Vagues parallèles : wall-clock = max, pas somme | Pour une vague de tâches disjointes (règle n°9) : **wall-clock = max(ETA probable) × facteur overhead coordination 1,2-1,5** (Amdahl, coordination/merge/revue/bus, straggler). **Jamais la somme.** Fourchette vague = [max(optimales)×1,2 , max(probables)×1,5]. |
+| E7 | Recalibration continue (boucle) | Après chaque mission, l'**écart ETA/réel** est consigné (`docs/rsi-history.md` ou finding RSI) avec type de mission + durée réelle. La base de calibration s'enrichit ; les facteurs ×1,5-3 sont révisés sur données réelles (pas à l'intuition). |
+| E8 | Anti-panique / traçabilité | ETA glissée = **[ETAT] révisée** au bus (traçabilité), **pas de silence** (renforce directive n°8 C6 auto-audit). Un retard signalé tôt est gérable ; un retard tu est un incident de coordination. |
+
+**Liens** : étend la directive n°6 (reporting d'avancement → + ETA chiffrée/fourchette) ; renforce R24 (ACCUSÉ) et §11.3 (contrat de délégation) ; complète n°8 C6 (auto-audit contexte) et n°9 D1-D6 (parallèle → wall-clock max). Détail opérationnel enfants : §11.14 du `docs/coord-protocol.md`. Findings : `docs/rsi-findings/rsi8-eta-diffusion-2027-01-02.md`.

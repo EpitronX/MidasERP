@@ -8,8 +8,21 @@ import { langueValide } from "@/lib/traduction";
 import BadgeMidasErp from "@/components/badge-midaserp";
 import PiedPageLegal from "@/components/pied-page-legal";
 import SelecteurLangue from "@/components/selecteur-langue";
+import styles from "./evenements.module.css";
 
 export const dynamic = "force-dynamic";
+
+function formatDateCourte(date: string): string {
+  const d = new Date(`${date}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return date;
+  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+}
+
+function formatDateLongue(date: string): string {
+  const d = new Date(`${date}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return date;
+  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+}
 
 // Option payante (portfolio vitrine) : événements à venir, publics et
 // sans connexion. Jamais les événements annulés ou archivés, jamais les
@@ -47,35 +60,74 @@ export default async function VitrineEvenementsPage({
     )
     .orderBy(asc(evenements.date));
 
+  const lienAccueil = langue ? `/vitrine?lang=${langue.toLowerCase()}` : "/vitrine";
+
   return (
-    <main>
-      <h1>Événements à venir</h1>
-      <SelecteurLangue cheminBase="/vitrine/evenements" langueActuelle={langue} />
-      <ul>
-        {liste.map((evenement) => (
-          <li key={evenement.id}>
-            <Link
-              href={
-                langue
-                  ? `/vitrine/evenements/${evenement.id}?lang=${langue.toLowerCase()}`
-                  : `/vitrine/evenements/${evenement.id}`
-              }
-            >
-              <strong>{evenement.date}</strong> — {evenement.nom}
-              {evenement.lieuNom && (
-                <>
-                  {" "}
-                  ({evenement.lieuNom}
-                  {evenement.lieuVille ? `, ${evenement.lieuVille}` : ""})
-                </>
-              )}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {liste.length === 0 && <p>Aucune date programmée pour l&apos;instant.</p>}
-      <BadgeMidasErp />
-      <PiedPageLegal />
+    <main className={styles.page}>
+      <div className={styles.langRow}>
+        <SelecteurLangue cheminBase="/vitrine/evenements" langueActuelle={langue} />
+      </div>
+
+      <header className={styles.hero}>
+        <p className={styles.kicker}>Programmation</p>
+        <h1 className={styles.title}>Événements à venir</h1>
+        <p className={styles.lede}>
+          Retrouvez les prochaines dates et préparez votre venue en quelques clics.
+        </p>
+      </header>
+
+      <section className={styles.section} aria-labelledby="titre-liste-evenements">
+        <div className={styles.sectionHead}>
+          <h2 id="titre-liste-evenements" className={styles.sectionTitle}>Prochaines dates</h2>
+          <p className={styles.sectionMeta}>
+            {liste.length > 0
+              ? `${liste.length} ${liste.length > 1 ? "événements programmés" : "événement programmé"}`
+              : "Aucune date programmée"}
+          </p>
+        </div>
+
+        {liste.length > 0 ? (
+          <ul className={styles.grid}>
+            {liste.map((evenement) => (
+              <li key={evenement.id}>
+                <Link
+                  href={
+                    langue
+                      ? `/vitrine/evenements/${evenement.id}?lang=${langue.toLowerCase()}`
+                      : `/vitrine/evenements/${evenement.id}`
+                  }
+                  className={`${styles.eventCard} cut-br`}
+                >
+                  <div className={styles.eventBar} />
+                  <div className={styles.eventBody}>
+                    <p className={styles.eventDate}>{formatDateCourte(evenement.date)}</p>
+                    <p className={styles.eventTitle}>{evenement.nom}</p>
+                    <p className={styles.eventMeta}>
+                      {evenement.lieuNom
+                        ? `${evenement.lieuNom}${evenement.lieuVille ? ` · ${evenement.lieuVille}` : ""}`
+                        : "Lieu à confirmer"}
+                      {" · "}
+                      {formatDateLongue(evenement.date)}
+                    </p>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={styles.emptyState}>Aucune date programmée pour l&apos;instant.</p>
+        )}
+      </section>
+
+      <footer className={styles.footer}>
+        <div className={styles.footerMeta}>
+          <BadgeMidasErp />
+          <PiedPageLegal />
+        </div>
+        <div className={styles.footerLinks}>
+          <Link href={lienAccueil}>Accueil</Link>
+        </div>
+      </footer>
     </main>
   );
 }

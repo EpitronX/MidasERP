@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import styles from "./bouton-achat.module.css";
 
 type Props = {
   evenementId: string;
@@ -57,11 +58,12 @@ export default function BoutonAchat({ evenementId, paiementConfigure, libelle }:
   }
 
   return (
-    <div>
-      <p>{libelle}</p>
-      <label>
+    <div className={styles.wrap}>
+      <p className={styles.libelle}>{libelle}</p>
+      <label className={styles.label}>
         Prix (€)
         <input
+          className={styles.input}
           type="number"
           min="0.01"
           step="0.01"
@@ -71,18 +73,21 @@ export default function BoutonAchat({ evenementId, paiementConfigure, libelle }:
           disabled={desactive}
         />
       </label>
-      <button
-        type="button"
-        onClick={acheter}
-        disabled={desactive}
-        aria-disabled={desactive}
-      >
-        {enCours ? "Redirection vers le paiement…" : "Acheter"}
-      </button>
+      <div className={styles.actions}>
+        <button
+          className={styles.button}
+          type="button"
+          onClick={acheter}
+          disabled={desactive}
+          aria-disabled={desactive}
+        >
+          {enCours ? "Redirection vers le paiement…" : "Acheter"}
+        </button>
+      </div>
       {!paiementConfigure && (
-        <p role="status">Paiement en ligne non configuré</p>
+        <p className={styles.status} role="status">Paiement en ligne non configuré</p>
       )}
-      {erreur && <p role="alert">{erreur}</p>}
+      {erreur && <p className={styles.error} role="alert">{erreur}</p>}
     </div>
   );
 }

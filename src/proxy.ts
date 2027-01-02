@@ -9,6 +9,9 @@ const CHEMINS_PUBLICS = [
   "/api/auth/login",
   "/api/auth/logout",
   "/api/licence/verifier",
+  // Sonde de santé Docker/Traefik/Coolify/Dokploy : aucune information
+  // sensible, juste l'état de la base et de Redis.
+  "/api/health",
   // Appels serveur à serveur, authentifiés par clé partagée plutôt que par
   // session utilisateur (cf. la route elle-même).
   "/api/brevo/reserver-envoi",

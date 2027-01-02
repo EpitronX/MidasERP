@@ -1,14 +1,8 @@
-import path from "path";
-
-// GED : stockage hors de public/, jamais servi statiquement. Seule la route
-// GET /api/documents/[id]/fichier y accède, après vérification du rôle.
-// Volume Docker dédié (documents_data), distinct de uploads_data (photos
-// publiques des pages vitrine) qui lui reste public.
-export const DOSSIER_DOCUMENTS = path.join(
-  process.cwd(),
-  "stockage",
-  "documents",
-);
+// GED : stockage dans le seau S3/MinIO "documents" (cf. src/lib/stockage-s3.ts),
+// jamais servi statiquement. Seule la route GET /api/documents/[id]/fichier
+// y accède, après vérification du rôle. Seau distinct du seau "public"
+// (photos des pages vitrine), qui lui est accessible sans authentification.
+export const SEAU_DOCUMENTS = "documents" as const;
 
 export const EXTENSIONS_PAR_MIME: Record<string, string> = {
   "application/pdf": "pdf",

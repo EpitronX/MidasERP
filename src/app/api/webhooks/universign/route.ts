@@ -1,19 +1,20 @@
-import { randomUUID } from "crypto";
-import { mkdir, unlink, writeFile } from "fs/promises";
-import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { documents } from "@/db/schema-metier";
-import { DOSSIER_DOCUMENTS } from "@/lib/documents-stockage";
-import { telechargerDocumentSigne, obtenirStatutTransaction } from "@/lib/universign";
+import { publier, TACHES } from "@/lib/file-attente";
 import { verifierWebhookUniversign } from "@/lib/universign-webhook";
 
 // Appelé par Universign (serveur à serveur, cf. CHEMINS_PUBLICS),
 // authentifié par la signature JWS de l'en-tête x-jws-signature plutôt que
-// par une session utilisateur. Ne traite que la fin de signature
-// (state "completed") ; tout autre événement reçoit 200 sans action, pour
-// qu'Universign ne le re-livre pas indéfiniment.
+// par une session utilisateur. Ne fait que vérifier la signature et publier
+// une tâche (cf. src/lib/traiter-webhook-universign.ts, traitée par le
+// worker pg-boss) : le téléchargement du PDF signé et son enregistrement
+// sont trop lents pour la requête HTTP entrante, et d'éventuelles reprises
+// après erreur sont gérées par pg-boss plutôt que par la re-livraison
+// Universign. Ne traite que la fin de signature (state "completed") ; tout
+// autre événement reçoit 200 sans action, pour qu'Universign ne le
+// re-livre pas indéfiniment.
 export async function POST(request: NextRequest) {
   const corpsBrut = await request.text();
   const entete = request.headers.get("x-jws-signature");
@@ -52,42 +53,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ received: true });
   }
 
-  const transaction = await obtenirStatutTransaction(transactionId);
-  if (!transaction.documentId) {
-    return NextResponse.json({ error: "Document introuvable sur la transaction" }, { status: 502 });
-  }
-
-  const fichierSigne = await telechargerDocumentSigne(transactionId, transaction.documentId);
-
-  const nomFichier = `${randomUUID()}.pdf`;
-  const cheminAbsolu = path.join(DOSSIER_DOCUMENTS, nomFichier);
-  await mkdir(DOSSIER_DOCUMENTS, { recursive: true });
-  await writeFile(cheminAbsolu, fichierSigne);
-
-  // Le fichier signé est déjà sur disque à ce stade : si la mise à jour de
-  // la ligne échoue, on supprime le fichier orphelin plutôt que de laisser
-  // une incohérence (la ligne continue de pointer vers l'ancien fichier,
-  // Universign re-livrera cet événement tant qu'il n'est pas traité).
-  try {
-    await db
-      .update(documents)
-      .set({
-        cheminFichier: nomFichier,
-        typeMime: "application/pdf",
-        tailleOctets: fichierSigne.byteLength,
-        statutSignature: "signe",
-        // Référence informative uniquement : cheminFichier ci-dessus reste
-        // la seule source de vérité servie par GET /api/documents/[id]/fichier.
-        signatureFichierUrl: `${
-          process.env.UNIVERSIGN_API_URL || "https://api.universign.com/v1"
-        }/archives/${transactionId}/documents/${transaction.documentId}/download`,
-        misAJourLe: new Date(),
-      })
-      .where(eq(documents.id, document.id));
-  } catch (erreur) {
-    await unlink(cheminAbsolu).catch(() => {});
-    throw erreur;
-  }
+  await publier(TACHES.TRAITER_WEBHOOK_UNIVERSIGN, { transactionId });
 
   return NextResponse.json({ received: true });
 }

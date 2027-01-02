@@ -1,11 +1,10 @@
-import path from "path";
-import { readFile } from "fs/promises";
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { documents, utilisateurs } from "@/db/schema-metier";
 import { estAutorise, obtenirSession, type Role } from "@/lib/autorisation";
-import { DOSSIER_DOCUMENTS } from "@/lib/documents-stockage";
+import { SEAU_DOCUMENTS } from "@/lib/documents-stockage";
+import { lireObjet } from "@/lib/stockage-s3";
 import { gedActive } from "@/lib/ged-activation";
 
 // Seul point d'accès au contenu réel d'un document : jamais servi
@@ -47,11 +46,12 @@ export async function GET(
     return NextResponse.json({ error: "Non autorisé" }, { status: 403 });
   }
 
-  const contenu = await readFile(
-    path.join(DOSSIER_DOCUMENTS, document.cheminFichier),
-  );
+  const objet = await lireObjet(SEAU_DOCUMENTS, document.cheminFichier);
+  if (!objet) {
+    return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+  }
 
-  return new NextResponse(new Uint8Array(contenu), {
+  return new NextResponse(new Uint8Array(objet.contenu), {
     headers: {
       "Content-Type": document.typeMime,
       "Content-Disposition": `attachment; filename="${encodeURIComponent(document.nomOriginal)}"`,

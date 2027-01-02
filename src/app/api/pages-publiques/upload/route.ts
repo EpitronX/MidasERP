@@ -1,8 +1,7 @@
 import { randomUUID } from "crypto";
-import { mkdir, writeFile } from "fs/promises";
-import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { verifierDroit } from "@/lib/autorisation";
+import { enregistrerObjet } from "@/lib/stockage-s3";
 
 // Taille maximale d'upload (Mo), par palier : 1 Mo inclus même au palier
 // gratuit, davantage réservé aux paliers payants via
@@ -18,8 +17,6 @@ const EXTENSIONS_PAR_MIME: Record<string, string> = {
   "image/webp": "webp",
   "image/gif": "gif",
 };
-const DOSSIER_UPLOADS = path.join(process.cwd(), "public", "uploads");
-
 // Upload de photo pour une page publique. Le nom de fichier est toujours
 // généré côté serveur (jamais celui envoyé par le client) et l'extension
 // vient du type MIME validé, jamais du nom de fichier d'origine : exclut
@@ -52,11 +49,15 @@ export async function POST(request: NextRequest) {
   }
 
   const nomFichier = `${randomUUID()}.${extension}`;
-  await mkdir(DOSSIER_UPLOADS, { recursive: true });
-  await writeFile(
-    path.join(DOSSIER_UPLOADS, nomFichier),
+  await enregistrerObjet(
+    "public",
+    nomFichier,
     Buffer.from(await fichier.arrayBuffer()),
+    fichier.type,
   );
 
+  // URL inchangée (/uploads/...) pour ne rien casser côté appelants : servie
+  // désormais par src/app/uploads/[...chemin]/route.ts, qui va lire l'objet
+  // dans le seau S3/MinIO "public" plutôt que sur le disque du conteneur.
   return NextResponse.json({ url: `/uploads/${nomFichier}` }, { status: 201 });
 }

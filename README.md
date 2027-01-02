@@ -266,11 +266,11 @@ de traduction à chaque page vue). Fournisseur : DeepL.
   l'autorisation, la validation et le limiteur de tentatives), faute de
   base Postgres de test disponible dans cet environnement de
   développement.
-- **Limiteur de tentatives de connexion en mémoire** (`src/lib/limiteur.ts`)
-  : efficace sur un serveur unique, mais se réinitialise à chaque
-  redémarrage et ne protège pas plusieurs instances derrière un répartiteur
-  de charge. À remplacer par un compteur partagé (Postgres/Redis) si
-  l'application tourne un jour sur plusieurs instances.
+- **Volume Docker local `wasm_modules_data`** (binaires WASM des modules du
+  store) : propre à une instance, non partagé entre répliques si l'app
+  tourne un jour sur plusieurs instances pour un même client. Pas
+  bloquant (l'admin les redépose après revue), mais à migrer vers le même
+  stockage S3/MinIO que le reste si ça devient gênant.
 
 ## Développement local
 
@@ -279,10 +279,17 @@ cp .env.example .env
 docker compose up
 ```
 
-`docker compose up` démarre Postgres, attend qu'il soit prêt (healthcheck),
+`docker compose up` démarre Postgres, Redis et MinIO, attend qu'ils soient
+prêts (healthchecks), crée les deux seaux MinIO si absents (`minio-init`),
 applique automatiquement les migrations (service `migrate`, qui tourne une
-fois puis s'arrête), puis démarre l'application seulement une fois les
-migrations terminées avec succès.
+fois puis s'arrête), puis démarre l'application et le worker de tâches
+(`worker`) seulement une fois les migrations terminées avec succès. En local
+uniquement (jamais en production, voir `docker-compose.override.yml`),
+Mailpit capture les e-mails sortants sur http://localhost:8025 et la console
+MinIO est accessible sur http://localhost:9001.
+
+`GET /api/health` vérifie la connexion à Postgres et à Redis (utilisé par le
+`HEALTHCHECK` Docker de l'app, et par Coolify/Dokploy en production).
 
 Les migrations SQL versionnées sont dans `drizzle/`, générées avec
 `npm run db:generate` à chaque évolution du schéma (`src/db/schema.ts`,
@@ -391,3 +398,51 @@ applicatif, donc aucun risque d'oubli de filtre entre clients.
 
 `scripts/arreter-client.sh nomduclient` arrête un client (la base est
 conservée dans son volume Docker, pas supprimée).
+
+## Scaling horizontal et haute disponibilité (pour un même client)
+
+Décision confirmée : le scaling horizontal vise plusieurs répliques de
+l'application **pour un même client**, jamais la mutualisation d'une base ou
+d'un stockage entre clients (qui resterait contraire à l'isolation physique
+ci-dessus). Chaque client garde son propre Postgres, son propre Redis et son
+propre MinIO, tous internes à son projet Docker Compose (`client-nomduclient`),
+jamais exposés au reverse-proxy ni partagés avec un autre client.
+
+Ce qui rend plusieurs répliques possibles :
+
+- **Sessions déjà sans état serveur** (`src/lib/auth.ts`) : jeton HMAC signé,
+  rien à synchroniser entre répliques.
+- **Compteur anti-bruteforce et cache des pages publiques dans Redis**
+  (`src/lib/limiteur.ts`, `src/lib/cache-redis.ts`) : remplace l'ancien état
+  en mémoire du processus, qui ne protégeait qu'une seule instance.
+- **Photos de pages publiques et documents GED dans MinIO/S3**
+  (`src/lib/stockage-s3.ts`), plutôt que sur le disque du conteneur :
+  n'importe quelle réplique peut servir n'importe quel fichier.
+- **Traitements lourds dans un worker séparé** (`src/lib/file-attente.ts`,
+  `src/scripts/worker.ts`, service `worker`), piloté par pg-boss (sur le
+  Postgres déjà présent, pas de nouvelle dépendance d'infra) plutôt que
+  traités en synchrone dans la requête HTTP : scalable indépendamment du
+  serveur web.
+
+Pour démarrer plusieurs répliques du serveur web d'un client existant :
+
+```bash
+docker compose -p client-nomduclient \
+  -f docker-compose.yml -f docker-compose.prod.yml \
+  up -d --scale app=3
+```
+
+Traefik répartit déjà le trafic entre toutes les répliques du service `app`
+qui partagent le même label de routage (découverte automatique par les
+labels Docker, voir `infra/README.md`) ; aucune session collante
+("sticky session") n'est nécessaire puisque rien n'est gardé en mémoire
+d'une requête à l'autre. Le service `worker` peut être scalé séparément,
+avec la même commande (`--scale worker=2`), si le volume de tâches
+différées le justifie un jour, sans toucher au nombre de répliques web.
+
+Resterait, hors du périmètre de ce chantier : un load balancing applicatif
+plus fin que Traefik round-robin (inutile tant que les requêtes sont
+courtes), et une bascule automatique de Postgres en cas de panne du
+conteneur `db` (aujourd'hui, `db` redémarre seul sur le même volume ;
+une vraie haute disponibilité de la base demanderait une réplication
+physique Postgres, hors de portée d'un conteneur unique par client).

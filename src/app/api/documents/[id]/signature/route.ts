@@ -1,12 +1,11 @@
-import path from "path";
-import { readFile } from "fs/promises";
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { documents } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { demandeSignatureSchema, validerCorps } from "@/lib/validation";
-import { DOSSIER_DOCUMENTS } from "@/lib/documents-stockage";
+import { SEAU_DOCUMENTS } from "@/lib/documents-stockage";
+import { lireObjet } from "@/lib/stockage-s3";
 import { gedActive } from "@/lib/ged-activation";
 import { creerDemandeSignature, universignConfigure } from "@/lib/universign";
 
@@ -65,7 +64,11 @@ export async function POST(
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
-  const fichier = await readFile(path.join(DOSSIER_DOCUMENTS, document.cheminFichier));
+  const objet = await lireObjet(SEAU_DOCUMENTS, document.cheminFichier);
+  if (!objet) {
+    return NextResponse.json({ error: "Fichier introuvable" }, { status: 404 });
+  }
+  const fichier = objet.contenu;
 
   let transaction;
   try {

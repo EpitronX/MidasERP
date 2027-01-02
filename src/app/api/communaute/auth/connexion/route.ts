@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
   const { email, motDePasse } = validation.donnees;
   const cle = `communaute:${request.headers.get("x-forwarded-for") ?? "local"}:${email}`;
 
-  if (estLimite(cle)) {
+  if (await estLimite(cle)) {
     return NextResponse.json(
       { error: "Trop de tentatives, réessayez plus tard." },
       { status: 429 },
@@ -41,14 +41,14 @@ export async function POST(request: NextRequest) {
   );
 
   if (!contributeur || !contributeur.actif || !motDePasseValide) {
-    enregistrerEchec(cle);
+    await enregistrerEchec(cle);
     return NextResponse.json(
       { error: "Identifiants invalides" },
       { status: 401 },
     );
   }
 
-  reinitialiser(cle);
+  await reinitialiser(cle);
 
   const jeton = creerJetonSessionCommunaute(contributeur.id, contributeur.role);
   const response = NextResponse.json({

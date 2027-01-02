@@ -1,0 +1,17 @@
+# Chargé automatiquement par `docker compose up` en local (jamais en
+# production : le script de provisionnement cible explicitement
+# docker-compose.yml + docker-compose.prod.yml, sans ce fichier). Ajoute
+# des commodités de développement, jamais nécessaires chez un client.
+services:
+  # Capture les e-mails sortants en local (pas d'envoi réel) : utile tant
+  # qu'aucun fournisseur SMTP n'est configuré en développement.
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+    restart: unless-stopped
+
+  # Console web MinIO, pour inspecter les seaux en développement.
+  minio:
+    ports:
+      - "9001:9001"

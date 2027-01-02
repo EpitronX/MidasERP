@@ -34,6 +34,14 @@ CLIENT_ID="${CLIENT_ID:-}"
 DEEPL_API_KEY="${DEEPL_API_KEY:-}"
 VITRINE_LANGUES_CIBLES="${VITRINE_LANGUES_CIBLES:-}"
 API_PUBLIQUE_CLE_PUBLIQUE="${API_PUBLIQUE_CLE_PUBLIQUE:-}"
+# Identifiants du MinIO dédié à ce client (conteneur interne, jamais exposé
+# au reverse-proxy) : générés si absents, comme DB_PASSWORD/SESSION_SECRET
+# devraient l'être par l'appelant. Un seul MinIO par client (même isolation
+# physique que sa base Postgres), pas mutualisé entre clients.
+S3_ACCESS_KEY_ID="${S3_ACCESS_KEY_ID:-midaserp-$SOUS_DOMAINE}"
+S3_SECRET_ACCESS_KEY="${S3_SECRET_ACCESS_KEY:-$(openssl rand -hex 24)}"
+S3_BUCKET_PUBLIC="${S3_BUCKET_PUBLIC:-midaserp-public}"
+S3_BUCKET_DOCUMENTS="${S3_BUCKET_DOCUMENTS:-midaserp-documents}"
 
 DEPOT_RACINE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -57,6 +65,10 @@ CLIENT_ID="$CLIENT_ID" \
 DEEPL_API_KEY="$DEEPL_API_KEY" \
 VITRINE_LANGUES_CIBLES="$VITRINE_LANGUES_CIBLES" \
 API_PUBLIQUE_CLE_PUBLIQUE="$API_PUBLIQUE_CLE_PUBLIQUE" \
+S3_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID" \
+S3_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY" \
+S3_BUCKET_PUBLIC="$S3_BUCKET_PUBLIC" \
+S3_BUCKET_DOCUMENTS="$S3_BUCKET_DOCUMENTS" \
   docker compose \
     -p "client-$SOUS_DOMAINE" \
     -f "$DEPOT_RACINE/docker-compose.yml" \
@@ -64,5 +76,8 @@ API_PUBLIQUE_CLE_PUBLIQUE="$API_PUBLIQUE_CLE_PUBLIQUE" \
     up -d --build
 
 echo "Client '$SOUS_DOMAINE' démarré : https://$SOUS_DOMAINE.$DOMAINE_RACINE"
+echo "Identifiants MinIO de ce client (à conserver, non réaffichés) :"
+echo "  S3_ACCESS_KEY_ID=$S3_ACCESS_KEY_ID"
+echo "  S3_SECRET_ACCESS_KEY=$S3_SECRET_ACCESS_KEY"
 echo "N'oubliez pas : pointer un enregistrement DNS $SOUS_DOMAINE.$DOMAINE_RACINE vers ce serveur,"
 echo "et créer son premier administrateur avec npm run db:creer-admin (voir README)."

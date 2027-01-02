@@ -25,6 +25,54 @@ services:
         condition: service_healthy
     restart: "no"
 
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:?S3_ACCESS_KEY_ID doit être défini (voir .env.example)}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:?S3_SECRET_ACCESS_KEY doit être défini (voir .env.example)}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # Crée les deux seaux (public, documents) au démarrage si absents : MinIO
+  # ne le fait pas tout seul. S'exécute une fois puis s'arrête (restart:
+  # "no"), réexécutable sans risque (mb --ignore-existing).
+  minio-init:
+    image: minio/mc:latest
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 $${S3_ACCESS_KEY_ID} $${S3_SECRET_ACCESS_KEY} &&
+      mc mb --ignore-existing local/$${S3_BUCKET_PUBLIC} &&
+      mc anonymous set download local/$${S3_BUCKET_PUBLIC} &&
+      mc mb --ignore-existing local/$${S3_BUCKET_DOCUMENTS}
+      "
+    environment:
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?S3_ACCESS_KEY_ID doit être défini (voir .env.example)}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?S3_SECRET_ACCESS_KEY doit être défini (voir .env.example)}
+      S3_BUCKET_PUBLIC: ${S3_BUCKET_PUBLIC:-midaserp-public}
+      S3_BUCKET_DOCUMENTS: ${S3_BUCKET_DOCUMENTS:-midaserp-documents}
+    depends_on:
+      minio:
+        condition: service_healthy
+    restart: "no"
+
   app:
     build: .
     ports:
@@ -32,15 +80,53 @@ services:
     environment:
       DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir .env.example)}@db:5432/midaserp
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET doit être défini (voir .env.example)}
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?S3_ACCESS_KEY_ID doit être défini (voir .env.example)}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?S3_SECRET_ACCESS_KEY doit être défini (voir .env.example)}
+      S3_BUCKET_PUBLIC: ${S3_BUCKET_PUBLIC:-midaserp-public}
+      S3_BUCKET_DOCUMENTS: ${S3_BUCKET_DOCUMENTS:-midaserp-documents}
     volumes:
-      # Fichiers uploadés (photos des pages publiques), persistés hors de
-      # l'image : survit à un redéploiement/rebuild du conteneur.
-      - uploads_data:/app/public/uploads
       # Binaires WASM des modules du store, déposés par l'administrateur
-      # après revue (hors de public/, jamais servis directement).
+      # après revue (hors de public/, jamais servis directement). Reste en
+      # volume local : propre à une instance, pas partagé entre répliques.
       - wasm_modules_data:/app/wasm-modules
     depends_on:
       migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+  # Traitements lourds (webhooks entrants coûteux, à terme PDF et e-mails en
+  # masse) : conteneur à part, scalable indépendamment de `app`.
+  worker:
+    build:
+      context: .
+      target: worker
+    environment:
+      DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir .env.example)}@db:5432/midaserp
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?S3_ACCESS_KEY_ID doit être défini (voir .env.example)}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?S3_SECRET_ACCESS_KEY doit être défini (voir .env.example)}
+      S3_BUCKET_PUBLIC: ${S3_BUCKET_PUBLIC:-midaserp-public}
+      S3_BUCKET_DOCUMENTS: ${S3_BUCKET_DOCUMENTS:-midaserp-documents}
+      UNIVERSIGN_API_KEY: ${UNIVERSIGN_API_KEY:-}
+      UNIVERSIGN_API_URL: ${UNIVERSIGN_API_URL:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      minio-init:
         condition: service_completed_successfully
     restart: unless-stopped
 
@@ -59,5 +145,6 @@ services:
 
 volumes:
   db_data:
-  uploads_data:
+  redis_data:
+  minio_data:
   wasm_modules_data:

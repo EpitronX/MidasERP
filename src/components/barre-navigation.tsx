@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import BadgeMentions from "@/components/badge-mentions";
 import BoutonDeconnexion from "@/components/bouton-deconnexion";
 import PaletteCommande, {
@@ -130,6 +131,28 @@ const SECTION_PARAMETRES_API = {
   table: "clesApi",
 };
 
+// Espace communautaire (registre central) : page d'accueil publique
+// (/communaute, src/app/communaute/page.tsx) sans garde de rôle ni vérification
+// MATRICE. Aucune table MATRICE ne couvre ce module (contributions_communaute /
+// contributions_communaute_signalements absentes de MATRICE). Gating nav :
+// affiché uniquement sur le registre central (!estConteneurClient), car la table
+// vit dans le schéma registre (src/db/schema.ts), pas dans les conteneurs clients.
+const SECTION_COMMUNAUTE = {
+  href: "/communaute",
+  libelle: "Communauté",
+};
+
+// Store de modules (registre central) : page d'accueil publique
+// (/store, src/app/store/page.tsx) sans garde de rôle. La table `modules` existe
+// dans MATRICE mais uniquement pour la modération admin (/modules, "Store
+// (modération)") ; le catalogue public /store n'a pas de garde de rôle/MATRICE.
+// Gating nav : affiché uniquement sur le registre central (!estConteneurClient),
+// car le catalogue repose sur le schéma registre (src/db/schema.ts).
+const SECTION_STORE = {
+  href: "/store",
+  libelle: "Store",
+};
+
 // Libre-service pour le rôle artiste : pas de droit table-wide (voir
 // MATRICE), mais un accès dédié en lecture à ses propres données.
 const SECTIONS_ARTISTE = [
@@ -138,8 +161,32 @@ const SECTIONS_ARTISTE = [
   { href: "/mes-documents", libelle: "Mes documents" },
 ];
 
-export default function BarreNavigation({ role }: { role: string }) {
+function estLienActif(pathname: string, href: string): boolean {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+async function obtenirCheminCourant(): Promise<string> {
+  try {
+    const entetes = await headers();
+    const brut =
+      entetes.get("x-pathname") ??
+      entetes.get("x-next-pathname") ??
+      entetes.get("x-invoke-path") ??
+      entetes.get("next-url") ??
+      entetes.get("x-url") ??
+      "";
+    if (!brut) return "";
+    if (brut.startsWith("/")) return brut.split("?")[0];
+    return new URL(brut).pathname;
+  } catch {
+    return "";
+  }
+}
+
+export default async function BarreNavigation({ role }: { role: string }) {
   const estConteneurClient = Boolean(process.env.CLIENT_ID);
+  const cheminCourant = await obtenirCheminCourant();
   // Scan QR des billets (contrôle d'entrée, accès mobile) : réservé à qui
   // peut déjà modifier les billets, même périmètre que MATRICE.
   const peutScannerBillets = estAutorise(role as Role, "billets", "ecriture");
@@ -158,8 +205,13 @@ export default function BarreNavigation({ role }: { role: string }) {
             SECTION_SAV(estConteneurClient),
             ...(estConteneurClient ? [SECTION_PARAMETRES_API] : []),
             ...(estConteneurClient ? [] : [SECTION_MODERATION_MODULES]),
+            // Registre central uniquement : communaute/store sont des pages
+            // publiques du registre (schema.ts) sans garde de rôle/MATRICE.
+            ...(!estConteneurClient ? [SECTION_COMMUNAUTE, SECTION_STORE] : []),
           ].filter((section) =>
-            estAutorise(role as Role, section.table, "lecture"),
+            "table" in section && typeof section.table === "string"
+              ? estAutorise(role as Role, section.table, "lecture")
+              : true,
           ),
           ...(peutVoirModulesActifs ? [SECTION_MODULES_ACTIFS] : []),
         ];
@@ -175,29 +227,61 @@ export default function BarreNavigation({ role }: { role: string }) {
   return (
     <>
       <nav className="barre-navigation" aria-label="Navigation principale">
-        <ul>
-          <li>
-            <Link href="/">MIDAS ERP</Link>
-          </li>
-          {sections.map((section) => (
-            <li key={section.href}>
-              <Link href={section.href}>{section.libelle}</Link>
-            </li>
-          ))}
-          {peutScannerBillets && (
+        <details className="barre-navigation__mobile">
+          <summary
+            className="barre-navigation__toggle"
+            aria-label="Ouvrir ou fermer le menu de navigation"
+          >
+            Menu
+          </summary>
+          <ul id="barre-navigation-menu" className="barre-navigation__menu">
             <li>
-              <Link href="/billets/scan">Scan billets</Link>
+              <Link
+                href="/"
+                aria-current={estLienActif(cheminCourant, "/") ? "page" : undefined}
+              >
+                MIDAS ERP
+              </Link>
             </li>
-          )}
-          <li>
-            <Link href="/notifications">
-              Notifications <BadgeMentions />
-            </Link>
-          </li>
-          <li className="barre-navigation__deconnexion">
-            <BoutonDeconnexion />
-          </li>
-        </ul>
+            {sections.map((section) => (
+              <li key={section.href}>
+                <Link
+                  href={section.href}
+                  aria-current={
+                    estLienActif(cheminCourant, section.href) ? "page" : undefined
+                  }
+                >
+                  {section.libelle}
+                </Link>
+              </li>
+            ))}
+            {peutScannerBillets && (
+              <li>
+                <Link
+                  href="/billets/scan"
+                  aria-current={
+                    estLienActif(cheminCourant, "/billets/scan") ? "page" : undefined
+                  }
+                >
+                  Scan billets
+                </Link>
+              </li>
+            )}
+            <li>
+              <Link
+                href="/notifications"
+                aria-current={
+                  estLienActif(cheminCourant, "/notifications") ? "page" : undefined
+                }
+              >
+                Notifications <BadgeMentions />
+              </Link>
+            </li>
+            <li className="barre-navigation__deconnexion">
+              <BoutonDeconnexion />
+            </li>
+          </ul>
+        </details>
       </nav>
       <PaletteCommande items={itemsPalette} />
     </>

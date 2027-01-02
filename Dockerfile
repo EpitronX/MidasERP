@@ -36,7 +36,8 @@ COPY package.json ./
 COPY drizzle.config.ts ./
 COPY drizzle ./drizzle
 COPY scripts/appliquer-migrations-autocommit.ts ./scripts/appliquer-migrations-autocommit.ts
-CMD ["tsx", "scripts/appliquer-migrations-autocommit.ts"]
+# tsx est installé via npm ci (devDependencies) dans le stage deps copié ci-dessus.
+CMD ["npx", "--no-install", "tsx", "scripts/appliquer-migrations-autocommit.ts"]
 
 FROM node:22-alpine AS cron
 WORKDIR /app
@@ -77,6 +78,8 @@ CMD ["crond", "-f", "-l", "2"]
 FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
 RUN addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nextjs
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public

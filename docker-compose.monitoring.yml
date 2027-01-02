@@ -144,6 +144,9 @@ services:
       - "3001:3000"
     volumes:
       - grafana_data:/var/lib/grafana
+      # 4 dashboards (app/db/traefik/unleash) montés au chemin lu par le provider.
+      - ./monitoring/grafana-provisioning/dashboards:/var/lib/grafana/dashboards:ro
+      # Dashboard racine (fichier hors du dossier dashboards) monté par-dessus (file mount prioritaire).
       - ./monitoring/grafana-dashboards.json:/var/lib/grafana/dashboards/midaserp-root.json:ro
       - ./monitoring/grafana-provisioning:/etc/grafana/provisioning:ro
     networks:

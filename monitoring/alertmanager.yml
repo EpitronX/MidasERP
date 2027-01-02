@@ -1,95 +1,42 @@
-# Configuration Alertmanager — MidasERP
+﻿# Configuration Alertmanager — MidasERP
 #
 # Fichier monté dans le conteneur alertmanager à /etc/alertmanager/alertmanager.yml
 # Rechargement à chaud : POST http://alertmanager:9093/-/reload
 # Validation : amtool check-config monitoring/alertmanager.yml
 #
-# Récepteurs : email, webhook (Slack, PagerDuty, etc.)
-# Règles d'inhibition : éviter les alertes en cascade
-# Routage : par sévérité (p1, p2, p3) avec groupement
+# IMPORTANT (démo / zéro secret) :
+# - Cette config est STATIQUE et VALIDE (aucun placeholder de variable).
+# - Alertmanager ne fait PAS d'expansion d'environnement native dans ce fichier.
+# - Les receivers sont volontairement "null" (aucune notification externe) pour la démo.
+# - Pour l'alerting réel (email/Slack/PagerDuty/webhook), générer une config au déploiement
+#   (ex. envsubst/template) avec des secrets injectés hors repo, puis recharger Alertmanager.
+#   Ne jamais committer de secrets.
 
 global:
   resolve_timeout: 5m
-  # Configuration SMTP pour les emails (à surcharger via variables d'env en prod)
-  smtp_smarthost: 'smtp.gmail.com:587'
-  smtp_from: 'alertmanager@midaserp.com'
-  smtp_auth_username: '${ALERTMANAGER_SMTP_USER:-}'
-  smtp_auth_password: '${ALERTMANAGER_SMTP_PASS:-}'
-  smtp_require_tls: true
 
 # Templates pour les notifications (optionnel)
 templates:
   - '/etc/alertmanager/templates/*.tmpl'
 
 # ------------------------------------------------------------------
-# Récepteurs (receivers)
+# Récepteurs (receivers) — null receivers (démo : pas d'envoi externe)
 # ------------------------------------------------------------------
 receivers:
-  # Récepteur par défaut : email + webhook générique
+  # Récepteur par défaut : aucune notification externe (démo).
   - name: 'default'
-    email_configs:
-      - to: '${ALERT_EMAIL_DEST:-oncall@midaserp.com}'
-        send_resolved: true
-        headers:
-          subject: '[MidasERP] {{ .GroupLabels.alertname }} - {{ .Status }}'
-    webhook_configs:
-      - url: '${ALERT_WEBHOOK_URL:-http://host.docker.internal:3000/api/alerts/webhook}'
-        send_resolved: true
-        http_config:
-          bearer_token: '${ALERT_WEBHOOK_TOKEN:-}'
 
-  # Récepteur P1 (critique) : email + Slack + PagerDuty + appel vocal (optionnel)
+  # P1 (critique) : à brancher sur email/Slack/PagerDuty en déploiement réel.
   - name: 'p1-critical'
-    email_configs:
-      - to: '${ALERT_EMAIL_P1:-oncall-p1@midaserp.com}'
-        send_resolved: true
-        headers:
-          subject: '[P1-CRITICAL] {{ .GroupLabels.alertname }} sur {{ .Labels.instance }}'
-    webhook_configs:
-      - url: '${SLACK_WEBHOOK_URL:-}'
-        send_resolved: true
-        http_config:
-          bearer_token: '${SLACK_BOT_TOKEN:-}'
-    # PagerDuty (optionnel)
-    pagerduty_configs:
-      - service_key: '${PAGERDUTY_SERVICE_KEY:-}'
-        severity: critical
-        description: '{{ .GroupLabels.alertname }} sur {{ .Labels.instance }}'
-        details:
-          alertname: '{{ .GroupLabels.alertname }}'
-          instance: '{{ .Labels.instance }}'
-          severity: '{{ .Labels.severity }}'
-          summary: '{{ .Annotations.summary }}'
-          description: '{{ .Annotations.description }}'
-          runbook_url: '{{ .Annotations.runbook_url }}'
 
-  # Récepteur P2 (majeur) : email + Slack
+  # P2 (majeur) : à brancher sur email/Slack en déploiement réel.
   - name: 'p2-warning'
-    email_configs:
-      - to: '${ALERT_EMAIL_P2:-oncall@midaserp.com}'
-        send_resolved: true
-        headers:
-          subject: '[P2-WARNING] {{ .GroupLabels.alertname }} sur {{ .Labels.instance }}'
-    webhook_configs:
-      - url: '${SLACK_WEBHOOK_URL:-}'
-        send_resolved: true
 
-  # Récepteur P3 (mineur) : email seulement (pas de wake-up)
+  # P3 (mineur) : à brancher sur email en déploiement réel.
   - name: 'p3-info'
-    email_configs:
-      - to: '${ALERT_EMAIL_P3:-ops@midaserp.com}'
-        send_resolved: true
-        headers:
-          subject: '[P3-INFO] {{ .GroupLabels.alertname }} sur {{ .Labels.instance }}'
 
-  # Récepteur pour les alertes de monitoring lui-même (prometheus, alertmanager down)
+  # Alertes infrastructure monitoring (prometheus/alertmanager/exporters down).
   - name: 'monitoring-infra'
-    email_configs:
-      - to: '${ALERT_EMAIL_INFRA:-infra@midaserp.com}'
-        send_resolved: true
-    webhook_configs:
-      - url: '${SLACK_WEBHOOK_URL:-}'
-        send_resolved: true
 
 # ------------------------------------------------------------------
 # Règles d'inhibition (inhibition_rules)
@@ -145,7 +92,7 @@ route:
   repeat_interval: 4h
   receiver: 'default'
   routes:
-    # Route P1 : critque, notification immédiate, répétition toutes les 30 min
+    # Route P1 : critique, notification immédiate, répétition toutes les 30 min
     - match:
         severity: 'p1'
       receiver: 'p1-critical'

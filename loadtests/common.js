@@ -96,11 +96,10 @@ export function requete(method, url, params = {}) {
   metriques.requetesTotal.add(1, tags);
   if (reponse.status >= 200 && reponse.status < 400) {
     metriques.requetesSucces.add(1, tags);
+    metriques.tauxErreur.add(0, tags);
   } else {
     metriques.requetesEchec.add(1, tags);
     metriques.tauxErreur.add(1, tags);
-  } else {
-    metriques.tauxErreur.add(0, tags);
   }
 
   // Vérification k6 (apparaît dans le summary)

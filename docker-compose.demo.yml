@@ -48,25 +48,28 @@ services:
       - "3000:3000"
     environment:
       DATABASE_URL: postgres://midaserp:demo_password@db:5432/midaserp
-      SESSION_SECRET: demo_session_secret_changez_moi_en_production
+      # Secret démo local (>=16 chars, sans tokens interdits par verifierEnvAuDemarrage).
+      # Override en déploiement réel : fournir un secret fort via .env / orchestrateur.
+      SESSION_SECRET: demo-4f7c2a9b8d1e6c3f5a7b9d2e4f6a8c1b3d5e7f9
       NODE_ENV: production
       # Mode démo : active les pages et comportements de démonstration
       DEMO_MODE: "true"
       NEXT_PUBLIC_DEMO: "true"
       # Sécurité : seed démo refusé en production sauf flag explicite (absent ici)
       DEMO_AUTORISER_PRODUCTION: "false"
-      # Placeholders pour secrets optionnels (dégradation silencieuse si absents)
-      BREVO_QUOTA_CLE_INTERNE: demo_placeholder
-      CLES_API_CLE_INTERNE: demo_placeholder
-      SAV_S2S_CLE_INTERNE: demo_placeholder
-      STRIPE_SECRET_KEY: demo_placeholder
-      STRIPE_WEBHOOK_SECRET: demo_placeholder
+      # Intégrations optionnelles : absentes = dégradation silencieuse (D13).
+      # Ne pas mettre de placeholders non vides (les modules les interprètent comme "configuré").
+      BREVO_QUOTA_CLE_INTERNE: ""
+      CLES_API_CLE_INTERNE: ""
+      SAV_S2S_CLE_INTERNE: ""
+      STRIPE_SECRET_KEY: ""
+      STRIPE_WEBHOOK_SECRET: ""
       STRIPE_RENOUVELLEMENT_MONTANT_CENTIMES: 500
       STRIPE_RENOUVELLEMENT_DEVISE: eur
-      API_PUBLIQUE_CLE_PRIVEE: demo_placeholder
-      API_PUBLIQUE_CLE_PUBLIQUE: demo_placeholder
-      WEBHOOKS_DISPATCH_SECRET: demo_placeholder
-      CONNECTEURS_PROSPECTION_CLE: demo_placeholder
+      API_PUBLIQUE_CLE_PRIVEE: ""
+      API_PUBLIQUE_CLE_PUBLIQUE: ""
+      WEBHOOKS_DISPATCH_SECRET: ""
+      CONNECTEURS_PROSPECTION_CLE: ""
       # Quotas palier Essentiel (démo)
       PLAFOND_CONTACTS_EMAIL: 150
       PLAFOND_PAGES_PUBLIQUES: 3
@@ -77,7 +80,7 @@ services:
       # Registre : non configuré en démo (repli non bloquant D13)
       REGISTRE_URL: ""
       CLIENT_ID: ""
-      REGISTRE_SECRET: demo_placeholder
+      REGISTRE_SECRET: ""
       VITRINE_PORTFOLIO_ACTIVE: "false"
       # Traduction vitrine (inactive sans clé DeepL)
       DEEPL_API_KEY: ""
@@ -168,7 +171,10 @@ services:
   seed-demo:
     build:
       context: .
-      target: deps
+      # target "cron" (et non "deps") : contient node_modules + package.json + tsconfig.json + src/,
+      # nécessaires aux seeds (tsx src/db/seed*.ts). "deps" n'a pas le source ; "builder" ferait un
+      # build Next inutile. Pas besoin de drizzle/scripts pour ces seeds.
+      target: cron
     command: >
       sh -c "
         npm run db:seed &&
@@ -197,9 +203,9 @@ services:
       DEMO_MODE: "true"
       DEEPL_API_KEY: ""
       VITRINE_LANGUES_CIBLES: en
-      CONNECTEURS_PROSPECTION_CLE: demo_placeholder
+      CONNECTEURS_PROSPECTION_CLE: ""
       INTERFACE_LANGUES_CIBLES: ""
-      WEBHOOKS_DISPATCH_SECRET: demo_placeholder
+      WEBHOOKS_DISPATCH_SECRET: ""
     depends_on:
       migrate:
         condition: service_completed_successfully

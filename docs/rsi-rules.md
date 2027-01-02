@@ -1,6 +1,6 @@
 # RSI Auto-Applied Rules
 
-Last updated: 2027-01-02T03:09:20.230Z
+Last updated: 2027-01-02T07:00:00.000Z
 
 - script: fixed ES module entry point (require.main -> import.meta.url)
 
@@ -93,5 +93,29 @@ Tout incident/rotation → `rsi-history` JSONL `{type:"model-incident", modele, 
 - AWS Bedrock gateway circuit breakers : https://docs.aws.amazon.com/bedrock/latest/userguide/gateway-reliability.html
 - LLM Ops guide failover : https://llmopsguide.com/articles/llm-failover
 - Free tiers 2026 : https://openrouter.ai/blog/tutorials/free-llm-apis-compared/ ; https://tracert.site/routes/llm-api-free-tiers ; https://www.su8.codes/blog/free-llm-api
+
+*Addendum gravé 2027-01-02 — périmètre docs uniquement, append-only (R18/R19/R23).*
+
+---
+
+## RSI-PERF — Axe PERFORMANCE permanent du protocole RSI (2027-01-02)
+
+**Statut** : règle permanente, non optionnelle (gravée suite critique opérateur 2027-01-02).
+
+### RSI-PERF-1 — Axe performance obligatoire dans toute passe RSI
+
+TOUTE passe RSI (audit, revalidation, pré-livraison, post-vague) INCLUT un axe performance. Deux régimes selon disponibilité de la stack :
+
+- **(a) Statique (stack indisponible)** : index DB vs filtres réels, requêtes sans `LIMIT`/pagination, N+1 potentiels, bundle/JS client, fonts, images, squelettes `loading.tsx`, cache headers.
+- **(b) Mesuré (stack montante)** : k6 (scénarios `loadtests/`, seuils p95), Lighthouse Core Web Vitals (LCP/INP/CLS) sur les pages clés, Sentry traces, `EXPLAIN ANALYZE` des requêtes majeures.
+
+**Clôture RSI** : aucune RSI ne se ferme sans constats performance. « Non mesuré — bloc stack X » = constat recevable et tracé ; **le silence ne l'est pas**.
+
+### Leçon (incident de gouvernance — 2027-01-02)
+
+- **Critique opérateur** : « à quoi sert tes RSI si t'audites pas la performance ??? » — reconnaissance totale.
+- **Incident** : axe performance repoussé en backlog par F3 au lieu d'être imposé comme axe RSI.
+- **Correction** : axe permanent gravé (présente règle) + audit PERF-1 (`docs/rsi-findings/perf1-optimisation-2027-01-02.md`, artefact PERF-1 ; non présent sur `origin/main` au moment de cet append — à citer dès push par agent PERF-1) + plan de mesure k6/Lighthouse.
+- **Principe** : « ce que l'opérateur doit réclamer pour qu'on l'audite = faille de gouvernance, à graver dans le protocole le jour même ».
 
 *Addendum gravé 2027-01-02 — périmètre docs uniquement, append-only (R18/R19/R23).*

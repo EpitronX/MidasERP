@@ -886,3 +886,27 @@ Aucune mention d'un enfant sans son lien cliquable.
 **Sources R19** : OpenAI https://developers.openai.com/blog/designing-failover-across-openai-model-providers.md ; LiteLLM https://docs.litellm.ai/docs/router/learn/reliability ; AWS Bedrock https://docs.aws.amazon.com/bedrock/latest/userguide/gateway-reliability.html ; llmopsguide https://llmopsguide.com/articles/llm-failover ; free tiers https://openrouter.ai/blog/tutorials/free-llm-apis-compared/ , https://tracert.site/routes/llm-api-free-tiers , https://www.su8.codes/blog/free-llm-api.
 
 *Preuve détaillée : `docs/rsi-findings/rsi12-model-timeout-2027-01-02.md`. Addendum append-only 2027-01-02.*
+
+---
+
+## Directive opérateur n°12 (2027-01-02) — Axe PERFORMANCE permanent du protocole RSI
+
+**Constat (critique opérateur 2027-01-02, reconnaissance COORD1)** : « à quoi sert tes RSI si t'audites pas la performance ??? ». La performance était absente des axes RSI6/10/12/13/14-triple. L'agent F3 a détecté le sujet puis l'a repoussé en backlog au lieu de l'imposer comme axe de clôture. C'est une faille de gouvernance (pas seulement un oubli documentaire) : ce que l'opérateur doit réclamer pour qu'on l'audite doit être gravé dans le protocole le jour même.
+
+**Règle (obligatoire, permanente, non optionnelle) :**
+
+| # | Règle | Prescription opérationnelle |
+|---|-------|-----------------------------|
+| P1 | Axe performance dans toute passe RSI | TOUTE passe RSI (audit, revalidation, pré-livraison, post-vague) INCLUT un axe performance. Aucune RSI ne se ferme sans constats performance. « Non mesuré — bloc stack X » = constat recevable et tracé ; **le silence ne l'est pas**. |
+| P2 | Régime (a) — statique (stack indisponible) | Index DB vs filtres réels ; requêtes sans `LIMIT`/pagination ; N+1 potentiels ; bundle/JS client ; fonts ; images ; squelettes `loading.tsx` ; cache headers. |
+| P3 | Régime (b) — mesuré (stack montante) | k6 (scénarios `loadtests/`, seuils p95) ; Lighthouse Core Web Vitals (LCP/INP/CLS) sur pages clés ; Sentry traces ; `EXPLAIN ANALYZE` des requêtes majeures. |
+| P4 | Traçabilité & livrables | Constats performance consignés dans le finding RSI de la passe (ou rapport dédié). Plan de mesure (k6/Lighthouse/Sentry) explicite quand le régime (b) est bloqué. |
+
+**Leçon consignée (2027-01-02)** :
+- Incident : axe performance repoussé en backlog par F3 au lieu d'être imposé.
+- Correction : axe permanent gravé (présente directive + `docs/rsi-rules.md` section « RSI-PERF ») + audit PERF-1 (`docs/rsi-findings/perf1-optimisation-2027-01-02.md` — artefact agent PERF-1, cité si présent sur origin/main ; non présent sur origin/main au moment de cet append) + plan de mesure k6/Lighthouse.
+- Principe : « ce que l'opérateur doit réclamer pour qu'on l'audite = faille de gouvernance, à graver dans le protocole le jour même ».
+
+**Liens** : R18 (validation 100 % — un axe manquant invalide la clôture), R19 (recherche en ligne), R20 (RSI en couches). Complète les axes RSI existants (RSI6/10/12/13/14-triple) sans les remplacer.
+
+*Addendum gravé 2027-01-02 — périmètre docs uniquement, append-only (R18/R19/R23).*

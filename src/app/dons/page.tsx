@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
@@ -6,6 +5,7 @@ import { db } from "@/db";
 import { contacts, dons } from "@/db/schema-metier";
 import { estAutorise, type Role } from "@/lib/autorisation";
 import { verifierJetonSession } from "@/lib/auth";
+import { Button, Panel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -36,31 +36,41 @@ export default async function DonsPage() {
 
   return (
     <main>
-      <h1>Dons</h1>
-      {peutEcrire && <Link href="/dons/nouveau">Nouveau don</Link>}
-      <table>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Donateur</th>
-            <th>Montant</th>
-          </tr>
-        </thead>
-        <tbody>
-          {liste.length === 0 && (
+      <Panel
+        cut
+        title="Dons"
+        actions={
+          peutEcrire ? (
+            <Button href="/dons/nouveau" variant="ghost" size="sm">
+              Nouveau don
+            </Button>
+          ) : undefined
+        }
+      >
+        <table>
+          <thead>
             <tr>
-              <td colSpan={3}>Aucun don pour le moment.</td>
+              <th>Date</th>
+              <th>Donateur</th>
+              <th>Montant</th>
             </tr>
-          )}
-          {liste.map((don) => (
-            <tr key={don.id}>
-              <td>{don.dateDon}</td>
-              <td>{don.donateurNom ?? "Anonyme"}</td>
-              <td>{don.montant} €</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {liste.length === 0 && (
+              <tr>
+                <td colSpan={3}>Aucun don pour le moment.</td>
+              </tr>
+            )}
+            {liste.map((don) => (
+              <tr key={don.id}>
+                <td>{don.dateDon}</td>
+                <td>{don.donateurNom ?? "Anonyme"}</td>
+                <td>{don.montant} €</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Panel>
     </main>
   );
 }

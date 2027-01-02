@@ -5,8 +5,27 @@ import { db } from "@/db";
 import { financements } from "@/db/schema-metier";
 import { estAutorise, type Role } from "@/lib/autorisation";
 import { verifierJetonSession } from "@/lib/auth";
+import { Button, Panel, StatusPill } from "@/components/ui";
+import type { StatutPillVariant } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
+
+function variantStatutFinancement(statut: string): StatutPillVariant {
+  const s = statut.trim().toLowerCase();
+  if (["obtenu", "accorde", "accordé", "accepte", "accepté", "validé", "valide", "verse", "versé"].includes(s)) {
+    return "ok";
+  }
+  if (["refuse", "refusé", "rejete", "rejeté", "abandonne", "abandonné"].includes(s)) {
+    return "bad";
+  }
+  if (["annule", "annulé"].includes(s)) {
+    return "annule";
+  }
+  if (["en_cours", "en cours", "instruction", "déposé", "depose"].includes(s)) {
+    return "warn";
+  }
+  return "attente";
+}
 
 export default async function FinancementsPage() {
   // Garde de rôle (défense en profondeur, même principe que /pilotage) :
@@ -29,37 +48,51 @@ export default async function FinancementsPage() {
 
   return (
     <main>
-      <h1>Financements</h1>
-      {peutEcrire && <Link href="/financements/nouveau">Nouveau financement</Link>}
-      <table>
-        <thead>
-          <tr>
-            <th>Organisme</th>
-            <th>Demandé</th>
-            <th>Obtenu</th>
-            <th>Statut</th>
-          </tr>
-        </thead>
-        <tbody>
-          {liste.length === 0 && (
+      <Panel
+        cut
+        title="Financements"
+        actions={
+          peutEcrire ? (
+            <Button href="/financements/nouveau" variant="ghost" size="sm">
+              Nouveau financement
+            </Button>
+          ) : undefined
+        }
+      >
+        <table>
+          <thead>
             <tr>
-              <td colSpan={4}>Aucun financement pour le moment.</td>
+              <th>Organisme</th>
+              <th>Demandé</th>
+              <th>Obtenu</th>
+              <th>Statut</th>
             </tr>
-          )}
-          {liste.map((financement) => (
-            <tr key={financement.id}>
-              <td>
-                <Link href={`/financements/${financement.id}`}>
-                  {financement.organisme}
-                </Link>
-              </td>
-              <td data-openreplay-obscured>{financement.montantDemande} €</td>
-              <td data-openreplay-obscured>{financement.montantObtenu} €</td>
-              <td>{financement.statut}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {liste.length === 0 && (
+              <tr>
+                <td colSpan={4}>Aucun financement pour le moment.</td>
+              </tr>
+            )}
+            {liste.map((financement) => (
+              <tr key={financement.id}>
+                <td>
+                  <Link href={`/financements/${financement.id}`}>
+                    {financement.organisme}
+                  </Link>
+                </td>
+                <td data-openreplay-obscured>{financement.montantDemande} €</td>
+                <td data-openreplay-obscured>{financement.montantObtenu} €</td>
+                <td>
+                  <StatusPill variant={variantStatutFinancement(financement.statut)}>
+                    {financement.statut}
+                  </StatusPill>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Panel>
     </main>
   );
 }

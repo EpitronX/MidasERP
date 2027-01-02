@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { adherents, contacts } from "@/db/schema-metier";
 import { estAutorise, type Role } from "@/lib/autorisation";
 import { verifierJetonSession } from "@/lib/auth";
+import { Button, Panel, StatusPill } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -36,35 +37,49 @@ export default async function AdherentsPage() {
 
   return (
     <main>
-      <h1>Adhérents</h1>
-      {peutEcrire && <Link href="/adherents/nouveau">Nouvel adhérent</Link>}
-      <table>
-        <thead>
-          <tr>
-            <th>Contact</th>
-            <th>Date d&apos;adhésion</th>
-            <th>Alerte</th>
-          </tr>
-        </thead>
-        <tbody>
-          {liste.length === 0 && (
+      <Panel
+        cut
+        title="Adhérents"
+        actions={
+          peutEcrire ? (
+            <Button href="/adherents/nouveau" variant="ghost" size="sm">
+              Nouvel adhérent
+            </Button>
+          ) : undefined
+        }
+      >
+        <table>
+          <thead>
             <tr>
-              <td colSpan={3}>Aucun adhérent pour le moment.</td>
+              <th>Contact</th>
+              <th>Date d&apos;adhésion</th>
+              <th>Alerte</th>
             </tr>
-          )}
-          {liste.map((adherent) => (
-            <tr key={adherent.id}>
-              <td>
-                <Link href={`/adherents/${adherent.id}`}>
-                  {adherent.contactNom ?? "Contact supprimé"}
-                </Link>
-              </td>
-              <td>{adherent.dateAdhesion}</td>
-              <td>{adherent.alerte ? "Oui" : "Non"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {liste.length === 0 && (
+              <tr>
+                <td colSpan={3}>Aucun adhérent pour le moment.</td>
+              </tr>
+            )}
+            {liste.map((adherent) => (
+              <tr key={adherent.id}>
+                <td>
+                  <Link href={`/adherents/${adherent.id}`}>
+                    {adherent.contactNom ?? "Contact supprimé"}
+                  </Link>
+                </td>
+                <td>{adherent.dateAdhesion}</td>
+                <td>
+                  <StatusPill variant={adherent.alerte ? "warn" : "ok"}>
+                    {adherent.alerte ? "Oui" : "Non"}
+                  </StatusPill>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Panel>
     </main>
   );
 }

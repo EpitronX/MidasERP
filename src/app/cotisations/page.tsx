@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { cotisations, adherents, contacts } from "@/db/schema-metier";
 import { estAutorise, type Role } from "@/lib/autorisation";
 import { verifierJetonSession } from "@/lib/auth";
+import { Button, Panel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -37,35 +38,45 @@ export default async function CotisationsPage() {
 
   return (
     <main>
-      <h1>Cotisations</h1>
-      {peutEcrire && <Link href="/cotisations/nouveau">Nouvelle cotisation</Link>}
-      <table>
-        <thead>
-          <tr>
-            <th>Adhérent</th>
-            <th>Année</th>
-            <th>Montant</th>
-          </tr>
-        </thead>
-        <tbody>
-          {liste.length === 0 && (
+      <Panel
+        cut
+        title="Cotisations"
+        actions={
+          peutEcrire ? (
+            <Button href="/cotisations/nouveau" variant="ghost" size="sm">
+              Nouvelle cotisation
+            </Button>
+          ) : undefined
+        }
+      >
+        <table>
+          <thead>
             <tr>
-              <td colSpan={3}>Aucune cotisation pour le moment.</td>
+              <th>Adhérent</th>
+              <th>Année</th>
+              <th>Montant</th>
             </tr>
-          )}
-          {liste.map((cotisation) => (
-            <tr key={cotisation.id}>
-              <td>
-                <Link href={`/cotisations/${cotisation.id}`}>
-                  {cotisation.contactNom ?? "Adhérent supprimé"}
-                </Link>
-              </td>
-              <td>{cotisation.annee}</td>
-              <td data-openreplay-obscured>{cotisation.montant} €</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {liste.length === 0 && (
+              <tr>
+                <td colSpan={3}>Aucune cotisation pour le moment.</td>
+              </tr>
+            )}
+            {liste.map((cotisation) => (
+              <tr key={cotisation.id}>
+                <td>
+                  <Link href={`/cotisations/${cotisation.id}`}>
+                    {cotisation.contactNom ?? "Adhérent supprimé"}
+                  </Link>
+                </td>
+                <td>{cotisation.annee}</td>
+                <td data-openreplay-obscured>{cotisation.montant} €</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Panel>
     </main>
   );
 }

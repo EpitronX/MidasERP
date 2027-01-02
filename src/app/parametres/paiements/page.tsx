@@ -1,15 +1,37 @@
 import { db } from "@/db";
 import { parametresDocuments, parametresPaiements } from "@/db/schema-metier";
+import { dechiffrer, dechiffrerIBAN } from "@/lib/chiffrement";
 import PaiementsForm from "./paiements-form";
 
 export const dynamic = "force-dynamic";
+
+type Masque = { configure: boolean; indice: string | null };
+
+// Les secrets et l'IBAN sont chiffrés au repos : on ne doit jamais en
+// réafficher la forme stockée telle quelle, seulement un indicateur
+// "configuré" dérivé du texte déchiffré (ou l'IBAN en clair pour l'affichage).
+async function masquer(chiffre: string | null): Promise<Masque> {
+  if (!chiffre) return { configure: false, indice: null };
+  try {
+    const clair = await dechiffrer(chiffre);
+    return { configure: true, indice: clair.slice(-4) };
+  } catch {
+    return { configure: true, indice: null };
+  }
+}
 
 export default async function PaiementsPage() {
   const [parametres] = await db.select().from(parametresPaiements).limit(1);
   const [documents] = await db.select().from(parametresDocuments).limit(1);
 
-  const masquer = (valeur: string | null) =>
-    valeur ? { configure: true, indice: valeur.slice(-4) } : { configure: false, indice: null };
+  let ibanCompteBancaire: string | null = null;
+  if (documents?.iban) {
+    try {
+      ibanCompteBancaire = await dechiffrerIBAN(documents.iban);
+    } catch {
+      ibanCompteBancaire = null;
+    }
+  }
 
   return (
     <section aria-labelledby="paiements-titre">
@@ -23,15 +45,15 @@ export default async function PaiementsPage() {
           parametres
             ? {
                 stripeClePublique: parametres.stripeClePublique,
-                stripeCleSecrete: masquer(parametres.stripeCleSecrete),
-                stripeWebhookSecret: masquer(parametres.stripeWebhookSecret),
+                stripeCleSecrete: await masquer(parametres.stripeCleSecrete),
+                stripeWebhookSecret: await masquer(parametres.stripeWebhookSecret),
                 helloassoClientId: parametres.helloassoClientId,
-                helloassoClientSecret: masquer(parametres.helloassoClientSecret),
+                helloassoClientSecret: await masquer(parametres.helloassoClientSecret),
                 helloassoOrganisationSlug: parametres.helloassoOrganisationSlug,
               }
             : null
         }
-        ibanCompteBancaire={documents?.iban ?? null}
+        ibanCompteBancaire={ibanCompteBancaire}
       />
     </section>
   );

@@ -3,14 +3,28 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { parametresDocuments } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
+import { chiffrerIBAN, dechiffrerIBAN } from "@/lib/chiffrement";
 import { parametresDocumentsSchema, validerCorps } from "@/lib/validation";
 
+// L'IBAN est chiffré au repos (AES-256-GCM, CHIFFREMENT_CLE) : déchiffré
+// uniquement ici, pour l'administrateur qui configure les documents émis.
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "parametresDocuments", "lecture");
   if (refus) return refus;
 
   const [ligne] = await db.select().from(parametresDocuments).limit(1);
-  return NextResponse.json(ligne ?? null);
+  if (!ligne) return NextResponse.json(null);
+
+  let iban: string | null = null;
+  if (ligne.iban) {
+    try {
+      iban = await dechiffrerIBAN(ligne.iban);
+    } catch {
+      iban = null;
+    }
+  }
+
+  return NextResponse.json({ ...ligne, iban });
 }
 
 export async function PUT(request: NextRequest) {
@@ -51,10 +65,20 @@ export async function PUT(request: NextRequest) {
     }
   }
 
+  let ibanChiffre: string | null;
+  try {
+    ibanChiffre = d.iban ? await chiffrerIBAN(d.iban) : null;
+  } catch (erreur) {
+    return NextResponse.json(
+      { error: erreur instanceof Error ? erreur.message : "IBAN invalide." },
+      { status: 400 },
+    );
+  }
+
   const valeurs = {
     logoUrl: d.logoUrl || null,
     couleurAccent: d.couleurAccent || null,
-    iban: d.iban || null,
+    iban: ibanChiffre,
     mentionsLegales: d.mentionsLegales || null,
     prefixeFacture: d.prefixeFacture ?? existante?.prefixeFacture ?? "FAC",
     compteurFactureAnnee: d.compteurFactureAnnee ?? existante?.compteurFactureAnnee ?? null,
@@ -77,5 +101,5 @@ export async function PUT(request: NextRequest) {
         .returning()
     : await db.insert(parametresDocuments).values(valeurs).returning();
 
-  return NextResponse.json(sauvegardee);
+  return NextResponse.json({ ...sauvegardee, iban: d.iban || null });
 }

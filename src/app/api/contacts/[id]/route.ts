@@ -1,11 +1,14 @@
-import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
+import { type NextRequest, NextResponse } from "next/server";
 import { contacts } from "@/db/schema-metier";
-import { verifierDroit } from "@/lib/autorisation";
-import { contactSchema, validerCorps } from "@/lib/validation";
 import { supprimerParId } from "@/lib/api";
+import { obtenirSession, verifierDroit } from "@/lib/autorisation";
 import { enregistrerConsentementEmail } from "@/lib/consentement-email";
+import {
+  modifierAvecAudit,
+  reponseConflitVersion,
+} from "@/lib/ecriture-auditee";
+import { clauseResponsable } from "@/lib/rls";
+import { champVersion, contactSchema, validerCorps } from "@/lib/validation";
 
 export async function PATCH(
   request: NextRequest,
@@ -16,29 +19,54 @@ export async function PATCH(
 
   const { id } = await params;
 
-  const validation = validerCorps(contactSchema, await request.json());
+  let corps: unknown;
+  try {
+    corps = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Corps JSON invalide" }, { status: 400 });
+  }
+
+  const validation = validerCorps(contactSchema.extend(champVersion), corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
-  const [mis_a_jour] = await db
-    .update(contacts)
-    .set({
-      nom: validation.donnees.nom,
-      email: validation.donnees.email || null,
-      telephone: validation.donnees.telephone ?? null,
-      accepteEmails: validation.donnees.accepteEmails,
-    })
-    .where(eq(contacts.id, id))
-    .returning();
+  const session = obtenirSession(request);
+  const d = validation.donnees;
 
-  if (!mis_a_jour) {
+  const resultat = await modifierAvecAudit(
+    request,
+    contacts,
+    "contacts",
+    id,
+    d.version,
+    {
+      nom: d.nom,
+      email: d.email || null,
+      telephone: d.telephone ?? null,
+      siret: d.siret || null,
+      adresse: d.adresse ?? null,
+      tvaIntracommunautaire: d.tvaIntracommunautaire || null,
+      ...(d.accepteEmails !== undefined
+        ? { accepteEmails: d.accepteEmails }
+        : {}),
+      responsableId: d.responsableId,
+    },
+    clauseResponsable(session, contacts.responsableId),
+  );
+
+  if (resultat.statut === "introuvable") {
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });
   }
+  if (resultat.statut === "conflit") {
+    return reponseConflitVersion(resultat.actuel);
+  }
 
-  await enregistrerConsentementEmail(mis_a_jour.id, mis_a_jour.accepteEmails);
+  if (d.accepteEmails !== undefined) {
+    await enregistrerConsentementEmail(id, d.accepteEmails);
+  }
 
-  return NextResponse.json(mis_a_jour);
+  return NextResponse.json(resultat.donnee);
 }
 
 export async function DELETE(

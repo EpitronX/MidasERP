@@ -1,0 +1,684 @@
+# OpenReplay auto-hébergé (v2.0.0, dépôt officiel openreplay/openreplay,
+# scripts/docker-compose/docker-compose.yaml), adapté pour router via le
+# Traefik partagé du VPS (../docker-compose.yml, réseau externe
+# midaserp_web) plutôt que par le Caddy embarqué dans la stack d'origine.
+#
+# Changements par rapport au fichier officiel :
+#   - service `caddy` supprimé (TLS déjà géré par Traefik) ;
+#   - `nginx-openreplay` rejoint aussi midaserp_web, avec des labels Traefik
+#     (domaine : ${REPLAY_SOUS_DOMAINE}.${DOMAINE_RACINE}) ;
+#   - port hôte 9001 (console MinIO) retiré : pas d'exposition publique,
+#     utiliser un tunnel SSH (`ssh -L 9001:localhost:9001 ...`) en cas de
+#     dépannage ;
+#   - `otel-collector-openreplay` et `otlp-openreplay` passés derrière le
+#     profil `otel` (désactivés par défaut) : leurs fichiers d'environnement
+#     (docker-envs/otel-collector.env, docker-envs/otlp.env) sont absents du
+#     dépôt officiel v2.0.0 au moment de cette intégration (lacune amont,
+#     signalée dans infra/openreplay/README.md) ; le replay de session, la
+#     détection rage/dead click et les alertes ne dépendent pas de ces deux
+#     services, uniquement de l'ingestion OpenTelemetry additionnelle.
+#
+# Tout le reste (images, versions, variables ${COMMON_...}) est identique à
+# l'upstream, pour rester réexécutable et facile à mettre à jour (changer
+# common.env, puis `docker compose pull && docker compose up -d`).
+#
+# vim: ft=yaml
+services:
+
+  postgresql:
+    image: ghcr.io/openreplay/postgres:${POSTGRES_VERSION}
+    container_name: openreplay-postgres
+    volumes:
+      - pgdata:/bitnami/postgresql
+    networks:
+      openreplay-net:
+        aliases:
+          - postgresql.db.svc.cluster.local
+    environment:
+      POSTGRESQL_PASSWORD: "${COMMON_PG_PASSWORD}"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:${CLICKHOUSE_VERSION}
+    container_name: openreplay-clickhouse
+    volumes:
+      - clickhouse:/var/lib/clickhouse
+    networks:
+      openreplay-net:
+        aliases:
+          - clickhouse-openreplay-clickhouse.db.svc.cluster.local
+    environment:
+      CLICKHOUSE_USER: "default"
+      CLICKHOUSE_PASSWORD: "${COMMON_CH_PASSWORD}"
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --query 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: ghcr.io/openreplay/valkey:${REDIS_VERSION}
+    container_name: openreplay-redis
+    volumes:
+      - redisdata:/data
+    networks:
+      openreplay-net:
+        aliases:
+          - redis-master.db.svc.cluster.local
+    environment:
+      ALLOW_EMPTY_PASSWORD: "yes"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  minio:
+    image: docker.io/rustfs/rustfs:${MINIO_VERSION}
+    container_name: openreplay-minio
+    volumes:
+      - miniodata:/data
+    networks:
+      openreplay-net:
+        aliases:
+          - minio.db.svc.cluster.local
+    environment:
+      RUSTFS_ACCESS_KEY: ${COMMON_S3_KEY}
+      RUSTFS_SECRET_KEY: ${COMMON_S3_SECRET}
+      RUSTFS_ADDRESS: "0.0.0.0:9000"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CONSOLE_ADDRESS: "0.0.0.0:9001"
+      RUSTFS_VOLUMES: "/data"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -so /dev/null http://localhost:9000/ || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  fs-permission:
+    image: debian:stable-slim
+    container_name: openreplay-fs-permission
+    profiles:
+      - "migration"
+    volumes:
+      - shared-volume:/mnt/efs
+      - miniodata:/mnt/minio
+      - pgdata:/mnt/postgres
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        chown -R 1001:1001 /mnt/{efs,postgres}
+        chown -R 10001:10001 /mnt/minio
+    restart: on-failure
+
+  minio-migration:
+    image: ghcr.io/openreplay/minio:2025
+    container_name: openreplay-minio-migration
+    profiles:
+      - "migration"
+    depends_on:
+      minio:
+        condition: service_healthy
+      fs-permission:
+        condition: service_completed_successfully
+    networks:
+      - openreplay-net
+    volumes:
+      - ./migration-files/minio.sh:/tmp/minio.sh
+    environment:
+      MINIO_HOST: http://minio.db.svc.cluster.local:9000
+      MINIO_ACCESS_KEY: ${COMMON_S3_KEY}
+      MINIO_SECRET_KEY: ${COMMON_S3_SECRET}
+    user: root
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+          until bash -c 'echo > /dev/tcp/minio/9000' 2>/dev/null; do
+              echo "Waiting for Minio server to be ready..."
+              sleep 1
+          done
+          bash /tmp/minio.sh init || exit 100
+
+  db-migration:
+    image: ghcr.io/openreplay/postgres:${POSTGRES_VERSION}
+    container_name: openreplay-db-migration
+    profiles:
+      - "migration"
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      minio-migration:
+        condition: service_completed_successfully
+    networks:
+      - openreplay-net
+    volumes:
+      - ./migration-files/init_pg_schema.sql:/tmp/init_schema.sql
+    environment:
+      PGHOST: postgresql
+      PGPORT: 5432
+      PGDATABASE: postgres
+      PGUSER: postgres
+      PGPASSWORD: ${COMMON_PG_PASSWORD}
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+          until psql -c '\q'; do
+          echo "PostgreSQL is unavailable - sleeping"
+          sleep 1
+          done
+          echo "PostgreSQL is up - executing command"
+          psql -v ON_ERROR_STOP=1 -f /tmp/init_schema.sql
+
+  clickhouse-migration:
+    image: clickhouse/clickhouse-server:${CLICKHOUSE_VERSION}
+    container_name: openreplay-clickhouse-migration
+    profiles:
+      - "migration"
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+      minio-migration:
+        condition: service_completed_successfully
+    networks:
+      - openreplay-net
+    volumes:
+      - ./migration-files/init_ch_schema.sql:/tmp/init_schema.sql
+    environment:
+      CH_HOST: "clickhouse-openreplay-clickhouse.db.svc.cluster.local"
+      CH_PORT: "9000"
+      CH_PORT_HTTP: "8123"
+      CH_USERNAME: "default"
+      CH_PASSWORD: "${COMMON_CH_PASSWORD}"
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+          until nc -z -v -w30 clickhouse-openreplay-clickhouse.db.svc.cluster.local 9000; do
+              echo "Waiting for Minio server to be ready..."
+              sleep 1
+          done
+
+          echo "clickhouse is up - executing command"
+          clickhouse-client -h clickhouse-openreplay-clickhouse.db.svc.cluster.local --user default --port 9000 --multiquery < /tmp/init_schema.sql || true
+
+  frontend-openreplay:
+    image: public.ecr.aws/p1t3u8a3/frontend:${FRONTEND_VERSION}
+    domainname: app.svc.cluster.local
+    container_name: openreplay-frontend
+    networks:
+      openreplay-net:
+        aliases:
+          - frontend-openreplay
+          - frontend-openreplay.app.svc.cluster.local
+    volumes:
+      - shared-volume:/mnt/efs
+    env_file:
+      - docker-envs/frontend.env
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment: {}
+    restart: unless-stopped
+
+  api-openreplay:
+    image: public.ecr.aws/p1t3u8a3/api:${API_VERSION}
+    domainname: app.svc.cluster.local
+    container_name: openreplay-api
+    networks:
+      openreplay-net:
+        aliases:
+          - api-openreplay
+          - api-openreplay.app.svc.cluster.local
+    volumes:
+      - shared-volume:/mnt/efs
+    env_file:
+      - docker-envs/api.env
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment: {}
+    restart: unless-stopped
+
+  # Désactivés par défaut (profil "otel") : docker-envs/otel-collector.env et
+  # docker-envs/otlp.env sont absents du dépôt officiel v2.0.0 (lacune
+  # amont). Ni le replay, ni les rage/dead clicks, ni les alertes n'en
+  # dépendent. Voir README.md pour les activer une fois ces fichiers
+  # reconstitués depuis la chart Helm officielle.
+  otel-collector-openreplay:
+    image: public.ecr.aws/p1t3u8a3/otel-collector:${OTEL_COLLECTOR_VERSION}
+    domainname: app.svc.cluster.local
+    container_name: openreplay-otel-collector
+    profiles:
+      - "otel"
+    networks:
+      openreplay-net:
+        aliases:
+          - otel-collector-openreplay
+          - otel-collector-openreplay.app.svc.cluster.local
+    volumes:
+      - shared-volume:/mnt/efs
+    env_file:
+      - docker-envs/otel-collector.env
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment: {}
+    restart: unless-stopped
+
+  otlp-openreplay:
+    image: public.ecr.aws/p1t3u8a3/otlp:${OTLP_VERSION}
+    domainname: app.svc.cluster.local
+    container_name: openreplay-otlp
+    profiles:
+      - "otel"
+    networks:
+      openreplay-net:
+        aliases:
+          - otlp-openreplay
+          - otlp-openreplay.app.svc.cluster.local
+    volumes:
+      - shared-volume:/mnt/efs
+    env_file:
+      - docker-envs/otlp.env
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment: {}
+    restart: unless-stopped
+
+  sink-openreplay:
+    image: public.ecr.aws/p1t3u8a3/sink:${SINK_VERSION}
+    domainname: app.svc.cluster.local
+    container_name: openreplay-sink
+    networks:
+      openreplay-net:
+        aliases:
+          - sink-openreplay
+          - sink-openreplay.app.svc.cluster.local
+    volumes:
+      - shared-volume:/mnt/efs
+    env_file:
+      - docker-envs/sink.env
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment: {}
+    restart: unless-stopped
+
+  sourcemapreader-openreplay:
+    image: public.ecr.aws/p1t3u8a3/sourcemapreader:${SOURCEMAPREADER_VERSION}
+    domainname: app.svc.cluster.local
+    container_name: openreplay-sourcemapreader
+    networks:
+      openreplay-net:
+        aliases:
+          - sourcemapreader-openreplay
+          - sourcemapreader-openreplay.app.svc.cluster.local
+    volumes:
+      - shared-volume:/mnt/efs
+    env_file:
+      - docker-envs/sourcemapreader.env
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment: {}
+    restart: unless-stopped
+
+  spot-openreplay:
+    image: public.ecr.aws/p1t3u8a3/spot:${SPOT_VERSION}
+    domainname: app.svc.cluster.local
+    container_name: openreplay-spot
+    networks:
+      openreplay-net:
+        aliases:
+          - spot-openreplay
+          - spot-openreplay.app.svc.cluster.local
+    volumes:
+      - shared-volume:/mnt/efs
+    env_file:
+      - docker-envs/spot.env
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment: {}
+    restart: unless-stopped
+
+  storage-openreplay:
+    image: public.ecr.aws/p1t3u8a3/storage:${STORAGE_VERSION}
+    domainname: app.svc.cluster.local
+    container_name: openreplay-storage
+    networks:
+      openreplay-net:
+        aliases:
+          - storage-openreplay
+          - storage-openreplay.app.svc.cluster.local
+    volumes:
+      - shared-volume:/mnt/efs
+    env_file:
+      - docker-envs/storage.env
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment: {}
+    restart: unless-stopped
+
+  tasks-openreplay:
+    image: public.ecr.aws/p1t3u8a3/tasks:${TASKS_VERSION}
+    domainname: app.svc.cluster.local
+    container_name: openreplay-tasks
+    networks:
+      openreplay-net:
+        aliases:
+          - tasks-openreplay
+          - tasks-openreplay.app.svc.cluster.local
+    volumes:
+      - shared-volume:/mnt/efs
+    env_file:
+      - docker-envs/tasks.env
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment: {}
+    restart: unless-stopped
+
+  assets-openreplay:
+    image: public.ecr.aws/p1t3u8a3/assets:${ASSETS_VERSION}
+    domainname: app.svc.cluster.local
+    container_name: openreplay-assets
+    networks:
+      openreplay-net:
+        aliases:
+          - assets-openreplay
+          - assets-openreplay.app.svc.cluster.local
+    volumes:
+      - shared-volume:/mnt/efs
+    env_file:
+      - docker-envs/assets.env
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment: {}
+    restart: unless-stopped
+
+  assist-openreplay:
+    image: public.ecr.aws/p1t3u8a3/assist:${ASSIST_VERSION}
+    domainname: app.svc.cluster.local
+    container_name: openreplay-assist
+    networks:
+      openreplay-net:
+        aliases:
+          - assist-openreplay
+          - assist-openreplay.app.svc.cluster.local
+    volumes:
+      - shared-volume:/mnt/efs
+    env_file:
+      - docker-envs/assist.env
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment: {}
+    restart: unless-stopped
+
+  canvases-openreplay:
+    image: public.ecr.aws/p1t3u8a3/canvases:${CANVASES_VERSION}
+    domainname: app.svc.cluster.local
+    container_name: openreplay-canvases
+    networks:
+      openreplay-net:
+        aliases:
+          - canvases-openreplay
+          - canvases-openreplay.app.svc.cluster.local
+    volumes:
+      - shared-volume:/mnt/efs
+    env_file:
+      - docker-envs/canvases.env
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment: {}
+    restart: unless-stopped
+
+  chalice-openreplay:
+    image: public.ecr.aws/p1t3u8a3/chalice:${CHALICE_VERSION}
+    domainname: app.svc.cluster.local
+    container_name: openreplay-chalice
+    networks:
+      openreplay-net:
+        aliases:
+          - chalice-openreplay
+          - chalice-openreplay.app.svc.cluster.local
+    volumes:
+      - shared-volume:/mnt/efs
+    env_file:
+      - docker-envs/chalice.env
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment: {}
+    restart: unless-stopped
+
+  db-openreplay:
+    image: public.ecr.aws/p1t3u8a3/db:${DB_VERSION}
+    domainname: app.svc.cluster.local
+    container_name: openreplay-db
+    networks:
+      openreplay-net:
+        aliases:
+          - db-openreplay
+          - db-openreplay.app.svc.cluster.local
+    volumes:
+      - shared-volume:/mnt/efs
+    env_file:
+      - docker-envs/db.env
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment: {}
+    restart: unless-stopped
+
+  ender-openreplay:
+    image: public.ecr.aws/p1t3u8a3/ender:${ENDER_VERSION}
+    domainname: app.svc.cluster.local
+    container_name: openreplay-ender
+    networks:
+      openreplay-net:
+        aliases:
+          - ender-openreplay
+          - ender-openreplay.app.svc.cluster.local
+    volumes:
+      - shared-volume:/mnt/efs
+    env_file:
+      - docker-envs/ender.env
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment: {}
+    restart: unless-stopped
+
+  http-openreplay:
+    image: public.ecr.aws/p1t3u8a3/http:${HTTP_VERSION}
+    domainname: app.svc.cluster.local
+    container_name: openreplay-http
+    networks:
+      openreplay-net:
+        aliases:
+          - http-openreplay
+          - http-openreplay.app.svc.cluster.local
+    volumes:
+      - shared-volume:/mnt/efs
+    env_file:
+      - docker-envs/http.env
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment: {}
+    restart: unless-stopped
+
+  images-openreplay:
+    image: public.ecr.aws/p1t3u8a3/images:${IMAGES_VERSION}
+    domainname: app.svc.cluster.local
+    container_name: openreplay-images
+    networks:
+      openreplay-net:
+        aliases:
+          - images-openreplay
+          - images-openreplay.app.svc.cluster.local
+    volumes:
+      - shared-volume:/mnt/efs
+    env_file:
+      - docker-envs/images.env
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment: {}
+    restart: unless-stopped
+
+  # Point d'entrée unique (frontend + API + ingestion), routé par le Traefik
+  # partagé du VPS. C'est le seul service OpenReplay joignable depuis
+  # l'extérieur du réseau openreplay-net.
+  nginx-openreplay:
+    image: nginx:latest
+    container_name: openreplay-nginx
+    networks:
+      - openreplay-net
+      - web
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=midaserp_web"
+      - "traefik.http.routers.openreplay.rule=Host(`${COMMON_DOMAIN_NAME}`)"
+      - "traefik.http.routers.openreplay.entrypoints=websecure"
+      - "traefik.http.routers.openreplay.tls.certresolver=midaserp"
+      - "traefik.http.services.openreplay.loadbalancer.server.port=80"
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  clickhouse:
+  redisdata:
+  miniodata:
+  shared-volume:
+
+networks:
+  openreplay-net:
+  # Réseau Traefik partagé, créé une fois par ../docker-compose.yml (voir
+  # ../README.md). OpenReplay ne crée jamais ce réseau lui-même : le
+  # provisionner avant ce compose, comme pour un conteneur client.
+  web:
+    name: midaserp_web
+    external: true

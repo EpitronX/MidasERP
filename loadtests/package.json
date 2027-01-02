@@ -1,0 +1,29 @@
+{
+  "name": "midaserp-loadtests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scripts de test de charge k6 pour MidasERP",
+  "type": "module",
+  "scripts": {
+    "k6:vitrine": "k6 run vitrine.js",
+    "k6:api": "k6 run api-publique.js",
+    "k6:login": "k6 run login.js",
+    "k6:all": "npm run k6:vitrine && npm run k6:api && npm run k6:login",
+    "k6:vitrine:ci": "k6 run --out json=vitrine-results.json vitrine.js",
+    "k6:api:ci": "k6 run --out json=api-results.json api-publique.js",
+    "k6:login:ci": "k6 run --out json=login-results.json login.js",
+    "k6:all:ci": "npm run k6:vitrine:ci && npm run k6:api:ci && npm run k6:login:ci"
+  },
+  "devDependencies": {},
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "keywords": [
+    "k6",
+    "load-testing",
+    "midaserp",
+    "performance"
+  ],
+  "author": "MidasERP Team",
+  "license": "MIT"
+}

@@ -3,31 +3,49 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
-import type { organisationProfil } from "@/db/schema-metier";
-import type { ResultatRechercheEntreprise } from "@/lib/recherche-entreprises";
+import type { parametresEntite } from "@/db/schema-metier";
+import type { CandidatEntreprise } from "@/lib/recherche-entreprises";
 
-type Profil = InferSelectModel<typeof organisationProfil>;
+type Entite = InferSelectModel<typeof parametresEntite>;
+type ProfilOrganisation = "auto_entrepreneur" | "association" | "pme";
 
-const LIBELLES_PROFIL = {
+const LIBELLES_PROFIL: Record<ProfilOrganisation, string> = {
   auto_entrepreneur: "Auto-entrepreneur",
   association: "Association",
   pme: "PME",
-} as const;
+};
 
-export default function StructureForm({ profil }: { profil: Profil | null }) {
+export default function StructureForm({
+  entite,
+  profilOrganisation,
+  tauxReserveUrssaf,
+  tauxReserveTva,
+}: {
+  entite: Entite | null;
+  profilOrganisation: string;
+  tauxReserveUrssaf: string | null;
+  tauxReserveTva: string | null;
+}) {
   const router = useRouter();
-  const [typeProfil, setTypeProfil] = useState<keyof typeof LIBELLES_PROFIL>(
-    profil?.profil ?? "association",
+  const [profil, setProfil] = useState<ProfilOrganisation>(
+    (["auto_entrepreneur", "association", "pme"] as const).includes(
+      profilOrganisation as ProfilOrganisation,
+    )
+      ? (profilOrganisation as ProfilOrganisation)
+      : "association",
   );
-  const [raisonSociale, setRaisonSociale] = useState(profil?.raisonSociale ?? "");
-  const [siret, setSiret] = useState(profil?.siret ?? "");
-  const [siren, setSiren] = useState(profil?.siren ?? "");
-  const [rna, setRna] = useState(profil?.rna ?? "");
-  const [adresse, setAdresse] = useState(profil?.adresse ?? "");
-  const [tva, setTva] = useState(profil?.tvaIntracommunautaire ?? "");
+  const [nom, setNom] = useState(entite?.nom ?? "");
+  const [formeJuridique, setFormeJuridique] = useState(entite?.formeJuridique ?? "");
+  const [siret, setSiret] = useState(entite?.siret ?? "");
+  const [rna, setRna] = useState(entite?.rna ?? "");
+  const [adresseLigne1, setAdresseLigne1] = useState(entite?.adresseLigne1 ?? "");
+  const [codePostal, setCodePostal] = useState(entite?.codePostal ?? "");
+  const [ville, setVille] = useState(entite?.ville ?? "");
+  const [tva, setTva] = useState(entite?.tvaIntracommunautaire ?? "");
+  const [email, setEmail] = useState(entite?.email ?? "");
 
   const [recherche, setRecherche] = useState("");
-  const [resultats, setResultats] = useState<ResultatRechercheEntreprise[]>([]);
+  const [resultats, setResultats] = useState<CandidatEntreprise[]>([]);
   const [rechercheEnCours, setRechercheEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -39,28 +57,27 @@ export default function StructureForm({ profil }: { profil: Profil | null }) {
     setErreur(null);
     try {
       const reponse = await fetch(
-        `/api/organisation-profil/recherche?q=${encodeURIComponent(recherche)}`,
+        `/api/recherche-entreprises?q=${encodeURIComponent(recherche)}`,
       );
       const corps = await reponse.json();
       if (!reponse.ok) {
         setErreur(corps?.error ?? "Recherche impossible pour le moment.");
         return;
       }
-      setResultats(corps.resultats ?? []);
+      setResultats(corps ?? []);
     } finally {
       setRechercheEnCours(false);
     }
   }
 
-  function appliquerResultat(resultat: ResultatRechercheEntreprise) {
-    setRaisonSociale(resultat.nomComplet);
-    setSiret(resultat.siret ?? "");
-    setSiren(resultat.siren);
-    setRna(resultat.rna ?? "");
-    setAdresse(resultat.adresse ?? "");
-    setTva(resultat.tva ?? "");
-    if (resultat.estAssociation) setTypeProfil("association");
-    else if (resultat.estEntrepreneurIndividuel) setTypeProfil("auto_entrepreneur");
+  function appliquerResultat(candidat: CandidatEntreprise) {
+    setNom(candidat.nom);
+    setSiret(candidat.siret ?? "");
+    setAdresseLigne1(candidat.adresse ?? "");
+    setTva(candidat.tvaIntracommunautaire ?? "");
+    setRna(candidat.rna ?? "");
+    if (candidat.estAssociation) setProfil("association");
+    else if (candidat.estEntrepreneurIndividuel) setProfil("auto_entrepreneur");
     setResultats([]);
     setRecherche("");
   }
@@ -70,22 +87,40 @@ export default function StructureForm({ profil }: { profil: Profil | null }) {
     setErreur(null);
     setMessage(null);
 
-    const response = await fetch("/api/organisation-profil", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        profil: typeProfil,
-        raisonSociale,
-        siret,
-        siren,
-        rna,
-        adresse,
-        tvaIntracommunautaire: tva,
+    const [reponseEntite, reponseProfil] = await Promise.all([
+      fetch("/api/configuration-initiale/entite", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nom,
+          formeJuridique,
+          siret,
+          rna,
+          adresseLigne1,
+          codePostal,
+          ville,
+          tvaIntracommunautaire: tva,
+          email,
+        }),
       }),
-    });
+      fetch("/api/parametres-financiers", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          profilOrganisation: profil,
+          // Champs non affichés dans cet onglet : on renvoie les valeurs
+          // déjà enregistrées pour ne pas les écraser (voir l'onglet
+          // Fiscalité & comptabilité pour les modifier).
+          tauxReserveUrssaf: tauxReserveUrssaf ? Number(tauxReserveUrssaf) : null,
+          tauxReserveTva: tauxReserveTva ? Number(tauxReserveTva) : null,
+        }),
+      }),
+    ]);
 
-    if (!response.ok) {
-      const corps = await response.json().catch(() => null);
+    if (!reponseEntite.ok || !reponseProfil.ok) {
+      const corps = await (reponseEntite.ok ? reponseProfil : reponseEntite)
+        .json()
+        .catch(() => null);
       setErreur(corps?.error ?? "Impossible d'enregistrer les modifications.");
       return;
     }
@@ -112,12 +147,12 @@ export default function StructureForm({ profil }: { profil: Profil | null }) {
 
       {resultats.length > 0 && (
         <ul className="parametres__resultats-recherche">
-          {resultats.map((resultat) => (
-            <li key={resultat.siren}>
-              <button type="button" onClick={() => appliquerResultat(resultat)}>
-                <strong>{resultat.nomComplet}</strong>
+          {resultats.map((candidat) => (
+            <li key={candidat.siren}>
+              <button type="button" onClick={() => appliquerResultat(candidat)}>
+                <strong>{candidat.nom}</strong>
                 <br />
-                {resultat.adresse ?? "Adresse inconnue"} — SIRET {resultat.siret ?? "n/c"}
+                {candidat.adresse ?? "Adresse inconnue"} — SIRET {candidat.siret ?? "n/c"}
               </button>
             </li>
           ))}
@@ -127,55 +162,57 @@ export default function StructureForm({ profil }: { profil: Profil | null }) {
       <form onSubmit={soumettre}>
         <fieldset>
           <legend>Profil juridique</legend>
-          {(Object.keys(LIBELLES_PROFIL) as Array<keyof typeof LIBELLES_PROFIL>).map(
-            (valeur) => (
-              <label key={valeur}>
-                <input
-                  type="radio"
-                  name="profil"
-                  value={valeur}
-                  checked={typeProfil === valeur}
-                  onChange={() => setTypeProfil(valeur)}
-                />
-                {LIBELLES_PROFIL[valeur]}
-              </label>
-            ),
-          )}
+          {(Object.keys(LIBELLES_PROFIL) as ProfilOrganisation[]).map((valeur) => (
+            <label key={valeur}>
+              <input
+                type="radio"
+                name="profil"
+                value={valeur}
+                checked={profil === valeur}
+                onChange={() => setProfil(valeur)}
+              />
+              {LIBELLES_PROFIL[valeur]}
+            </label>
+          ))}
         </fieldset>
 
         <label>
-          Raison sociale
-          <input value={raisonSociale} onChange={(e) => setRaisonSociale(e.target.value)} />
+          Nom / raison sociale
+          <input value={nom} onChange={(e) => setNom(e.target.value)} required />
+        </label>
+        <label>
+          Forme juridique
+          <input value={formeJuridique} onChange={(e) => setFormeJuridique(e.target.value)} />
         </label>
         <label>
           SIRET
-          <input
-            value={siret}
-            onChange={(e) => setSiret(e.target.value)}
-            maxLength={14}
-          />
+          <input value={siret} onChange={(e) => setSiret(e.target.value)} maxLength={14} />
         </label>
-        <label>
-          SIREN
-          <input
-            value={siren}
-            onChange={(e) => setSiren(e.target.value)}
-            maxLength={9}
-          />
-        </label>
-        {typeProfil === "association" && (
+        {profil === "association" && (
           <label>
             Numéro RNA
             <input value={rna} onChange={(e) => setRna(e.target.value)} />
           </label>
         )}
         <label>
-          Adresse du siège
-          <input value={adresse} onChange={(e) => setAdresse(e.target.value)} />
+          Adresse
+          <input value={adresseLigne1} onChange={(e) => setAdresseLigne1(e.target.value)} />
+        </label>
+        <label>
+          Code postal
+          <input value={codePostal} onChange={(e) => setCodePostal(e.target.value)} />
+        </label>
+        <label>
+          Ville
+          <input value={ville} onChange={(e) => setVille(e.target.value)} />
         </label>
         <label>
           Numéro de TVA intracommunautaire
           <input value={tva} onChange={(e) => setTva(e.target.value)} />
+        </label>
+        <label>
+          E-mail de contact
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
 
         {erreur && <p role="alert">{erreur}</p>}

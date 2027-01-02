@@ -1,0 +1,6 @@
+id: lock-required
+name: "Exige un verrou avant modification du bus"
+condition: 'action === "write" && hasLock !== true'
+effect: require_approval
+priority: 80
+require: true

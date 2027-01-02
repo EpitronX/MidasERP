@@ -7,20 +7,54 @@ import { creerJetonSession, verifierJetonSession } from "@/lib/auth";
 // du registre central (voir schema.ts, contributeursCommunaute).
 const COOKIE_SESSION_COMMUNAUTE = "session_communaute";
 
-export type RoleCommunaute = "contributeur" | "moderateur";
+export const ROLES_COMMUNAUTE = ["contributeur", "moderateur"] as const;
+
+export type RoleCommunaute = (typeof ROLES_COMMUNAUTE)[number];
+
+const ROLES_COMMUNAUTE_SET: ReadonlySet<string> = new Set<string>(
+  ROLES_COMMUNAUTE,
+);
+
+function estRoleCommunaute(role: string): role is RoleCommunaute {
+  return ROLES_COMMUNAUTE_SET.has(role);
+}
+
+export type SessionCommunaute = {
+  contributeurId: string;
+  role: RoleCommunaute;
+};
 
 export function creerJetonSessionCommunaute(
   contributeurId: string,
   role: RoleCommunaute,
 ): string {
+  // Garde runtime (fail-closed) : TypeScript est effacé à l'exécution.
+  if (!estRoleCommunaute(role)) {
+    throw new Error("Rôle communauté invalide");
+  }
   return creerJetonSession(contributeurId, role);
 }
 
-export function obtenirSessionCommunaute(request: NextRequest) {
-  const jeton = request.cookies.get(COOKIE_SESSION_COMMUNAUTE)?.value;
-  const session = jeton ? verifierJetonSession(jeton) : null;
+/**
+ * Vérifie un jeton de session communauté : signature HMAC-SHA256, durée 12 h
+ * et payload fail-closed (délégués à `verifierJetonSession`), puis contrôle
+ * que le rôle appartient bien à l'espace communauté (contributeur/moderateur).
+ */
+export function verifierJetonSessionCommunaute(
+  jeton: string,
+): SessionCommunaute | null {
+  const session = verifierJetonSession(jeton);
   if (!session) return null;
-  return { contributeurId: session.userId, role: session.role as RoleCommunaute };
+  if (!estRoleCommunaute(session.role)) return null;
+  return { contributeurId: session.userId, role: session.role };
+}
+
+export function obtenirSessionCommunaute(
+  request: NextRequest,
+): SessionCommunaute | null {
+  const jeton = request.cookies.get(COOKIE_SESSION_COMMUNAUTE)?.value;
+  if (!jeton) return null;
+  return verifierJetonSessionCommunaute(jeton);
 }
 
 export function definirCookieSessionCommunaute(

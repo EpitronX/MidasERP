@@ -1,12 +1,10 @@
-import path from "path";
-import { readFile } from "fs/promises";
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { documents } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
 import { demandeSignatureSchema, validerCorps } from "@/lib/validation";
-import { DOSSIER_DOCUMENTS } from "@/lib/documents-stockage";
+import { lireDocument } from "@/lib/documents-stockage";
 import { gedActive } from "@/lib/ged-activation";
 import { creerDemandeSignature, universignConfigure } from "@/lib/universign";
 
@@ -65,7 +63,35 @@ export async function POST(
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
 
-  const fichier = await readFile(path.join(DOSSIER_DOCUMENTS, document.cheminFichier));
+  let fichier: Buffer;
+  try {
+    fichier = await lireDocument(document.cheminFichier);
+  } catch {
+    return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+  }
+
+  // Réservation atomique: un seul appel concurrent peut passer brouillon -> envoye_signature.
+  const [reserve] = await db
+    .update(documents)
+    .set({ statutSignature: "envoye_signature", misAJourLe: new Date() })
+    .where(
+      and(
+        eq(documents.id, id),
+        sql`${documents.statutSignature} = 'brouillon'`,
+        sql`${documents.retireLe} IS NULL`,
+      ),
+    )
+    .returning();
+
+  if (!reserve) {
+    return NextResponse.json(
+      {
+        error:
+          "Ce document a déjà été envoyé en signature ou n'est plus préparé pour la signature électronique.",
+      },
+      { status: 409 },
+    );
+  }
 
   let transaction;
   try {
@@ -75,21 +101,29 @@ export async function POST(
       signataires: validation.donnees.signataires,
     });
   } catch (erreur) {
+    // Rollback si le prestataire refuse: permettre une nouvelle tentative.
+    await db
+      .update(documents)
+      .set({ statutSignature: "brouillon", misAJourLe: new Date() })
+      .where(eq(documents.id, id));
     return NextResponse.json(
-      { error: erreur instanceof Error ? erreur.message : "Échec de la demande de signature" },
+      {
+        error:
+          erreur instanceof Error ? erreur.message : "Échec de la demande de signature",
+      },
       { status: 502 },
     );
   }
 
   const [misAJour] = await db
     .update(documents)
-    .set({
-      statutSignature: "envoye_signature",
-      signaturePrestataireId: transaction.id,
-      misAJourLe: new Date(),
-    })
+    .set({ signaturePrestataireId: transaction.id, misAJourLe: new Date() })
     .where(eq(documents.id, id))
     .returning();
+
+  if (!misAJour) {
+    return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+  }
 
   return NextResponse.json(misAJour);
 }

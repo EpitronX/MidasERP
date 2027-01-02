@@ -1,5 +1,5 @@
 {
-  "id": "befdc149-f873-401f-bc77-4b7a5bf8068b",
+  "id": "482406ba-7354-4347-9ca1-c8134c36d377",
   "prevId": "0aa3406e-3693-4338-82c4-b6fbb2dce77c",
   "version": "7",
   "dialect": "postgresql",
@@ -2459,6 +2459,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "page": {
+          "name": "page",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "horodatage": {
           "name": "horodatage",
           "type": "timestamp",
@@ -3270,122 +3276,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.organisation_profil": {
-      "name": "organisation_profil",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "profil": {
-          "name": "profil",
-          "type": "profil_juridique",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "raison_sociale": {
-          "name": "raison_sociale",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "siret": {
-          "name": "siret",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "siren": {
-          "name": "siren",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "rna": {
-          "name": "rna",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "adresse": {
-          "name": "adresse",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tva_intracommunautaire": {
-          "name": "tva_intracommunautaire",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "franchise_tva": {
-          "name": "franchise_tva",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "taux_urssaf": {
-          "name": "taux_urssaf",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "eligibilite_cerfa": {
-          "name": "eligibilite_cerfa",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "exercice_debut": {
-          "name": "exercice_debut",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "exercice_fin": {
-          "name": "exercice_fin",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tva_multi_taux": {
-          "name": "tva_multi_taux",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "tva_exigibilite_encaissement": {
-          "name": "tva_exigibilite_encaissement",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.pages_publiques": {
       "name": "pages_publiques",
       "schema": "",
@@ -3620,174 +3510,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.parametres_documents": {
-      "name": "parametres_documents",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "logo_url": {
-          "name": "logo_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "couleur_accent": {
-          "name": "couleur_accent",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "iban": {
-          "name": "iban",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "mentions_legales": {
-          "name": "mentions_legales",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "prefixe_facture": {
-          "name": "prefixe_facture",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'FAC'"
-        },
-        "compteur_facture_annee": {
-          "name": "compteur_facture_annee",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "compteur_facture_valeur": {
-          "name": "compteur_facture_valeur",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "compteur_facture_verrouille": {
-          "name": "compteur_facture_verrouille",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "prefixe_cerfa": {
-          "name": "prefixe_cerfa",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'CERFA'"
-        },
-        "compteur_cerfa_annee": {
-          "name": "compteur_cerfa_annee",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "compteur_cerfa_valeur": {
-          "name": "compteur_cerfa_valeur",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "compteur_cerfa_verrouille": {
-          "name": "compteur_cerfa_verrouille",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.parametres_paiements": {
-      "name": "parametres_paiements",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "stripe_cle_publique": {
-          "name": "stripe_cle_publique",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "stripe_cle_secrete": {
-          "name": "stripe_cle_secrete",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "stripe_webhook_secret": {
-          "name": "stripe_webhook_secret",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "helloasso_client_id": {
-          "name": "helloasso_client_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "helloasso_client_secret": {
-          "name": "helloasso_client_secret",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "helloasso_organisation_slug": {
-          "name": "helloasso_organisation_slug",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.preferences_notifications": {
       "name": "preferences_notifications",
       "schema": "",
@@ -3811,14 +3533,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
-        },
-        "mode_livraison": {
-          "name": "mode_livraison",
-          "type": "mode_livraison_notification",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'temps_reel'"
         }
       },
       "indexes": {},
@@ -4538,23 +4252,6 @@
         "association",
         "pme",
         "tiers_lieu"
-      ]
-    },
-    "public.mode_livraison_notification": {
-      "name": "mode_livraison_notification",
-      "schema": "public",
-      "values": [
-        "temps_reel",
-        "digest_quotidien"
-      ]
-    },
-    "public.profil_juridique": {
-      "name": "profil_juridique",
-      "schema": "public",
-      "values": [
-        "auto_entrepreneur",
-        "association",
-        "pme"
       ]
     },
     "public.questionnaire_statut": {

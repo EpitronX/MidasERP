@@ -95,7 +95,3 @@ export const MODELES: Modele[] = [
     ],
   },
 ];
-
-export function trouverModele(cle: string): Modele | undefined {
-  return MODELES.find((modele) => modele.cle === cle);
-}

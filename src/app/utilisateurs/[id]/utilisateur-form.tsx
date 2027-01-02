@@ -21,8 +21,12 @@ type Utilisateur = {
 
 export default function UtilisateurForm({
   utilisateur,
+  peutSupprimer = true,
 }: {
   utilisateur: Utilisateur;
+  /** Droit `utilisateurs/suppression` évalué côté serveur (page [id]) ;
+   *  défaut `true` pour tout appelant sans droit. */
+  peutSupprimer?: boolean;
 }) {
   const router = useRouter();
   const [nom, setNom] = useState(utilisateur.nom);
@@ -119,6 +123,7 @@ export default function UtilisateurForm({
       <BoutonSuppression
         url={`/api/utilisateurs/${utilisateur.id}`}
         redirectionApres="/utilisateurs"
+        afficher={peutSupprimer}
       />
     </form>
   );

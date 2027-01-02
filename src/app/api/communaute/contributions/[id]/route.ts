@@ -6,6 +6,8 @@ import { obtenirSessionCommunaute } from "@/lib/communaute-auth";
 import {
   contributionCommunauteSchema,
   decisionModerationCommunauteSchema,
+  idSchema,
+  lireCorps,
   validerCorps,
 } from "@/lib/validation";
 
@@ -25,6 +27,10 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const identification = idSchema.safeParse(id);
+  if (!identification.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
   const contribution = await obtenirContribution(id);
   if (!contribution) {
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });
@@ -61,6 +67,10 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const identification = idSchema.safeParse(id);
+  if (!identification.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
   const session = obtenirSessionCommunaute(request);
   if (!session) {
     return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
@@ -71,9 +81,16 @@ export async function PATCH(
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });
   }
 
-  const corps = await request.json();
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+  const corps = lecture.corps;
 
-  if (session.role === "moderateur" && typeof corps.statut === "string") {
+  if (
+    session.role === "moderateur" &&
+    typeof (corps as { statut?: unknown } | null)?.statut === "string"
+  ) {
     const validation = validerCorps(decisionModerationCommunauteSchema, corps);
     if (!validation.succes) {
       return NextResponse.json({ error: validation.erreur }, { status: 400 });
@@ -134,6 +151,10 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const identification = idSchema.safeParse(id);
+  if (!identification.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
   const session = obtenirSessionCommunaute(request);
   if (!session) {
     return NextResponse.json({ error: "Non authentifié" }, { status: 401 });

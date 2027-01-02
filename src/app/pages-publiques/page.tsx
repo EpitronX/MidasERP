@@ -1,13 +1,31 @@
 import Link from "next/link";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { desc } from "drizzle-orm";
-import { headers } from "next/headers";
 import { db } from "@/db";
 import { pagesPubliques } from "@/db/schema-metier";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
 import { estExpiree } from "@/lib/expiration-pages";
 
 export const dynamic = "force-dynamic";
 
 export default async function PagesPubliquesPage() {
+  // Garde de rôle (défense en profondeur) : les pages publiques pilotent le
+  // contenu affiché sans connexion sur /vitrine et /widget. Placée AVANT
+  // toute requête.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+
+  if (
+    !session ||
+    !estAutorise(session.role as Role, "pagesPubliques", "lecture")
+  ) {
+    redirect("/");
+  }
+
   const liste = await db
     .select()
     .from(pagesPubliques)

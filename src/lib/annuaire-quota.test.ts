@@ -22,4 +22,38 @@ describe("evaluerPlafondAnnuaire", () => {
   it("refuse au-delà du plafond", () => {
     expect(evaluerPlafondAnnuaire(150, 151).autorise).toBe(false);
   });
+
+  it("refuse si le plafond est NaN", () => {
+    const decision = evaluerPlafondAnnuaire(Number.NaN, 0);
+    expect(decision.autorise).toBe(false);
+    if (!decision.autorise) {
+      expect(decision.raison).toBe("quota_invalide");
+    }
+  });
+
+  it("refuse si le plafond est Infinity ou -Infinity", () => {
+    expect(evaluerPlafondAnnuaire(Number.POSITIVE_INFINITY, 0).autorise).toBe(
+      false,
+    );
+    expect(evaluerPlafondAnnuaire(Number.NEGATIVE_INFINITY, 0).autorise).toBe(
+      false,
+    );
+  });
+
+  it("refuse si le plafond n'est pas numérique", () => {
+    const decision = evaluerPlafondAnnuaire("150" as unknown as number, 0);
+    expect(decision.autorise).toBe(false);
+    if (!decision.autorise) {
+      expect(decision.raison).toBe("quota_invalide");
+      expect(decision.message).toContain("invalide");
+    }
+  });
+
+  it("refuse si le nombre actuel est non fini même sous le plafond", () => {
+    expect(evaluerPlafondAnnuaire(150, Number.NaN).autorise).toBe(false);
+    expect(evaluerPlafondAnnuaire(150, Number.POSITIVE_INFINITY).autorise).toBe(
+      false,
+    );
+    expect(evaluerPlafondAnnuaire(null, Number.NaN).autorise).toBe(true);
+  });
 });

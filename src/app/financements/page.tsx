@@ -1,10 +1,28 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { financements } from "@/db/schema-metier";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function FinancementsPage() {
+  // Garde de rôle (défense en profondeur, même principe que /pilotage) :
+  // la MATRICE est deny-by-default. Placée AVANT toute requête DB.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+
+  if (
+    !session ||
+    !estAutorise(session.role as Role, "financements", "lecture")
+  ) {
+    redirect("/");
+  }
+
   const liste = await db.select().from(financements);
 
   return (
@@ -28,8 +46,8 @@ export default async function FinancementsPage() {
                   {financement.organisme}
                 </Link>
               </td>
-              <td>{financement.montantDemande} €</td>
-              <td>{financement.montantObtenu} €</td>
+              <td data-openreplay-obscured>{financement.montantDemande} €</td>
+              <td data-openreplay-obscured>{financement.montantObtenu} €</td>
               <td>{financement.statut}</td>
             </tr>
           ))}

@@ -12,9 +12,12 @@ type Contact = Pick<InferSelectModel<typeof contacts>, "id" | "nom">;
 export default function EchangeForm({
   echange,
   contactsDisponibles,
+  peutSupprimer = true,
 }: {
   echange?: Echange;
   contactsDisponibles: Contact[];
+  /** Droit `echanges:suppression` du session (défaut `true` : page `nouveau`). */
+  peutSupprimer?: boolean;
 }) {
   const router = useRouter();
   const [contactId, setContactId] = useState(echange?.contactId ?? "");
@@ -36,6 +39,11 @@ export default function EchangeForm({
         contactId: contactId || null,
         canal: canal || null,
         resume: resume || null,
+        // PATCH : champVersion (validation.ts) exige le numéro de version lu,
+        // pour le verrouillage optimiste — absent → 400 systématique.
+        // Le POST (`echangeSchema` seul) n'exige pas `version` : on ne l'ajoute
+        // que si un échange existant est en édition.
+        ...(echange ? { version: echange.version } : {}),
       }),
     });
 
@@ -73,6 +81,7 @@ export default function EchangeForm({
       <button type="submit">Enregistrer</button>
       {echange && (
         <BoutonSuppression
+          afficher={peutSupprimer}
           url={`/api/echanges/${echange.id}`}
           redirectionApres="/echanges"
         />

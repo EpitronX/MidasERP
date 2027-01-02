@@ -3,20 +3,22 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
-import type { organisationProfil } from "@/db/schema-metier";
+import type { parametresFinanciers } from "@/db/schema-metier";
 
-type Profil = InferSelectModel<typeof organisationProfil>;
+type Financiers = InferSelectModel<typeof parametresFinanciers>;
 
-export default function FiscaliteForm({ profil }: { profil: Profil }) {
+export default function FiscaliteForm({ financiers }: { financiers: Financiers }) {
   const router = useRouter();
-  const [franchiseTva, setFranchiseTva] = useState(profil.franchiseTva);
-  const [tauxUrssaf, setTauxUrssaf] = useState(profil.tauxUrssaf ?? "");
-  const [eligibiliteCerfa, setEligibiliteCerfa] = useState(profil.eligibiliteCerfa);
-  const [exerciceDebut, setExerciceDebut] = useState(profil.exerciceDebut ?? "");
-  const [exerciceFin, setExerciceFin] = useState(profil.exerciceFin ?? "");
-  const [tvaMultiTaux, setTvaMultiTaux] = useState(profil.tvaMultiTaux);
+  const [franchiseTva, setFranchiseTva] = useState(financiers.franchiseTva);
+  const [tauxReserveUrssaf, setTauxReserveUrssaf] = useState(
+    financiers.tauxReserveUrssaf ? String(Number(financiers.tauxReserveUrssaf) * 100) : "",
+  );
+  const [eligibiliteCerfa, setEligibiliteCerfa] = useState(financiers.eligibiliteCerfa);
+  const [exerciceDebut, setExerciceDebut] = useState(financiers.exerciceDebut ?? "");
+  const [exerciceFin, setExerciceFin] = useState(financiers.exerciceFin ?? "");
+  const [tvaMultiTaux, setTvaMultiTaux] = useState(financiers.tvaMultiTaux);
   const [tvaEncaissement, setTvaEncaissement] = useState(
-    profil.tvaExigibiliteEncaissement,
+    financiers.tvaExigibiliteEncaissement,
   );
   const [erreur, setErreur] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -26,19 +28,16 @@ export default function FiscaliteForm({ profil }: { profil: Profil }) {
     setErreur(null);
     setMessage(null);
 
-    const response = await fetch("/api/organisation-profil", {
+    const response = await fetch("/api/parametres-financiers", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        profil: profil.profil,
-        raisonSociale: profil.raisonSociale,
-        siret: profil.siret,
-        siren: profil.siren,
-        rna: profil.rna,
-        adresse: profil.adresse,
-        tvaIntracommunautaire: profil.tvaIntracommunautaire,
+        // Champ non affiché dans cet onglet : on renvoie la valeur déjà
+        // enregistrée (voir l'onglet Structure & identité pour la changer).
+        profilOrganisation: financiers.profilOrganisation,
+        tauxReserveUrssaf: tauxReserveUrssaf ? Number(tauxReserveUrssaf) / 100 : null,
+        tauxReserveTva: financiers.tauxReserveTva ? Number(financiers.tauxReserveTva) : null,
         franchiseTva,
-        tauxUrssaf: tauxUrssaf === "" ? null : tauxUrssaf,
         eligibiliteCerfa,
         exerciceDebut,
         exerciceFin,
@@ -59,7 +58,7 @@ export default function FiscaliteForm({ profil }: { profil: Profil }) {
 
   return (
     <form onSubmit={soumettre}>
-      {profil.profil === "auto_entrepreneur" && (
+      {financiers.profilOrganisation === "auto_entrepreneur" && (
         <fieldset>
           <legend>Auto-entrepreneur</legend>
           <label>
@@ -72,24 +71,25 @@ export default function FiscaliteForm({ profil }: { profil: Profil }) {
             automatique sur les factures, pas de TVA collectée.
           </label>
           <label>
-            Taux de cotisations URSSAF applicable (%)
+            Taux de cotisations URSSAF à réserver (%)
             <input
               type="number"
               step="0.01"
               min="0"
               max="100"
-              value={tauxUrssaf}
-              onChange={(e) => setTauxUrssaf(e.target.value)}
+              value={tauxReserveUrssaf}
+              onChange={(e) => setTauxReserveUrssaf(e.target.value)}
             />
           </label>
           <p>
-            Le suivi du plafond d&apos;encaissement annuel reste calculé
-            automatiquement à partir du livre des recettes existant.
+            Ce taux alimente aussi la jauge de réserve du{" "}
+            <a href="/pilotage">prévisionnel de trésorerie</a>. Le suivi du
+            plafond d&apos;encaissement annuel reste calculé automatiquement.
           </p>
         </fieldset>
       )}
 
-      {profil.profil === "association" && (
+      {financiers.profilOrganisation === "association" && (
         <fieldset>
           <legend>Association</legend>
           <label>
@@ -108,7 +108,7 @@ export default function FiscaliteForm({ profil }: { profil: Profil }) {
         </fieldset>
       )}
 
-      {profil.profil === "pme" && (
+      {financiers.profilOrganisation === "pme" && (
         <fieldset>
           <legend>PME</legend>
           <label>
@@ -134,7 +134,8 @@ export default function FiscaliteForm({ profil }: { profil: Profil }) {
               onChange={(e) => setTvaMultiTaux(e.target.checked)}
             />
             Facturer à plusieurs taux de TVA (20 %, 10 %, 5,5 %, 2,1 %),
-            dont le taux réduit spectacle vivant.
+            dont le taux réduit spectacle vivant. Se configure ligne par
+            ligne dans Facturation &gt; Taux de TVA.
           </label>
           <label>
             <input
@@ -146,6 +147,15 @@ export default function FiscaliteForm({ profil }: { profil: Profil }) {
           </label>
         </fieldset>
       )}
+
+      {financiers.profilOrganisation !== "auto_entrepreneur" &&
+        financiers.profilOrganisation !== "association" &&
+        financiers.profilOrganisation !== "pme" && (
+          <p>
+            Profil « {financiers.profilOrganisation} » : configuration
+            fiscale dédiée non couverte par cet écran.
+          </p>
+        )}
 
       {erreur && <p role="alert">{erreur}</p>}
       {message && <p role="status">{message}</p>}

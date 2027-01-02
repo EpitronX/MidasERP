@@ -1,52 +1,28 @@
-"use client";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
+import ArtisteForm from "./artiste-form";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+export const dynamic = "force-dynamic";
 
-export default function NouvelArtistePage() {
-  const router = useRouter();
-  const [nom, setNom] = useState("");
-  const [email, setEmail] = useState("");
-  const [erreur, setErreur] = useState<string | null>(null);
+export default async function NouvelArtistePage() {
+  // Garde de rôle (défense en profondeur, même principe que /documents) :
+  // création d'un artiste = droit `ecriture` sur `artistes`. Placée
+  // AVANT toute requête : le formulaire n'est jamais rendu sans droit.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
 
-  async function soumettre(event: React.FormEvent) {
-    event.preventDefault();
-    setErreur(null);
-
-    const response = await fetch("/api/artistes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nom, email }),
-    });
-
-    if (!response.ok) {
-      setErreur("Impossible de créer l'artiste.");
-      return;
-    }
-
-    router.push("/artistes");
-    router.refresh();
+  if (!session || !estAutorise(session.role as Role, "artistes", "ecriture")) {
+    redirect("/");
   }
 
   return (
     <main>
       <h1>Nouvel artiste</h1>
-      <form onSubmit={soumettre}>
-        <label>
-          Nom
-          <input value={nom} onChange={(e) => setNom(e.target.value)} required />
-        </label>
-        <label>
-          Email
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
-        {erreur && <p role="alert">{erreur}</p>}
-        <button type="submit">Créer</button>
-      </form>
+      <ArtisteForm />
     </main>
   );
 }

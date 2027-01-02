@@ -1,0 +1,76 @@
+{
+  "$schema": "https://opencode.ai",
+  "default_agent": "coordinator",
+  "permission": {
+    "webfetch": "allow",
+    "bash": "allow",
+    "edit": "allow",
+    "shell": "allow"
+  },
+  "provider": {
+    "ollama": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Ollama Local",
+      "options": {
+        "baseURL": "http://localhost:11434/v1"
+      },
+      "models": {
+        "qwen2.5-coder:14b-instruct-q3_K_M": {
+          "name": "Qwen 2.5 Coder 14B (Local)",
+          "options": {
+            "num_ctx": 8192,
+            "temperature": 0.1
+          }
+        }
+      }
+    }
+  },
+  "agent": {
+    "ui-next": {
+      "description": "Technicien local UI Next.js",
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "mode": "subagent"
+    },
+    "architect": {
+      "description": "Architecte cloud / secours",
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "mode": "subagent"
+    },
+    "coordinator": {
+      "tools": {
+        "bash": false,
+        "glob": false,
+        "grep": false,
+        "write": false,
+        "task": true,
+        "question": true,
+        "read": false,
+        "edit": false
+      },
+      "description": "Pur orchestrateur de MidasERP (delegation 100% via threads)",
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "mode": "primary"
+    },
+    "db-api": {
+      "description": "Technicien local DB/API",
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "mode": "subagent"
+    },
+    "qa-tests": {
+      "description": "Technicien local tests Vitest",
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "mode": "subagent"
+    },
+    "devops-sec": {
+      "description": "Technicien local DevOps/Sec",
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "mode": "subagent"
+    },
+    "biz-logic": {
+      "description": "Technicien local logique metier",
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "mode": "subagent"
+    }
+  },
+  "plugin": ["opencode-tell-sessions@latest"]
+}

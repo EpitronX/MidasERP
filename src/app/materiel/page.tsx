@@ -1,10 +1,25 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { materiel } from "@/db/schema-metier";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function MaterielPage() {
+  // Garde de rôle (défense en profondeur, même principe que /documents) :
+  // la MATRICE est deny-by-default. Placée AVANT toute requête.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+
+  if (!session || !estAutorise(session.role as Role, "materiel", "lecture")) {
+    redirect("/");
+  }
+
   const liste = await db.select().from(materiel);
 
   return (

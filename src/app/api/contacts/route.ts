@@ -1,11 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
-import { count, isNotNull } from "drizzle-orm";
+import { count, desc, isNotNull } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { contacts } from "@/db/schema-metier";
-import { verifierDroit } from "@/lib/autorisation";
-import { contactSchema, validerCorps } from "@/lib/validation";
 import { evaluerPlafondAnnuaire } from "@/lib/annuaire-quota";
+import { obtenirSession, verifierDroit } from "@/lib/autorisation";
 import { enregistrerConsentementEmail } from "@/lib/consentement-email";
+import { creerAvecAudit } from "@/lib/ecriture-auditee";
+import { clauseResponsable } from "@/lib/rls";
+import { contactSchema, validerCorps } from "@/lib/validation";
 
 // Plafond d'annuaire (contacts avec e-mail) du palier du client, injecté à
 // l'installation du conteneur. Absent = Pro/Custom, pas de limite.
@@ -18,7 +20,12 @@ export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "contacts", "lecture");
   if (refus) return refus;
 
-  const liste = await db.select().from(contacts);
+  const liste = await db
+    .select()
+    .from(contacts)
+    .where(clauseResponsable(obtenirSession(request), contacts.responsableId))
+    .orderBy(desc(contacts.createdAt))
+    .limit(500);
   return NextResponse.json(liste);
 }
 
@@ -26,7 +33,13 @@ export async function POST(request: NextRequest) {
   const refus = verifierDroit(request, "contacts", "ecriture");
   if (refus) return refus;
 
-  const validation = validerCorps(contactSchema, await request.json());
+  let corps: unknown;
+  try {
+    corps = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Corps JSON invalide" }, { status: 400 });
+  }
+  const validation = validerCorps(contactSchema, corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
@@ -50,15 +63,17 @@ export async function POST(request: NextRequest) {
   // explicitement est traité comme non consentant.
   const accepteEmails = validation.donnees.accepteEmails ?? false;
 
-  const [cree] = await db
-    .insert(contacts)
-    .values({
-      nom: validation.donnees.nom,
-      email: validation.donnees.email || null,
-      telephone: validation.donnees.telephone ?? null,
-      accepteEmails,
-    })
-    .returning();
+  const cree = await creerAvecAudit(request, contacts, "contacts", {
+    nom: validation.donnees.nom,
+    email: validation.donnees.email || null,
+    telephone: validation.donnees.telephone ?? null,
+    siret: validation.donnees.siret || null,
+    adresse: validation.donnees.adresse ?? null,
+    tvaIntracommunautaire: validation.donnees.tvaIntracommunautaire || null,
+    accepteEmails,
+    dateConsentement: accepteEmails ? new Date() : null,
+    responsableId: validation.donnees.responsableId ?? null,
+  });
 
   await enregistrerConsentementEmail(cree.id, accepteEmails);
 

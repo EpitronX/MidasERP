@@ -1,0 +1,1 @@
+ALTER TABLE "demandes_amelioration" ADD COLUMN "page" text;

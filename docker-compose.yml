@@ -25,23 +25,106 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # D5 : GED sur MinIO (stockage objet compatible S3, open-source), un
+  # conteneur par client comme le reste de l'infra, en remplacement du
+  # volume Docker local pour les pièces justificatives. Un déploiement
+  # existant sans MINIO_ENDPOINT fourni à `app` continue de fonctionner sur
+  # l'ancien volume `documents_data` (cf. src/lib/documents-stockage.ts) :
+  # ce service est additif, pas une rupture pour les clients déjà en place.
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-midaserp}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD doit être défini si MINIO_ENDPOINT est utilisé}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
   app:
-    build: .
+    build:
+      context: .
+      # NEXT_PUBLIC_SENTRY_* : voir commentaire dans le Dockerfile et
+      # README "Observabilité". Vides par défaut (aucun effet, SDK inactif).
+      args:
+        NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+        NEXT_PUBLIC_SENTRY_RELEASE: ${NEXT_PUBLIC_SENTRY_RELEASE:-}
+        NEXT_PUBLIC_SENTRY_ENVIRONMENT: ${NEXT_PUBLIC_SENTRY_ENVIRONMENT:-}
+        NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE: ${NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE:-1.0}
+        # Même clé pour tous les clients (un seul projet OpenReplay
+        # partagé, segmenté par rôle/sous-domaine, voir
+        # infra/openreplay/README.md) : définie une fois au niveau du
+        # dépôt, jamais par client.
+        NEXT_PUBLIC_OPENREPLAY_PROJECT_KEY: ${NEXT_PUBLIC_OPENREPLAY_PROJECT_KEY:-}
+        NEXT_PUBLIC_OPENREPLAY_INGEST_POINT: ${NEXT_PUBLIC_OPENREPLAY_INGEST_POINT:-}
     ports:
       - "3000:3000"
     environment:
       DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir .env.example)}@db:5432/midaserp
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET doit être défini (voir .env.example)}
+      # Feature flags (Unleash, voir infra/docker-compose.yml) : absent =
+      # toutes les fonctionnalités à bascule restent désactivées (cf.
+      # src/lib/feature-flags.ts). En production, surchargé par
+      # docker-compose.prod.yml pour joindre l'instance partagée de
+      # l'éditeur.
+      UNLEASH_URL: ${UNLEASH_URL:-}
+      UNLEASH_API_TOKEN: ${UNLEASH_API_TOKEN:-}
+      CONNECTEURS_PROSPECTION_CLE: ${CONNECTEURS_PROSPECTION_CLE:-}
+      WEBHOOKS_DISPATCH_SECRET: ${WEBHOOKS_DISPATCH_SECRET:-}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-minio}
+      MINIO_PORT: ${MINIO_PORT:-9000}
+      MINIO_USE_SSL: ${MINIO_USE_SSL:-false}
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-midaserp}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-}
+      MINIO_BUCKET_DOCUMENTS: ${MINIO_BUCKET_DOCUMENTS:-documents}
+      # Quotas GED par palier (src/lib/documents-stockage.ts) : taille
+      # maximale par fichier (Mo, défaut 10) et nombre de documents actifs
+      # (absent = illimité). Valeur vide = défauts conservés ; voir
+      # .env.example et scripts/provisionner-client.sh.
+      PLAFOND_DOCUMENTS_MO: ${PLAFOND_DOCUMENTS_MO:-}
+      PLAFOND_DOCUMENTS_NOMBRE: ${PLAFOND_DOCUMENTS_NOMBRE:-}
     volumes:
       # Fichiers uploadés (photos des pages publiques), persistés hors de
-      # l'image : survit à un redéploiement/rebuild du conteneur.
+      # l'image : survit à un redéploiement/rebuild du conteneur. Reste sur
+      # disque local (public, pas de confidentialité à assurer), distinct
+      # de la GED qui passe par MinIO (ou l'ancien volume documents_data).
       - uploads_data:/app/public/uploads
       # Binaires WASM des modules du store, déposés par l'administrateur
       # après revue (hors de public/, jamais servis directement).
       - wasm_modules_data:/app/wasm-modules
+      # Documents de la GED (hors de public/, jamais servis directement) :
+      # volume manquant jusqu'ici (src/lib/documents-stockage.ts le
+      # documentait déjà), corrigé au passage pour ne pas perdre les
+      # documents au redéploiement du conteneur.
+      - documents_data:/app/stockage/documents
+      # Pièces jointes du chatter (src/lib/chatter-stockage.ts), stockage
+      # dédié distinct de la GED.
+      - chatter_data:/app/stockage/chatter
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    # Laisse le temps a l'arret propre (src/instrumentation.ts) de fermer le
+    # pool PostgreSQL apres la fin des requetes en cours.
+    stop_grace_period: 15s
     depends_on:
       migrate:
         condition: service_completed_successfully
+      minio:
+        condition: service_healthy
     restart: unless-stopped
 
   cron:
@@ -52,6 +135,35 @@ services:
       DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir .env.example)}@db:5432/midaserp
       DEEPL_API_KEY: ${DEEPL_API_KEY:-}
       VITRINE_LANGUES_CIBLES: ${VITRINE_LANGUES_CIBLES:-}
+      CONNECTEURS_PROSPECTION_CLE: ${CONNECTEURS_PROSPECTION_CLE:-}
+      INTERFACE_LANGUES_CIBLES: ${INTERFACE_LANGUES_CIBLES:-}
+      WEBHOOKS_DISPATCH_SECRET: ${WEBHOOKS_DISPATCH_SECRET:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Sauvegarde chiffrée quotidienne (base de données + fichiers) vers un
+  # stockage objet compatible S3 : voir scripts/sauvegarde-chiffree.sh.
+  # Sans les variables SAUVEGARDE_*, le script ne fait rien chaque nuit.
+  sauvegarde:
+    build:
+      context: .
+      target: sauvegarde
+    environment:
+      DATABASE_URL: postgres://midaserp:${DB_PASSWORD:?DB_PASSWORD doit être défini (voir .env.example)}@db:5432/midaserp
+      CLIENT_ID: ${CLIENT_ID:-}
+      SAUVEGARDE_AGE_CLE_PUBLIQUE: ${SAUVEGARDE_AGE_CLE_PUBLIQUE:-}
+      SAUVEGARDE_S3_ENDPOINT: ${SAUVEGARDE_S3_ENDPOINT:-}
+      SAUVEGARDE_S3_BUCKET: ${SAUVEGARDE_S3_BUCKET:-}
+      SAUVEGARDE_S3_REGION: ${SAUVEGARDE_S3_REGION:-}
+      SAUVEGARDE_S3_ACCESS_KEY_ID: ${SAUVEGARDE_S3_ACCESS_KEY_ID:-}
+      SAUVEGARDE_S3_SECRET_ACCESS_KEY: ${SAUVEGARDE_S3_SECRET_ACCESS_KEY:-}
+    volumes:
+      - uploads_data:/app/public/uploads:ro
+      - wasm_modules_data:/app/wasm-modules:ro
+      - documents_data:/app/stockage/documents:ro
+      - chatter_data:/app/stockage/chatter:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -61,3 +173,6 @@ volumes:
   db_data:
   uploads_data:
   wasm_modules_data:
+  documents_data:
+  chatter_data:
+  minio_data:

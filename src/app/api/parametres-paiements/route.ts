@@ -3,15 +3,24 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { parametresPaiements } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
+import { chiffrer, dechiffrer } from "@/lib/chiffrement";
 import { parametresPaiementsSchema, validerCorps } from "@/lib/validation";
 
-function masquer(valeur: string | null): { configure: boolean; indice: string | null } {
-  if (!valeur) return { configure: false, indice: null };
-  return { configure: true, indice: valeur.slice(-4) };
+type Masque = { configure: boolean; indice: string | null };
+
+// Les secrets sont chiffrés au repos (AES-256-GCM, CHIFFREMENT_CLE) et ne
+// sont jamais renvoyés en clair : seuls un indicateur "configuré" et les
+// 4 derniers caractères en clair sont exposés à l'écran.
+async function masquer(chiffre: string | null): Promise<Masque> {
+  if (!chiffre) return { configure: false, indice: null };
+  try {
+    const clair = await dechiffrer(chiffre);
+    return { configure: true, indice: clair.slice(-4) };
+  } catch {
+    return { configure: true, indice: null };
+  }
 }
 
-// Les secrets ne sont jamais renvoyés en clair : seuls un indicateur
-// "configuré" et les 4 derniers caractères sont exposés à l'écran.
 export async function GET(request: NextRequest) {
   const refus = verifierDroit(request, "parametresPaiements", "lecture");
   if (refus) return refus;
@@ -21,10 +30,10 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({
     stripeClePublique: ligne.stripeClePublique,
-    stripeCleSecrete: masquer(ligne.stripeCleSecrete),
-    stripeWebhookSecret: masquer(ligne.stripeWebhookSecret),
+    stripeCleSecrete: await masquer(ligne.stripeCleSecrete),
+    stripeWebhookSecret: await masquer(ligne.stripeWebhookSecret),
     helloassoClientId: ligne.helloassoClientId,
-    helloassoClientSecret: masquer(ligne.helloassoClientSecret),
+    helloassoClientSecret: await masquer(ligne.helloassoClientSecret),
     helloassoOrganisationSlug: ligne.helloassoOrganisationSlug,
   });
 }
@@ -46,11 +55,16 @@ export async function PUT(request: NextRequest) {
   // formulaire ne peut pas le reposter tel quel).
   const valeurs = {
     stripeClePublique: d.stripeClePublique || null,
-    stripeCleSecrete: d.stripeCleSecrete || existante?.stripeCleSecrete || null,
-    stripeWebhookSecret: d.stripeWebhookSecret || existante?.stripeWebhookSecret || null,
+    stripeCleSecrete: d.stripeCleSecrete
+      ? await chiffrer(d.stripeCleSecrete)
+      : existante?.stripeCleSecrete || null,
+    stripeWebhookSecret: d.stripeWebhookSecret
+      ? await chiffrer(d.stripeWebhookSecret)
+      : existante?.stripeWebhookSecret || null,
     helloassoClientId: d.helloassoClientId || null,
-    helloassoClientSecret:
-      d.helloassoClientSecret || existante?.helloassoClientSecret || null,
+    helloassoClientSecret: d.helloassoClientSecret
+      ? await chiffrer(d.helloassoClientSecret)
+      : existante?.helloassoClientSecret || null,
     helloassoOrganisationSlug: d.helloassoOrganisationSlug || null,
     updatedAt: new Date(),
   };
@@ -65,10 +79,10 @@ export async function PUT(request: NextRequest) {
 
   return NextResponse.json({
     stripeClePublique: sauvegardee.stripeClePublique,
-    stripeCleSecrete: masquer(sauvegardee.stripeCleSecrete),
-    stripeWebhookSecret: masquer(sauvegardee.stripeWebhookSecret),
+    stripeCleSecrete: await masquer(sauvegardee.stripeCleSecrete),
+    stripeWebhookSecret: await masquer(sauvegardee.stripeWebhookSecret),
     helloassoClientId: sauvegardee.helloassoClientId,
-    helloassoClientSecret: masquer(sauvegardee.helloassoClientSecret),
+    helloassoClientSecret: await masquer(sauvegardee.helloassoClientSecret),
     helloassoOrganisationSlug: sauvegardee.helloassoOrganisationSlug,
   });
 }

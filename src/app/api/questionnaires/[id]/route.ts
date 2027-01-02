@@ -3,7 +3,12 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { questionnaires } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
-import { questionnaireSchema, validerCorps } from "@/lib/validation";
+import {
+  idSchema,
+  lireCorps,
+  questionnaireSchema,
+  validerCorps,
+} from "@/lib/validation";
 import { supprimerParId } from "@/lib/api";
 
 export async function GET(
@@ -14,6 +19,11 @@ export async function GET(
   if (refus) return refus;
 
   const { id } = await params;
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
+
   const [trouve] = await db
     .select()
     .from(questionnaires)
@@ -33,8 +43,17 @@ export async function PATCH(
   if (refus) return refus;
 
   const { id } = await params;
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
 
-  const validation = validerCorps(questionnaireSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+
+  const validation = validerCorps(questionnaireSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
@@ -62,6 +81,13 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const refus = verifierDroit(request, "questionnaires", "suppression");
+  if (refus) return refus;
+
   const { id } = await params;
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
   return supprimerParId(request, "questionnaires", questionnaires, id);
 }

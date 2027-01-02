@@ -1,10 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { documents } from "@/db/schema-metier";
-import { verifierDroit, obtenirSession } from "@/lib/autorisation";
-import { documentMajSchema, validerCorps } from "@/lib/validation";
+import { obtenirSession, verifierDroit } from "@/lib/autorisation";
 import { gedActive } from "@/lib/ged-activation";
+import { documentMajSchema, validerCorps } from "@/lib/validation";
 
 const MESSAGE_NON_ACTIVE =
   "La GED (gestion électronique de documents) est réservée aux paliers Pro et Custom.";
@@ -53,15 +53,27 @@ export async function PATCH(
   }
 
   const { id } = await params;
-  const validation = validerCorps(documentMajSchema, await request.json());
+  let corps: unknown;
+  try {
+    corps = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Corps JSON invalide" }, { status: 400 });
+  }
+  const validation = validerCorps(documentMajSchema, corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
+  }
+  if (Object.keys(validation.donnees).length === 0) {
+    return NextResponse.json(
+      { error: "Aucune donnée à mettre à jour" },
+      { status: 400 },
+    );
   }
 
   const [misAJour] = await db
     .update(documents)
     .set({ ...validation.donnees, misAJourLe: new Date() })
-    .where(eq(documents.id, id))
+    .where(and(eq(documents.id, id), isNull(documents.retireLe)))
     .returning();
 
   if (!misAJour) {
@@ -79,6 +91,12 @@ export async function DELETE(
 ) {
   const refus = verifierDroit(request, "documents", "suppression");
   if (refus) return refus;
+  if (!(await gedActive())) {
+    return NextResponse.json(
+      { error: MESSAGE_NON_ACTIVE, raison: "module_non_active" },
+      { status: 403 },
+    );
+  }
 
   const session = obtenirSession(request);
   const { id } = await params;
@@ -86,7 +104,7 @@ export async function DELETE(
   const [retire] = await db
     .update(documents)
     .set({ retireLe: new Date(), retireParId: session?.userId ?? null })
-    .where(eq(documents.id, id))
+    .where(and(eq(documents.id, id), isNull(documents.retireLe)))
     .returning();
 
   if (!retire) {

@@ -1,0 +1,20 @@
+# Provisioning Grafana — Data Source Prometheus
+#
+# Fichier monté à /etc/grafana/provisioning/datasources/prometheus.yml
+# Rechargement automatique au démarrage de Grafana
+
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    uid: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: "30s"
+      queryTimeout: "60s"
+      httpMethod: "POST"
+    version: 1

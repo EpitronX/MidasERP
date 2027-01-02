@@ -3,7 +3,12 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { modulesSignalements } from "@/db/schema";
 import { obtenirSession, verifierDroit } from "@/lib/autorisation";
-import { traitementSignalementSchema, validerCorps } from "@/lib/validation";
+import {
+  idSchema,
+  lireCorps,
+  traitementSignalementSchema,
+  validerCorps,
+} from "@/lib/validation";
 
 export async function PATCH(
   request: NextRequest,
@@ -13,9 +18,20 @@ export async function PATCH(
   if (refus) return refus;
 
   const { id } = await params;
+
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
+
   const session = obtenirSession(request);
 
-  const validation = validerCorps(traitementSignalementSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+
+  const validation = validerCorps(traitementSignalementSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

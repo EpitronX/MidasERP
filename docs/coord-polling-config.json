@@ -1,0 +1,49 @@
+{
+  "$comment": "Configuration du poller COORD1 (scripts/coord-polling.ts). Fichier absent ou corrompu = défauts internes appliqués silencieusement.",
+  "intervallePollingSec": 30,
+  "seuils": {
+    "heartbeatStaleMin": 15,
+    "deadlineRSIMin": 30,
+    "ackManquantsAlerte": 5,
+    "locksOrphelinsAlerte": 10,
+    "dedupAlertesMin": 30
+  },
+  "canaux": {
+    "bus-log": { "fichier": "docs/phase1-coord-log.md", "actif": true },
+    "registre": { "fichier": "docs/phase1-coord-registry.md", "actif": true },
+    "file-taches": { "fichier": "docs/coord-tasks.md", "actif": true },
+    "statut": { "fichier": "docs/coord-status.md", "actif": true },
+    "polling-journal": { "fichier": "docs/coord-polling.log", "actif": true },
+    "rapports-enfants": { "fichier": "docs", "actif": true }
+  },
+  "routage": {
+    "GO COORD1": "bus-log",
+    "INSTRUCTION COORD1": "bus-log",
+    "ACK COORD1": "bus-log",
+    "CONNECT": "bus-log",
+    "REPORT": "bus-log",
+    "RSI": "bus-log",
+    "WAIT": "bus-log",
+    "HEARTBEAT": "bus-log",
+    "TASK": "file-taches",
+    "AUDIT": "bus-log",
+    "CONFLIT": "statut"
+  },
+  "autoCorrection": {
+    "activer": true,
+    "tousLesCycles": 5,
+    "appliquerLocks": false,
+    "scripts": [
+      "coord-ack.ts",
+      "clean-locks.ts",
+      "coord-doctor.ts",
+      "fix-bus.mjs",
+      "coord-health.ts"
+    ]
+  },
+  "backoff": {
+    "delaiBaseMs": 5000,
+    "delaiMaxMs": 300000,
+    "tentativesMax": 5
+  }
+}

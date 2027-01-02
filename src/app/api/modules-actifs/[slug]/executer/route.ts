@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { obtenirSession } from "@/lib/autorisation";
-import { validerCorps } from "@/lib/validation";
+import { lireCorps, validerCorps } from "@/lib/validation";
 import { executerModuleDistant } from "@/lib/modules-client";
 
 const executionSchema = z.object({
@@ -24,7 +24,15 @@ export async function POST(
 
   const { slug } = await params;
 
-  const validation = validerCorps(executionSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json(
+      { error: lecture.erreur },
+      { status: lecture.statut },
+    );
+  }
+
+  const validation = validerCorps(executionSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

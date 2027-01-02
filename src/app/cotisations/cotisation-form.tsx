@@ -12,9 +12,13 @@ type AdherentOption = { id: string; nom: string };
 export default function CotisationForm({
   cotisation,
   adherentsDisponibles,
+  // Détail [id] : false pour non-admin ; pages `nouveau` (pas de suppression)
+  // n'omettent rien grâce au défaut true.
+  peutSupprimer = true,
 }: {
   cotisation?: Cotisation;
   adherentsDisponibles: AdherentOption[];
+  peutSupprimer?: boolean;
 }) {
   const router = useRouter();
   const [adherentId, setAdherentId] = useState(cotisation?.adherentId ?? "");
@@ -36,14 +40,23 @@ export default function CotisationForm({
       : "/api/cotisations";
     const methode = cotisation ? "PATCH" : "POST";
 
+    // Idempotency-Key requis pour routes avecIdempotence requis (POST cotisation)
+    const idempotencyKey = crypto.randomUUID();
+
     const response = await fetch(url, {
       method: methode,
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(methode === "POST" ? { "Idempotency-Key": idempotencyKey } : {}),
+      },
       body: JSON.stringify({
         adherentId,
         annee: Number(annee),
         montant: montant ? Number(montant) : undefined,
         datePaiement: datePaiement || null,
+        // PATCH : champVersion (validation.ts) exige le numéro de version lu,
+        // pour le verrouillage optimiste — absent → 400 systématique.
+        ...(cotisation ? { version: cotisation.version } : {}),
       }),
     });
 
@@ -109,6 +122,7 @@ export default function CotisationForm({
         <BoutonSuppression
           url={`/api/cotisations/${cotisation.id}`}
           redirectionApres="/cotisations"
+          afficher={peutSupprimer}
         />
       )}
     </form>

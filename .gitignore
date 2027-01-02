@@ -1,16 +1,50 @@
-node_modules/
-.next/
-out/
-build/
-.env
-.env.local
-*.pem
-npm-debug.log*
-.DS_Store
-*.tsbuildinfo
-next-env.d.ts
+# Dependencies
+node_modules
 
-# Binaires WASM des modules du store, déposés par l'administrateur après
-# revue (src/app/api/modules/[id]/wasm) : jamais dans le dépôt, uniquement
-# sur le disque du conteneur.
-/wasm-modules/
+# Environment variables (Ne pas versionner)
+.env*
+!.env.example
+
+# Next.js build output
+.next
+out
+
+# Drizzle ORM metadata temporaires
+drizzle/meta
+
+# Build artifacts
+*.local
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Package manager
+yarn.lock
+package-lock.json
+
+# Production build (si applicable)
+dist
+
+# Section locale
+tsconfig.tsbuildinfo
+stderr.txt
+stdout.txt
+null
+scripts/*.diff
+
+# infra/docker-compose.registre.yml est versionné : c'est la surcouche
+# applicative du registre central (app/db/redis/migrate + labels Traefik),
+# lue par docs/runbook-deploiement-prod.md. Seul infra/.env.registre
+# (secrets, couvert par « .env* » ci-dessus) reste local.
+
+# Fichiers générés / parasites / archives locales de locks
+next-env.d.ts
+*.utf16.bak
+*.merge-backup
+0
+docs/archive/
+docs/locks-archive/

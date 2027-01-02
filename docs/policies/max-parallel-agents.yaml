@@ -1,0 +1,6 @@
+id: max-parallel-agents
+name: "Limite le nombre d'agents parallèles à 10"
+condition: "parallelAgents > max"
+effect: deny
+priority: 100
+max: 10

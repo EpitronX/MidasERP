@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifierDroit } from "@/lib/autorisation";
 import { creerMaCleApi, listerMesClesApi } from "@/lib/cles-api-registre";
-import { cleApiCreationSchema, validerCorps } from "@/lib/validation";
+import { cleApiCreationSchema, lireCorps, validerCorps } from "@/lib/validation";
 import { scopeValide } from "@/lib/api-publique-scopes";
 
 // Proxy conteneur client -> registre central (REGISTRE_URL/CLIENT_ID,
@@ -27,9 +27,14 @@ export async function POST(request: NextRequest) {
   const refus = verifierDroit(request, "clesApi", "ecriture");
   if (refus) return refus;
 
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+
   const validation = validerCorps(
     cleApiCreationSchema.omit({ clientId: true }),
-    await request.json(),
+    lecture.corps,
   );
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });

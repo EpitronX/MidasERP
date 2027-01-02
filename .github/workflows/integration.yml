@@ -1,0 +1,121 @@
+name: Integration Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/integration/**'
+      - 'src/db/schema-metier.ts'
+      - 'src/lib/ledger.ts'
+      - 'package.json'
+      - 'vitest.config.ts'
+      - '.github/workflows/integration.yml'
+      - 'drizzle/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/integration/**'
+      - 'src/db/schema-metier.ts'
+      - 'src/lib/ledger.ts'
+      - 'package.json'
+      - 'vitest.config.ts'
+      - '.github/workflows/integration.yml'
+      - 'drizzle/**'
+  workflow_dispatch:
+
+jobs:
+  integration:
+    name: Integration Tests (PostgreSQL + Testcontainers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: test_ledger
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U test -d test_ledger"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Wait for PostgreSQL to be ready for DDL
+        shell: bash
+        run: |
+          for i in {1..60}; do
+            if psql -h localhost -U test -d test_ledger -c "SELECT 1" > /dev/null 2>&1; then
+              echo "PostgreSQL ready for DDL (attempt $i)"
+              exit 0
+            fi
+            echo "Waiting for PostgreSQL to be ready for DDL... (attempt $i/60)"
+            sleep 1
+          done
+          echo "ERROR: PostgreSQL not ready for DDL after 60s"
+          exit 1
+        env:
+          PGPASSWORD: test
+
+      - name: Run database migrations (autocommit for ALTER TYPE)
+        shell: bash
+        run: |
+          MIG_EXIT=0
+          npx tsx scripts/appliquer-migrations-autocommit.ts > /tmp/integ-out.txt 2>&1 || MIG_EXIT=$?
+          # Total line count for visibility
+          echo "::notice title=migrations-line-count::$(cat /tmp/integ-out.txt | wc -l) lines in /tmp/integ-out.txt"
+          {
+            echo "## 📦 Migrations output (code $MIG_EXIT — first 12 + last 12 lines)"
+            echo '```'
+            head -n 12 /tmp/integ-out.txt
+            echo '...'
+            tail -n 12 /tmp/integ-out.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/integ-out.txt
+          # Annotate first 12 + last 12 lines (visible without auth, within 10-annotation limit)
+          head -n 12 /tmp/integ-out.txt | while IFS= read -r line; do
+            safe=$(printf '%s' "$line" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400)
+            echo "::notice title=migrations-head::$safe"
+          done
+          tail -n 12 /tmp/integ-out.txt | while IFS= read -r line; do
+            safe=$(printf '%s' "$line" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400)
+            echo "::notice title=migrations-tail::$safe"
+          done
+          # Extended grep (post-migration keywords + FR errors)
+          grep -nEi "ERROR|ERREUR|FATAL|failed|fail|kill|exited|SIGKILL|SIGTERM|timeout|exception|Traceback|ECONNREFUSED|does not exist|cannot|invalid|violated|duplicate|not null|foreign key|constraint violation|relation.*does not exist|deadlock" /tmp/integ-out.txt | head -10 | while IFS= read -r line; do
+            safe=$(printf '%s' "$line" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400)
+            echo "::warning title=migrations-err::$safe"
+          done
+          exit $MIG_EXIT
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test_ledger
+
+      - name: Run integration tests
+        run: npm run test:integration
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test_ledger
+
+      - name: Upload coverage (if generated)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-coverage
+          path: coverage/
+          retention-days: 7

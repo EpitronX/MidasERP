@@ -68,3 +68,20 @@ export async function obtenirQuotaSav(clientId: string): Promise<EtatQuotaSav> {
   const plafond = await obtenirPlafondSav(clientId);
   return evaluerQuotaSav(Number(valeur), plafond);
 }
+
+/**
+ * Indique si le client a dépassé son quota SAV mensuel.
+ * Fail-open : une erreur DB ne doit jamais bloquer la création d'un ticket SAV.
+ */
+export async function estQuotaDepasse(
+  clientId: string,
+  lireQuota: (id: string) => Promise<EtatQuotaSav> = obtenirQuotaSav,
+): Promise<boolean> {
+  try {
+    const quota = await lireQuota(clientId);
+    return quota.horsForfait;
+  } catch {
+    // Fail-open : on ne bloque jamais le SAV sur une erreur technique.
+    return false;
+  }
+}

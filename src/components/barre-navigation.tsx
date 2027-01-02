@@ -1,5 +1,9 @@
 import Link from "next/link";
+import BadgeMentions from "@/components/badge-mentions";
 import BoutonDeconnexion from "@/components/bouton-deconnexion";
+import PaletteCommande, {
+  type ItemPaletteCommande,
+} from "@/components/palette-commande";
 import { estAutorise, type Role } from "@/lib/autorisation";
 
 const SECTIONS: { href: string; libelle: string; table: string }[] = [
@@ -16,27 +20,62 @@ const SECTIONS: { href: string; libelle: string; table: string }[] = [
   { href: "/financements", libelle: "Financements", table: "financements" },
   { href: "/adherents", libelle: "Adhérents", table: "adherents" },
   { href: "/cotisations", libelle: "Cotisations", table: "cotisations" },
+  { href: "/dons", libelle: "Dons", table: "dons" },
+  {
+    href: "/releves-bancaires",
+    libelle: "Relevés bancaires",
+    table: "relevesBancaires",
+  },
   { href: "/budget", libelle: "Budget", table: "budget" },
+  {
+    href: "/parametres-financiers",
+    libelle: "Paramètres financiers",
+    table: "parametresFinanciers",
+  },
   { href: "/materiel", libelle: "Matériel", table: "materiel" },
   { href: "/echanges", libelle: "Échanges", table: "echanges" },
   { href: "/consentements", libelle: "Consentements", table: "consentements" },
   { href: "/utilisateurs", libelle: "Utilisateurs", table: "utilisateurs" },
-  { href: "/pages-publiques", libelle: "Pages publiques", table: "pagesPubliques" },
+  {
+    href: "/pages-publiques",
+    libelle: "Pages publiques",
+    table: "pagesPubliques",
+  },
   {
     href: "/parametres-vitrine",
     libelle: "Paramètres vitrine",
     table: "vitrineInformations",
   },
-  { href: "/questionnaires", libelle: "Questionnaires", table: "questionnaires" },
+  {
+    href: "/questionnaires",
+    libelle: "Questionnaires",
+    table: "questionnaires",
+  },
   { href: "/documents", libelle: "Documents", table: "documents" },
   {
     href: "/whatsapp-groupes",
     libelle: "Groupes WhatsApp",
     table: "whatsappGroupes",
   },
+  {
+    href: "/prospection",
+    libelle: "Prospection",
+    table: "campagnesProspection",
+  },
+  {
+    href: "/parametres-prospection",
+    libelle: "Comptes de prospection",
+    table: "connecteursProspection",
+  },
   // Lecture réservée au rôle "editeur" (équipe MIDAS) dans MATRICE : ce
   // lien reste donc masqué pour tous les rôles clients.
   { href: "/erreurs", libelle: "Erreurs", table: "erreursApplication" },
+  // Idem : réservé à "editeur" dans MATRICE (table demandesAmelioration).
+  {
+    href: "/retours-utilisateurs",
+    libelle: "Retours utilisateurs",
+    table: "demandesAmelioration",
+  },
 ];
 
 // Même droit ("tickets"), deux destinations selon le déploiement : /support
@@ -65,7 +104,11 @@ const SECTION_MODULES_ACTIFS = { href: "/modules-actifs", libelle: "Modules" };
 // Clés de l'API publique, côté conteneur client uniquement (le registre
 // central n'a pas d'écran propre pour ça) : voir /api/cles-api côté
 // registre, /api/parametres-api/cles côté conteneur.
-const SECTION_PARAMETRES_API = { href: "/parametres-api", libelle: "API publique", table: "clesApi" };
+const SECTION_PARAMETRES_API = {
+  href: "/parametres-api",
+  libelle: "API publique",
+  table: "clesApi",
+};
 
 // Libre-service pour le rôle artiste : pas de droit table-wide (voir
 // MATRICE), mais un accès dédié en lecture à ses propres données.
@@ -82,45 +125,64 @@ export default function BarreNavigation({ role }: { role: string }) {
   const peutScannerBillets = estAutorise(role as Role, "billets", "ecriture");
   const sections =
     role === "artiste"
-      ? [...SECTIONS_ARTISTE, ...(estConteneurClient ? [SECTION_MODULES_ACTIFS] : [])]
+      ? [
+          ...SECTIONS_ARTISTE,
+          ...(estConteneurClient ? [SECTION_MODULES_ACTIFS] : []),
+        ]
       : [
           ...[
             ...SECTIONS,
             SECTION_SAV(estConteneurClient),
             ...(estConteneurClient ? [SECTION_PARAMETRES_API] : []),
             ...(estConteneurClient ? [] : [SECTION_MODERATION_MODULES]),
-          ].filter((section) => estAutorise(role as Role, section.table, "lecture")),
+          ].filter((section) =>
+            estAutorise(role as Role, section.table, "lecture"),
+          ),
           ...(estConteneurClient ? [SECTION_MODULES_ACTIFS] : []),
         ];
 
+  const itemsPalette: ItemPaletteCommande[] = [
+    ...sections.map(({ href, libelle }) => ({ href, libelle })),
+    ...(peutScannerBillets
+      ? [{ href: "/billets/scan", libelle: "Scan billets" }]
+      : []),
+    { href: "/notifications", libelle: "Notifications" },
+    ...(role === "administrateur" ? [{ href: "/parametres", libelle: "Paramètres" }] : []),
+  ];
+
   return (
-    <nav className="barre-navigation" aria-label="Navigation principale">
-      <ul>
-        <li>
-          <Link href="/">MIDAS ERP</Link>
-        </li>
-        {sections.map((section) => (
-          <li key={section.href}>
-            <Link href={section.href}>{section.libelle}</Link>
-          </li>
-        ))}
-        {peutScannerBillets && (
+    <>
+      <nav className="barre-navigation" aria-label="Navigation principale">
+        <ul>
           <li>
-            <Link href="/billets/scan">Scan billets</Link>
+            <Link href="/">MIDAS ERP</Link>
           </li>
-        )}
-        <li>
-          <Link href="/notifications">Notifications</Link>
-        </li>
-        {role === "administrateur" && (
+          {sections.map((section) => (
+            <li key={section.href}>
+              <Link href={section.href}>{section.libelle}</Link>
+            </li>
+          ))}
+          {peutScannerBillets && (
+            <li>
+              <Link href="/billets/scan">Scan billets</Link>
+            </li>
+          )}
           <li>
-            <Link href="/parametres">Paramètres</Link>
+            <Link href="/notifications">
+              Notifications <BadgeMentions />
+            </Link>
           </li>
-        )}
-        <li className="barre-navigation__deconnexion">
-          <BoutonDeconnexion />
-        </li>
-      </ul>
-    </nav>
+          {role === "administrateur" && (
+            <li>
+              <Link href="/parametres">Paramètres</Link>
+            </li>
+          )}
+          <li className="barre-navigation__deconnexion">
+            <BoutonDeconnexion />
+          </li>
+        </ul>
+      </nav>
+      <PaletteCommande items={itemsPalette} />
+    </>
   );
 }

@@ -5,7 +5,7 @@ import {
   listerMesTickets,
   obtenirMonQuotaSav,
 } from "@/lib/sav-registre";
-import { ticketSchema, validerCorps } from "@/lib/validation";
+import { lireCorps, ticketSchema, validerCorps } from "@/lib/validation";
 import { notifierGroupesWhatsapp } from "@/lib/whatsapp";
 
 // Proxy conteneur client -> registre central (REGISTRE_URL/CLIENT_ID,
@@ -34,9 +34,14 @@ export async function POST(request: NextRequest) {
   const refus = verifierDroit(request, "tickets", "ecriture");
   if (refus) return refus;
 
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+
   const validation = validerCorps(
     ticketSchema.omit({ clientId: true }),
-    await request.json(),
+    lecture.corps,
   );
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });

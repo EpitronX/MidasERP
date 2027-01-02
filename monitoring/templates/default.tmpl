@@ -1,0 +1,53 @@
+{{ define "midaserp.default.subject" }}
+[{{ .Status | toUpper }}] {{ .GroupLabels.alertname }} ({{ .Labels.severity | upper }})
+{{ end }}
+
+{{ define "midaserp.default.text" }}
+{{ range .Alerts }}
+=== ALERTE ===
+Nom: {{ .Labels.alertname }}
+Sévérité: {{ .Labels.severity | upper }}
+Instance: {{ .Labels.instance }}
+Service: {{ .Labels.job }}
+Début: {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+{{ if .EndsAt }}Fin: {{ .EndsAt.Format "2006-01-02 15:04:05" }}{{ end }}
+
+Résumé: {{ .Annotations.summary }}
+Description: {{ .Annotations.description }}
+{{ if .Annotations.runbook_url }}Runbook: {{ .Annotations.runbook_url }}{{ end }}
+Générateur: {{ .GeneratorURL }}
+---
+{{ end }}
+{{ end }}
+
+{{ define "midaserp.slack.text" }}
+{{ range .Alerts }}
+*{{ .Labels.alertname }}* ({{ .Labels.severity | upper }})
+Instance: `{{ .Labels.instance }}` | Job: `{{ .Labels.job }}`
+{{ .Annotations.summary }}
+{{ .Annotations.description }}
+{{ if .Annotations.runbook_url }}<{{ .Annotations.runbook_url }}|Runbook>{{ end }
+{{ end }}
+{{ end }}
+
+{{ define "midaserp.email.html" }}
+<html>
+<body>
+<h2>Alertes MidasERP — {{ .Status | upper }}</h2>
+{{ range .Alerts }}
+<div style="border-left: 4px solid {{ if eq .Labels.severity "p1" }}#ff0000{{ else if eq .Labels.severity "p2" }}#ffa500{{ else }}#ffff00{{ end }}; padding-left: 10px; margin-bottom: 20px;">
+  <h3>{{ .Labels.alertname }} <span style="color: {{ if eq .Labels.severity "p1" }}#ff0000{{ else if eq .Labels.severity "p2" }}#ffa500{{ else }}#ffff00{{ end }};">[{{ .Labels.severity | upper }}]</span></h3>
+  <p><strong>Instance:</strong> {{ .Labels.instance }}<br>
+  <strong>Job:</strong> {{ .Labels.job }}<br>
+  <strong>Début:</strong> {{ .StartsAt.Format "2006-01-02 15:04:05" }}</p>
+  <p><strong>Résumé:</strong> {{ .Annotations.summary }}</p>
+  <p><strong>Description:</strong> {{ .Annotations.description }}</p>
+  {{ if .Annotations.runbook_url }}<p><a href="{{ .Annotations.runbook_url }}">📖 Runbook</a></p>{{ end }}
+  <p><a href="{{ .GeneratorURL }}">🔗 Graphique Prometheus</a></p>
+</div>
+{{ end }}
+<hr>
+<p><small>Alertmanager MidasERP — {{ now.Format "2006-01-02 15:04:05" }}</small></p>
+</body>
+</html>
+{{ end }}

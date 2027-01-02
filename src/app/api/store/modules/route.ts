@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { auteursModules, guidelineModules, modules, modulesVersions } from "@/db/schema";
-import { soumissionModuleSchema, validerCorps } from "@/lib/validation";
+import {
+  lireCorps,
+  soumissionModuleSchema,
+  validerCorps,
+} from "@/lib/validation";
 
 // Catalogue public : uniquement les modules approuvés, sans authentification
 // (store.midaserp, visible par tout visiteur).
@@ -28,7 +32,15 @@ export async function GET() {
 // directement. L'acceptation de la charte de publication courante est
 // requise avant toute soumission.
 export async function POST(request: NextRequest) {
-  const validation = validerCorps(soumissionModuleSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json(
+      { error: lecture.erreur },
+      { status: lecture.statut },
+    );
+  }
+
+  const validation = validerCorps(soumissionModuleSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

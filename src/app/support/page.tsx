@@ -1,4 +1,8 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
 import { listerMesTickets, obtenirMonQuotaSav } from "@/lib/sav-registre";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +15,18 @@ const LIBELLE_STATUT: Record<string, string> = {
 };
 
 export default async function SupportPage() {
+  // Défense en profondeur (même principe que /pilotage et /erreurs) : la
+  // barre de navigation filtre déjà /support via la MATRICE "tickets"
+  // (administrateur, gestionnaire), mais un accès direct à l'URL reste
+  // bloqué ici, avant toute requête au registre central.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+  if (!session || !estAutorise(session.role as Role, "tickets", "lecture")) {
+    redirect("/");
+  }
+
   const [tickets, quota] = await Promise.all([listerMesTickets(), obtenirMonQuotaSav()]);
 
   return (
@@ -24,7 +40,7 @@ export default async function SupportPage() {
         </p>
       ) : (
         <>
-          {quota && (
+          {estAutorise(session.role as Role, "tickets", "lecture") && quota && (
             <p>
               {quota.plafond === null
                 ? "Forfait de maintenance : non configuré pour votre palier (Custom)."

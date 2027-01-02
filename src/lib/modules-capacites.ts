@@ -13,7 +13,3 @@ export const CAPACITES_DISPONIBLES = [
 ] as const;
 
 export type CapaciteModule = (typeof CAPACITES_DISPONIBLES)[number];
-
-export function capaciteValide(valeur: string): valeur is CapaciteModule {
-  return (CAPACITES_DISPONIBLES as readonly string[]).includes(valeur);
-}

@@ -61,6 +61,16 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     mc: ["lecture"],
     pilotage: ["lecture"],
   },
+  // Remboursements de billets (v1.2, GAP-1 #3) : trace des refunds Stripe.
+  // Lecture seule pour contrôle/audit (admin/gestionnaire/pilotage). Pas d'écriture
+  // via CRUD générique : le remboursement passe exclusivement par
+  // POST /api/billets/[id]/rembourser (droit "billets:ecriture"), qui insère la
+  // trace en transaction. Deny-by-default pour les autres rôles.
+  remboursementsBillets: {
+    administrateur: ["lecture"],
+    gestionnaire: ["lecture"],
+    pilotage: ["lecture"],
+  },
   // Codes promo billetterie : gestion admin (creation/modif/suppression)
   // reservee a l'administrateur ; le gestionnaire peut lire pour controle.
   // Pas d'acces mc/artiste/pilotage/editeur (deny-by-default).

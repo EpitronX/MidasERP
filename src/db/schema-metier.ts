@@ -266,6 +266,10 @@ export const billets = pgTable("billets", {
   version: integer("version").notNull().default(1),
   statut: text("statut").notNull().default("confirme"),
   rangListeAttente: integer("rang_liste_attente"),
+  // Références Stripe (nullable) : nécessaires pour le remboursement (T2-c).
+  // Renseignées quand le billet est issu d'un checkout Stripe public.
+  stripeSessionId: text("stripe_session_id"),
+  stripePaymentIntentId: text("stripe_payment_intent_id"),
 });
 
 // Multi-devises (D3) : une devise ISO (EUR par défaut) et une table de
@@ -1245,4 +1249,28 @@ export const codesPromo = pgTable(
   (table) => [
     index("codes_promo_evenement_actif_idx").on(table.evenementId, table.actif),
   ],
+);
+
+// Remboursements de billets (v1.2, GAP-1 #3) : trace idempotente du refund Stripe.
+// Un billet ne peut être remboursé qu'une fois (stripeRefundId unique) et la
+// référence Stripe est dérivée du billet (idempotencyKey côté route).
+export const remboursementsBillets = pgTable(
+  "remboursements_billets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // SET NULL : on conserve la trace comptable même si le billet est supprimé
+    // (suppression admin exceptionnelle). La preuve de remboursement reste.
+    billetId: uuid("billet_id").references(() => billets.id, {
+      onDelete: "set null",
+    }),
+    // Id du refund Stripe (unique) : idempotence forte côté données.
+    stripeRefundId: text("stripe_refund_id").notNull().unique(),
+    // Montant remboursé en centimes (entier >= 1).
+    montantCentimes: integer("montant_centimes").notNull(),
+    motif: text("motif"),
+    remburseLe: timestamp("remburse_le").notNull().defaultNow(),
+    parUtilisateurId: uuid("par_utilisateur_id").references(() => utilisateurs.id),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [index("remboursements_billets_billet_id_idx").on(table.billetId)],
 );

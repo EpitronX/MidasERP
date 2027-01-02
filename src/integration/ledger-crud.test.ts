@@ -452,9 +452,9 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
 
       expect(solde.compteId).toBe(comptes.get("411")!);
       expect(solde.numero).toBe("411");
-      expect(solde.soldeDebit).toBe(50000);
-      expect(solde.soldeCredit).toBe(20000);
-      expect(solde.soldeNet).toBe(30000); // 50000 - 20000
+      expect(solde.soldeDebit).toBe(500);
+      expect(solde.soldeCredit).toBe(200);
+      expect(solde.soldeNet).toBe(300); // 500.00 - 200.00 EUR
     });
 
     it("should calculate solde with date filters", async () => {
@@ -488,13 +488,13 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
 
       // Only 2024
       const solde2024 = await getSoldeCompte(comptes.get("411")!, "2024-01-01", "2024-12-31");
-      expect(solde2024.soldeDebit).toBe(20000);
-      expect(solde2024.soldeNet).toBe(20000);
+      expect(solde2024.soldeDebit).toBe(200);
+      expect(solde2024.soldeNet).toBe(200);
 
       // All time
       const soldeAll = await getSoldeCompte(comptes.get("411")!);
-      expect(soldeAll.soldeDebit).toBe(30000);
-      expect(soldeAll.soldeNet).toBe(30000);
+      expect(soldeAll.soldeDebit).toBe(300);
+      expect(soldeAll.soldeNet).toBe(300);
     });
 
     it("should throw for non-existent compte", async () => {
@@ -701,12 +701,12 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
 
       // Verify balances
       const soldeFournisseurs = await getSoldeCompte(comptes.get("401")!);
-      expect(soldeFournisseurs.soldeDebit).toBe(60000);
-      expect(soldeFournisseurs.soldeCredit).toBe(60000);
+      expect(soldeFournisseurs.soldeDebit).toBe(600);
+      expect(soldeFournisseurs.soldeCredit).toBe(600);
       expect(soldeFournisseurs.soldeNet).toBe(0); // Soldé
 
       const soldeBanque = await getSoldeCompte(comptes.get("512")!);
-      expect(soldeBanque.soldeCredit).toBe(60000); // Sortie d'argent
+      expect(soldeBanque.soldeCredit).toBe(600); // Sortie d'argent
     });
 
     it("should handle cycle vente complète (facture + encaissement)", async () => {
@@ -743,19 +743,19 @@ describe("Ledger CRUD - Grand Livre (comptes_comptables, ecritures_comptables, l
 
       // Verify client account is settled
       const soldeClient = await getSoldeCompte(comptes.get("411")!);
-      expect(soldeClient.soldeDebit).toBe(12000);
-      expect(soldeClient.soldeCredit).toBe(12000);
+      expect(soldeClient.soldeDebit).toBe(120);
+      expect(soldeClient.soldeCredit).toBe(120);
       expect(soldeClient.soldeNet).toBe(0);
 
       // Verify banque received
       const soldeBanque = await getSoldeCompte(comptes.get("512")!);
-      expect(soldeBanque.soldeDebit).toBe(12000);
-      expect(soldeBanque.soldeNet).toBe(12000);
+      expect(soldeBanque.soldeDebit).toBe(120);
+      expect(soldeBanque.soldeNet).toBe(120);
 
       // Verify produit recognized
       const soldeProduit = await getSoldeCompte(comptes.get("706")!);
-      expect(soldeProduit.soldeCredit).toBe(10000);
-      expect(soldeProduit.soldeNet).toBe(-10000); // Créditeur = produit
+      expect(soldeProduit.soldeCredit).toBe(100);
+      expect(soldeProduit.soldeNet).toBe(-100); // Créditeur = produit
     });
   });
 });

@@ -23,6 +23,16 @@ développement, uniquement des exemples simulés), et les écrans GED, signature
 électronique et Pilotage (cadrés pour Sheets, à re-cadrer pour cette
 architecture).
 
+## Module Radar des plateaux (réseau des comedy clubs)
+
+Le dossier `radar/` contient une application séparée et indépendante,
+gratuite et publique, qui centralise les dates de comedy clubs et plateaux
+d'Alsace, de Lorraine et alentours (réseau inter-structures). Elle est
+volontairement distincte de l'application ci-dessus, car chaque client
+MIDAS dispose d'une base isolée (voir D24/D25) alors qu'un réseau doit par
+nature voir les dates de plusieurs structures. Voir `radar/README.md`
+pour l'état d'avancement et les choix pris.
+
 ## Architecture retenue
 
 - **Application** : Next.js (TypeScript), un seul projet pour le serveur et

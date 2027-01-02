@@ -1,10 +1,11 @@
 import { and, eq, sql } from "drizzle-orm";
 import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { billets, evenements, tarifsBillets } from "@/db/schema-metier";
+import { billets, codesPromo, evenements, tarifsBillets } from "@/db/schema-metier";
 import { obtenirStripe, stripeConfigure } from "@/lib/stripe";
 import { validerCorps } from "@/lib/validation";
 import { resoudrePrixCheckout } from "@/lib/tarifs-billets";
+import { normaliserCodePromo, resoudreRemise } from "@/lib/codes-promo";
 import { z } from "zod";
 
 // Schema v2 (rétrocompatible) : tarifId+quantite (grille tarifaire) OU prix (legacy).
@@ -19,6 +20,8 @@ const billetterieCheckoutSchema = z.object({
   contactId: z.string().uuid().nullable().optional(),
   // Source de la vente (ex. "vitrine", "billetterie").
   source: z.string().trim().max(200).nullable().optional(),
+  // Code promo optionnel (v1.2). Normalise en MAJUSCULES cote serveur.
+  codePromo: z.string().trim().min(1).max(64).optional(),
 });
 
 // Crée une session Stripe Checkout pour l'achat de billet(s) (mode "payment").
@@ -52,7 +55,7 @@ export async function POST(
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }
-  const { prix, tarifId, quantite, contactId, source } = validation.donnees;
+  const { prix, tarifId, quantite, contactId, source, codePromo } = validation.donnees;
 
   // Vérification que l'événement existe, est public et non annulé/archivé.
   const [evenement] = await db
@@ -135,6 +138,56 @@ export async function POST(
     return NextResponse.json({ error: resolution.erreur }, { status: resolution.statut });
   }
 
+  // Resolution code promo (v1.2) : applique APRES resolution du prix serveur (tarif prioritaire).
+  const codePromoNormalise = normaliserCodePromo(codePromo);
+  let codePromoEnregistrement: {
+    type: "pourcentage" | "montant";
+    valeur: number;
+    evenementId: string | null;
+    dateExpiration: Date | null;
+    maxUtilisations: number | null;
+    utilisations: number;
+    actif: boolean;
+  } | null = null;
+  if (codePromoNormalise) {
+    const [lignePromo] = await db
+      .select({
+        type: codesPromo.type,
+        valeur: codesPromo.valeur,
+        evenementId: codesPromo.evenementId,
+        dateExpiration: codesPromo.dateExpiration,
+        maxUtilisations: codesPromo.maxUtilisations,
+        utilisations: codesPromo.utilisations,
+        actif: codesPromo.actif,
+      })
+      .from(codesPromo)
+      .where(eq(codesPromo.code, codePromoNormalise))
+      .limit(1);
+    if (lignePromo) {
+      codePromoEnregistrement = {
+        type: lignePromo.type as "pourcentage" | "montant",
+        valeur: Number(lignePromo.valeur),
+        evenementId: lignePromo.evenementId ?? null,
+        dateExpiration: lignePromo.dateExpiration ?? null,
+        maxUtilisations: lignePromo.maxUtilisations ?? null,
+        utilisations: lignePromo.utilisations,
+        actif: lignePromo.actif,
+      };
+    }
+  }
+
+  const remise = resoudreRemise({
+    code: codePromoNormalise,
+    codePromo: codePromoEnregistrement,
+    evenementIdCommande: evenementId,
+    prixUnitaireCentimes: resolution.prixCentimes,
+    quantite,
+  });
+
+  if (!remise.ok) {
+    return NextResponse.json({ error: remise.erreur }, { status: remise.statut });
+  }
+
   // Vérification anti-surréservation (quantité-aware). Contrôle atomique de la
   // capacité via verrou de ligne sur l'événement (même principe que
   // reserverBilletAvecGestionCapacite) pour empêcher le surbooking en concurrence.
@@ -172,8 +225,16 @@ export async function POST(
   }
 
   const prixUnitaireCentimes = resolution.prixCentimes;
-  const montantTotalCentimes = prixUnitaireCentimes * quantite;
+  const montantTotalCentimes = remise.prixFinalTotalCentimes;
   const origine = `https://${request.headers.get("host")}`;
+
+  // Facturation Stripe : si remise active, on facture le total remisé exact (quantity 1)
+  // pour garantir amount_total === metadata.prix meme en cas d'arrondi de repartition.
+  const remiseActive = remise.codeApplique !== null;
+  const stripeUnitAmount = remiseActive ? montantTotalCentimes : prixUnitaireCentimes;
+  const stripeQuantity = remiseActive ? 1 : quantite;
+  const descriptionQuantite = quantite > 1 ? ` (x${quantite})` : "";
+  const descriptionRemise = remiseActive ? ` - code ${remise.codeApplique}` : "";
 
   try {
     const session = await obtenirStripe().checkout.sessions.create({
@@ -186,15 +247,16 @@ export async function POST(
             currency: "eur",
             product_data: {
               name: `Billet — ${evenement.nom}`,
-              description: `Événement du ${evenement.date}${quantite > 1 ? ` (x${quantite})` : ""}`,
+              description: `Événement du ${evenement.date}${descriptionQuantite}${descriptionRemise}`,
             },
-            unit_amount: prixUnitaireCentimes,
+            unit_amount: stripeUnitAmount,
           },
-          quantity: quantite,
+          quantity: stripeQuantity,
         },
       ],
-      // Métadonnées critiques pour le webhook : type, evenementId, prix (TOTAL centimes).
-      // Le webhook (intact) vérifie amount_total === metadata.prix et crée 1 billet.
+      // Métadonnées critiques pour le webhook : type, evenementId, prix (TOTAL FINAL centimes).
+      // Le webhook vérifie amount_total === metadata.prix et crée le(s) billet(s).
+      // codePromo + prixRemise ajoutes pour tracabilite (v1.2).
       metadata: {
         type: "billet",
         evenementId,
@@ -203,6 +265,8 @@ export async function POST(
         source: source ?? "vitrine",
         tarifId: resolution.tarif?.id ?? tarifId ?? "",
         quantite: String(quantite),
+        codePromo: remise.codeApplique ?? "",
+        prixRemise: montantTotalCentimes.toString(),
       },
       success_url: `${origine}/vitrine/evenements/${evenementId}?paiement=en_cours`,
       cancel_url: `${origine}/vitrine/evenements/${evenementId}?paiement=annule`,

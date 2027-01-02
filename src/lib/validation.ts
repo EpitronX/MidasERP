@@ -946,3 +946,61 @@ export async function lireCorps(
     return { ok: false, statut: 400, erreur: "Corps JSON invalide" };
   }
 }
+
+
+// --- Codes promo billetterie (v1.2) -------------------------------------
+const typeCodePromoSchema = z.enum(["pourcentage", "montant"]);
+
+export const creerCodePromoSchema = z
+  .object({
+    code: z.string().trim().min(1).max(64),
+    type: typeCodePromoSchema,
+    valeur: z.number().int().positive(),
+    evenementId: z.string().uuid().nullable().optional(),
+    dateExpiration: z.string().datetime({ offset: true }).nullable().optional(),
+    maxUtilisations: z.number().int().positive().nullable().optional(),
+    actif: z.boolean().optional(),
+  })
+  .superRefine((d, ctx) => {
+    if (d.type === "pourcentage" && (d.valeur < 1 || d.valeur > 100)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Le pourcentage doit etre entre 1 et 100",
+        path: ["valeur"],
+      });
+    }
+    if (d.type === "montant" && d.valeur < 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Le montant doit etre un entier positif (centimes)",
+        path: ["valeur"],
+      });
+    }
+  });
+
+export const modifierCodePromoSchema = z
+  .object({
+    code: z.string().trim().min(1).max(64).optional(),
+    type: typeCodePromoSchema.optional(),
+    valeur: z.number().int().positive().optional(),
+    evenementId: z.string().uuid().nullable().optional(),
+    dateExpiration: z.string().datetime({ offset: true }).nullable().optional(),
+    maxUtilisations: z.number().int().positive().nullable().optional(),
+    actif: z.boolean().optional(),
+  })
+  .superRefine((d, ctx) => {
+    if (d.type === "pourcentage" && d.valeur !== undefined && (d.valeur < 1 || d.valeur > 100)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Le pourcentage doit etre entre 1 et 100",
+        path: ["valeur"],
+      });
+    }
+    if (d.type === "montant" && d.valeur !== undefined && d.valeur < 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Le montant doit etre un entier positif (centimes)",
+        path: ["valeur"],
+      });
+    }
+  });

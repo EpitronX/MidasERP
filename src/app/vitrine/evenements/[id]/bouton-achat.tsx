@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { normaliserCodePromo, resoudreRemise } from "@/lib/codes-promo";
 import styles from "./bouton-achat.module.css";
 
 export type TarifPublic = {
@@ -26,6 +27,7 @@ export default function BoutonAchat({ evenementId, paiementConfigure, libelle, t
   const [prix, setPrix] = useState("");
   const [tarifId, setTarifId] = useState<string>("");
   const [quantite, setQuantite] = useState(1);
+  const [codePromo, setCodePromo] = useState("");
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
 
@@ -35,6 +37,39 @@ export default function BoutonAchat({ evenementId, paiementConfigure, libelle, t
   );
   const desactive = !paiementConfigure || enCours || (aDesTarifs && (!tarifId || quotaEpuise));
 
+  const codePromoNormalise = normaliserCodePromo(codePromo);
+
+  // Calcul du total de base cote client (logique pure partagee avec le serveur).
+  // La remise promo reelle est validee cote serveur ; ici on affiche le total
+  // avant remise et on signale qu'un code sera verifie au paiement.
+  const quantiteEffective = Number.isFinite(quantite) ? Math.max(1, Math.min(10, Math.trunc(quantite))) : 1;
+  let totalBaseCentimes: number | null = null;
+  if (aDesTarifs && tarifSelectionne) {
+    const r = resoudreRemise({
+      code: null,
+      codePromo: null,
+      evenementIdCommande: evenementId,
+      prixUnitaireCentimes: tarifSelectionne.prixCentimes,
+      quantite: quantiteEffective,
+    });
+    if (r.ok) totalBaseCentimes = r.prixFinalTotalCentimes;
+  } else if (!aDesTarifs) {
+    const montant = Number(prix);
+    if (Number.isFinite(montant) && montant > 0) {
+      const centimes = Math.round(montant * 100);
+      if (centimes >= 1) {
+        const r = resoudreRemise({
+          code: null,
+          codePromo: null,
+          evenementIdCommande: evenementId,
+          prixUnitaireCentimes: centimes,
+          quantite: 1,
+        });
+        if (r.ok) totalBaseCentimes = r.prixFinalTotalCentimes;
+      }
+    }
+  }
+
   async function acheter() {
     // A-02 : zero fetch si le paiement n'est pas configure.
     if (!paiementConfigure || enCours) return;
@@ -43,16 +78,16 @@ export default function BoutonAchat({ evenementId, paiementConfigure, libelle, t
     let body: Record<string, unknown>;
     if (aDesTarifs) {
       if (!tarifId) {
-        setErreur("Veuillez sélectionner un tarif.");
+        setErreur("Veuillez selectionner un tarif.");
         return;
       }
       if (quotaEpuise) {
-        setErreur("Ce tarif est épuisé.");
+        setErreur("Ce tarif est epuise.");
         return;
       }
       const q = Number.isFinite(quantite) ? Math.trunc(quantite) : 1;
       if (q < 1 || q > 10) {
-        setErreur("La quantité doit être comprise entre 1 et 10.");
+        setErreur("La quantite doit etre comprise entre 1 et 10.");
         return;
       }
       body = { tarifId, quantite: q, source: "vitrine" };
@@ -63,6 +98,10 @@ export default function BoutonAchat({ evenementId, paiementConfigure, libelle, t
         return;
       }
       body = { prix: montant, source: "vitrine" };
+    }
+
+    if (codePromoNormalise) {
+      body.codePromo = codePromoNormalise;
     }
 
     setEnCours(true);
@@ -78,7 +117,7 @@ export default function BoutonAchat({ evenementId, paiementConfigure, libelle, t
         | null;
 
       if (!reponse.ok) {
-        setErreur(donnees?.error ?? "Impossible de créer la session de paiement.");
+        setErreur(donnees?.error ?? "Impossible de creer la session de paiement.");
         setEnCours(false);
         return;
       }
@@ -88,7 +127,7 @@ export default function BoutonAchat({ evenementId, paiementConfigure, libelle, t
         return;
       }
 
-      setErreur("Réponse de paiement invalide.");
+      setErreur("Reponse de paiement invalide.");
       setEnCours(false);
     } catch {
       setErreur("Impossible de contacter le serveur de paiement.");
@@ -123,7 +162,7 @@ export default function BoutonAchat({ evenementId, paiementConfigure, libelle, t
                     {t.quotaRestant !== null && (
                       <span className={styles.tarifQuota}>
                         {epuise
-                          ? "Épuisé"
+                          ? "Epuise"
                           : `${t.quotaRestant} place${t.quotaRestant > 1 ? "s" : ""} restante${t.quotaRestant > 1 ? "s" : ""}`}
                       </span>
                     )}
@@ -135,7 +174,7 @@ export default function BoutonAchat({ evenementId, paiementConfigure, libelle, t
         </fieldset>
       ) : (
         <label className={styles.label}>
-          Prix (€)
+          Prix (EUR)
           <input
             className={styles.input}
             type="number"
@@ -151,7 +190,7 @@ export default function BoutonAchat({ evenementId, paiementConfigure, libelle, t
 
       {aDesTarifs && (
         <label className={styles.label}>
-          Quantité
+          Quantite
           <input
             className={styles.input}
             type="number"
@@ -166,6 +205,30 @@ export default function BoutonAchat({ evenementId, paiementConfigure, libelle, t
         </label>
       )}
 
+      <label className={styles.label}>
+        Code promo (optionnel)
+        <input
+          className={styles.input}
+          type="text"
+          value={codePromo}
+          onChange={(e) => setCodePromo(e.target.value)}
+          disabled={!paiementConfigure || enCours}
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={64}
+          placeholder="Ex. NOEL20"
+        />
+      </label>
+
+      {totalBaseCentimes !== null && (
+        <p className={styles.total} aria-live="polite">
+          Total {codePromoNormalise ? "avant remise" : ""} : <strong>{formaterPrix(totalBaseCentimes)}</strong>
+          {codePromoNormalise && (
+            <span className={styles.totalRemise}> — remise "{codePromoNormalise}" verifiee au paiement</span>
+          )}
+        </p>
+      )}
+
       <div className={styles.actions}>
         <button
           className={styles.button}
@@ -174,11 +237,11 @@ export default function BoutonAchat({ evenementId, paiementConfigure, libelle, t
           disabled={desactive}
           aria-disabled={desactive}
         >
-          {enCours ? "Redirection vers le paiement…" : "Acheter"}
+          {enCours ? "Redirection vers le paiement..." : "Acheter"}
         </button>
       </div>
       {!paiementConfigure && (
-        <p className={styles.status} role="status">Paiement en ligne non configuré</p>
+        <p className={styles.status} role="status">Paiement en ligne non configure</p>
       )}
       {erreur && <p className={styles.error} role="alert">{erreur}</p>}
     </div>

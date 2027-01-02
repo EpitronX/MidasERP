@@ -431,4 +431,82 @@ describe("POST /api/public/billetterie/[evenementId]/checkout", () => {
     expect(appelStripe.line_items?.[0]?.quantity).toBe(1);
     expect(appelStripe.metadata?.prix).toBe("1200");
   });
+
+  it("v3 code promo : -20% sur tarif 25 EUR x2 => total 4000c, metadata prix final + codePromo (Q2)", async () => {
+    mocks.select
+      .mockReturnValueOnce(construireChaine([evenementEnBase()])) // evenement
+      .mockReturnValueOnce(construireChaine([tarifEnBase({ prix: "2500" })])) // tarifs actifs
+      .mockReturnValueOnce(construireChaine([{ tarifId: TARIF_ID, valeur: 0 }])) // ventes par tarif
+      .mockReturnValueOnce(construireChaine([{ // code promo
+        type: "pourcentage",
+        valeur: "20",
+        evenementId: null,
+        dateExpiration: null,
+        maxUtilisations: null,
+        utilisations: 0,
+        actif: true,
+      }]));
+    mockTransactionCapacite(100, 0);
+
+    const reponse = await POST(
+      creerRequest({ tarifId: TARIF_ID, quantite: 2, codePromo: "promo20", source: "vitrine" }),
+      PARAMS,
+    );
+
+    expect(reponse.status).toBe(200);
+    const appelStripe = mocks.creerSessionStripe.mock.calls[0][0] as {
+      metadata?: Record<string, string>;
+      line_items?: Array<{ price_data?: { unit_amount?: number }; quantity?: number }>;
+    };
+    // Total remisé = 2500*2 * 0.8 = 4000 centimes. Facturé en 1 ligne (total exact).
+    expect(appelStripe.metadata?.prix).toBe("4000");
+    expect(appelStripe.metadata?.prixRemise).toBe("4000");
+    expect(appelStripe.metadata?.codePromo).toBe("PROMO20");
+    expect(appelStripe.metadata?.quantite).toBe("2");
+    expect(appelStripe.metadata?.tarifId).toBe(TARIF_ID);
+    // amount cohérent : unit_amount * quantity == metadata.prix
+    const totalStripe = (appelStripe.line_items?.[0]?.price_data?.unit_amount ?? 0) * (appelStripe.line_items?.[0]?.quantity ?? 0);
+    expect(totalStripe).toBe(4000);
+  });
+
+  it("v3 code promo invalide => 400 explicite, pas de session Stripe", async () => {
+    mocks.select
+      .mockReturnValueOnce(construireChaine([evenementEnBase()]))
+      .mockReturnValueOnce(construireChaine([tarifEnBase({ prix: "2500" })]))
+      .mockReturnValueOnce(construireChaine([{ tarifId: TARIF_ID, valeur: 0 }]))
+      .mockReturnValueOnce(construireChaine([])); // code inconnu
+
+    const reponse = await POST(
+      creerRequest({ tarifId: TARIF_ID, quantite: 1, codePromo: "INCONNU" }),
+      PARAMS,
+    );
+
+    expect(reponse.status).toBe(400);
+    const corps = (await reponse.json()) as { error: string };
+    expect(corps.error.toLowerCase()).toContain("code promo");
+    expect(mocks.creerSessionStripe).not.toHaveBeenCalled();
+  });
+
+  it("v3 sans codePromo : backward-compat T2-a intacte (metadata codePromo vide)", async () => {
+    mocks.select
+      .mockReturnValueOnce(construireChaine([evenementEnBase()]))
+      .mockReturnValueOnce(construireChaine([tarifEnBase({ prix: "2500" })]))
+      .mockReturnValueOnce(construireChaine([{ tarifId: TARIF_ID, valeur: 0 }]));
+    mockTransactionCapacite(100, 0);
+
+    const reponse = await POST(
+      creerRequest({ tarifId: TARIF_ID, quantite: 1, source: "vitrine" }),
+      PARAMS,
+    );
+
+    expect(reponse.status).toBe(200);
+    const appelStripe = mocks.creerSessionStripe.mock.calls[0][0] as {
+      metadata?: Record<string, string>;
+      line_items?: Array<{ price_data?: { unit_amount?: number }; quantity?: number }>;
+    };
+    expect(appelStripe.metadata?.prix).toBe("2500");
+    expect(appelStripe.metadata?.codePromo).toBe("");
+    expect(appelStripe.line_items?.[0]?.price_data?.unit_amount).toBe(2500);
+    expect(appelStripe.line_items?.[0]?.quantity).toBe(1);
+  });
 });

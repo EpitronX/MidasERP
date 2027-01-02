@@ -107,6 +107,7 @@ vi.mock("@/lib/billetterie-anti-surreservation", () => ({
 }));
 
 import { POST } from "./route";
+import { db } from "@/db";
 
 // --- Helpers -----------------------------------------------------------------
 function creerRequest(
@@ -614,5 +615,50 @@ describe("POST /api/stripe/webhook (extensions billet/don)", () => {
     expect(r1.status).toBe(200);
     expect(r2.status).toBe(200);
     expect((await r2.json()).duplicate).toBeUndefined();
+  });
+
+  it("billet + code promo : incremente utilisations une seule fois (idempotence rejeu)", async () => {
+    const payload = JSON.stringify(
+      evenementStripe("checkout.session.completed", sessionCheckoutCompleted({
+        id: "cs_promo_1",
+        amount_total: 4000,
+        metadata: {
+          type: "billet",
+          evenementId: "evenement-456",
+          prix: "4000",
+          contactId: "contact-789",
+          source: "vitrine",
+          quantite: "2",
+          codePromo: "PROMO20",
+          prixRemise: "4000",
+        },
+      })),
+    );
+    mocks.constructEvent.mockReturnValue(JSON.parse(payload) as Stripe.Event);
+
+    const r1 = await POST(creerRequest(payload));
+    expect(r1.status).toBe(200);
+    expect(mocks.reserverBilletAvecGestionCapacite).toHaveBeenCalledTimes(1);
+
+    // 1 appel update pour incrementer le compteur code promo
+    const updateMock = (db as unknown as { update: ReturnType<typeof vi.fn> }).update;
+    expect(updateMock).toHaveBeenCalledTimes(1);
+
+    // Rejeu meme event.id => duplicate, PAS de second increment
+    const r2 = await POST(creerRequest(payload));
+    expect(r2.status).toBe(200);
+    expect((await r2.json()).duplicate).toBe(true);
+    expect(updateMock).toHaveBeenCalledTimes(1); // toujours 1
+    expect(mocks.reserverBilletAvecGestionCapacite).toHaveBeenCalledTimes(1);
+  });
+
+  it("billet sans code promo : aucun increment compteur", async () => {
+    mocks.constructEvent.mockReturnValue(JSON.parse(PAYLOAD_BILLET) as Stripe.Event);
+
+    const reponse = await POST(creerRequest(PAYLOAD_BILLET));
+
+    expect(reponse.status).toBe(200);
+    const updateMock = (db as unknown as { update: ReturnType<typeof vi.fn> }).update;
+    expect(updateMock).not.toHaveBeenCalled();
   });
 });

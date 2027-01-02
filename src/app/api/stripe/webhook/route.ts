@@ -1,4 +1,4 @@
-import { and, eq, isNull, ne } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { type NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { db } from "@/db";
@@ -10,6 +10,7 @@ import {
   revenusAuteursModules,
 } from "@/db/schema";
 import {
+  codesPromo,
   contacts,
   cotisations,
   dons,
@@ -351,12 +352,23 @@ export async function POST(request: NextRequest) {
                   url: `/billets/${billetReference.id}`,
                 });
               } catch (erreurNotification) {
-                // Dégradation silencieuse : la confirmation ne doit pas invalider le webhook.
-                console.error("[stripe-webhook] Confirmation billet (email/push) échouée :", erreurNotification);
+                // Degradation silencieuse : la confirmation ne doit pas invalider le webhook.
+                console.error("[stripe-webhook] Confirmation billet (email/push) AcchouAce :", erreurNotification);
+              }
+
+              // Increment compteur code promo (v1.2) : atomique, une seule fois grace au claim idempotence.
+              const codePromoMetadata = typeof session.metadata?.codePromo === "string"
+                ? session.metadata.codePromo.trim().toUpperCase()
+                : "";
+              if (codePromoMetadata) {
+                await db
+                  .update(codesPromo)
+                  .set({ utilisations: sql`${codesPromo.utilisations} + 1` })
+                  .where(eq(codesPromo.code, codePromoMetadata));
               }
             } else if (!reservation) {
-              // Événement introuvable (réservation null) : log, webhook 200 maintenu.
-              console.error("[stripe-webhook] Réservation billet impossible (événement introuvable)", { evenementId, eventId: evenement.id });
+              // Evenement introuvable (reservation null) : log, webhook 200 maintenu.
+              console.error("[stripe-webhook] RAcservation billet impossible (AcvAcnement introuvable)", { evenementId, eventId: evenement.id });
             }
           } catch (erreurReservation) {
             // T2-b1 : échec réservation (ex. course capacité/DB). La transaction interne

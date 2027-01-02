@@ -1217,3 +1217,32 @@ export const webhooksStripeTraites = pgTable("webhooks_stripe_traites", {
   traiteLe: timestamp("traite_le").notNull().defaultNow(),
   payload: jsonb("payload"),
 });
+
+// Codes promo billetterie (v1.2, GAP-1 #2) : remise pourcentage ou montant fixe.
+// Portee : un evenement (evenementId) ou globale (null = tous evenements).
+// Le compteur utilisations est incremente atomiquement a la confirmation webhook.
+export const codesPromo = pgTable(
+  "codes_promo",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // Code saisi par le client, stocke normalise en MAJUSCULES.
+    code: text("code").notNull().unique(),
+    // 'pourcentage' (1..100) ou 'montant' (centimes entiers >= 1).
+    type: text("type").notNull(),
+    // Valeur de la remise : pourcentage (1..100) ou montant en centimes.
+    valeur: numeric("valeur").notNull(),
+    // NULL = applicable a tous les evenements.
+    evenementId: uuid("evenement_id").references(() => evenements.id, {
+      onDelete: "set null",
+    }),
+    dateExpiration: timestamp("date_expiration"),
+    // NULL = utilisations illimitees.
+    maxUtilisations: integer("max_utilisations"),
+    utilisations: integer("utilisations").notNull().default(0),
+    actif: boolean("actif").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("codes_promo_evenement_actif_idx").on(table.evenementId, table.actif),
+  ],
+);

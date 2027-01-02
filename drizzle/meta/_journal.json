@@ -302,6 +302,13 @@
       "when": 1798874565535,
       "tag": "0043_tarifs_billets",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798875615730,
+      "tag": "0044_codes_promo",
+      "breakpoints": true
     }
   ]
 }

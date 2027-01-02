@@ -61,6 +61,13 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     mc: ["lecture"],
     pilotage: ["lecture"],
   },
+  // Codes promo billetterie : gestion admin (creation/modif/suppression)
+  // reservee a l'administrateur ; le gestionnaire peut lire pour controle.
+  // Pas d'acces mc/artiste/pilotage/editeur (deny-by-default).
+  codesPromo: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture"],
+  },
   paiements: {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],

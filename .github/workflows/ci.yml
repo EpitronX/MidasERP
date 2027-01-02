@@ -20,6 +20,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --audit-level=high
+      - run: npm run typecheck
       - run: npm run lint
       - run: npm test
       # DATABASE_URL/SESSION_SECRET ne sont lus qu'à l'exécution (connexion
@@ -98,8 +99,14 @@ jobs:
     needs: build
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: docker/setup-buildx-action@v3
+      - name: Déterminer le tag de version Git
+        id: version
+        run: echo "version=$(git describe --tags --always)" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v6
         with:
           context: .
           push: false
+          tags: midaserp:${{ steps.version.outputs.version }}

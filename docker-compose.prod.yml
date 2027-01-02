@@ -62,6 +62,14 @@ services:
       - traefik.http.routers.${CLIENT_SOUSDOMAINE}.entrypoints=websecure
       - traefik.http.routers.${CLIENT_SOUSDOMAINE}.tls.certresolver=midaserp
       - traefik.http.services.${CLIENT_SOUSDOMAINE}.loadbalancer.server.port=3000
+      # Healthcheck strict côté Traefik (/api/health, src/lib/sante.ts) :
+      # pendant un déploiement sans coupure
+      # (scripts/deployer-sans-coupure.sh, basé sur docker-rollout), le
+      # nouveau conteneur ne reçoit du trafic qu'une fois prêt, et l'ancien
+      # continue de servir jusque-là.
+      - traefik.http.services.${CLIENT_SOUSDOMAINE}.loadbalancer.healthcheck.path=/api/health
+      - traefik.http.services.${CLIENT_SOUSDOMAINE}.loadbalancer.healthcheck.interval=5s
+      - traefik.http.services.${CLIENT_SOUSDOMAINE}.loadbalancer.healthcheck.timeout=3s
 
 networks:
   web:

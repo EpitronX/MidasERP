@@ -5,7 +5,7 @@
 **Branche** : main (HEAD au moment de la consolidation : 9e447d7, voir `git log --oneline -1`)
 **Etat** : Pret pour livraison demo - QA 5/5 verte sur HEAD commite (R14)
 
-> 📌 **ADDENDUM 2027-01-02 — Vague « démo zéro erreur » TERMINÉE** (14/14 bloquants résolus, score zone démo 93/100, CI verte `0e88c53a` run 53236482001). ETA opérationnelle livrée (matrice + `scripts/eta-calcul.ts` + E7), nettoyage RSI7 complet, tutoriel démo livré. **Recommandation : tag `v1.0.2` candidate (GO opérateur requis — non publié).** Détail : [`docs/rapport-final-vague-demo-2027-01-02.md`](./rapport-final-vague-demo-2027-01-02.md).
+> 📌 **ADDENDUM 2027-01-02 — Vague « démo zéro erreur » TERMINÉE** (14/14 bloquants résolus, score zone démo 93/100, CI verte `0e88c53a` run 53236482001). ETA opérationnelle livrée (matrice + `scripts/eta-calcul.ts` + E7), nettoyage RSI7 complet, tutoriel démo livré. **v1.0.2 PUBLIÉ (tag + Release).** Détail : [`docs/rapport-final-vague-demo-2027-01-02.md`](./rapport-final-vague-demo-2027-01-02.md).
 
 ---
 

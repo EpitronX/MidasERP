@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { and, count, eq, gte, ne } from "drizzle-orm";
+import { and, count, eq, gte, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { auditLog } from "@/db/schema-audit";
 import { billets, evenements, pagesPubliques } from "@/db/schema-metier";
 import { verifierJetonSession } from "@/lib/auth";
 import { estAutorise, type Role } from "@/lib/autorisation";
+import { calculerPremierPas } from "@/lib/premier-pas";
 import { KpiCard, Panel } from "@/components/ui";
+import CompteurKpi from "./compteur-kpi";
+import PremierPas from "./premier-pas";
 import styles from "./dashboard.module.css";
 
 export const dynamic = "force-dynamic";
@@ -202,6 +205,31 @@ async function chargerKpis(role: Role): Promise<KpiDashboard[]> {
   return kpis.slice(0, 4);
 }
 
+async function chargerDonneesPremierPas() {
+  const [rowEvenements, rowBillets, rowPages, rowVentes] = await Promise.all([
+    db
+      .select({ valeur: count() })
+      .from(evenements)
+      .where(and(eq(evenements.archive, false), ne(evenements.statut, "annule"))),
+    db.select({ valeur: count() }).from(billets),
+    db
+      .select({ valeur: count() })
+      .from(pagesPubliques)
+      .where(eq(pagesPubliques.publie, true)),
+    db
+      .select({ valeur: count() })
+      .from(billets)
+      .where(and(eq(billets.statut, "confirme"), sql`${billets.prix} > 0`)),
+  ]);
+
+  return calculerPremierPas({
+    nombreEvenementsActifs: rowEvenements[0]?.valeur ?? 0,
+    nombreBillets: rowBillets[0]?.valeur ?? 0,
+    nombrePagesPubliquesPubliees: rowPages[0]?.valeur ?? 0,
+    nombreVentesBillets: rowVentes[0]?.valeur ?? 0,
+  });
+}
+
 export default async function HomePage() {
   const magasinCookies = await cookies();
   const session = verifierJetonSession(magasinCookies.get("session")?.value ?? "");
@@ -211,6 +239,12 @@ export default async function HomePage() {
   // Artiste / non connecté : pas de KPI globaux sensibles (deny-by-default).
   const afficherKpis = role !== null && role !== "artiste";
   const kpis = afficherKpis ? await chargerKpis(role) : [];
+
+  // Onboarding « Premier pas » : réservé admin/gestionnaire (rôles qui créent des événements).
+  // Artiste : parcours /mes-* dédié. Pilotage/éditeur : hors périmètre opérationnel.
+  const afficherOnboarding =
+    role !== null && estAutorise(role, "evenements", "ecriture");
+  const premierPas = afficherOnboarding ? await chargerDonneesPremierPas() : null;
 
   return (
     <main>
@@ -239,12 +273,20 @@ export default async function HomePage() {
                 <KpiCard
                   key={kpi.label}
                   label={kpi.label}
-                  value={kpi.value}
+                  value={<CompteurKpi valeur={kpi.value} />}
                   serie={kpi.serie}
                   serieLabel={kpi.serieLabel}
                 />
               ))}
             </div>
+          </Panel>
+        </section>
+      ) : null}
+
+      {premierPas ? (
+        <section className={styles.sectionDashboard} aria-labelledby="premier-pas-section">
+          <Panel cut>
+            <PremierPas resultat={premierPas} />
           </Panel>
         </section>
       ) : null}

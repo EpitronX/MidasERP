@@ -1,8 +1,12 @@
+import { cookies } from "next/headers";
 import { asc, eq } from "drizzle-orm";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { db } from "@/db";
 import { clients, messagesTicket, tickets } from "@/db/schema";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
 import { obtenirQuotaSav } from "@/lib/sav-quota";
+import { idSchema } from "@/lib/validation";
 import SavReponseForm from "../sav-reponse-form";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +16,24 @@ export default async function SavDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  // Garde de rôle (défense en profondeur) : conversations clients de tous
+  // les comptes (registre central). Placée AVANT toute requête.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+
+  if (!session || !estAutorise(session.role as Role, "tickets", "lecture")) {
+    redirect("/");
+  }
+
   const { id } = await params;
+
+  // IDOR trans-locataire : un identifiant non UUID ne part jamais vers la
+  // base, il est rejeté en 404 local.
+  if (!idSchema.safeParse(id).success) {
+    notFound();
+  }
 
   const [ticket] = await db
     .select({

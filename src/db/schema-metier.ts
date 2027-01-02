@@ -1,15 +1,17 @@
 import {
-  pgTable,
-  uuid,
-  text,
-  timestamp,
-  integer,
-  numeric,
+  type AnyPgColumn,
   boolean,
   date,
-  pgEnum,
-  unique,
+  index,
+  integer,
   jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
 } from "drizzle-orm/pg-core";
 
 export const roleEnum = pgEnum("role", [
@@ -45,6 +47,24 @@ export const typeQuestionEnum = pgEnum("type_question", [
   "email",
 ]);
 
+// --- Grand Livre Immuable (partie double) ---
+export const typeCompteEnum = pgEnum("type_compte", [
+  "ACTIF",
+  "PASSIF",
+  "PRODUIT",
+  "CHARGE",
+]);
+
+export const sensNormalEnum = pgEnum("sens_normal", [
+  "DEBIT",
+  "CREDIT",
+]);
+
+export const sensEcritureEnum = pgEnum("sens_ecriture", [
+  "DEBIT",
+  "CREDIT",
+]);
+
 export const utilisateurs = pgTable("utilisateurs", {
   id: uuid("id").primaryKey().defaultRandom(),
   nom: text("nom").notNull(),
@@ -55,7 +75,7 @@ export const utilisateurs = pgTable("utilisateurs", {
   // Renseigné uniquement pour role = "artiste" : relie le compte de
   // connexion à sa fiche Artistes, pour l'accès en libre-service à ses
   // propres dates et paiements (rien d'autre).
-  artisteId: uuid("artiste_id").references(() => artistes.id),
+  artisteId: uuid("artiste_id").references((): AnyPgColumn => artistes.id),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -67,6 +87,7 @@ export const lieux = pgTable("lieux", {
   capacite: integer("capacite"),
   contact: text("contact"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  version: integer("version").notNull().default(1),
 });
 
 export const artistes = pgTable("artistes", {
@@ -76,7 +97,21 @@ export const artistes = pgTable("artistes", {
   telephone: text("telephone"),
   statutSocial: text("statut_social"),
   justificatifStatut: text("justificatif_statut"),
+  // Sécurité granulaire (RLS) : gestionnaire assigné à ce portefeuille. NULL
+  // = pas encore repris, visible par tout gestionnaire ; renseigné = visible
+  // seulement par ce gestionnaire (et les rôles à vue globale, voir
+  // src/lib/rls.ts). N'affecte pas administrateur/pilotage/editeur, qui
+  // gardent une vue d'ensemble.
+  responsableId: uuid("responsable_id").references(
+    (): AnyPgColumn => utilisateurs.id,
+  ),
+  // Langue préférée pour les PDF qui lui sont adressés (contrats,
+  // attestations) et les e-mails. NULL = français (comportement actuel,
+  // inchangé). Valeurs possibles : celles de VITRINE_LANGUES_CIBLES/
+  // INTERFACE_LANGUES_CIBLES (ex. "EN", "DE").
+  langue: text("langue"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  version: integer("version").notNull().default(1),
 });
 
 export const contacts = pgTable("contacts", {
@@ -84,11 +119,29 @@ export const contacts = pgTable("contacts", {
   nom: text("nom").notNull(),
   email: text("email"),
   telephone: text("telephone"),
+  // Champs "tiers" (facturation), pré-remplissables depuis
+  // recherche-entreprises.api.gouv.fr (voir src/lib/recherche-entreprises.ts) :
+  // jamais requis, un contact simple (particulier, adhérent) n'a ni SIRET ni
+  // TVA. tvaIntracommunautaire est calculée depuis le SIREN (clé informatique),
+  // jamais retournée telle quelle par l'API gouvernementale.
+  siret: text("siret"),
+  adresse: text("adresse"),
+  tvaIntracommunautaire: text("tva_intracommunautaire"),
   // RGPD-2 : décoché par défaut, la CNIL interdit la case pré-cochée pour
   // recueillir un consentement (prospection par e-mail).
   accepteEmails: boolean("accepte_emails").notNull().default(false),
   dateConsentement: timestamp("date_consentement"),
+  // Sécurité granulaire (RLS), voir artistes.responsableId ci-dessus.
+  responsableId: uuid("responsable_id").references(
+    (): AnyPgColumn => utilisateurs.id,
+  ),
+  // Langue préférée (factures, attestations, e-mails) ; NULL = français.
+  langue: text("langue"),
+  // Reprise de données (Setup Wizard) : identifie le lot d'import initial
+  // dont cette ligne est issue, pour traçabilité. NULL = saisie normale.
+  origineImportId: uuid("origine_import_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  version: integer("version").notNull().default(1),
 });
 
 export const evenements = pgTable("evenements", {
@@ -98,8 +151,69 @@ export const evenements = pgTable("evenements", {
   lieuId: uuid("lieu_id").references(() => lieux.id),
   statut: text("statut").notNull().default("prevu"),
   archive: boolean("archive").notNull().default(false),
+  // Sécurité granulaire (RLS), voir artistes.responsableId ci-dessus.
+  responsableId: uuid("responsable_id").references(
+    (): AnyPgColumn => utilisateurs.id,
+  ),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  // Communication lancée : case manuelle existante (reprise de l'ancien
+  // classeur Sheets). communicationForcee, posée par un gestionnaire (date
+  // annulée, rodage privé...), fige la valeur ci-dessus : l'indicateur de
+  // diffusion n'y touche alors plus et affiche "N/A" à la place d'un état.
+  // Sans forçage, communicationLancee passe automatiquement à true quand
+  // l'indicateur de diffusion devient "complete" (voir src/lib/diffusion.ts).
+  communicationLancee: boolean("communication_lancee").notNull().default(false),
+  communicationForcee: boolean("communication_forcee").notNull().default(false),
+  // Jauge de réservation de l'événement (anti-surréservation billetterie,
+  // T-041/T-025) : NULL = aucun plafond. Lue en SQL brut dans
+  // src/lib/billetterie-anti-surreservation.ts (SELECT capacite … FOR UPDATE).
+  capacite: integer("capacite"),
+  version: integer("version").notNull().default(1),
+});
+
+// Plateformes de diffusion paramétrables (D1) : un administrateur peut en
+// ajouter, en retirer ou changer son caractère obligatoire sans toucher au
+// code. "obligatoire" ici ne fixe que la valeur par défaut donnée à une
+// nouvelle ligne de diffusion (diffusionPlateformeObligatoire ci-dessous) :
+// changer ce réglage plus tard ne modifie jamais les lignes déjà créées, pour
+// ne pas réécrire l'historique des événements passés.
+export const diffusionPlateformes = pgTable("diffusion_plateformes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nom: text("nom").notNull().unique(),
+  obligatoire: boolean("obligatoire").notNull().default(true),
+  ordre: integer("ordre").notNull().default(0),
+  actif: boolean("actif").notNull().default(true),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+export const diffusionStatutEnum = pgEnum("diffusion_statut", [
+  "a_faire",
+  "fait",
+]);
+
+// Une ligne par (Événement × Plateforme active au moment de la création de
+// l'événement) (D2). "obligatoire" est une copie figée de
+// diffusionPlateformes.obligatoire à cette date-là : compter les plateformes
+// obligatoires d'un événement passé ne doit pas bouger si on change ce
+// réglage plus tard.
+export const diffusion = pgTable(
+  "diffusion",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    evenementId: uuid("evenement_id")
+      .notNull()
+      .references(() => evenements.id),
+    plateformeId: uuid("plateforme_id")
+      .notNull()
+      .references(() => diffusionPlateformes.id),
+    obligatoire: boolean("obligatoire").notNull().default(true),
+    statut: diffusionStatutEnum("statut").notNull().default("a_faire"),
+    url: text("url"),
+    dateFaite: date("date_faite"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [unique().on(table.evenementId, table.plateformeId)],
+);
 
 export const evenementsArtistes = pgTable("evenements_artistes", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -125,6 +239,32 @@ export const billets = pgTable("billets", {
   // se scanne qu'une fois).
   scanneLe: timestamp("scanne_le"),
   scannePar: uuid("scanne_par").references(() => utilisateurs.id),
+  version: integer("version").notNull().default(1),
+  statut: text("statut").notNull().default("confirme"),
+  rangListeAttente: integer("rang_liste_attente"),
+});
+
+// Multi-devises (D3) : une devise ISO (EUR par défaut) et une table de
+// taux de change historisée. Un taux n'est jamais modifié après coup :
+// toute correction crée une nouvelle ligne (dateEffet plus récente) pour
+// ne jamais faire bouger rétroactivement un montant déjà enregistré.
+export const devises = pgTable("devises", {
+  code: text("code").primaryKey(), // ISO 4217, ex. "EUR", "USD", "CHF".
+  libelle: text("libelle").notNull(),
+  symbole: text("symbole").notNull(),
+  active: boolean("active").notNull().default(true),
+});
+
+export const tauxChange = pgTable("taux_change", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  deviseCode: text("devise_code")
+    .notNull()
+    .references(() => devises.code),
+  // Taux pour convertir 1 unité de deviseCode vers la devise de
+  // référence de l'entité (EUR par défaut, cf. parametresEntite).
+  taux: numeric("taux").notNull(),
+  dateEffet: date("date_effet").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
 export const paiements = pgTable("paiements", {
@@ -137,6 +277,10 @@ export const paiements = pgTable("paiements", {
   factureRecue: boolean("facture_recue").notNull().default(false),
   referenceFacture: text("reference_facture"),
   dateVersement: date("date_versement"),
+  devise: text("devise").notNull().default("EUR"),
+  tauxChangeId: uuid("taux_change_id").references(() => tauxChange.id),
+  tauxApplique: numeric("taux_applique"),
+  version: integer("version").notNull().default(1),
 });
 
 // Champs ajoutés pour l'export FEC (Fichier des Écritures Comptables,
@@ -169,6 +313,16 @@ export const mouvements = pgTable("mouvements", {
   journalLib: text("journal_lib").notNull().default("Banque"),
   pieceDate: date("piece_date"),
   ecritureLib: text("ecriture_lib"),
+  // Multi-devises (D3) : devise de saisie et taux appliqué à la date de
+  // la transaction, figé une fois pour toutes (ne doit jamais être
+  // recalculé rétroactivement si taux_change change ensuite). NULL/"EUR"
+  // = comportement actuel inchangé (montant déjà en EUR).
+  devise: text("devise").notNull().default("EUR"),
+  tauxChangeId: uuid("taux_change_id").references(() => tauxChange.id),
+  tauxApplique: numeric("taux_applique"),
+  // Reprise de données (Setup Wizard) : NULL = saisie normale.
+  origineImportId: uuid("origine_import_id"),
+  version: integer("version").notNull().default(1),
 });
 
 export const echeances = pgTable("echeances", {
@@ -177,7 +331,11 @@ export const echeances = pgTable("echeances", {
   dateEcheance: date("date_echeance").notNull(),
   montant: numeric("montant"),
   alerte: boolean("alerte").notNull().default(false),
+  sens: text("sens").notNull().default("sortie"),
+  recurrence: text("recurrence"),
+  actif: boolean("actif").notNull().default(true),
   rangAlerte: integer("rang_alerte"),
+  version: integer("version").notNull().default(1),
 });
 
 export const financements = pgTable("financements", {
@@ -188,6 +346,7 @@ export const financements = pgTable("financements", {
   statut: text("statut").notNull().default("demande"),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  version: integer("version").notNull().default(1),
 });
 
 export const adherents = pgTable("adherents", {
@@ -196,6 +355,7 @@ export const adherents = pgTable("adherents", {
   dateAdhesion: date("date_adhesion").notNull(),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  version: integer("version").notNull().default(1),
 });
 
 export const cotisations = pgTable("cotisations", {
@@ -206,6 +366,62 @@ export const cotisations = pgTable("cotisations", {
   annee: integer("annee").notNull(),
   montant: numeric("montant").notNull(),
   datePaiement: date("date_paiement"),
+  version: integer("version").notNull().default(1),
+});
+
+// Dons reçus par l'association, hors cotisations (table absente jusqu'ici
+// du domaine métier). donateurId nullable : un don peut être anonyme.
+export const dons = pgTable("dons", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  donateurId: uuid("donateur_id").references(() => contacts.id),
+  montant: numeric("montant").notNull(),
+  dateDon: date("date_don"),
+  commentaire: text("commentaire"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Rapprochement bancaire : import manuel de relevés CSV/OFX (pas
+// d'agrégation DSP2 à ce stade, décision prise en thread, voir
+// src/lib/releve-bancaire-import.ts). Chaque ligne importée est ensuite
+// rapprochée à la main (une proposition automatique par montant exact est
+// affichée, jamais appliquée sans confirmation, voir
+// src/lib/rapprochement-bancaire.ts).
+export const statutRapprochementEnum = pgEnum("statut_rapprochement", [
+  "a_rapprocher",
+  "rapproche",
+  "ignoree",
+]);
+
+export const relevesBancairesImports = pgTable("releves_bancaires_imports", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nomFichier: text("nom_fichier").notNull(),
+  format: text("format").notNull(),
+  nombreLignes: integer("nombre_lignes").notNull().default(0),
+  importeParId: uuid("importe_par_id").references(() => utilisateurs.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const relevesBancairesLignes = pgTable("releves_bancaires_lignes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  importId: uuid("import_id")
+    .notNull()
+    .references(() => relevesBancairesImports.id),
+  dateOperation: date("date_operation").notNull(),
+  libelle: text("libelle").notNull(),
+  montant: numeric("montant").notNull(),
+  statutRapprochement: statutRapprochementEnum("statut_rapprochement")
+    .notNull()
+    .default("a_rapprocher"),
+  cotisationId: uuid("cotisation_id").references(() => cotisations.id),
+  donId: uuid("don_id").references(() => dons.id),
+  // Le module factures émises (PR #22, non fusionné à l'écriture de ce
+  // code) n'existe pas encore : référence libre en attendant, comme
+  // paiements.referenceFacture. À convertir en vraie clé étrangère une
+  // fois ce module fusionné (migration additive séparée).
+  referenceFacture: text("reference_facture"),
+  rapprocheParId: uuid("rapproche_par_id").references(() => utilisateurs.id),
+  rapprocheLe: timestamp("rapproche_le"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
 export const budget = pgTable("budget", {
@@ -216,6 +432,7 @@ export const budget = pgTable("budget", {
   montantPrevu: numeric("montant_prevu").notNull(),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  version: integer("version").notNull().default(1),
 });
 
 export const materiel = pgTable("materiel", {
@@ -225,6 +442,9 @@ export const materiel = pgTable("materiel", {
   localisation: text("localisation"),
   alerte: boolean("alerte").notNull().default(false),
   rangAlerte: integer("rang_alerte"),
+  // Reprise de données (Setup Wizard) : NULL = saisie normale.
+  origineImportId: uuid("origine_import_id"),
+  version: integer("version").notNull().default(1),
 });
 
 export const echanges = pgTable("echanges", {
@@ -233,6 +453,7 @@ export const echanges = pgTable("echanges", {
   date: timestamp("date").notNull().defaultNow(),
   canal: text("canal"),
   resume: text("resume"),
+  version: integer("version").notNull().default(1),
 });
 
 export const consentements = pgTable("consentements", {
@@ -243,6 +464,7 @@ export const consentements = pgTable("consentements", {
   type: text("type").notNull(),
   accorde: boolean("accorde").notNull(),
   date: timestamp("date").notNull().defaultNow(),
+  version: integer("version").notNull().default(1),
 });
 
 // Pages publiques (vitrine) : annonces simples visibles sans connexion sur
@@ -375,6 +597,7 @@ export const typeDocumentEnum = pgEnum("type_document", [
   "attestation",
   "contrat",
   "convention",
+  "devis",
   "releve_bancaire",
   "correspondance",
   "justificatif",
@@ -471,6 +694,12 @@ export const demandesAmelioration = pgTable("demandes_amelioration", {
   origine: text("origine").notNull(),
   statut: statutDemandeAmeliorationEnum("statut").notNull().default("nouvelle"),
   utilisateurId: uuid("utilisateur_id").references(() => utilisateurs.id),
+  // Page depuis laquelle le retour a été envoyé (bouton de feedback
+  // discret dans l'interface, voir src/components/bouton-feedback.tsx) :
+  // NULL pour une demande créée par un autre canal (clé API publique,
+  // saisie directe). Donne à l'équipe le contexte de l'écran concerné
+  // sans avoir à le redemander à l'utilisateur.
+  page: text("page"),
   horodatage: timestamp("horodatage").notNull().defaultNow(),
 });
 
@@ -497,6 +726,117 @@ export const whatsappGroupes = pgTable("whatsapp_groupes", {
   notifieTicketSupportOuvert: boolean("notifie_ticket_support_ouvert")
     .notNull()
     .default(true),
+  // D5 (thread "Connecter mail/Insta/WhatsApp pour prospection",
+  // 27/12/2026) : prévient qu'une relance de prospection automatique a été
+  // bloquée (plateforme qui interdit de re-écrire tant que le contact n'a
+  // pas répondu), pour une décision manuelle en zone de pilotage.
+  notifieRelanceProspectionBloquee: boolean(
+    "notifie_relance_prospection_bloquee",
+  )
+    .notNull()
+    .default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// --- Prospection multicanal (mail, Instagram, WhatsApp) -------------------
+// Cadrage : thread "Connecter mail/Insta/WhatsApp pour prospection",
+// 27/12/2026 (D1 à D5). Permet d'envoyer une campagne de prospection
+// (recherche de salle, d'artiste...) depuis les comptes personnels de
+// l'utilisateur plutôt que depuis Brevo (réservé aux e-mails
+// transactionnels) ou le numéro WhatsApp Business de notification
+// d'équipe (whatsappGroupes ci-dessus, qui reste inchangé).
+//
+// Contraintes vérifiées sur developers.google.com et
+// developers.facebook.com le 27/12/2026, décisives pour ce modèle :
+// - E-mail (Gmail/Outlook/IMAP, D1) : la relance automatique est possible
+//   tant que le jeton/compte reste valide, pas de fenêtre de temps imposée
+//   par la plateforme.
+// - Instagram (D2) : l'API officielle interdit d'écrire le premier
+//   message à quelqu'un qui n'a jamais écrit, et impose une fenêtre de
+//   24h (ou 7 jours) après une réponse pour continuer à écrire. Premier
+//   message toujours manuel (hors de cet ERP) ; seul le suivi des
+//   réponses est automatisé ici.
+// - WhatsApp (D3) : premier contact via un modèle de message pré-approuvé
+//   par Meta uniquement, fenêtre de 24h après une réponse pour les
+//   messages hors modèle. Connecteur configuré par compte (pas par le
+//   numéro de notification d'équipe existant).
+// Dans les deux derniers cas, une relance hors fenêtre n'est jamais
+// envoyée automatiquement : messagesProspection.statut passe à
+// "relance_bloquee" et une notification part vers le groupe WhatsApp
+// d'équipe (voir D5, notifierGroupesWhatsapp).
+export const prospectionCanalEnum = pgEnum("prospection_canal", [
+  "email",
+  "instagram",
+  "whatsapp",
+]);
+
+export const prospectionStatutMessageEnum = pgEnum(
+  "prospection_statut_message",
+  [
+    "envoye",
+    "repondu",
+    "relance_programmee",
+    "relance_bloquee",
+    "relance_envoyee_manuellement",
+    "annule",
+  ],
+);
+
+// Une ligne par canal (comme vitrineInformations) : le compte personnel
+// connecté pour ce canal. Le jeton/secret n'est jamais stocké en clair
+// (voir src/lib/connecteurs-prospection.ts, chiffrement symétrique par
+// CONNECTEURS_PROSPECTION_CLE), seulement compteLabel reste lisible en
+// base pour l'affichage de l'écran de connexion.
+export const connecteursProspection = pgTable(
+  "connecteurs_prospection",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    canal: prospectionCanalEnum("canal").notNull(),
+    // Pour l'e-mail uniquement : "gmail" | "outlook" | "imap" (D1). NULL
+    // pour instagram/whatsapp, un seul fournisseur possible par canal.
+    fournisseur: text("fournisseur"),
+    // Affichage seul (ex. adresse e-mail, numéro WhatsApp, identifiant
+    // Instagram) : jamais utilisé pour authentifier un appel API.
+    compteLabel: text("compte_label"),
+    // Secret chiffré (jeton OAuth, identifiants WABA...), opaque ici.
+    secretChiffre: text("secret_chiffre"),
+    connecte: boolean("connecte").notNull().default(false),
+    expireLe: timestamp("expire_le"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [unique().on(table.canal)],
+);
+
+export const campagnesProspection = pgTable("campagnes_prospection", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nom: text("nom").notNull(),
+  canal: prospectionCanalEnum("canal").notNull(),
+  modeleMessage: text("modele_message").notNull(),
+  // Défaut 14 jours (D4), modifiable par campagne.
+  delaiRelanceJours: integer("delai_relance_jours").notNull().default(14),
+  statut: text("statut").notNull().default("active"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const messagesProspection = pgTable("messages_prospection", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  campagneId: uuid("campagne_id")
+    .notNull()
+    .references(() => campagnesProspection.id),
+  // Réutilise la fiche contact existante quand elle existe (salle,
+  // artiste déjà en base), sinon destinataire saisi librement pour cette
+  // campagne (lieux.contact et artistes n'ont pas toujours de contactId).
+  contactId: uuid("contact_id").references(() => contacts.id),
+  destinataireNom: text("destinataire_nom").notNull(),
+  // E-mail, numéro WhatsApp ou identifiant Instagram selon le canal de la
+  // campagne.
+  destinataireIdentifiant: text("destinataire_identifiant").notNull(),
+  statut: prospectionStatutMessageEnum("statut").notNull().default("envoye"),
+  dateEnvoi: timestamp("date_envoi").notNull().defaultNow(),
+  dateRelancePrevue: timestamp("date_relance_prevue"),
+  dateReponse: timestamp("date_reponse"),
+  notePilotage: text("note_pilotage"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -565,4 +905,291 @@ export const journalIa = pgTable("journal_ia", {
   statut: statutJournalIaEnum("statut").notNull().default("succes"),
   dureeMs: integer("duree_ms"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Chatter (collaboration façon Odoo, choix D-CHAT1 : posé sur les 5 fiches
+// métier principales dès cette version). entiteType + entiteId forment une
+// clé polymorphe vers la fiche commentée (voir src/lib/chatter.ts pour
+// l'association entiteType -> table et le droit de lecture requis) plutôt
+// qu'une colonne de clé étrangère par fiche, pour que l'ajout d'une future
+// fiche n'exige pas de nouvelle table de messages.
+export const chatterEntiteEnum = pgEnum("chatter_entite", [
+  "contact",
+  "adherent",
+  "artiste",
+  "evenement",
+  "paiement",
+]);
+
+export const chatterMessages = pgTable("chatter_messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  entiteType: chatterEntiteEnum("entite_type").notNull(),
+  entiteId: uuid("entite_id").notNull(),
+  auteurId: uuid("auteur_id")
+    .notNull()
+    .references(() => utilisateurs.id),
+  corps: text("corps").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Pièces jointes d'un message du chatter, stockage dédié distinct de la GED
+// (src/lib/chatter-stockage.ts) : pas soumis aux plafonds ni à l'activation
+// du module GED, c'est une fonctionnalité de base du chatter.
+export const chatterPiecesJointes = pgTable("chatter_pieces_jointes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  messageId: uuid("message_id")
+    .notNull()
+    .references(() => chatterMessages.id),
+  nomOriginal: text("nom_original").notNull(),
+  cheminFichier: text("chemin_fichier").notNull(),
+  typeMime: text("type_mime").notNull(),
+  tailleOctets: integer("taille_octets").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Mentions @utilisateur extraites d'un message (voir extraireMentions dans
+// src/lib/chatter.ts). luLe alimente à la fois le centre de notifications
+// in-app et, s'il est configuré, l'envoi push (choix D-CHAT2).
+export const chatterMentions = pgTable("chatter_mentions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  messageId: uuid("message_id")
+    .notNull()
+    .references(() => chatterMessages.id),
+  utilisateurId: uuid("utilisateur_id")
+    .notNull()
+    .references(() => utilisateurs.id),
+  luLe: timestamp("lu_le"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Setup Wizard (Onboarding, D1 : assistant web guidé complet) : une seule
+// ligne (singleton), l'entité juridique de l'association. Sert aussi de
+// "entité facturante" affichée sur les PDF générés (factures, attestations,
+// contrats) — D2 : pas de vraie séparation multi-société, juste ce texte.
+// onboardingTermineLe reste NULL tant que l'assistant n'a pas été mené à
+// son terme (étape entité + TVA au minimum ; l'import de soldes est
+// optionnel et peut être relancé plus tard, cf. importsSoldeOuverture).
+export const parametresEntite = pgTable("parametres_entite", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nom: text("nom").notNull(),
+  formeJuridique: text("forme_juridique"),
+  siret: text("siret"),
+  adresseLigne1: text("adresse_ligne_1"),
+  adresseLigne2: text("adresse_ligne_2"),
+  codePostal: text("code_postal"),
+  ville: text("ville"),
+  pays: text("pays").notNull().default("France"),
+  tvaIntracommunautaire: text("tva_intracommunautaire"),
+  telephone: text("telephone"),
+  email: text("email"),
+  siteWeb: text("site_web"),
+  // Devise de référence de l'entité : tout montant est consolidé dans
+  // cette devise (cf. tauxChange pour la conversion des transactions en
+  // devise étrangère).
+  deviseReference: text("devise_reference").notNull().default("EUR"),
+  onboardingTermineLe: timestamp("onboarding_termine_le"),
+  misAJourLe: timestamp("mis_a_jour_le").notNull().defaultNow(),
+});
+
+export const tauxTva = pgTable("taux_tva", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  libelle: text("libelle").notNull(),
+  taux: numeric("taux").notNull(),
+  parDefaut: boolean("par_defaut").notNull().default(false),
+  actif: boolean("actif").notNull().default(true),
+});
+
+// Enum déclaré à top-level (et non en ligne dans la table ci-dessous) :
+// drizzle-kit ne génère le `CREATE TYPE` associé que pour les enums
+// déclarés ainsi. Déclaré en ligne, la migration produite référençait le type
+// « profil_organisation » sans jamais le créer → échec sur toute base neuve.
+export const profilOrganisationEnum = pgEnum("profil_organisation", [
+  "association",
+  "pme",
+  "tiers_lieu",
+  "auto_entrepreneur",
+  "comedy_clubs",
+]);
+
+export const parametresFinanciers = pgTable("parametres_financiers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  profilOrganisation: profilOrganisationEnum("profil_organisation")
+    .notNull()
+    .default("association"),
+  tauxReserveUrssaf: numeric("taux_reserve_urssaf"),
+  tauxReserveTva: numeric("taux_reserve_tva"),
+  updatedAt: timestamp("mis_a_jour_le").notNull().defaultNow(),
+});
+
+export const typeImportSoldeEnum = pgEnum("type_import_solde", [
+  "contacts",
+  "materiel",
+  "tresorerie",
+]);
+
+// Reprise de données (Setup Wizard) : une ligne par import exécuté
+// (jamais par aperçu seul, cf. dryRun côté API), pour tracer qui a importé
+// quoi et quand. Les lignes importées elles-mêmes restent dans
+// adherents/materiel/mouvements (colonne origineImportId), jamais
+// dupliquées ici : aucune suppression, import additif et ré-exécutable.
+export const importsSoldeOuverture = pgTable("imports_solde_ouverture", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  type: typeImportSoldeEnum("type").notNull(),
+  nombreLignes: integer("nombre_lignes").notNull(),
+  nombreErreurs: integer("nombre_erreurs").notNull().default(0),
+  effectueParId: uuid("effectue_par_id").references(() => utilisateurs.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// i18n de l'interface de gestion et des PDF générés (D4 : interface + PDF,
+// traduction automatique DeepL), même mécanisme que pagesPubliquesTraductions
+// ci-dessus mais pour des clés de texte fixes (libellés d'écran, intitulés
+// de PDF) plutôt que du contenu éditorial. `cle` est un identifiant stable
+// défini dans le code (ex. "nav.evenements"), jamais affiché tel quel :
+// la valeur française sert de source, les autres langues sont calculées
+// par src/scripts/traduire-interface.ts (nocturne, comme la vitrine).
+// Un sous-ensemble de clés est câblé dans cette première PR ; étendre la
+// couverture à tout l'écran de gestion est un chantier suivant.
+export const traductionsInterface = pgTable(
+  "traductions_interface",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    cle: text("cle").notNull(),
+    langue: text("langue").notNull(),
+    valeur: text("valeur").notNull(),
+    traduitLe: timestamp("traduit_le").notNull().defaultNow(),
+  },
+  (table) => [unique().on(table.cle, table.langue)],
+);
+
+// Compteurs de rate-limit partagés (T-024) : remplace le limiteur en mémoire
+// par une table Postgres pour supporter plusieurs instances derrière un
+// répartiteur de charge. Clé = identifiant du compteur (ex. "auth:login:ip:email",
+// "webhooks:universign:ip", "brevo:reserver-envoi:ip", "documents:upload:userId",
+// "store:signalement:ip"). La fenêtre glissante de 15 min est gérée par
+// expiration (expireLe) : l'upsert atomique incrémente et renvoie le compteur
+// actuel ; le nettoyage des lignes expirées est paresseux (au prochain accès).
+export const compteursRateLimit = pgTable(
+  "rate_limit_counters",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    cle: text("cle").notNull(),
+    compteur: integer("compteur").notNull().default(1),
+    expireLe: timestamp("expire_le").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    misAJourLe: timestamp("mis_a_jour_le").notNull().defaultNow(),
+  },
+  (table) => [
+    unique().on(table.cle),
+    // Index pour le nettoyage paresseux des lignes expirées.
+    // (Pas d'index sur compteur : lecture ponctuelle par clé uniquement.)
+  ],
+);
+
+// ============================================================================
+// GRAND LIVRE IMMUABLE (partie double) — append-only, aucune suppression
+// ============================================================================
+
+// Plan comptable : numérotation libre (ex. "411", "512", "606"), hiérarchie
+// via parent_id, type comptable et sens normal (débit/crédit) pour
+// validation cohérente des écritures.
+export const comptesComptables = pgTable("comptes_comptables", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  numero: text("numero").notNull().unique(),
+  nom: text("nom").notNull(),
+  type: typeCompteEnum("type").notNull(),
+  sensNormal: sensNormalEnum("sens_normal").notNull(),
+  parentId: uuid("parent_id").references((): AnyPgColumn => comptesComptables.id),
+  actif: boolean("actif").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+// Journal immuable append-only : aucune mise à jour ni suppression autorisée
+// (service + test). Chaque écriture est validée (validee) par un
+// comptable avant d'être prise en compte dans les balances.
+export const ecrituresComptables = pgTable("ecritures_comptables", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  reference: text("reference").notNull(),
+  libelle: text("libelle").notNull(),
+  dateEcriture: date("date_ecriture").notNull(),
+  journal: text("journal").notNull(),
+  origineType: text("origine_type").notNull(),
+  origineId: uuid("origine_id").notNull(),
+  validee: boolean("validee").notNull().default(false),
+  valideePar: uuid("validee_par").references(() => utilisateurs.id),
+  valideeLe: timestamp("validee_le"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Lignes débit/crédit (partie double) : chaque écriture doit avoir au
+// moins 1 débit et 1 crédit, sommes égales (vérifié au niveau service).
+// ordre : ordonnancement des lignes dans l'écriture (ex. 1, 2, 3...).
+export const lignesEcriture = pgTable(
+  "lignes_ecriture",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ecritureId: uuid("ecriture_id")
+      .notNull()
+      .references(() => ecrituresComptables.id, { onDelete: "restrict" }),
+    compteId: uuid("compte_id")
+      .notNull()
+      .references(() => comptesComptables.id),
+    sens: sensEcritureEnum("sens").notNull(),
+    montant: numeric("montant", { precision: 15, scale: 2 }).notNull(),
+    ordre: integer("ordre").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    // Unicité de l'ordre au sein d'une écriture
+    unique().on(table.ecritureId, table.ordre),
+  ],
+);
+
+// Idempotence des appels API : une ligne par clé d'idempotence déjà
+// traitée, pour rejouer une requête sans effet double. La clé est unique ;
+// `corps_requete_hash` lie la réponse mémorisée au corps exact envoyé.
+export const clefsIdempotence = pgTable("clefs_idempotence", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  clef: text("clef").notNull().unique(),
+  methode: text("methode").notNull(),
+  chemin: text("chemin").notNull(),
+  corpsRequeteHash: text("corps_requete_hash").notNull(),
+  reponseStatus: integer("reponse_status"),
+  reponseBody: jsonb("reponse_body"),
+  utiliseeLe: timestamp("utilisee_le").notNull().defaultNow(),
+  expireLe: timestamp("expire_le").notNull(),
+}, () => []);
+
+// Écritures de prorata : traçabilité des écritures générées par ventilation
+// d'une écriture mère sur des sous-périodes (journalier/mensuel/annuel).
+export const ecrituresProrata = pgTable(
+  "ecritures_prorata",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ecritureMereId: uuid("ecriture_mere_id")
+      .notNull()
+      .references(() => ecrituresComptables.id, { onDelete: "restrict" }),
+    referenceMere: text("reference_mere").notNull(),
+    sousPeriodeIndex: integer("sous_periode_index").notNull(),
+    periodeDebut: date("periode_debut").notNull(),
+    periodeFin: date("periode_fin").notNull(),
+    montant: numeric("montant", { precision: 15, scale: 2 }).notNull(),
+    mode: text("mode").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("ecritures_prorata_ecriture_mere_id_idx").on(table.ecritureMereId),
+    unique().on(table.ecritureMereId, table.sousPeriodeIndex),
+  ],
+);
+
+// Tracking webhooks Stripe pour idempotence : une ligne par event.id Stripe
+// déjà traité, évite le double traitement (ex. invoice.paid, checkout.session.completed).
+// Payload optionnel pour audit/rejouabilité.
+export const webhooksStripeTraites = pgTable("webhooks_stripe_traites", {
+  eventId: text("event_id").primaryKey(),
+  type: text("type").notNull(),
+  traiteLe: timestamp("traite_le").notNull().defaultNow(),
+  payload: jsonb("payload"),
 });

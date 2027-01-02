@@ -1,0 +1,438 @@
+# Règles d'alerte Prometheus — MidasERP
+#
+# Source de vérité pour les seuils cités dans docs/alerting-runbook.md,
+# docs/on-call.md, docs/runbooks/rollback.md et docs/runbooks/scaling.md.
+# Toute modification de seuil se fait ICI d'abord, puis dans les runbooks.
+#
+# Prérequis de métriques (aucun n'est obligatoire au démarrage : les règles
+# qui manquent de données restent inactives, elles ne plantent pas) :
+#   - node_exporter        → métriques hôte (CPU, RAM, disque)   job="node"
+#   - postgres_exporter    → métriques Postgres par instance     job="postgres"
+#   - Traefik (native)     → traefik_* sur :8080/metrics         job="traefik"
+#   - blackbox_exporter    → probes HTTP /api/health             job="blackbox"
+#   - agent applicatif     → gauge maison envoyée par le service
+#                            "sauvegarde" et le service "cron"
+#                            (voir §sauvegarde / §cron)
+#   - prometheus           → auto-surveillance                   job="prometheus"
+#   - alertmanager         → auto-surveillance                   job="alertmanager"
+#   - cadvisor             → métriques conteneurs                job="cadvisor"
+#   - unleash              → feature flags                       job="unleash"
+# Installation : montage dans docker-compose.monitoring.yml,
+# puis `promtool check rules monitoring/alerting-rules.yml` avant chargement.
+
+groups:
+  # ------------------------------------------------------------------
+  # 0. Infrastructure Monitoring (P1) — Auto-surveillance de la stack
+  # ------------------------------------------------------------------
+  - name: monitoring-infra
+    interval: 30s
+    rules:
+      - alert: PrometheusDown
+        expr: up{job="prometheus"} == 0
+        for: 1m
+        labels:
+          severity: p1
+        annotations:
+          summary: "Prometheus injoignable"
+          description: "Le serveur Prometheus principal ne répond plus. Métriques et alertes arrêtées."
+          runbook_url: "docs/runbooks/monitoring-deploiement.md"
+
+      - alert: AlertmanagerDown
+        expr: up{job="alertmanager"} == 0
+        for: 1m
+        labels:
+          severity: p1
+        annotations:
+          summary: "Alertmanager injoignable"
+          description: "Plus de routage d'alertes. Vérifier le conteneur alertmanager et le rechargement config."
+          runbook_url: "docs/runbooks/monitoring-deploiement.md"
+
+      - alert: NodeExporterDown
+        expr: up{job="node"} == 0
+        for: 2m
+        labels:
+          severity: p1
+        annotations:
+          summary: "Node Exporter injoignable sur {{ $labels.instance }}"
+          description: "Plus de métriques hôte (CPU, RAM, disque). Vérifier le conteneur node-exporter."
+
+      - alert: PostgresExporterDown
+        expr: up{job="postgres"} == 0
+        for: 2m
+        labels:
+          severity: p1
+        annotations:
+          summary: "Postgres Exporter injoignable sur {{ $labels.instance }}"
+          description: "Plus de métriques PostgreSQL. Vérifier le conteneur postgres-exporter et la connectivité DB."
+
+      - alert: CadvisorDown
+        expr: up{job="cadvisor"} == 0
+        for: 2m
+        labels:
+          severity: p2
+        annotations:
+          summary: "cAdvisor injoignable sur {{ $labels.instance }}"
+          description: "Plus de métriques conteneurs (CPU, RAM, réseau par conteneur)."
+
+      - alert: BlackboxExporterDown
+        expr: up{job="blackbox"} == 0
+        for: 2m
+        labels:
+          severity: p2
+        annotations:
+          summary: "Blackbox Exporter injoignable"
+          description: "Probes HTTP /api/health indisponibles. Les alertes HealthCheckHorsLigne ne fonctionneront plus."
+
+      - alert: TraefikMetricsDown
+        expr: up{job="traefik"} == 0
+        for: 2m
+        labels:
+          severity: p2
+        annotations:
+          summary: "Traefik metrics injoignable"
+          description: "Plus de métriques Traefik (trafic, latence, TLS). Vérifier l'endpoint :8080/metrics."
+
+      - alert: UnleashMetricsDown
+        expr: up{job="unleash"} == 0
+        for: 5m
+        labels:
+          severity: p3
+        annotations:
+          summary: "Unleash metrics injoignable"
+          description: "Plus de métriques feature flags. Repli silencieux D13 déjà en place."
+
+      - alert: PrometheusRuleErrors
+        expr: prometheus_rule_evaluation_failures_total > 0
+        for: 1m
+        labels:
+          severity: p2
+        annotations:
+          summary: "Échecs d'évaluation des règles Prometheus"
+          description: "{{ $value }} échec(s) d'évaluation. Vérifier les logs Prometheus et la syntaxe des règles."
+
+      - alert: PrometheusTSDBErrors
+        expr: prometheus_tsdb_compactions_failed_total > 0
+        for: 1m
+        labels:
+          severity: p1
+        annotations:
+          summary: "Échecs de compaction TSDB Prometheus"
+          description: "Problème de stockage Prometheus. Risque de perte de données ou OOM."
+
+      - alert: PrometheusDiskUsage
+        expr: (prometheus_tsdb_storage_size_bytes / 10737418240) * 100 > 80
+        for: 10m
+        labels:
+          severity: p2
+        annotations:
+          summary: "Disque Prometheus > 80 % ({{ $value | printf \"%.1f\" }} %)"
+          description: "Rétention : 15j / 10Go. Vérifier la taille des blocs et la rétention effective."
+
+  # ------------------------------------------------------------------
+  # 1. Disponibilité (P1)
+  # ------------------------------------------------------------------
+  - name: disponibilite
+    interval: 30s
+    rules:
+      - alert: HealthCheckHorsLigne
+        expr: probe_success{job="blackbox", endpoint=~"/api/health"} == 0
+        for: 2m
+        labels:
+          severity: p1
+        annotations:
+          summary: "Health check KO : {{ $labels.instance }}"
+          description: >-
+            /api/health ne répond pas ou renvoie 503 depuis 2 min.
+            Diagnostic : docs/alerting-runbook.md §3.1 ; rollback : docs/runbooks/rollback.md §1.
+          runbook_url: "docs/alerting-runbook.md"
+
+      - alert: ConteneurAppRedemarre
+        expr: changes(container_start_time_seconds{name=~"app|registre.*"}[10m]) > 0
+        for: 0m
+        labels:
+          severity: p3
+        annotations:
+          summary: "Redémarrage détecté : {{ $labels.name }}"
+          description: "Le conteneur applicatif a redémarré (crash loop ?). Corréler avec les logs et le dernier déploiement."
+
+      - alert: TauxErreur5xxEleve
+        expr: |
+          sum by (instance) (rate(traefik_service_requests_total{code=~"5.."}[5m]))
+            /
+          sum by (instance) (rate(traefik_service_requests_total[5m])) > 0.01
+        for: 5m
+        labels:
+          severity: p1
+        annotations:
+          summary: "Taux 5xx > 1 % sur {{ $labels.instance }}"
+          description: >-
+            Seuil de rollback (docs/runbooks/rollback.md §0). Vérifier le
+            taux sur la fenêtre glissante de 5 min avant de déclencher.
+          runbook_url: "docs/runbooks/rollback.md"
+
+      - alert: TauxErreur5xxCritique
+        expr: |
+          sum by (instance) (rate(traefik_service_requests_total{code=~"5.."}[5m]))
+            /
+          sum by (instance) (rate(traefik_service_requests_total[5m])) > 0.03
+        for: 2m
+        labels:
+          severity: p1
+        annotations:
+          summary: "Taux 5xx > 3 % (dégradation franche) : {{ $labels.instance }}"
+          description: "Rollback immédiat candidat : docs/runbooks/rollback.md §0."
+          runbook_url: "docs/runbooks/rollback.md"
+
+  # ------------------------------------------------------------------
+  # 2. Latence (P2 / P1 si critique)
+  # ------------------------------------------------------------------
+  - name: latence
+    interval: 30s
+    rules:
+      - alert: LatenceP95Elevee
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le, service) (rate(traefik_service_request_duration_seconds_bucket[5m]))
+          ) > 0.200
+        for: 5m
+        labels:
+          severity: p2
+        annotations:
+          summary: "P95 > 200 ms sur {{ $labels.service }}"
+          description: >-
+            Seuil de rollback (docs/runbooks/rollback.md §0) si soutenu
+            5 min après un déploiement. Sinon : requêtes lentes (dashboard
+            Grafana « DB »), cache chassé ou RAM saturée (scaling.md §2).
+          runbook_url: "docs/runbooks/rollback.md"
+
+      - alert: LatenceP95Critique
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le, service) (rate(traefik_service_request_duration_seconds_bucket[5m]))
+          ) > 1.0
+        for: 2m
+        labels:
+          severity: p1
+        annotations:
+          summary: "P95 > 1 s : service quasi inutilisable ({{ $labels.service }})"
+          description: "Dégradation majeure. Rollback candidat ou investigation immédiate (DB, cache, ressources)."
+          runbook_url: "docs/runbooks/rollback.md"
+
+  # ------------------------------------------------------------------
+  # 3. Hôte (P2 / P1 disque)
+  # ------------------------------------------------------------------
+  - name: ressources-hote
+    interval: 30s
+    rules:
+      - alert: DisquePresquePlein
+        expr: |
+          100 * (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"}
+            / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"}) > 80
+        for: 10m
+        labels:
+          severity: p2
+        annotations:
+          summary: "Disque > 80 % sur {{ $labels.instance }} ({{ $labels.mountpoint }})"
+          description: >-
+            Nettoyage : dumps locaux, uploads, logs. scaling.md §2.3
+            (docker system df, hygiene:purger, cycle de vie S3).
+          runbook_url: "docs/runbooks/scaling.md"
+
+      - alert: DisqueCritique
+        expr: |
+          100 * (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"}
+            / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"}) > 90
+        for: 2m
+        labels:
+          severity: p1
+        annotations:
+          summary: "Disque > 90 % : Postgres va refuser l'écriture"
+          description: "P1 immédiate : libérer de l'espace (§ ci-dessus) avant que PG ne s'arrête."
+          runbook_url: "docs/runbooks/scaling.md"
+
+      - alert: MemoireSaturee
+        expr: |
+          100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 85
+        for: 10m
+        labels:
+          severity: p2
+        annotations:
+          summary: "RAM > 85 % sur {{ $labels.instance }}"
+          description: "Cache PG chassé = dégradation globale de tous les clients. scaling.md §2.2 (ordre d'agrandissement)."
+          runbook_url: "docs/runbooks/scaling.md"
+
+      - alert: CpuSature
+        expr: |
+          100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 90
+        for: 15m
+        labels:
+          severity: p2
+        annotations:
+          summary: "CPU > 90 % soutenu 15 min sur {{ $labels.instance }}"
+          description: "Investiguer : processus runaway, compilation, charge légitime ? scaling.md §2."
+
+  # ------------------------------------------------------------------
+  # 4. Base de données (P1/P2)
+  # ------------------------------------------------------------------
+  - name: base-de-donnees
+    interval: 30s
+    rules:
+      - alert: ConnexionsDbProcheLimite
+        expr: |
+          100 * pg_stat_database_numbackends / pg_settings_max_connections > 80
+        for: 5m
+        labels:
+          severity: p2
+        annotations:
+          summary: "Connexions Postgres > 80 % ({{ $labels.datname }})"
+          description: "scaling.md §2.1 : pooler ou monter max_connections ; suspecter un fuite de pool côté app."
+          runbook_url: "docs/runbooks/scaling.md"
+
+      - alert: ConnexionsDbBloquees
+        expr: |
+          pg_stat_activity_count{state="active"} > 50
+          and
+          increase(pg_stat_database_deadlocks[5m]) > 0
+        for: 2m
+        labels:
+          severity: p1
+        annotations:
+          summary: "Deadlocks + transactions actives > 50 sur {{ $labels.datname }}"
+          description: "Conflits de verrouillage détectés. Vérifier les requêtes longues et les index manquants."
+          runbook_url: "docs/alerting-runbook.md"
+
+      - alert: BddIndisponible
+        expr: up{job="postgres"} == 0
+        for: 1m
+        labels:
+          severity: p1
+        annotations:
+          summary: "Postgres injoignable ({{ $labels.instance }})"
+          description: "Vérifier le conteneur db + disque plein (cause n°1)."
+          runbook_url: "docs/alerting-runbook.md"
+
+      - alert: RequetesLentes
+        expr: increase(pg_stat_database_conflicts[5m]) > 0
+        for: 0m
+        labels:
+          severity: p3
+        annotations:
+          summary: "Conflits de requêtes (cancellations) sur {{ $labels.datname }}"
+          description: "Requêtes annulées par conflit de réplication ou vacuum. Surveiller si récurrent."
+
+      - alert: TailleBaseEnCroissance
+        expr: delta(pg_database_size_bytes[24h]) > 21474836480  # 20 Go / 24 h
+        for: 0m
+        labels:
+          severity: p3
+        annotations:
+          summary: "Base {{ $labels.datname }} : +20 Go en 24 h (fuite ou export ?)"
+          description: "Croissance anormale. Vérifier les tables volumineuses, les logs, les exports oubliés."
+
+  # ------------------------------------------------------------------
+  # 5. Sauvegardes & cron (P2 / P1 si restore impossible)
+  # ------------------------------------------------------------------
+  - name: sauvegarde-et-cron
+    interval: 60s
+    rules:
+      - alert: SauvegardeEchouee
+        # Gauge maison : 1 = dernière sauvegarde OK, 0 = en échec.
+        # Poussée par scripts/sauvegarde-chiffree.sh (fin d'exécution).
+        expr: midaserp_sauvegarde_derniere_succes == 0
+        for: 36h
+        labels:
+          severity: p1
+        annotations:
+          summary: "Aucune sauvegarde réussie depuis 36 h"
+          description: >-
+            Incident P1 (rétention en jeu) : docs/runbooks/backup-restore.md §2
+            (vérification et relance manuelle) et §7 (RPO/RTO). Une sauvegarde
+            > 36 h sans succès = incident selon ce runbook.
+          runbook_url: "docs/runbooks/backup-restore.md"
+
+      - alert: SauvegardeJamaisExecutee
+        expr: midaserp_sauvegarde_derniere_execution_timestamp_seconds == 0
+        for: 24h
+        labels:
+          severity: p2
+        annotations:
+          summary: "Le service sauvegarde n'a jamais tourné (variables absentes ?)"
+          description: "backup-restore.md §1 : SAUVEGARDE_* non renseignées = le script sort en 0 sans sauvegarder."
+          runbook_url: "docs/runbooks/backup-restore.md"
+
+      - alert: CronJobEchoue
+        expr: midaserp_cron_dernier_code_sortie != 0
+        for: 5m
+        labels:
+          severity: p2
+        annotations:
+          summary: "Cron en échec : {{ $labels.job }}"
+          description: >-
+            Traduction vitrine (3 h), purge (dimanche 4 h), dispatcher
+            webhooks. Vérifier les logs du service cron ; les intégrations
+            optionnelles doivent dégrader silencieusement, pas échouer.
+          runbook_url: "docs/alerting-runbook.md"
+
+      - alert: WebhooksEnRetard
+        expr: midaserp_webhooks_en_attente > 100
+        for: 15m
+        labels:
+          severity: p2
+        annotations:
+          summary: "{{ $labels.queue }} : > 100 webhooks en attente depuis 15 min"
+          description: "docs/webhooks-idempotence.md : le dispatch est idempotent, on peut le relancer."
+          runbook_url: "docs/webhooks-idempotence.md"
+
+  # ------------------------------------------------------------------
+  # 6. TLS / Traefik (P2)
+  # ------------------------------------------------------------------
+  - name: tls-traefik
+    interval: 60s
+    rules:
+      - alert: CertificatPretExpire
+        expr: (traefik_tls_cert_not_after - time()) / 86400 < 15
+        for: 6h
+        labels:
+          severity: p2
+        annotations:
+          summary: "Certificat TLS {{ $labels.subject }} expire dans < 15 j"
+          description: "ACME/Let's Encrypt renouvelle normalement ; sinon scaling.md §3 (DNS, acme.json 600, restart traefik)."
+          runbook_url: "docs/runbooks/scaling.md"
+
+      - alert: CertificatACMEEchoue
+        expr: traefik_tls_certificates_store_issuance_errors_total > 0
+        for: 10m
+        labels:
+          severity: p2
+        annotations:
+          summary: "Échec de délivrance ACME (rate limit ou DNS non résolu)"
+          description: "Vérifier les logs Traefik, la résolution DNS et les rate limits Let's Encrypt."
+          runbook_url: "docs/runbooks/scaling.md"
+
+  # ------------------------------------------------------------------
+  # 7. Feature flags & registre (P3, repli D13 = non bloquant)
+  # ------------------------------------------------------------------
+  - name: dependances-optionnelles
+    interval: 60s
+    rules:
+      - alert: RegistreInjoignable
+        # Depuis un conteneur client : appel /api/licence/verifier échoue
+        # (le cache absorbe 1 h, D13 = non bloquant, donc P3).
+        expr: increase(midaserp_registre_appels_echecs_total[1h]) > 20
+        for: 0m
+        labels:
+          severity: p3
+        annotations:
+          summary: "Appels registre en échec répétés ({{ $labels.instance }})"
+          description: "Repli D13 en place (cache / défauts) : aucune interruption client. Vérifier REGISTRE_URL et le registre central."
+          runbook_url: "docs/alerting-runbook.md"
+
+      - alert: UnleashHorsService
+        expr: up{job="unleash"} == 0 or probe_success{job="blackbox", instance=~".*unleash.*"} == 0
+        for: 10m
+        labels:
+          severity: p3
+        annotations:
+          summary: "Unleash injoignable → tous les flags à false (repli silencieux)"
+          description: "src/lib/feature-flags.ts : comportement par défaut correct, pas d'interruption."
+          runbook_url: "docs/alerting-runbook.md"

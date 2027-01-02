@@ -1,8 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull, ne } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { db } from "@/db";
-import { pagesPubliques } from "@/db/schema-metier";
 import {
   abonnementsModules,
   commandesModules,
@@ -10,8 +9,10 @@ import {
   modules,
   revenusAuteursModules,
 } from "@/db/schema";
+import { cotisations, dons, pagesPubliques, webhooksStripeTraites } from "@/db/schema-metier";
 import { calculerExpiration } from "@/lib/expiration-pages";
 import { obtenirStripe } from "@/lib/stripe";
+import { reserverBilletAvecGestionCapacite } from "@/lib/billetterie-anti-surreservation";
 
 // Part reversée par défaut à l'auteur d'un module communautaire payant
 // (D4, confirmée à 70 %).
@@ -22,13 +23,30 @@ const PART_AUTEUR_POURCENT_DEFAUT = 70;
 // revenu ici (voir enregistrerRevenuFacture, appelé séparément pour
 // chaque facture payée, y compris la toute première — évite de compter
 // deux fois le premier mois).
-async function demarrerAbonnementsModule(commandeId: string, stripeSubscriptionId: string) {
+async function demarrerAbonnementsModule(
+  commandeId: string,
+  stripeSubscriptionId: string,
+) {
   const [commande] = await db
     .select()
     .from(commandesModules)
     .where(eq(commandesModules.id, commandeId))
     .limit(1);
-  if (!commande || commande.statut === "payee") return;
+  if (!commande) return;
+
+  // Transition atomique : on ne démarre les abonnements que si la commande
+  // passe effectivement à "payee" (idempotence webhook / anti double-traitement).
+  const [commandePayee] = await db
+    .update(commandesModules)
+    .set({ statut: "payee", payeeLe: new Date(), stripeSubscriptionId })
+    .where(
+      and(
+        eq(commandesModules.id, commandeId),
+        ne(commandesModules.statut, "payee"),
+      ),
+    )
+    .returning({ id: commandesModules.id });
+  if (!commandePayee) return;
 
   const lignes = await db
     .select({
@@ -57,11 +75,6 @@ async function demarrerAbonnementsModule(commandeId: string, stripeSubscriptionI
         },
       });
   }
-
-  await db
-    .update(commandesModules)
-    .set({ statut: "payee", payeeLe: new Date(), stripeSubscriptionId })
-    .where(eq(commandesModules.id, commandeId));
 }
 
 // Constate le revenu d'une facture payée (création de l'abonnement ou
@@ -130,14 +143,57 @@ export async function POST(request: NextRequest) {
 
   const signature = request.headers.get("stripe-signature");
   const corps = await request.text();
+  if (!signature) {
+    return NextResponse.json(
+      { error: "Signature Stripe manquante" },
+      { status: 400 },
+    );
+  }
 
   let evenement: Stripe.Event;
   try {
-    evenement = obtenirStripe().webhooks.constructEvent(corps, signature ?? "", cleWebhook);
-  } catch {
-    return NextResponse.json({ error: "Signature invalide" }, { status: 400 });
+    evenement = obtenirStripe().webhooks.constructEvent(
+      corps,
+      signature,
+      cleWebhook,
+    );
+  } catch (err) {
+    if (err instanceof Stripe.errors.StripeSignatureVerificationError) {
+      return NextResponse.json(
+        { error: "Signature invalide" },
+        { status: 400 },
+      );
+    }
+    return NextResponse.json(
+      { error: "Erreur webhook Stripe" },
+      { status: 500 },
+    );
   }
 
+  // Idempotence : vérifier si l'event_id a déjà été traité
+  // (race condition possible : deux webhooks parallèles pour le même événement).
+  try {
+    await db.insert(webhooksStripeTraites).values({
+      eventId: evenement.id,
+      type: evenement.type,
+      payload: evenement.data.object as unknown as Record<string, unknown>,
+    });
+  } catch (err) {
+    // Code 23505 = violation de contrainte UNIQUE (event_id déjà présent).
+    // Dans ce cas, l'événement a déjà été traité par une requête concurrente :
+    // on répond 200 sans le retraiter.
+    if (
+      err instanceof Error &&
+      "code" in err &&
+      (err as { code?: string }).code === "23505"
+    ) {
+      return NextResponse.json({ received: true, duplicate: true });
+    }
+    // Autre erreur DB : on la laisse remonter (500).
+    throw err;
+  }
+
+  try {
   if (evenement.type === "checkout.session.completed") {
     const session = evenement.data.object as Stripe.Checkout.Session;
     const pagePubliqueId = session.metadata?.pagePubliqueId;
@@ -149,9 +205,78 @@ export async function POST(request: NextRequest) {
         .where(eq(pagesPubliques.id, pagePubliqueId));
     }
 
+    // Appel à cotisation payé en ligne (lien généré par
+    // POST /api/cotisations/[id]/paiement) : seule cette confirmation
+    // signée par Stripe fait passer la cotisation à "payée", jamais la
+    // création du lien elle-même.
+    if (
+      session.metadata?.type === "cotisation" &&
+      session.metadata?.cotisationId
+    ) {
+      await db
+        .update(cotisations)
+        .set({ datePaiement: new Date().toISOString().slice(0, 10) })
+        .where(
+          and(
+            eq(cotisations.id, session.metadata.cotisationId),
+            isNull(cotisations.datePaiement),
+          ),
+        );
+    }
+
+    // Billetterie publique (vitrine) : création du billet avec anti-surréservation
+    // atomique (SELECT ... FOR UPDATE sur l'événement). Idempotent : le webhook
+    // peut être rejoué, la réservation ne créera qu'un seul billet confirmé.
+    if (session.metadata?.type === "billet" && session.metadata?.evenementId) {
+      const evenementId = session.metadata.evenementId;
+      const prixCentimes = Number(session.metadata.prix ?? "0");
+      const contactId = session.metadata.contactId || null;
+      const source = session.metadata.source ?? "vitrine";
+
+      // Vérification de cohérence : le montant Stripe doit correspondre au prix attendu.
+      if (session.amount_total === prixCentimes && prixCentimes > 0) {
+        // Vérification payment_status === "paid" (P2-2 : paiements asynchrones SEPA).
+        // Sans cette garde, un prélèvement SEPA en attente créerait un billet sans encaissement.
+        const payee =
+          session.payment_status === "paid" || session.status === "complete";
+        if (payee) {
+          await reserverBilletAvecGestionCapacite({
+            evenementId,
+            contactId,
+            prix: prixCentimes / 100, // reserverBillet attend un prix en euros
+            source,
+          });
+        }
+      }
+    }
+
+    // Don public (vitrine) : création du don. Idempotent par nature (chaque session
+    // Checkout a un ID unique, mais on ne déduplique pas ici car un donateur peut
+    // faire plusieurs dons d'affilée — le webhook créera plusieurs lignes, ce qui
+    // est le comportement souhaité).
+    if (session.metadata?.type === "don") {
+      const montantCentimes = Number(session.metadata.montant ?? "0");
+      const donateurId = session.metadata.donateurId || null;
+      const commentaire = session.metadata.commentaire || null;
+
+      // Vérification payment_status === "paid" (P2-2 : paiements asynchrones).
+      const payee =
+        session.payment_status === "paid" || session.status === "complete";
+      if (payee && montantCentimes > 0) {
+        await db.insert(dons).values({
+          donateurId,
+          montant: (montantCentimes / 100).toString(),
+          dateDon: new Date().toISOString().slice(0, 10),
+          commentaire,
+        });
+      }
+    }
+
     const commandeModuleId = session.metadata?.commandeModuleId;
     const stripeSubscriptionId =
-      typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
+      typeof session.subscription === "string"
+        ? session.subscription
+        : session.subscription?.id;
     if (commandeModuleId && stripeSubscriptionId) {
       await demarrerAbonnementsModule(commandeModuleId, stripeSubscriptionId);
     }
@@ -175,5 +300,13 @@ export async function POST(request: NextRequest) {
     await resilierAbonnementsModule(subscription.id);
   }
 
-  return NextResponse.json({ received: true });
+    return NextResponse.json({ received: true });
+  } catch (err) {
+    // Libérer le claim pour permettre le retry Stripe si le traitement échoue.
+    await db
+      .delete(webhooksStripeTraites)
+      .where(eq(webhooksStripeTraites.eventId, evenement.id))
+      .catch(() => {});
+    throw err;
+  }
 }

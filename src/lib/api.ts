@@ -1,34 +1,18 @@
-import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
-import { db } from "@/db";
+import { type NextRequest, NextResponse } from "next/server";
 import { verifierDroit } from "@/lib/autorisation";
+import { supprimerAvecAudit } from "@/lib/ecriture-auditee";
 
-// Code d'erreur Postgres pour une violation de contrainte de clé étrangère.
-const CODE_CONTRAINTE_FK = "23503";
-const CODE_VIOLATION_UNICITE = "23505";
-
-export function estViolationContrainteFk(erreur: unknown): boolean {
-  return estErreurPostgres(erreur, CODE_CONTRAINTE_FK);
-}
-
-export function estViolationUniciteEmail(erreur: unknown): boolean {
-  return estErreurPostgres(erreur, CODE_VIOLATION_UNICITE);
-}
-
-function estErreurPostgres(erreur: unknown, code: string): boolean {
-  return (
-    typeof erreur === "object" &&
-    erreur !== null &&
-    "code" in erreur &&
-    (erreur as { code?: unknown }).code === code
-  );
-}
+export {
+  estViolationContrainteFk,
+  estViolationUniciteEmail,
+} from "@/lib/erreurs-postgres";
 
 /**
  * Supprime une ligne par id, après vérification du droit "suppression" sur
- * la table. Renvoie 409 (plutôt qu'une erreur 500) si d'autres lignes
- * référencent encore cette ligne (contrainte de clé étrangère).
+ * la table. Journalise l'audit (valeurs "avant") et renvoie 409 (plutôt
+ * qu'une erreur 500) si d'autres lignes référencent encore cette ligne
+ * (contrainte de clé étrangère). Voir src/lib/ecriture-auditee.ts.
  */
 export async function supprimerParId(
   request: NextRequest,
@@ -39,27 +23,19 @@ export async function supprimerParId(
   const refus = verifierDroit(request, droitTable, "suppression");
   if (refus) return refus;
 
-  try {
-    const [supprime] = await db
-      .delete(table)
-      .where(eq(table.id, id))
-      .returning();
+  const resultat = await supprimerAvecAudit(request, table, droitTable, id);
 
-    if (!supprime) {
+  switch (resultat.statut) {
+    case "introuvable":
       return NextResponse.json({ error: "Introuvable" }, { status: 404 });
-    }
-
-    return new NextResponse(null, { status: 204 });
-  } catch (erreur) {
-    if (estViolationContrainteFk(erreur)) {
+    case "conflit_fk":
       return NextResponse.json(
         {
-          error:
-            "Suppression impossible : d'autres données sont encore rattachées à cette ligne.",
+          error: "Suppression impossible : d'autres données sont encore rattachées à cette ligne.",
         },
         { status: 409 },
       );
-    }
-    throw erreur;
+    case "ok":
+      return new NextResponse(null, { status: 204 });
   }
 }

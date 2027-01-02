@@ -1,0 +1,81 @@
+��# Charte UX ��� Optimisation du User Flow (MidasERP)
+
+**Date d'entr%#e en vigueur** : 2027-01-01  
+**Directive op%#rateur (verbatim)** :  
+> ,%� Lorsque tu con%�ois ou modifies une interface, un composant ou une fonctionnalit%# de cet ERP, int%�gre syst%#matiquement l'optimisation du chemin utilisateur (User Flow) selon les r%�gles suivantes :
+> 1. **R%#duction des clics et des %#crans** : Privil%#gie toujours le chemin le plus court (Happy Path) pour accomplir une t%�che m%#tier (ex. : modales d'%#dition rapide, actions group%#es, raccourcis clavier, auto-compl%#tion) afin d'%#viter les changements de page inutiles.
+> 2. **%�valuation de la complexit%#** : Avant de proposer le code d'un parcours, pr%#cise bri%�vement le nombre de clics et d'%#crans requis pour finaliser l'action, et signale si une %#tape peut %�tre fusionn%#e ou automatis%#e.
+> 3. **Limitation de la charge cognitive (Loi de Hick)** : N'affiche %� l'%#cran que les champs et boutons strictement n%#cessaires %� l'%#tape en cours ; masque les options avanc%#es ou secondaires dans des menus repliables.
+> 4. **Pr%#vention des impasses** : G%�re les cas d'erreur en ligne (validation en temps r%#el des formulaires) sans r%#initialiser la saisie ni forcer un retour en arri%�re. ,%W%
+
+---
+
+## 1. Guide d'application concret pour MidasERP
+
+### 1.1 Formulaires ERP ��� Validation inline
+- **Pattern** : Zod schema c%$%t%# client (`src/lib/validation.ts`) + `onBlur`/`onChange` temps r%#el
+- **Exemple** : Cr%#ation %#v%#nement (`src/app/evenements/nouveau/page.tsx`) ��� validation date, capacit%#, tarif avant soumission
+- **R%�gle** : Aucun `submit` sans pr%#-validation ; message d'erreur sous le champ concern%#, saisie conserv%#e
+
+### 1.2 Listes ��� Actions group%#es + raccourcis (cf. `a-faire.txt` ,%�42)
+- **Raccourcis clavier** : `G` + touche (ex. `G+E` %#v%#nements, `G+B` billets, `G+A` artistes) ��� impl%#ment%#s via `useHotkeys` dans `src/components/barre-navigation.tsx`
+- **Actions group%#es** : Cases %� cocher + barre d'actions flottante (supprimer, exporter, changer statut) ��� voir `src/components/table-actions.tsx`
+- **Seuil** : ��� 2 clics pour action group%#e (s%#lection + confirmation)
+
+### 1.3 %�dition ��� Modales rapides
+- **Pattern** : `<Dialog>` (Radix/Shadcn) d%#clench%#e par ic%$%ne crayon sur chaque ligne
+- **Exemples** :
+  - `src/app/billets/[id]/page.tsx` ��� modale ,%� Modifier billet ,%W% (statut, place, note)
+  - `src/app/artistes/[id]/page.tsx` ��� modale ,%� Infos artiste ,%W% (bio, cachet, rider)
+- **R%�gle** : Modale pr%#-remplie, validation inline, fermeture auto sur succ%�s, pas de navigation
+
+---
+
+## 2. M%#trique ,%� Clics/%�crans par parcours ,%W%
+
+| Parcours m%#tier fr%#quent          | Clics cible | %�crans cible | Raisonnement                                                                    |
+|-----------------------------------|-------------|--------------|---------------------------------------------------------------------------------|
+| Cr%#er un %#v%#nement                | 3           | 1            | Modale unique : nom, date, lieu, capacit%#, tarif ��� validation inline ��� cr%#er   |
+| Scanner un billet                 | 1           | 1            | `/billets/scan` ��� cam%#ra directe ��� r%#sultat imm%#diat (succ%�s/%#chec/invalide)   |
+| Modifier un artiste               | 2           | 1            | Ic%$%ne crayon ��� modale pr%#-remplie ��� sauvegarder                                |
+| Exporter liste billets (CSV)      | 2           | 0            | S%#lection groupe (ou tout) ��� bouton ,%� Exporter ,%W% ��� t%#l%#chargement direct       |
+| Changer statut %#v%#nement          | 2           | 1            | S%#lection ligne(s) ��� barre actions ��� ,%� Publier / Annuler / Archiver ,%W%          |
+| Ajouter un paiement manuel        | 3           | 1            | Bouton ,%� + Paiement ,%W% ��� modale (montant, mode, r%#f%#rence) ��� valider            |
+
+**Seuil cible** : **��� 3 clics** pour les actions m%#tier fr%#quentes (top 80 % usage).  
+Au-del%� ��� signaler dans la PR + proposer fusion/automatisation (ex. raccourci clavier, d%#fauts intelligents).
+
+---
+
+## 3. Synergie avec roadmap `a-faire.txt`
+
+| ,%� Roadmap | Principe | Application dans cette charte |
+|-----------|----------|-------------------------------|
+| **,%�23 Psychologie Cognitive & UX Writing** | R%#duire charge mentale, vocabulaire m%#tier clair | R%�gle 3 (Loi de Hick) + labels formulaires = termes m%#tier (pas techniques) |
+| **,%�23 Poka-Yoke** | Emp%�cher l'erreur par design | R%�gle 4 (validation inline) + champs requis marqu%#s, formats impos%#s (ex. `AAAA-MM-JJ`) |
+| **,%�23 Progressive Disclosure** | Afficher l'essentiel, masquer le reste | R%�gle 3 : options avanc%#es dans `<Details>`/`<Accordion>` (ex. ,%� Options avanc%#es ,%W% dans modale %#v%#nement) |
+
+---
+
+## 4. Int%#gration RSI ��� Crit%�re UX User Flow (couches R20)
+
+| Couche R20 | Preuve exig%#e (%� documenter dans le rapport RSI) |
+|------------|--------------------------------------------------|
+| **Fichier** | Nb clics/%#crans not%# en commentaire d'en-t%�te du composant/route ; conformit%# Hick (champs visibles = strictement n%#cessaires) ; validation inline pr%#sente (Zod + `onBlur`) |
+| **Fonctionnalit%#** | Tableau ,%� Clics/%�crans par parcours ,%W% mis %� jour ; Happy Path document%# (sch%#ma Mermaid ou liste steps) ; cas d'erreur g%#r%#s sans perte de saisie |
+| **Module** | Audit UX module complet : top 5 parcours m%#triques ��� 3 clics ; raccourcis `G+Touche` impl%#ment%#s ; modales d'%#dition rapide sur toutes les entit%#s %#ditables |
+| **Global (MidasERP)** | Synth%�se transversale : % parcours ��� 3 clics ; couverture raccourcis/modales/validation inline ; r%#gressions d%#tect%#es (ex. nouvelle page = +1 %#cran sans justification) |
+
+**Validation RSI** : Une couche n'est valid%#e que si **100 %** des crit%�res UX User Flow sont satisfaits (align%# R18 ��� validation 100 % uniquement).
+
+---
+
+## 5. Checklist d%#veloppeurs (%� coller dans la PR)
+
+- [ ] Nb clics/%#crans du Happy Path indiqu%# dans la description de la PR
+- [ ] Validation inline (Zod temps r%#el) sur tous les champs du formulaire
+- [ ] Aucune r%#initialisation de saisie en cas d'erreur
+- [ ] Options avanc%#es masqu%#es (`<Details>`/`<Accordion>`)
+- [ ] Raccourci `G+Touche` si action fr%#quente (cf. `a-faire.txt` ,%�42)
+- [ ] Modale d'%#dition rapide si entit%# %#ditable en liste
+- [ ] Test unitaire validation schema + cas d'erreur (fichier `.test.ts` track%#)

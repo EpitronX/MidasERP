@@ -1,14 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { verifierJetonSession } from "./auth";
 import { verifierJetonApiPublique } from "./jeton-api-publique";
 
 export type Role =
-  | "administrateur"
-  | "gestionnaire"
-  | "mc"
-  | "artiste"
-  | "pilotage"
-  | "editeur";
+  "administrateur" | "gestionnaire" | "mc" | "artiste" | "pilotage" | "editeur";
 export type Droit = "lecture" | "ecriture" | "suppression";
 
 // Reprend le principe des droits par table de la config DONNEES (Core.gs) :
@@ -25,6 +20,23 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     pilotage: ["lecture"],
   },
   evenements: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    mc: ["lecture"],
+    pilotage: ["lecture"],
+  },
+  // Liste des plateformes de diffusion (réglages), distincte des lignes de
+  // diffusion elles-mêmes qui suivent le droit "evenements" (une ligne de
+  // diffusion n'a de sens que rattachée à un événement).
+  diffusionPlateformes: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture"],
+  },
+  // Lignes de diffusion (Événement × Plateforme) : permissions calquées sur
+  // "evenements" car une ligne de diffusion n'existe que dans le périmètre
+  // d'un événement. Le middleware RBAC (PREFIXES_RBAC) intercepte les routes
+  // /api/diffusion/* pour appliquer ce droit table-wide en filet de sécurité.
+  diffusion: {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
     mc: ["lecture"],
@@ -80,10 +92,23 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     gestionnaire: ["lecture", "ecriture"],
     pilotage: ["lecture"],
   },
+  commandes: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
   budget: {
     administrateur: ["lecture", "ecriture", "suppression"],
     gestionnaire: ["lecture", "ecriture"],
     mc: ["lecture"],
+    pilotage: ["lecture"],
+  },
+  // Profil d'organisation + taux de réserve URSSAF/TVA (optimisation
+  // prévisionnelle). Même périmètre que budget/échéances : données
+  // financières, pas MC.
+  parametresFinanciers: {
+    administrateur: ["lecture", "ecriture"],
+    gestionnaire: ["lecture", "ecriture"],
     pilotage: ["lecture"],
   },
   materiel: {
@@ -124,6 +149,14 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
     // Lecture seule des statistiques, uniquement ce droit dans tout l'ERP.
     pilotage: ["lecture"],
   },
+  // Mentions du chatter (boîte de réception in-app) : lecture des mentions
+  // de l'utilisateur connecté via GET /api/chatter/mentions.
+  chatterMentions: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    mc: ["lecture"],
+    pilotage: ["lecture"],
+  },
   // Écriture ouverte à tous les rôles : toute erreur doit pouvoir être
   // signalée, quel que soit qui était connecté. Lecture (et purge)
   // réservées à "editeur" (équipe MIDAS) : jamais aux rôles clients, y
@@ -148,10 +181,11 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
   // Double usage : côté registre central, droit d'accès à tous les tickets
   // clients (vue /sav) ; côté conteneur client, le même droit sert à
   // autoriser la page Support (/support), où le client ouvre ses propres
-  // tickets.
+  // tickets. Rôle `editeur` = équipe MIDAS (registre central uniquement).
   tickets: {
     administrateur: ["lecture", "ecriture"],
     gestionnaire: ["lecture", "ecriture"],
+    editeur: ["lecture", "ecriture"],
   },
   // Modération du store de modules (registre central uniquement) :
   // validation des soumissions et traitement des signalements, réservés
@@ -159,10 +193,88 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
   modules: {
     administrateur: ["lecture", "ecriture", "suppression"],
   },
+  // Signalements sur les modules du store : admin et gestionnaire gèrent,
+  // mc et pilotage en lecture seule.
+  modulesSignalements: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    mc: ["lecture"],
+    pilotage: ["lecture"],
+  },
+  // Abonnements aux modules (achats/activations) : admin et gestionnaire
+  // gèrent, pilotage en lecture seule.
+  abonnementsModules: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
+  // Lignes de commande de modules : admin et gestionnaire gèrent,
+  // pilotage en lecture seule.
+  lignesCommandeModules: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
   // Gestion des clés de l'API publique (écran dédié) : réservée à
   // l'administrateur, au même titre que la table Utilisateurs.
   clesApi: {
     administrateur: ["lecture", "ecriture", "suppression"],
+  },
+  // Abonnements webhooks sortants : reserves a l'administrateur (l'URL et le
+  // secret donnent acces a des donnees metier en flux continu).
+  webhooksAbonnements: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+  },
+  // Connecteurs de prospection (comptes mail/Instagram/WhatsApp
+  // personnels) : réservé à l'administrateur, même logique que
+  // whatsappGroupes (secrets vers un service tiers).
+  connecteursProspection: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+  },
+  // Abonnements du registre central (palier, cycle, dates, options) :
+  // administrateur et éditeur (équipe MIDAS) gèrent, lecture seule pour
+  // gestionnaire/pilotage pour visibilité.
+  abonnements: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    editeur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture"],
+    pilotage: ["lecture"],
+  },
+
+  // Grand Livre Immuable — Comptes comptables : lecture pour pilotage
+  // (tableaux de bord, balances), écriture pour admin/gestionnaire/editeur
+  // (paramétrage plan comptable), pas de suppression (plan comptable immuable
+  // une fois des écritures existent — géré au niveau service).
+  comptesComptables: {
+    administrateur: ["lecture", "ecriture"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+    editeur: ["lecture", "ecriture"],
+  },
+
+  // Grand Livre Immuable — Écritures comptables : append-only strict.
+  // Lecture pour admin/gestionnaire/pilotage/editeur (consultation, export,
+  // tableaux de bord). Écriture (création) pour admin/gestionnaire/editeur
+  // (saisie manuelle, alimentation depuis flux). AUCUNE suppression :
+  // immuabilité comptable (pas de suppression ni modification après validation).
+  ecrituresComptables: {
+    administrateur: ["lecture", "ecriture"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+    editeur: ["lecture", "ecriture"],
+  },
+  // Campagnes et messages de prospection : gestionnaire (qui démarche
+  // salles et artistes au quotidien) peut créer et piloter, pilotage en
+  // lecture seule comme pour echanges/contacts.
+  campagnesProspection: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
+  messagesProspection: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
   },
   // Même logique d'ouverture que erreursApplication : écriture ouverte à
   // tout rôle authentifié (une demande d'amélioration doit pouvoir venir
@@ -192,6 +304,32 @@ const MATRICE: Record<string, Partial<Record<Role, Droit[]>>> = {
   journalIa: {
     administrateur: ["lecture"],
     editeur: ["lecture"],
+  },
+  // Dons reçus (hors cotisations), même niveau de droit que cotisations.
+  dons: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
+  // Import et rapprochement des relevés bancaires : mêmes rôles que
+  // mouvements/paiements (données financières).
+  relevesBancaires: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+    gestionnaire: ["lecture", "ecriture"],
+    pilotage: ["lecture"],
+  },
+  // Setup Wizard (Onboarding, D1) : paramétrage de l'entité juridique, des
+  // taux de TVA et reprise de soldes d'ouverture. Réservé à l'administrateur
+  // (même niveau que Utilisateurs), par nature engageant pour toute
+  // l'association (SIRET, TVA, écritures comptables initiales).
+  parametresEntite: {
+    administrateur: ["lecture", "ecriture"],
+  },
+  tauxTva: {
+    administrateur: ["lecture", "ecriture", "suppression"],
+  },
+  importsSoldeOuverture: {
+    administrateur: ["lecture", "ecriture"],
   },
 };
 
@@ -238,11 +376,11 @@ export function estAutoriseParScope(
   return scopes.includes(`${table}:${droit}`);
 }
 
-export function obtenirJetonApiPublique(request: NextRequest) {
+export async function obtenirJetonApiPublique(request: NextRequest) {
   const entete = request.headers.get("authorization");
   if (!entete?.startsWith("Bearer ")) return null;
 
-  const jeton = verifierJetonApiPublique(entete.slice("Bearer ".length));
+  const jeton = await verifierJetonApiPublique(entete.slice("Bearer ".length));
   if (!jeton) return null;
 
   if (jeton.clientId !== process.env.CLIENT_ID) return null;
@@ -250,15 +388,18 @@ export function obtenirJetonApiPublique(request: NextRequest) {
   return jeton;
 }
 
-export function verifierDroitApiPublique(
+export async function verifierDroitApiPublique(
   request: NextRequest,
   table: string,
   droit: Droit,
-): NextResponse | null {
-  const jeton = obtenirJetonApiPublique(request);
+): Promise<NextResponse | null> {
+  const jeton = await obtenirJetonApiPublique(request);
 
   if (!jeton) {
-    return NextResponse.json({ error: "Jeton invalide, expiré ou absent" }, { status: 401 });
+    return NextResponse.json(
+      { error: "Jeton invalide, expiré ou absent" },
+      { status: 401 },
+    );
   }
 
   if (!estAutoriseParScope(jeton.scopes, table, droit)) {

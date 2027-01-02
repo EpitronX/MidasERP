@@ -4,7 +4,7 @@
   --couleur-fond: #f7f7f8;
   --couleur-structure: #1f2937;
   --couleur-structure-claire: #374151;
-  --couleur-accent: #2563eb;
+  --couleur-accent: #ff2e63;
   --couleur-accent-texte: #ffffff;
   --couleur-danger: #b91c1c;
   --couleur-texte: #111827;
@@ -255,6 +255,203 @@ nav.barre-navigation .barre-navigation__deconnexion {
   background: var(--couleur-accent);
   border-radius: var(--rayon);
   min-width: 2px;
+}
+
+/* Bouton discret de retour utilisateur (Kaizen, voir
+   src/components/bouton-feedback.tsx) : volontairement neutre et en
+   retrait, jamais rouge comme les actions de suppression ci-dessus. */
+.bouton-feedback {
+  position: fixed;
+  right: var(--espace);
+  bottom: var(--espace);
+  z-index: 40;
+  background: var(--couleur-structure);
+  color: #e5e7eb;
+  border: none;
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+.bouton-feedback:hover {
+  opacity: 1;
+}
+
+.bouton-feedback__dialogue {
+  border: none;
+  border-radius: var(--rayon);
+  padding: var(--espace) calc(var(--espace) * 1.5);
+  max-width: 420px;
+  width: calc(100% - var(--espace) * 2);
+}
+
+.bouton-feedback__dialogue::backdrop {
+  background: rgba(17, 24, 39, 0.4);
+}
+
+.bouton-feedback__dialogue textarea {
+  width: 100%;
+  margin: calc(var(--espace) / 2) 0;
+}
+
+.bouton-feedback__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: calc(var(--espace) / 2);
+}
+
+/* Badge Diffusion (écran Événements, fiche technique section 4) : gris
+   "À commencer", bleu "En cours", vert "Complète", rouge "En retard". */
+.badge-diffusion {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--couleur-accent-texte);
+}
+.badge-diffusion--gris {
+  background: var(--couleur-texte-discret);
+}
+.badge-diffusion--bleu {
+  background: var(--couleur-accent);
+}
+.badge-diffusion--vert {
+  background: var(--couleur-succes);
+}
+.badge-diffusion--rouge {
+  background: var(--couleur-danger);
+/* Chatter (fil d'activité + commentaires internes). */
+.chatter {
+  margin-top: calc(var(--espace) * 2);
+  padding-top: var(--espace);
+  border-top: 1px solid var(--couleur-bordure);
+}
+.chatter__fil {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--espace);
+}
+.chatter__message {
+  padding: 0.75rem;
+  margin-bottom: 0.5rem;
+  background: #ffffff;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+}
+.chatter__meta {
+  margin: 0 0 0.25rem;
+  font-size: 0.85rem;
+  color: var(--couleur-texte-discret);
+}
+.chatter__mention {
+  color: var(--couleur-accent);
+  font-weight: 600;
+}
+.chatter__pieces-jointes {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.9rem;
+}
+.chatter__composer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.chatter__zone-texte {
+  position: relative;
+}
+.chatter__zone-texte textarea {
+  width: 100%;
+}
+.chatter__suggestions {
+  position: absolute;
+  z-index: 10;
+  left: 0;
+  right: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem;
+  background: #ffffff;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+.chatter__suggestions button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: none;
+  padding: 0.35rem 0.5rem;
+  cursor: pointer;
+}
+.chatter__suggestions button:hover {
+  background: var(--couleur-fond);
+}
+
+.badge-mentions {
+  display: inline-block;
+  min-width: 1.1rem;
+  padding: 0 0.3rem;
+  background: var(--couleur-danger);
+  color: #ffffff;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  line-height: 1.1rem;
+  text-align: center;
+}
+
+/* Palette de commande (Ctrl/Cmd+K) : réutilise les variables ci-dessus,
+   aucune nouvelle couleur. */
+.palette-commande__fond {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.5);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 15vh;
+  z-index: 100;
+}
+.palette-commande__fenetre {
+  width: min(560px, 90vw);
+  background: var(--couleur-accent-texte);
+  border-radius: var(--rayon);
+  border: 1px solid var(--couleur-bordure);
+  box-shadow: 0 10px 40px rgba(17, 24, 39, 0.25);
+  overflow: hidden;
+}
+.palette-commande__fenetre [cmdk-input] {
+  width: 100%;
+  padding: var(--espace);
+  border: none;
+  border-bottom: 1px solid var(--couleur-bordure);
+  font-size: 1rem;
+  outline: none;
+}
+.palette-commande__fenetre [cmdk-list] {
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: calc(var(--espace) / 2);
+}
+.palette-commande__fenetre [cmdk-item] {
+  padding: calc(var(--espace) / 2) var(--espace);
+  border-radius: var(--rayon);
+  cursor: pointer;
+  color: var(--couleur-texte);
+}
+.palette-commande__fenetre [cmdk-item][data-selected="true"],
+.palette-commande__fenetre [cmdk-item]:hover {
+  background: var(--couleur-fond);
+  color: var(--couleur-accent);
+}
+.palette-commande__fenetre [cmdk-empty] {
+  padding: var(--espace);
+  color: var(--couleur-texte-discret);
+  text-align: center;
 }
 
 .assistant-midas {

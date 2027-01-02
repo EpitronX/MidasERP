@@ -1,15 +1,18 @@
-import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { modules } from "@/db/schema";
+import { verifierDroit } from "@/lib/autorisation";
 
-// Fiche produit publique : uniquement un module approuvé, sinon 404 (même
-// comportement qu'une option de vitrine non activée : pas de simple
-// masquage côté interface, l'API elle-même refuse).
 export async function GET(
-  _request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ slug: string }> },
 ) {
+  const refus = verifierDroit(request, "modules", "lecture");
+  if (refus) {
+    return refus;
+  }
+
   const { slug } = await params;
 
   const [module_] = await db
@@ -18,7 +21,7 @@ export async function GET(
     .where(eq(modules.slug, slug))
     .limit(1);
 
-  if (!module_ || module_.statut !== "approuve") {
+  if (!module_) {
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });
   }
 

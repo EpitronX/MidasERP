@@ -3,7 +3,12 @@ import { asc, eq, count } from "drizzle-orm";
 import { db } from "@/db";
 import { questionsQuestionnaire } from "@/db/schema-metier";
 import { verifierDroit } from "@/lib/autorisation";
-import { questionQuestionnaireSchema, validerCorps } from "@/lib/validation";
+import {
+  idSchema,
+  lireCorps,
+  questionQuestionnaireSchema,
+  validerCorps,
+} from "@/lib/validation";
 
 export async function GET(
   request: NextRequest,
@@ -13,6 +18,10 @@ export async function GET(
   if (refus) return refus;
 
   const { id } = await params;
+  const validationId = idSchema.safeParse(id);
+  if (!validationId.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
   const liste = await db
     .select()
     .from(questionsQuestionnaire)
@@ -29,11 +38,16 @@ export async function POST(
   if (refus) return refus;
 
   const { id } = await params;
+  const validationId = idSchema.safeParse(id);
+  if (!validationId.success) {
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400 });
+  }
 
-  const validation = validerCorps(
-    questionQuestionnaireSchema,
-    await request.json(),
-  );
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+  const validation = validerCorps(questionQuestionnaireSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

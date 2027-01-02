@@ -1,20 +1,41 @@
-import { NextRequest, NextResponse } from "next/server";
 import { eq, inArray } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { commandesModules, deploiements, lignesCommandeModules, modules } from "@/db/schema";
-import { commandeModuleSchema, validerCorps } from "@/lib/validation";
+import {
+  commandesModules,
+  deploiements,
+  lignesCommandeModules,
+  modules,
+} from "@/db/schema";
+import { verifierDroit } from "@/lib/autorisation";
 import { obtenirStripe, stripeConfigure } from "@/lib/stripe";
+import { commandeModuleSchema, validerCorps } from "@/lib/validation";
 
 // Paiement du panier (store.midaserp) : Stripe Checkout en mode
 // "subscription" (D5 : abonnement récurrent, pas un paiement unique
 // renouvelé manuellement comme pour les pages publiques). Confirmé par
 // /api/stripe/webhook (checkout.session.completed, puis invoice.paid à
-// chaque échéance). Le client est résolu par son sous-domaine, public et
-// déjà connu de lui — pas de session requise ici, la confirmation du
-// paiement est ce qui fait foi.
+// chaque échéance). Le client est résolu par son sous-domaine ; la route
+// exige une session authentifiée : l'écriture est soumise à la MATRICE
+// RBAC (src/lib/autorisation.ts), aucun accès anonyme.
 export async function POST(request: NextRequest) {
+  // Écriture sur commandes_modules / lignes_commande_modules : la MATRICE
+  // RBAC (src/lib/autorisation.ts) ouvre ces droits aux rôles de la console
+  // store, comme la route jumelle store/modules/[slug]/commandes.
+  const refusCommande = verifierDroit(request, "commandes", "ecriture");
+  if (refusCommande) return refusCommande;
+  const refusLignes = verifierDroit(
+    request,
+    "lignesCommandeModules",
+    "ecriture",
+  );
+  if (refusLignes) return refusLignes;
+
   if (!stripeConfigure()) {
-    return NextResponse.json({ error: "Paiement non configuré" }, { status: 503 });
+    return NextResponse.json(
+      { error: "Paiement non configuré" },
+      { status: 503 },
+    );
   }
 
   const validation = validerCorps(commandeModuleSchema, await request.json());
@@ -29,27 +50,37 @@ export async function POST(request: NextRequest) {
     .where(eq(deploiements.sousDomaine, donnees.sousDomaine))
     .limit(1);
   if (!deploiement) {
-    return NextResponse.json({ error: "Sous-domaine inconnu" }, { status: 404 });
+    return NextResponse.json(
+      { error: "Sous-domaine inconnu" },
+      { status: 404 },
+    );
   }
 
   const lignes = await db
     .select({
       id: modules.id,
       nom: modules.nom,
+      statut: modules.statut,
       prixMensuelCentimes: modules.prixMensuelCentimes,
     })
     .from(modules)
     .where(inArray(modules.id, donnees.moduleIds));
 
-  const modulesApprouves = lignes.filter((ligne) => ligne.prixMensuelCentimes !== null);
-  if (modulesApprouves.length !== donnees.moduleIds.length) {
+  // Seul un module approuvé et tarifé peut être vendu : un module suspendu
+  // ou rejeté n'a pas été revu, un module gratuit n'a rien à facturer
+  // (logique identique à store/modules/[slug]/commandes, 409).
+  const modulesVendables = lignes.filter(
+    (ligne) =>
+      ligne.statut === "approuve" && ligne.prixMensuelCentimes !== null,
+  );
+  if (modulesVendables.length !== donnees.moduleIds.length) {
     return NextResponse.json(
       { error: "Un ou plusieurs modules du panier ne sont plus disponibles." },
       { status: 409 },
     );
   }
 
-  const montantTotalCentimes = modulesApprouves.reduce(
+  const montantTotalCentimes = modulesVendables.reduce(
     (total, ligne) => total + (ligne.prixMensuelCentimes ?? 0),
     0,
   );
@@ -67,7 +98,7 @@ export async function POST(request: NextRequest) {
       .returning();
 
     await tx.insert(lignesCommandeModules).values(
-      modulesApprouves.map((ligne) => ({
+      modulesVendables.map((ligne) => ({
         commandeId: commande.id,
         moduleId: ligne.id,
         prixUnitaireCentimes: ligne.prixMensuelCentimes ?? 0,
@@ -78,11 +109,18 @@ export async function POST(request: NextRequest) {
   });
 
   const origine = `https://${request.headers.get("host")}`;
-  let session;
+  // Type de la session Checkout Stripe, déduit de la signature de
+  // obtenirStripe() (aucun type exporté par src/lib/stripe.ts).
+  type SessionStripe = Awaited<
+    ReturnType<
+      ReturnType<typeof obtenirStripe>["checkout"]["sessions"]["create"]
+    >
+  >;
+  let session: SessionStripe;
   try {
     session = await obtenirStripe().checkout.sessions.create({
       mode: "subscription",
-      line_items: modulesApprouves.map((ligne) => ({
+      line_items: modulesVendables.map((ligne) => ({
         price_data: {
           currency: "eur",
           product_data: { name: ligne.nom },

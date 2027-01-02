@@ -6,7 +6,11 @@ import {
   obtenirSessionCommunaute,
   verifierSessionCommunaute,
 } from "@/lib/communaute-auth";
-import { contributionCommunauteSchema, validerCorps } from "@/lib/validation";
+import {
+  contributionCommunauteSchema,
+  lireCorps,
+  validerCorps,
+} from "@/lib/validation";
 
 // Public : uniquement les contributions publiées (jamais "soumis" tant que
 // non validées par un modérateur). ?mine=1 exige une session et renvoie les
@@ -46,10 +50,12 @@ export async function POST(request: NextRequest) {
   if (refus) return refus;
   const session = obtenirSessionCommunaute(request)!;
 
-  const validation = validerCorps(
-    contributionCommunauteSchema,
-    await request.json(),
-  );
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+
+  const validation = validerCorps(contributionCommunauteSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

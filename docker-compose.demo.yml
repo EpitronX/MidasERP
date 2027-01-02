@@ -1,0 +1,220 @@
+# Profil démo locale MidasERP — environnement isolé, données de démonstration
+# Usage : docker compose -f docker-compose.demo.yml up -d
+# Arrêt complet (volumes inclus) : docker compose -f docker-compose.demo.yml down -v
+#
+# AUCUN secret réel : placeholders uniquement (ex: STRIPE_WEBHOOK_SECRET=demo_placeholder).
+# Ne pas utiliser en production — variables DEMO_MODE, NEXT_PUBLIC_DEMO, DEMO_AUTORISER_PRODUCTION=false.
+# Networks isolé : demo-network (ne communique pas avec le réseau "web" du registre).
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: midaserp
+      POSTGRES_PASSWORD: demo_password
+      POSTGRES_DB: midaserp
+    volumes:
+      - demo_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U midaserp -d midaserp"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - demo-network
+
+  migrate:
+    build:
+      context: .
+      target: migrator
+    environment:
+      DATABASE_URL: postgres://midaserp:demo_password@db:5432/midaserp
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    networks:
+      - demo-network
+
+  app:
+    build:
+      context: .
+      target: runner
+      args:
+        NEXT_PUBLIC_OPENREPLAY_PROJECT_KEY: ""
+        NEXT_PUBLIC_OPENREPLAY_INGEST_POINT: ""
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://midaserp:demo_password@db:5432/midaserp
+      SESSION_SECRET: demo_session_secret_changez_moi_en_production
+      NODE_ENV: production
+      # Mode démo : active les pages et comportements de démonstration
+      DEMO_MODE: "true"
+      NEXT_PUBLIC_DEMO: "true"
+      # Sécurité : seed démo refusé en production sauf flag explicite (absent ici)
+      DEMO_AUTORISER_PRODUCTION: "false"
+      # Placeholders pour secrets optionnels (dégradation silencieuse si absents)
+      BREVO_QUOTA_CLE_INTERNE: demo_placeholder
+      CLES_API_CLE_INTERNE: demo_placeholder
+      SAV_S2S_CLE_INTERNE: demo_placeholder
+      STRIPE_SECRET_KEY: demo_placeholder
+      STRIPE_WEBHOOK_SECRET: demo_placeholder
+      STRIPE_RENOUVELLEMENT_MONTANT_CENTIMES: 500
+      STRIPE_RENOUVELLEMENT_DEVISE: eur
+      API_PUBLIQUE_CLE_PRIVEE: demo_placeholder
+      API_PUBLIQUE_CLE_PUBLIQUE: demo_placeholder
+      WEBHOOKS_DISPATCH_SECRET: demo_placeholder
+      CONNECTEURS_PROSPECTION_CLE: demo_placeholder
+      # Quotas palier Essentiel (démo)
+      PLAFOND_CONTACTS_EMAIL: 150
+      PLAFOND_PAGES_PUBLIQUES: 3
+      PAGES_PUBLIQUES_MAX_PHOTOS: 1
+      PAGES_PUBLIQUES_MAX_MO: 1
+      MASQUER_BADGE_MIDASERP: "false"
+      PAGES_PUBLIQUES_EXPIRATION_JOURS: 365
+      # Registre : non configuré en démo (repli non bloquant D13)
+      REGISTRE_URL: ""
+      CLIENT_ID: ""
+      REGISTRE_SECRET: demo_placeholder
+      VITRINE_PORTFOLIO_ACTIVE: "false"
+      # Traduction vitrine (inactive sans clé DeepL)
+      DEEPL_API_KEY: ""
+      VITRINE_LANGUES_CIBLES: en
+      INTERFACE_LANGUES_CIBLES: ""
+      # Push notifications (inactives sans clés VAPID)
+      VAPID_PUBLIC_KEY: ""
+      VAPID_PRIVATE_KEY: ""
+      VAPID_SUBJECT: mailto:demo@midaserp.local
+      # Observabilité (inactive sans DSN)
+      SENTRY_DSN: ""
+      NEXT_PUBLIC_SENTRY_DSN: ""
+      SENTRY_RELEASE: ""
+      NEXT_PUBLIC_SENTRY_RELEASE: ""
+      SENTRY_ENVIRONMENT: demo
+      NEXT_PUBLIC_SENTRY_ENVIRONMENT: demo
+      SENTRY_TRACES_SAMPLE_RATE: "1.0"
+      NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE: "1.0"
+      # OpenReplay (inactif sans clé)
+      NEXT_PUBLIC_OPENREPLAY_PROJECT_KEY: ""
+      NEXT_PUBLIC_OPENREPLAY_INGEST_POINT: ""
+      # Hygiène serveur / FinOps (par défauts)
+      PURGE_EXPORTS_HEURES: "24"
+      PURGE_ORPHELINS_HEURES: "720"
+      PURGE_LOGS_HEURES: "2160"
+      # Sauvegarde chiffrée (inactive sans variables)
+      SAUVEGARDE_AGE_CLE_PUBLIQUE: ""
+      SAUVEGARDE_S3_ENDPOINT: ""
+      SAUVEGARDE_S3_BUCKET: ""
+      SAUVEGARDE_S3_REGION: ""
+      SAUVEGARDE_S3_ACCESS_KEY_ID: ""
+      SAUVEGARDE_S3_SECRET_ACCESS_KEY: ""
+      # GED MinIO (inactif sans endpoint)
+      MINIO_ROOT_USER: midaserp
+      MINIO_ROOT_PASSWORD: demo_placeholder
+      MINIO_ENDPOINT: ""
+      MINIO_PORT: "9000"
+      MINIO_USE_SSL: "false"
+      MINIO_ACCESS_KEY: ""
+      MINIO_SECRET_KEY: ""
+      MINIO_BUCKET_DOCUMENTS: documents
+      # Quotas GED (par défauts)
+      PLAFOND_DOCUMENTS_MO: ""
+      PLAFOND_DOCUMENTS_NOMBRE: ""
+      # Signature électronique / WhatsApp (inactifs)
+      UNIVERSIGN_API_KEY: ""
+      UNIVERSIGN_API_URL: ""
+      WHATSAPP_PHONE_NUMBER_ID: ""
+      WHATSAPP_TOKEN: ""
+      # Mentions légales / confidentialité (valeurs par défaut neutres)
+      CLIENT_NOM: "Association de démonstration"
+      CLIENT_CONTACT_RGPD: "rgpd@demo.midaserp.local"
+      EDITEUR_RAISON_SOCIALE: "MIDAS ERP (démo)"
+      EDITEUR_ADRESSE: "1 rue de la Démo, 75000 Paris"
+      EDITEUR_RCS: "Paris B 000 000 000"
+      EDITEUR_CONTACT: "contact@midaserp.local"
+      HEBERGEUR_NOM: "Localhost"
+      HEBERGEUR_ADRESSE: "127.0.0.1"
+      ASSOCIATION_SIREN: ""
+      # Feature flags (inactifs sans Unleash)
+      UNLEASH_URL: ""
+      UNLEASH_API_TOKEN: ""
+    volumes:
+      - demo_uploads_data:/app/public/uploads
+      - demo_wasm_modules_data:/app/wasm-modules
+      - demo_documents_data:/app/stockage/documents
+      - demo_chatter_data:/app/stockage/chatter
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    stop_grace_period: 15s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks:
+      - demo-network
+
+  seed-demo:
+    build:
+      context: .
+      target: deps
+    command: >
+      sh -c "
+        npm run db:seed &&
+        npm run db:seed-demo
+      "
+    environment:
+      DATABASE_URL: postgres://midaserp:demo_password@db:5432/midaserp
+      NODE_ENV: development
+      DEMO_MODE: "true"
+      DEMO_AUTORISER_PRODUCTION: "false"
+      # Pas de DEMO_MOT_DE_PASSE = génération aléatoire affichée une fois dans les logs
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+    networks:
+      - demo-network
+
+  cron:
+    build:
+      context: .
+      target: cron
+    environment:
+      DATABASE_URL: postgres://midaserp:demo_password@db:5432/midaserp
+      NODE_ENV: production
+      DEMO_MODE: "true"
+      DEEPL_API_KEY: ""
+      VITRINE_LANGUES_CIBLES: en
+      CONNECTEURS_PROSPECTION_CLE: demo_placeholder
+      INTERFACE_LANGUES_CIBLES: ""
+      WEBHOOKS_DISPATCH_SECRET: demo_placeholder
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks:
+      - demo-network
+
+volumes:
+  demo_db_data:
+  demo_uploads_data:
+  demo_wasm_modules_data:
+  demo_documents_data:
+  demo_chatter_data:
+
+networks:
+  demo-network:
+    driver: bridge
+    name: midaserp_demo_network

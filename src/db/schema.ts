@@ -15,6 +15,8 @@ export const typeStructureEnum = pgEnum("type_structure", [
   "association",
   "pme",
   "tiers_lieu",
+  "auto_entrepreneur",
+  "comedy_clubs",
 ]);
 
 export const palierEnum = pgEnum("palier", [
@@ -239,8 +241,38 @@ export const clesApi = pgTable("cles_api", {
   scopes: text("scopes").array().notNull().default([]),
   secretHash: text("secret_hash").notNull(),
   derniereUtilisation: timestamp("derniere_utilisation"),
+  brevoQuotaId: uuid("brevo_quota_id").references(() => comptesBrevo.id, {
+    onDelete: "set null",
+  }),
   revoqueeLe: timestamp("revoquee_le"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Jetons émis (T-023) : persistance du jti + cle_id + expiration à l'émission
+// pour permettre la révocation par clé (cleId dans le payload) et l'audit.
+export const jetonsEmis = pgTable("jetons_emis", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  jti: text("jti").notNull().unique(),
+  cleId: uuid("cle_id")
+    .notNull()
+    .references(() => clesApi.id, { onDelete: "cascade" }),
+  clientId: uuid("client_id")
+    .notNull()
+    .references(() => clients.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Liste de révocation partagée (T-023) : remplace la Map mémoire non partagée
+// entre le registre central (qui révoque) et les conteneurs clients (qui vérifient).
+// Une entrée = un jti révoqué + sa cle_id pour la révocation par clé.
+export const jetonsRevokes = pgTable("jetons_revokes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  jti: text("jti").notNull().unique(),
+  cleId: uuid("cle_id")
+    .notNull()
+    .references(() => clesApi.id, { onDelete: "cascade" }),
+  revokeLe: timestamp("revoke_le").notNull().defaultNow(),
 });
 
 export const erreurs = pgTable("erreurs", {

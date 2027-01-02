@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { verifierJetonSession } from "@/lib/auth";
+import { verifierRbacCentralise } from "@/lib/rbac-middleware";
 
 // Routes accessibles sans session valide. La déconnexion doit rester
 // joignable même si le jeton est déjà expiré ou invalide, pour que le
@@ -8,6 +9,10 @@ const CHEMINS_PUBLICS = [
   "/login",
   "/api/auth/login",
   "/api/auth/logout",
+  // Sonde de sante (Docker healthcheck, supervision externe), sans session.
+  "/api/health",
+  // Documentation interactive de l'API publique (page statique Scalar).
+  "/api/docs",
   "/api/licence/verifier",
   // Appels serveur à serveur, authentifiés par clé partagée plutôt que par
   // session utilisateur (cf. la route elle-même).
@@ -17,6 +22,9 @@ const CHEMINS_PUBLICS = [
   // Appelé par Universign, authentifié par signature JWS (cf. la route
   // elle-même).
   "/api/webhooks/universign",
+  // Dispatch des webhooks sortants, appelé par un cron externe et authentifié
+  // par le secret partagé WEBHOOKS_DISPATCH_SECRET (cf. la route elle-même).
+  "/api/webhooks/dispatch",
   // Vitrine publique : visible sans connexion par les visiteurs extérieurs.
   "/vitrine",
   // Photos uploadées pour les pages publiques : doivent rester visibles
@@ -48,6 +56,10 @@ const CHEMINS_PUBLICS = [
   // client (clientId vérifié dans la route elle-même), même principe que
   // /api/licence/verifier et /api/brevo/reserver-envoi ci-dessus.
   "/api/cles-api",
+  // Module SAV : appels serveur à serveur depuis le conteneur d'un client
+  // (authentifiés par clé partagée SAV_S2S_CLE_INTERNE dans l'en-tête
+  // x-cle-interne, vérifiée dans les routes elles-mêmes).
+  "/api/sav",
   // API publique (clés API tierces) : authentifiée par jeton Bearer
   // (src/lib/autorisation.ts, verifierDroitApiPublique), jamais par
   // session de navigateur.
@@ -66,10 +78,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (
-    request.method === "POST" &&
-    REPONSE_QUESTIONNAIRE_PUBLIQUE.test(pathname)
-  ) {
+  if (request.method === "POST" && REPONSE_QUESTIONNAIRE_PUBLIQUE.test(pathname)) {
     return NextResponse.next();
   }
 
@@ -83,6 +92,14 @@ export function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
+  }
+
+  // Filet RBAC centralisé : contrôle rôle/table/droit sur chaque requête API
+  // adossée à une table connue, en plus (jamais à la place) du contrôle que
+  // chaque route applique déjà elle-même. Voir src/lib/rbac-middleware.ts.
+  if (pathname.startsWith("/api/")) {
+    const refusRbac = verifierRbacCentralise(request, session.role);
+    if (refusRbac) return refusRbac;
   }
 
   return NextResponse.next();

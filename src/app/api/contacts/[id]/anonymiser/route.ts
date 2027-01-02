@@ -1,43 +1,66 @@
-import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { db } from "@/db";
 import { contacts } from "@/db/schema-metier";
-import { obtenirSession } from "@/lib/autorisation";
 import { anonymiserContact } from "@/lib/anonymisation-contact";
+import { verifierDroit } from "@/lib/autorisation";
 import { enregistrerConsentementEmail } from "@/lib/consentement-email";
 
+const idSchema = z.string().uuid("Identifiant de contact invalide");
+
 /**
- * Droit à l'effacement (article 17 RGPD) : anonymise la fiche plutôt que
- * de la supprimer physiquement, pour préserver la traçabilité des
- * enregistrements qui y sont rattachés (adhésions, billets, paiements).
- * Réservé à l'administrateur : action peu réversible, distincte de la
- * simple édition d'un contact.
+ * Anonymisation RGPD d'un contact (droit à l'effacement, art. 17).
+ * Réservée aux administrateurs : opération irréversible sur les données personnelles.
  */
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const session = obtenirSession(request);
-  if (!session) {
-    return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
-  }
-  if (session.role !== "administrateur") {
-    return NextResponse.json({ error: "Non autorisé" }, { status: 403 });
-  }
+  const refus = verifierDroit(request, "contacts", "suppression");
+  if (refus) return refus;
 
   const { id } = await params;
-
-  const [mis_a_jour] = await db
-    .update(contacts)
-    .set(anonymiserContact())
-    .where(eq(contacts.id, id))
-    .returning();
-
-  if (!mis_a_jour) {
-    return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+  const idValide = idSchema.safeParse(id);
+  if (!idValide.success) {
+    return NextResponse.json(
+      { error: "Identifiant de contact invalide" },
+      { status: 400 },
+    );
   }
 
-  await enregistrerConsentementEmail(mis_a_jour.id, false);
+  try {
+    const [mis_a_jour] = await db
+      .update(contacts)
+      .set(anonymiserContact())
+      .where(eq(contacts.id, idValide.data))
+      .returning();
 
-  return NextResponse.json(mis_a_jour);
+    if (!mis_a_jour) {
+      return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+    }
+
+    try {
+      await enregistrerConsentementEmail(mis_a_jour.id, false);
+    } catch {
+      // Non bloquant: l'anonymisation du contact est déjà effective.
+    }
+
+    // Ne pas renvoyer les données personnelles résiduelles après effacement.
+    return NextResponse.json({
+      id: mis_a_jour.id,
+      nom: mis_a_jour.nom,
+      email: null,
+      telephone: null,
+      adresse: null,
+      siret: null,
+      tvaIntracommunautaire: null,
+      accepteEmails: false,
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Impossible d'anonymiser le contact" },
+      { status: 500 },
+    );
+  }
 }

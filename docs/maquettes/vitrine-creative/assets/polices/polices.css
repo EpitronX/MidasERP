@@ -1,0 +1,9 @@
+/* Police Bebas Neue auto-hebergee pour la maquette de reference (aucun
+   appel a Google Fonts). Licence SIL Open Font License 1.1. */
+@font-face {
+  font-family: "Bebas Neue";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("bebas-neue.ttf") format("truetype");
+}

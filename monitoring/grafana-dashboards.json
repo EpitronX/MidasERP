@@ -1,0 +1,384 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "graphTooltip": 1,
+  "links": [
+    {
+      "title": "Runbook alertes",
+      "url": "https://github.com/MidasERP/docs/blob/main/alerting-runbook.md",
+      "type": "link",
+      "tags": []
+    },
+    {
+      "title": "On-call",
+      "url": "https://github.com/MidasERP/docs/blob/main/on-call.md",
+      "type": "link",
+      "tags": []
+    },
+    {
+      "title": "Scaling",
+      "url": "https://github.com/MidasERP/docs/blob/main/runbooks/scaling.md",
+      "type": "link",
+      "tags": []
+    },
+    {
+      "title": "Backup / restore",
+      "url": "https://github.com/MidasERP/docs/blob/main/runbooks/backup-restore.md",
+      "type": "link",
+      "tags": []
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "MIDAS ERP — Vue d'ensemble",
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "options": {
+        "content": "# MIDAS ERP — Monitoring Overview\n\nBienvenue sur le tableau de bord principal MIDAS ERP.\n\n## Dashboards disponibles\n\n| Dashboard | Description | Seuils d'alerte |\n|-----------|-------------|-----------------|\n| [Traefik](dashboard/midaserp-traefik) | Trafic, latence, erreurs 5xx, certificats TLS | `monitoring/alerting-rules.yml` §1-2 |\n| [Application](dashboard/midaserp-app) | Santé, auth, store, webhooks, sauvegardes | `monitoring/alerting-rules.yml` §1,5 |\n| [Base de données](dashboard/midaserp-db) | Connexions, requêtes, deadlocks, taille | `monitoring/alerting-rules.yml` §4 |\n| [Unleash](dashboard/midaserp-unleash) | Feature flags, clients, erreurs API | `monitoring/alerting-rules.yml` §7 |\n\n## Priorités d'alerte\n\n- **P1** (rouge) : Service down, données menacées — Ack < 5 min\n- **P2** (orange) : Dégradation marquée — Ack < 30 min\n- **P3** (jaune) : Anomalie sans impact — Ack < 4 h\n\n## Liens utiles\n\n- [Runbook Alerting](https://github.com/MidasERP/docs/blob/main/alerting-runbook.md)\n- [On-call](https://github.com/MidasERP/docs/blob/main/on-call.md)\n- [Rollback](https://github.com/MidasERP/docs/blob/main/runbooks/rollback.md)\n- [Postmortem Template](https://github.com/MidasERP/docs/blob/main/postmortem-template.md)\n\n---\n*Dernière mise à jour : 2027-01-01*",
+        "mode": "markdown"
+      },
+      "pluginVersion": "11.1.0"
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Prometheus UP",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 4
+      },
+      "targets": [
+        {
+          "expr": "up{job=\"prometheus\"}",
+          "legendFormat": "Prometheus",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Alertmanager UP",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 4
+      },
+      "targets": [
+        {
+          "expr": "up{job=\"alertmanager\"}",
+          "legendFormat": "Alertmanager",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Grafana UP",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 4
+      },
+      "targets": [
+        {
+          "expr": "up{job=\"grafana\"}",
+          "legendFormat": "Grafana",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Alertes actives (P1/P2/P3)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 4
+      },
+      "targets": [
+        {
+          "expr": "count(ALERTS{alertstate=\"firing\"})",
+          "legendFormat": "Total",
+          "refId": "A"
+        },
+        {
+          "expr": "count(ALERTS{alertstate=\"firing\",severity=\"p1\"})",
+          "legendFormat": "P1",
+          "refId": "B"
+        },
+        {
+          "expr": "count(ALERTS{alertstate=\"firing\",severity=\"p2\"})",
+          "legendFormat": "P2",
+          "refId": "C"
+        },
+        {
+          "expr": "count(ALERTS{alertstate=\"firing\",severity=\"p3\"})",
+          "legendFormat": "P3",
+          "refId": "D"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "orange",
+                "value": 5
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "P1"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        }
+      }
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["midaserp", "overview"],
+  "templating": {
+    "list": [
+      {
+        "name": "DS_PROMETHEUS",
+        "label": "Prometheus",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {
+          "text": "Prometheus",
+          "value": "prometheus"
+        },
+        "hide": 0,
+        "regex": "",
+        "options": [],
+        "refresh": 1
+      },
+      {
+        "name": "instance",
+        "label": "Instance",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "query": "label_values(up, instance)",
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 2,
+        "sort": 1
+      }
+    ]
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "title": "MIDAS ERP — Overview",
+  "uid": "midaserp-overview",
+  "version": 1
+}

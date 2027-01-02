@@ -8,6 +8,7 @@ const TYPES = [
   { valeur: "attestation", libelle: "Attestation" },
   { valeur: "contrat", libelle: "Contrat" },
   { valeur: "convention", libelle: "Convention" },
+  { valeur: "devis", libelle: "Devis" },
   { valeur: "releve_bancaire", libelle: "Relevé bancaire" },
   { valeur: "correspondance", libelle: "Correspondance" },
   { valeur: "justificatif", libelle: "Justificatif" },

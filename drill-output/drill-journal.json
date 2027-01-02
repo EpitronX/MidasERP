@@ -1,0 +1,21 @@
+{
+  "meta": {
+    "startedAt": "2027-01-01T05:47:04.094Z",
+    "version": "1.0",
+    "workDir": "C:\\projets\\MidasERP\\drill-output",
+    "dbHost": "localhost",
+    "dbName": "midas_demo",
+    "dockerImage": "postgres:16",
+    "mode": "manual"
+  },
+  "steps": {},
+  "counts": {},
+  "checks": {
+    "fkInvalid": [],
+    "indexInvalid": [],
+    "checksums": {}
+  },
+  "verdict": "MANUAL_MODE",
+  "durationMs": 0,
+  "durationHuman": "0s"
+}

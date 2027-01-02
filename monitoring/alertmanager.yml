@@ -1,0 +1,208 @@
+# Configuration Alertmanager — MidasERP
+#
+# Fichier monté dans le conteneur alertmanager à /etc/alertmanager/alertmanager.yml
+# Rechargement à chaud : POST http://alertmanager:9093/-/reload
+# Validation : amtool check-config monitoring/alertmanager.yml
+#
+# Récepteurs : email, webhook (Slack, PagerDuty, etc.)
+# Règles d'inhibition : éviter les alertes en cascade
+# Routage : par sévérité (p1, p2, p3) avec groupement
+
+global:
+  resolve_timeout: 5m
+  # Configuration SMTP pour les emails (à surcharger via variables d'env en prod)
+  smtp_smarthost: 'smtp.gmail.com:587'
+  smtp_from: 'alertmanager@midaserp.com'
+  smtp_auth_username: '${ALERTMANAGER_SMTP_USER:-}'
+  smtp_auth_password: '${ALERTMANAGER_SMTP_PASS:-}'
+  smtp_require_tls: true
+
+# Templates pour les notifications (optionnel)
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'
+
+# ------------------------------------------------------------------
+# Récepteurs (receivers)
+# ------------------------------------------------------------------
+receivers:
+  # Récepteur par défaut : email + webhook générique
+  - name: 'default'
+    email_configs:
+      - to: '${ALERT_EMAIL_DEST:-oncall@midaserp.com}'
+        send_resolved: true
+        headers:
+          subject: '[MidasERP] {{ .GroupLabels.alertname }} - {{ .Status }}'
+    webhook_configs:
+      - url: '${ALERT_WEBHOOK_URL:-http://host.docker.internal:3000/api/alerts/webhook}'
+        send_resolved: true
+        http_config:
+          bearer_token: '${ALERT_WEBHOOK_TOKEN:-}'
+
+  # Récepteur P1 (critique) : email + Slack + PagerDuty + appel vocal (optionnel)
+  - name: 'p1-critical'
+    email_configs:
+      - to: '${ALERT_EMAIL_P1:-oncall-p1@midaserp.com}'
+        send_resolved: true
+        headers:
+          subject: '[P1-CRITICAL] {{ .GroupLabels.alertname }} sur {{ .Labels.instance }}'
+    webhook_configs:
+      - url: '${SLACK_WEBHOOK_URL:-}'
+        send_resolved: true
+        http_config:
+          bearer_token: '${SLACK_BOT_TOKEN:-}'
+    # PagerDuty (optionnel)
+    pagerduty_configs:
+      - service_key: '${PAGERDUTY_SERVICE_KEY:-}'
+        severity: critical
+        description: '{{ .GroupLabels.alertname }} sur {{ .Labels.instance }}'
+        details:
+          alertname: '{{ .GroupLabels.alertname }}'
+          instance: '{{ .Labels.instance }}'
+          severity: '{{ .Labels.severity }}'
+          summary: '{{ .Annotations.summary }}'
+          description: '{{ .Annotations.description }}'
+          runbook_url: '{{ .Annotations.runbook_url }}'
+
+  # Récepteur P2 (majeur) : email + Slack
+  - name: 'p2-warning'
+    email_configs:
+      - to: '${ALERT_EMAIL_P2:-oncall@midaserp.com}'
+        send_resolved: true
+        headers:
+          subject: '[P2-WARNING] {{ .GroupLabels.alertname }} sur {{ .Labels.instance }}'
+    webhook_configs:
+      - url: '${SLACK_WEBHOOK_URL:-}'
+        send_resolved: true
+
+  # Récepteur P3 (mineur) : email seulement (pas de wake-up)
+  - name: 'p3-info'
+    email_configs:
+      - to: '${ALERT_EMAIL_P3:-ops@midaserp.com}'
+        send_resolved: true
+        headers:
+          subject: '[P3-INFO] {{ .GroupLabels.alertname }} sur {{ .Labels.instance }}'
+
+  # Récepteur pour les alertes de monitoring lui-même (prometheus, alertmanager down)
+  - name: 'monitoring-infra'
+    email_configs:
+      - to: '${ALERT_EMAIL_INFRA:-infra@midaserp.com}'
+        send_resolved: true
+    webhook_configs:
+      - url: '${SLACK_WEBHOOK_URL:-}'
+        send_resolved: true
+
+# ------------------------------------------------------------------
+# Règles d'inhibition (inhibition_rules)
+# Éviter les alertes en cascade : si P1 tirée, inhiber P2/P3 liées
+# ------------------------------------------------------------------
+inhibit_rules:
+  # Si HealthCheckHorsLigne (P1) est actif, inhiber TauxErreur5xxEleve et LatenceP95Elevee sur la même instance
+  - source_match:
+      alertname: 'HealthCheckHorsLigne'
+      severity: 'p1'
+    target_match_re:
+      alertname: 'TauxErreur5xxEleve|LatenceP95Elevee'
+    equal: ['instance']
+
+  # Si BddIndisponible (P1) est actif, inhiber ConnexionsDbProcheLimite, ConnexionsDbBloquees, RequetesLentes
+  - source_match:
+      alertname: 'BddIndisponible'
+      severity: 'p1'
+    target_match_re:
+      alertname: 'ConnexionsDbProcheLimite|ConnexionsDbBloquees|RequetesLentes|TailleBaseEnCroissance'
+    equal: ['instance', 'datname']
+
+  # Si DisqueCritique (P1) est actif, inhiber DisquePresquePlein (P2)
+  - source_match:
+      alertname: 'DisqueCritique'
+      severity: 'p1'
+    target_match:
+      alertname: 'DisquePresquePlein'
+    equal: ['instance', 'mountpoint']
+
+  # Si CpuSature (P2) est actif, inhiber ConteneurAppRedemarre (P3) sur la même instance
+  - source_match:
+      alertname: 'CpuSature'
+      severity: 'p2'
+    target_match:
+      alertname: 'ConteneurAppRedemarre'
+    equal: ['instance']
+
+  # Inhiber les alertes "variante: seuil-aggrave" si l'alerte de base est déjà en cours
+  - source_match_re:
+      alertname: 'TauxErreur5xxEleve|LatenceP95Elevee'
+    target_match:
+      variante: 'seuil-aggrave'
+    equal: ['instance']
+
+# ------------------------------------------------------------------
+# Routage (route)
+# ------------------------------------------------------------------
+route:
+  group_by: ['alertname', 'instance', 'severity']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  receiver: 'default'
+  routes:
+    # Route P1 : critque, notification immédiate, répétition toutes les 30 min
+    - match:
+        severity: 'p1'
+      receiver: 'p1-critical'
+      group_wait: 0s
+      group_interval: 5m
+      repeat_interval: 30m
+      continue: true
+
+    # Route P2 : majeur, notification sous 5 min, répétition toutes les 2h
+    - match:
+        severity: 'p2'
+      receiver: 'p2-warning'
+      group_wait: 30s
+      group_interval: 10m
+      repeat_interval: 2h
+      continue: true
+
+    # Route P3 : mineur, notification sous 1h, pas de répétition agressive
+    - match:
+        severity: 'p3'
+      receiver: 'p3-info'
+      group_wait: 5m
+      group_interval: 1h
+      repeat_interval: 24h
+
+    # Route infrastructure monitoring (prometheus, alertmanager, exporters down)
+    - match_re:
+        alertname: '(Prometheus|Alertmanager|NodeExporter|PostgresExporter|Cadvisor|Blackbox|Traefik|Unleash|GlitchTip).*Down'
+      receiver: 'monitoring-infra'
+      group_wait: 1m
+      group_interval: 10m
+      repeat_interval: 1h
+
+    # Route spécifique pour SauvegardeEchouee (P1, métier)
+    - match:
+        alertname: 'SauvegardeEchouee'
+      receiver: 'p1-critical'
+      group_wait: 0s
+      repeat_interval: 1h
+
+    # Route spécifique pour CronJobEchoue (P2, métier)
+    - match:
+        alertname: 'CronJobEchoue'
+      receiver: 'p2-warning'
+      group_wait: 1m
+      repeat_interval: 4h
+
+    # Route pour RegistreInjoignable (P3, repli D13 non bloquant)
+    - match:
+        alertname: 'RegistreInjoignable'
+      receiver: 'p3-info'
+      group_wait: 5m
+      repeat_interval: 6h
+
+    # Route pour UnleashHorsService (P3, repli silencieux)
+    - match:
+        alertname: 'UnleashHorsService'
+      receiver: 'p3-info'
+      group_wait: 5m
+      repeat_interval: 6h

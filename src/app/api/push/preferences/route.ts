@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { preferencesNotifications } from "@/db/schema-metier";
 import { obtenirSession } from "@/lib/autorisation";
-import { validerCorps } from "@/lib/validation";
+import { lireCorps, validerCorps } from "@/lib/validation";
 
 const preferencesSchema = z.object({
   financier: z.boolean(),
@@ -34,7 +34,12 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
   }
 
-  const validation = validerCorps(preferencesSchema, await request.json());
+  const lecture = await lireCorps(request);
+  if (!lecture.ok) {
+    return NextResponse.json({ error: lecture.erreur }, { status: lecture.statut });
+  }
+
+  const validation = validerCorps(preferencesSchema, lecture.corps);
   if (!validation.succes) {
     return NextResponse.json({ error: validation.erreur }, { status: 400 });
   }

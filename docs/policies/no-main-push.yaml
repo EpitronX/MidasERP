@@ -1,0 +1,6 @@
+id: no-main-push
+name: "Interdit le push direct sur la branche main"
+condition: 'action === "push" && branch === "main"'
+effect: deny
+priority: 200
+deny: true

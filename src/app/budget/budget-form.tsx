@@ -8,7 +8,15 @@ import BoutonSuppression from "@/components/bouton-suppression";
 
 type Budget = InferSelectModel<typeof budget>;
 
-export default function BudgetForm({ ligne }: { ligne?: Budget }) {
+export default function BudgetForm({
+  ligne,
+  peutSupprimer = true,
+}: {
+  ligne?: Budget;
+  /** Droit `budget/suppression` évalué côté serveur (page [id]) ;
+   *  défaut `true` pour `budget/nouveau` et tout appelant sans droit. */
+  peutSupprimer?: boolean;
+}) {
   const router = useRouter();
   const [annee, setAnnee] = useState(
     ligne?.annee?.toString() ?? new Date().getFullYear().toString(),
@@ -35,6 +43,9 @@ export default function BudgetForm({ ligne }: { ligne?: Budget }) {
         sens,
         montantPrevu: montantPrevu ? Number(montantPrevu) : undefined,
         alerte,
+        // Le PATCH exige la version lue (optimistic locking) : on renvoie celle
+        // de la ligne affichée pour que le serveur détecte une édition concurrente.
+        ...(ligne ? { version: ligne.version } : {}),
       }),
     });
 
@@ -55,6 +66,8 @@ export default function BudgetForm({ ligne }: { ligne?: Budget }) {
           type="number"
           value={annee}
           onChange={(e) => setAnnee(e.target.value)}
+          min={2000}
+          max={2100}
           required
         />
       </label>
@@ -64,7 +77,10 @@ export default function BudgetForm({ ligne }: { ligne?: Budget }) {
       </label>
       <label>
         Sens
-        <input value={sens} onChange={(e) => setSens(e.target.value)} required />
+        <select value={sens} onChange={(e) => setSens(e.target.value)} required>
+          <option value="entree">Recette</option>
+          <option value="sortie">Dépense</option>
+        </select>
       </label>
       <label>
         Montant prévu (€)
@@ -90,6 +106,7 @@ export default function BudgetForm({ ligne }: { ligne?: Budget }) {
         <BoutonSuppression
           url={`/api/budget/${ligne.id}`}
           redirectionApres="/budget"
+          afficher={peutSupprimer}
         />
       )}
     </form>

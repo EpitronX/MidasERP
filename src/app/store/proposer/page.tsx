@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { CAPACITES_DISPONIBLES } from "@/lib/modules-capacites";
+import {
+  demarrerSuiviAnonyme,
+  suivreEvenementMetier,
+} from "@/lib/openreplay";
 
 export default function ProposerModulePage() {
   const [charteVersion, setCharteVersion] = useState<string | null>(null);
@@ -18,6 +22,11 @@ export default function ProposerModulePage() {
   const [accepteCharte, setAccepteCharte] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoye, setEnvoye] = useState(false);
+  const [enCours, setEnCours] = useState(false);
+
+  useEffect(() => {
+    demarrerSuiviAnonyme();
+  }, []);
 
   useEffect(() => {
     fetch("/api/store/guideline")
@@ -27,6 +36,8 @@ export default function ProposerModulePage() {
 
   async function soumettre(event: React.FormEvent) {
     event.preventDefault();
+    // Garde anti double-clic : une soumission est déjà en vol (clic ou Entrée).
+    if (enCours) return;
     setErreur(null);
 
     if (!accepteCharte || !charteVersion) {
@@ -34,31 +45,40 @@ export default function ProposerModulePage() {
       return;
     }
 
-    const response = await fetch("/api/store/modules", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        nomAuteur,
-        emailAuteur,
-        nom,
-        slug,
-        description,
-        categorie: categorie || null,
-        prixMensuelCentimes: prixMensuel ? Math.round(Number(prixMensuel) * 100) : null,
-        numeroVersion,
-        cheminPackage: cheminPackage || null,
-        capacitesDemandees,
-        versionGuidelineAcceptee: charteVersion,
-      }),
-    });
+    setEnCours(true);
 
-    if (!response.ok) {
-      const corps = await response.json().catch(() => null);
-      setErreur(corps?.error ?? "Impossible d'envoyer la soumission.");
-      return;
+    try {
+      const response = await fetch("/api/store/modules", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nomAuteur,
+          emailAuteur,
+          nom,
+          slug,
+          description,
+          categorie: categorie || null,
+          prixMensuelCentimes: prixMensuel ? Math.round(Number(prixMensuel) * 100) : null,
+          numeroVersion,
+          cheminPackage: cheminPackage || null,
+          capacitesDemandees,
+          versionGuidelineAcceptee: charteVersion,
+        }),
+      });
+
+      if (!response.ok) {
+        const corps = await response.json().catch(() => null);
+        setErreur(corps?.error ?? "Impossible d'envoyer la soumission.");
+        return;
+      }
+
+      suivreEvenementMetier("module_propose", { categorie: categorie || "aucune" });
+      setEnvoye(true);
+    } catch {
+      setErreur("Impossible d'envoyer la soumission.");
+    } finally {
+      setEnCours(false);
     }
-
-    setEnvoye(true);
   }
 
   if (envoye) {
@@ -165,7 +185,9 @@ export default function ProposerModulePage() {
           {charteVersion ? ` (version ${charteVersion})` : ""}
         </label>
         {erreur && <p role="alert">{erreur}</p>}
-        <button type="submit">Soumettre</button>
+        <button type="submit" disabled={enCours}>
+          {enCours ? "Envoi en cours…" : "Soumettre"}
+        </button>
       </form>
     </main>
   );

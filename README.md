@@ -23,6 +23,40 @@ développement, uniquement des exemples simulés), et les écrans GED, signature
 électronique et Pilotage (cadrés pour Sheets, à re-cadrer pour cette
 architecture).
 
+## Statut de livraison
+
+- **État : v1.0.0 LIVRÉE (2027-01-02)** — tag `v1.0.0` poussé + GitHub Release publiée + CI verte ×9 sur HEAD `63a74bb` (4f70309 corrigé) + e2e 3/3 + tests 1595+ PASS (1628 collectés, 127 fichiers).
+- **Addendum v1.0.1 (2027-01-02, post-livraison)** : campagne P0/P1 corrective livrée (idempotence webhook Stripe, unité monétaire centimes↔euros, atomicité/prorata, anti-surréservation, rate limit jeton public, intégration tests débloquée). Gates rapportés R23-vérifiés : CI principale verte (streak depuis run 218, dont runs 243/d876c0a et 241/48bc942) + Integration Tests run 18 **vert (premier de l'histoire)** + e2e 3/3. RSI5 re-validation : **86/100** sur zones re-auditées (38→86, NON validé R18 < 100) — résiduels ouverts (F5-01/F5-03/F6/F7, RSI5-R1/R2, 24 pending-approvals). Détail : addendum `docs/rapport-livraison-v1.0.0.md` § « Addendum v1.0.1 ».
+- Release : https://github.com/EpitronX/MidasERP/releases/tag/v1.0.0
+- Références : `docs/release-notes-v1.0.0.md`, `docs/rapport-livraison-v1.0.0.md`, `TERMINE.md`, `docs/livraison-checklist-operateur.md`.
+
+## Indicateur d'avancement de diffusion (27/12/2026)
+
+Suivi de la diffusion d'un événement sur les plateformes d'annonce
+(HelloAsso, Google Calendar, OpenAgenda, JDS, Infolocale, COZE, Linktree,
+plus Presse et Affichage en optionnel) : liste des plateformes paramétrable
+(`diffusionPlateformes`), une ligne de diffusion par événement × plateforme
+(`diffusion`), colonnes dérivées calculées à la lecture (jamais stockées :
+`src/lib/diffusion-calcul.ts`) — avancement ("3/7"), pourcentage, état (À
+commencer / En cours / Complète / En retard), échéance (date de l'événement
+− 14 jours), J-restants. Badge coloré sur l'écran Événements (clic = ouvre la
+fiche de diffusion), bloc "Diffusion des prochaines dates" sur /pilotage
+avec compteurs et lien "Voir les retards". "Communication lancée" reste une
+case manuelle ; elle passe automatiquement à Oui quand l'indicateur devient
+"Complète", sauf si `communicationForcee` a été posée (l'écran affiche alors
+"N/A"). Migration additive (`drizzle/0022_ajoute_diffusion.sql`), rien
+supprimé ; `npm run db:init-diffusion` pose les 9 plateformes par défaut et
+crée les lignes manquantes pour les événements déjà existants, de façon
+réexécutable sans risque.
+
+Décisions prises pour cette version (D1 à D5, à confirmer) : liste des
+plateformes paramétrable plutôt que fixe ; entité Diffusion séparée plutôt
+que des colonnes à cocher sur Événements ; livraison à la fois ici et en
+module Apps Script pour le classeur Sheets encore en production ; alertes
+J-30/J-21/J-14/J-7/J-0 affichées dans le tableau de bord uniquement, sans
+e-mail automatique dans cette version ; voir le fil de discussion du projet
+pour le détail.
+
 ## Architecture retenue
 
 - **Application** : Next.js (TypeScript), un seul projet pour le serveur et
@@ -45,9 +79,12 @@ architecture).
 - D13 : vérification de licence non bloquante (le client applicatif doit
   tolérer une absence de réponse du registre central).
 - D16 : registre central à colonnes typées, compatible Postgres dès le départ.
-- D18/D21/D22 : trois paliers (Essentiel, Pro, Custom), tarification
-  différenciée association vs PME, avec un seuil de ~81 000 €/an de recettes
-  faisant basculer une association vers la tarification PME.
+- D18/D21/D22 : **5 segments** (`association`, `pme`, `tiers_lieu`,
+  `auto_entrepreneur`, `comedy_clubs` — migration 0037, enums alignés
+  registre↔conteneur, seed 20 paliers) × 4 paliers (Essentiel, Pro, Custom,
+  Découverte). Tarification association vs PME conservée ; **grilles provisoires
+  tiers_lieu/auto_entrepreneur/comedy_clubs (réplique association) + plafonds
+  SAV proposés — à valider opérateur** (voir `docs/mapping-segments.md`).
 - D19 : facturation mensuelle et annuelle (annuel réduit, ~10 mois facturés
   sur 12).
 - D24/D25 (mis à jour) : conteneur et base Postgres dédiés par client, y
@@ -290,21 +327,105 @@ contrats/PV d'AG/fiches techniques, pré-calcul nocturne des analyses
 lourdes, moteur de suggestions avec validation humaine avant toute
 écriture, suite de tests de non-régression MCP (golden dataset).
 
+## Chatter (collaboration interne façon Odoo)
+
+Décidé par qcm (choix D-CHAT1/D-CHAT2) : fil d'activité et commentaires
+internes, posé sur les 5 fiches métier principales dès cette version
+(contacts, adhérents, artistes, événements, paiements) plutôt que sur une
+seule, le schéma actuel n'ayant pas de devis/commandes.
+
+- Composant générique `src/components/chatter/chatter.tsx`, branché sur
+  chaque fiche via une clé polymorphe `entiteType` + `entiteId`
+  (`chatter_messages`, voir `src/lib/chatter.ts` pour la liste fermée des
+  5 types couverts et leur association à la table de droits existante :
+  le chatter d'une fiche suit le droit déjà accordé sur cette fiche,
+  lecture pour voir le fil, écriture pour y poster).
+- **Mentions `@utilisateur`** : jeton `@[Nom](id)` inséré via la liste
+  déroulante au moment de la saisie (jamais un `@nom` libre, impossible à
+  résoudre de façon fiable en cas d'homonymes). Chaque mention crée une
+  ligne `chatter_mentions`, affichée dans `/notifications` (nouvel encart
+  "Mentions", à côté des préférences push existantes) et déclenche un
+  envoi push direct (`notifierMention`, `src/lib/push.ts`) : contrairement
+  aux catégories "financier"/"billetterie", pas de préférence
+  désactivable, être mentionné attend une réponse.
+- **Pièces jointes** : stockage dédié `stockage/chatter` (volume
+  `chatter_data`), distinct de la GED et non soumis à ses plafonds par
+  palier — fonctionnalité de base, pas une option payante. Mêmes formats
+  acceptés que la GED (pdf, jpeg, png), 10 Mo par fichier.
+- **Non couvert** : pas de notification WhatsApp pour une mention (le
+  canal WhatsApp existant reste réservé aux alertes financières/support,
+  voir "Notifications WhatsApp").
+
+## Sauvegardes chiffrées
+
+Décidé par qcm : sauvegarde quotidienne de la base de données et des
+fichiers (photos vitrine, documents GED, pièces jointes du chatter),
+chiffrée avant envoi vers un stockage objet compatible S3.
+
+- `scripts/sauvegarde-chiffree.sh` (service Docker `sauvegarde`, `crond`
+  d'Alpine, exécution à 2h chaque nuit) : `pg_dump` au format `custom`,
+  archive `tar` des volumes de fichiers, chiffrement avec
+  [age](https://age-encryption.org) par clé publique seule (ce conteneur
+  n'a jamais besoin de la clé privée de déchiffrement), puis envoi avec
+  `aws s3 cp --endpoint-url` (compatible avec tout hébergeur S3 : OVH,
+  Scaleway, Backblaze, AWS...).
+- Variables requises : `SAUVEGARDE_AGE_CLE_PUBLIQUE`,
+  `SAUVEGARDE_S3_ENDPOINT`, `SAUVEGARDE_S3_BUCKET` (+ `_REGION`,
+  `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY` selon l'hébergeur) — voir
+  `.env.example`. Sans elles, le service ne fait rien chaque nuit (même
+  logique que le service `cron` existant).
+- Générer la paire de clés avec `age-keygen -o cle-privee.txt` ; garder
+  `cle-privee.txt` hors de ce conteneur (coffre de l'association) : sans
+  elle, une sauvegarde n'est plus récupérable. `SAUVEGARDE_AGE_CLE_PUBLIQUE`
+  est la ligne "# public key:" affichée par `age-keygen`.
+- **Rotation** volontairement non scriptée ici (pas de suppression
+  automatique, cohérent avec le principe retenu partout ailleurs dans
+  l'application) : configurer une règle de cycle de vie côté bucket
+  (ex. suppression après 90 jours) plutôt qu'un script qui efface.
+- **Corrigé au passage** : les volumes `documents_data` (GED) et
+  `chatter_data` (chatter) étaient absents de `docker-compose.yml` alors
+  que `src/lib/documents-stockage.ts` documentait déjà un volume dédié —
+  les documents créés avant ce correctif survivent au conteneur tant qu'il
+  n'est pas recréé, mais le correctif évite qu'un redéploiement les perde.
+- **Non testé avec un vrai stockage S3 ni une vraie clé age** (aucun
+  fourni pendant le développement) : à vérifier avant la première
+  exécution réelle.
+
+## RGPD : anonymisation et conservation
+
+Rappel du cadrage retenu dans le thread "Cadrer la conformité RGPD et les
+consentements" (résolu le 26/12), complété ici pour l'adresse postale.
+
+- `POST /api/contacts/[id]/anonymiser` (droit à l'effacement, article 17) :
+  efface nom, e-mail, téléphone et désormais adresse (`src/lib/
+  anonymisation-contact.ts`) ; l'id et les liens vers adhésions, billets et
+  paiements restent intacts, ces tables ne stockant déjà aucune donnée
+  personnelle du contact, seulement sa clé — l'intégrité des écritures
+  comptables (conservation légale de 10 ans) n'est donc jamais affectée
+  par une anonymisation.
+- `GET /api/contacts/[id]/export` (droit à la portabilité, article 20)
+  inclut désormais l'adresse dans la fiche contact exportée.
+
+## Noyau comptable & conformité (v1.0.0)
+
+- **Grand Livre immuable** (migration 0038, `audit_log` append-only HMAC, trigger anti-UPDATE/DELETE, verrouillage optimiste `version`) + écritures comptables traçables.
+- **Prorata ASC 606 / NF525** (migration 0040, `ecritures_prorata`) : traçabilité prorata (additive). Voir dette connue pour points de consolidation.
+- **SEPA pain.001/pain.008 + Chorus Pro** : génération XML ISO 20022 (XSD), envoi asynchrone (file Postgres + cron), réconciliation webhook, dégradation silencieuse si non configuré.
+- **Idempotence API** : en-tête `Idempotency-Key`, table `clefs_idempotence` (migration 0039) + middleware `withIdempotence` sur routes mutantes.
+- **Sécurité transport/en-têtes** : CSP stricte à nonce + HSTS (HTTPS), headers sécurité (`X-Frame-Options: DENY`, exception `/widget` ; caméra uniquement `/billets/scan`).
+- **Chiffrement sensible** : AES-256-GCM pour données sensibles (IBAN / clés) au repos applicatif.
+- **API publique v1** : jetons Bearer signés Ed25519 (échange secret → jeton 1h), scopes fermés `table:droit`, rate-limit, révocation synchronisée (fenêtre bornée), OpenAPI 3.1 (`/api/public/docs`). Pagination API livrée sur `GET /api/evenements` et `GET /api/billets`.
+- **Migrations** : chaîne versionnée **0000 → 0040** (0033 absent réconcilié, journal idx 33, snapshot 0034 tracké) — additive uniquement, `npm run check:migrations` PASS.
+
 ## Limites connues (à arbitrer, pas des bugs)
 
-- **Pas de pagination ni de recherche** sur les listes (Événements, Contacts,
-  etc.) : acceptable au volume actuel d'une association, à revoir si le
-  volume de données grossit significativement.
-- **Pas de tests d'intégration** (requêtes HTTP réelles contre une base de
-  test) : seuls des tests unitaires existent (73, sur l'authentification,
-  l'autorisation, la validation et le limiteur de tentatives), faute de
-  base Postgres de test disponible dans cet environnement de
-  développement.
-- **Limiteur de tentatives de connexion en mémoire** (`src/lib/limiteur.ts`)
-  : efficace sur un serveur unique, mais se réinitialise à chaque
-  redémarrage et ne protège pas plusieurs instances derrière un répartiteur
-  de charge. À remplacer par un compteur partagé (Postgres/Redis) si
-  l'application tourne un jour sur plusieurs instances.
+- **Pagination/recherche UI** : absente sur la plupart des listes UI (Contacts, etc.). Pagination API livrée sur `GET /api/evenements` et `GET /api/billets` (`page`/`limit`, réponse `{data,total,page,limit}`) ; à généraliser.
+- **Tests d'intégration limités** (2 fichiers sous `src/integration/`, Testcontainers/Postgres réel, `npm run test:integration`) : couverture principalement unitaire (`npm test`, Vitest, hors `src/integration/**`). **Référence v1.0.0 : 1595+ tests PASS (1628 collectés) / 127 fichiers** (CI verte ×9 sur HEAD `63a74bb` ; e2e 3/3). Chiffre antérieur daté (1 436 / 45 échecs locaux) remplacé.
+- **Limiteur de tentatives de connexion = Postgres `rate_limit_counters`** (migration 0035, API async, multi-instance, fail-open documenté si DB indispo) : persistant, dégradation silencieuse si la base est injoignable.
+- **Dette P0/P1 connue (v1.0.0, à traiter avant/après go-live)** : P0 — idempotence webhook Stripe `invoice.paid`/`checkout.session.completed` (`src/app/api/stripe/webhook/route.ts`), unité monétaire ledger/prorata incohérente (risque ×100, `src/lib/ledger.ts`), `creerEcritureProrata` non transactionnel + sans trace `ecritures_prorata`, anti-sur-réservation non branchée sur `POST /api/billets`. P1 — rate limit jeton public `/api/cles-api/jeton`, immuabilité DB 0038 (trigger/UNIQUE) à renforcer, validation inline R22 formulaires, révocation session en mémoire (volatile), rate limit login fail-open. **Détail complet (fichier:ligne, mitigations) : `docs/rapport-livraison-v1.0.0.md` §6 « Dette connue post-v1.0.0 » + `TERMINE.md`.**
+- **Clés réelles non testées** : Stripe, DeepL, Brevo, S3/age — vérifier en mode test avant go-live ; dégradation silencieuse si absentes.
+- **Secrets central-only hors Compose** : `BREVO_QUOTA_CLE_INTERNE`, `API_PUBLIQUE_CLE_PRIVEE`, `STRIPE_WEBHOOK_SECRET` absents de `docker-compose*.yml` (injection hors Compose obligatoire, lacune documentée).
+- **Grilles 3 segments provisoires** : `auto_entrepreneur`, `comedy_club`, `autre` = réplique `association` (validation métier opérateur requise).
 
 ## Développement local
 
@@ -354,6 +475,39 @@ Une fois connecté, cet administrateur gère tous les autres comptes
 Un garde-fou empêche de supprimer ou désactiver le dernier administrateur
 actif, pour ne jamais se retrouver bloqué hors de l'application.
 
+> **Note** : `npm run db:seed` est idempotent (upsert paliers + réutilisation
+> compte Brevo par nom, plus de doublon/UUID régénéré). À lancer une fois
+> par base neuve par précaution.
+
+## Tests de non-régression (Playwright)
+
+En plus des tests unitaires (`npm test`, Vitest), des tests Playwright
+(`npm run test:e2e`) couvrent de bout en bout, dans un vrai navigateur
+(Chromium), les parcours métiers critiques :
+
+- Connexion (identifiants valides et invalides).
+- Événement puis vente d'un billet pour cet événement : le flux qui génère
+  les recettes de l'association.
+
+Voir `e2e/`. `e2e/global-setup.ts` applique les migrations puis crée un
+compte administrateur de test (jamais de données réelles, voir
+`e2e/fixtures.ts`) contre la base pointée par `DATABASE_URL` ; utilisez
+toujours une base dédiée aux tests, jamais celle d'un client réel.
+`playwright.config.ts` démarre l'application buildée (`npm run build` puis
+`npm run start`) sur un port dédié (3100 par défaut, `PORT_E2E`).
+
+```bash
+DATABASE_URL=postgres://midaserp:changeme@localhost:5432/midaserp_e2e \
+  SESSION_SECRET="un secret de test" \
+  npx playwright install --with-deps chromium && \
+  npm run build && npm run test:e2e
+```
+
+La CI (`.github/workflows/ci.yml`, job `e2e`) lance une base Postgres de
+service dédiée, jetable à chaque run. D'autres parcours (adhésion, paiement
+artiste) pourront s'ajouter au même dossier `e2e/` au fil des prochains
+chantiers.
+
 ## API publique
 
 Permet à un outil tiers de lire ou d'écrire dans MIDAS en dehors de
@@ -389,11 +543,12 @@ d'autres intégrations futures).
   toute clé API valide quel que soit son scope (table `demandesAmelioration`,
   même logique d'ouverture que le suivi d'erreurs). Lecture et traitement
   réservés au rôle "editeur".
-- **Non fait dans cette première version**, à ajouter avant un usage à
-  fort volume : limitation de débit par clé (prévoir de réutiliser le
-  principe de `src/lib/limiteur.ts`, paramétrée par palier ou par une
-  valeur fixe) et révocation immédiate des jetons déjà émis (aujourd'hui,
-  un jeton révoqué reste valide jusqu'à son expiration, au plus 1h).
+- **Rate limiting par clé API** : lecture 120 req/min, écriture 30 req/min
+  (Postgres `rate_limit_counters`, fail-open) + **quota licence 600 req/min
+  en DB** (table `abonnements.plafond_api_publique_par_minute`).
+- **Révocation jetons synchronisée** registre→conteneurs : sync delta TTL 5 min
+  + grâce 5 min → exposition résiduelle ~10 min (au lieu de 1 h), fail-closed
+  borné.
 - **Lacune préexistante constatée en marge de ce chantier** : les secrets
   réservés au registre central (`BREVO_QUOTA_CLE_INTERNE`,
   `STRIPE_WEBHOOK_SECRET`) ne sont déclarés dans aucun des fichiers
@@ -405,6 +560,8 @@ d'autres intégrations futures).
   que pour combler la lacune dans ce chantier.
 
 ## Déploiement : un conteneur et une base par client
+
+> **Références v1.0.0 (source de vérité déploiement)** : `docs/livraison-checklist-operateur.md` (checklist opérateur), `docker-compose.prod.yml` (stack prod), `TERMINE.md` (état livraison/dette), `docs/guide-livraison-demo.md`, `docs/runbook-deploiement-prod.md`, `docs/guide-demo.md`. Provisioning client : `scripts/provisionner-client.sh <sous-domaine> <client-id>`.
 
 Décision confirmée : chaque client (y compris au palier gratuit) a son
 propre conteneur applicatif et sa propre base Postgres, routés par
@@ -425,3 +582,88 @@ applicatif, donc aucun risque d'oubli de filtre entre clients.
 
 `scripts/arreter-client.sh nomduclient` arrête un client (la base est
 conservée dans son volume Docker, pas supprimée).
+
+## Observabilité
+
+Suivi des erreurs applicatives et des lenteurs API, en plus du suivi
+d'erreurs maison existant (table `erreurs_application`, page `/erreurs`,
+réservée à l'équipe MIDAS) qui reste la référence consultée au quotidien.
+Ce suivi technique vient en complément, pour corréler automatiquement les
+lenteurs API ou erreurs de code avec les frictions utilisateur remontées
+par le chantier d'analyse UX (OpenReplay).
+
+- **Backend** : [GlitchTip](https://glitchtip.com) auto-hébergé (licence
+  MIT), compatible avec le SDK JavaScript Sentry sans changement de code.
+  Choisi plutôt que Sentry self-hosted officiel, qui demande environ 14 à
+  16 Go de RAM et 4 coeurs rien que pour son propre socle (Kafka,
+  ClickHouse, Snuba...) — largement au-delà du VPS mutualisé de ce
+  projet — alors que GlitchTip tient avec 256 à 512 Mo de RAM.
+- **Instance** : une seule instance centrale pour tous les clients MIDAS
+  ERP (comme le registre central), avec un projet GlitchTip par client
+  déployé. Démarrage (une fois par VPS, à côté de `infra/` et d'un
+  éventuel `docker-compose.openreplay.yml`) :
+  ```bash
+  GLITCHTIP_SECRET_KEY=$(openssl rand -hex 32) GLITCHTIP_DB_PASSWORD=... \
+    GLITCHTIP_DOMAINE=observabilite.midaserp.com \
+    docker compose -p midaserp-observabilite \
+    -f docker-compose.observabilite.yml up -d
+  ```
+  Puis créer un projet (et son DSN) par client depuis l'interface
+  GlitchTip, et renseigner, côté conteneur de ce client,
+  `SENTRY_DSN`/`NEXT_PUBLIC_SENTRY_DSN` (voir `.env.example`).
+- **SDK** : `@sentry/nextjs`, initialisé côté serveur
+  (`src/sentry.server.config.ts`, branché par `src/instrumentation.ts`) et
+  côté client (`src/instrumentation-client.ts`). Capture les erreurs non
+  interceptées (serveur et client, additif à `src/lib/erreurs.ts`) et les
+  traces de performance (latence des appels API). Sans DSN configuré, le
+  SDK reste un no-op : aucune installation de GlitchTip n'est requise pour
+  faire tourner un conteneur client.
+- **RGPD** : par défaut, le SDK ne joint ni IP, ni cookies, ni en-têtes aux
+  évènements envoyés. Pas de rejeu de session ici (Session Replay Sentry
+  désactivé) : le rejeu de session est déjà couvert côté UX par OpenReplay,
+  pour éviter un double enregistrement.
+- **Corrélation avec OpenReplay** : `src/instrumentation-client.ts` écoute
+  un évènement `midas:openreplay-session-pret` (à déclencher par le
+  chantier OpenReplay une fois sa session démarrée) pour taguer les
+  évènements Sentry avec l'identifiant de session OpenReplay — voir le
+  commentaire dans ce fichier et
+  [l'intégration officielle OpenReplay ↔ Sentry](https://docs.openreplay.com/en/integrations/sentry).
+- **Limite connue** : pas d'upload des source maps de production vers
+  GlitchTip pour l'instant (pile d'appel potentiellement minifiée) ; à
+  ajouter via `withSentryConfig` une fois l'authentification GlitchTip en
+  place côté CI, si le besoin de piles lisibles en production se confirme.
+
+## Feature flags (Unleash)
+
+Pour déployer une amélioration UI progressivement (plutôt qu'à tous les
+clients d'un coup), une instance Unleash (open-source, auto-hébergée) est
+partagée par l'éditeur entre tous les clients, même principe que le
+registre central : ce n'est pas une donnée propre à un client, donc une
+seule instance suffit (voir `infra/docker-compose.yml`, services `unleash`
+et `unleash-db`, démarrés une fois par VPS avec Traefik).
+
+- **Utilisation côté code** : `fonctionnaliteActive("nom-du-flag")`
+  (`src/lib/feature-flags.ts`). Renvoie toujours `false` si `UNLEASH_URL`
+  n'est pas défini ou si Unleash est injoignable : jamais de fonctionnalité
+  qui apparaît ou disparaît par surprise à cause d'un problème réseau (même
+  philosophie de repli non bloquant que D13).
+- **Ciblage par client** : chaque appel transmet `CLIENT_ID` (même variable
+  que pour le registre central) comme propriété de contexte Unleash, pour
+  activer un flag sur un sous-ensemble de clients pendant un rollout
+  (stratégie "constraint" sur `clientId` dans l'interface Unleash).
+- **Configuration** : `UNLEASH_URL` et `UNLEASH_API_TOKEN` (voir
+  `.env.example`), déjà corrects par défaut en production
+  (`docker-compose.prod.yml`, les conteneurs clients joignent `unleash` par
+  son nom de service Docker sur le réseau partagé `midaserp_web`) ; à
+  renseigner manuellement seulement en développement local pour tester un
+  flag.
+- **Première connexion** : l'interface d'administration Unleash est à
+  `https://<UNLEASH_DOMAINE>` (voir `infra/.env.example`), réservée à
+  l'éditeur. Changez le mot de passe administrateur par défaut dès la
+  première connexion.
+- **Distinction avec le "store" de modules existant** (`src/lib/modules-client.ts`)
+  : les modules du store sont une offre commerciale payante par client
+  (facturation, catalogue). Les feature flags Unleash sont un outil
+  d'ingénierie pour l'éditeur (rollout progressif, A/B, retour en arrière
+  immédiat sans redéploiement) ; les deux mécanismes ne se recouvrent pas et
+  ne doivent pas être confondus.

@@ -1,0 +1,6 @@
+id: qa-before-push
+name: "Exige la QA avant tout push"
+condition: 'action === "push" && qaPassed !== true'
+effect: require_approval
+priority: 90
+require: true

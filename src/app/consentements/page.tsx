@@ -1,11 +1,31 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { consentements, contacts } from "@/db/schema-metier";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function ConsentementsPage() {
+  // Garde de rôle (défense en profondeur, même principe que /pilotage) :
+  // les consentements sont des PII (RGPD), la MATRICE est deny-by-default
+  // (`mc`/`pilotage`/`artiste` n'ont aucun droit sur `consentements`).
+  // Placée AVANT toute requête DB.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+
+  if (
+    !session ||
+    !estAutorise(session.role as Role, "consentements", "lecture")
+  ) {
+    redirect("/");
+  }
+
   const liste = await db
     .select({
       id: consentements.id,

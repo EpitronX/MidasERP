@@ -1,5 +1,9 @@
-import { notFound } from "next/navigation";
-import { obtenirMonTicket } from "@/lib/sav-registre";
+import { cookies } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
+import { consulterMonTicket } from "@/lib/sav-registre";
+import { idSchema } from "@/lib/validation";
 import ReponseTicketForm from "../reponse-ticket-form";
 
 export const dynamic = "force-dynamic";
@@ -16,12 +20,48 @@ export default async function SupportDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
-  const ticket = await obtenirMonTicket(id);
+  // Garde de rôle (défense en profondeur, même principe que /pilotage) :
+  // placée AVANT toute requête au registre central.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
 
-  if (ticket === undefined) {
+  if (!session || !estAutorise(session.role as Role, "tickets", "lecture")) {
+    redirect("/");
+  }
+
+  const { id } = await params;
+
+  // IDOR trans-locataire (audit P2 B1) : un identifiant non UUID ne part
+  // jamais vers le registre central, il est rejeté en 404 local.
+  if (!idSchema.safeParse(id).success) {
     notFound();
   }
+
+  const resultat = await consulterMonTicket(id);
+
+  // Registre central injoignable / non configuré / en erreur : on
+  // l'annonce plutôt que de simuler un 404 (audit P2-3, cf. B2 du rapport
+  // support) — seuls un ticket réellement absent (ou rattaché à un autre
+  // locataire) retombent sur le 404.
+  if (resultat.statut === "indisponible") {
+    return (
+      <main>
+        <h1>Support</h1>
+        <p>
+          Le service SAV est momentanément indisponible. Réessayez plus tard, ou
+          contactez MIDAS directement.
+        </p>
+      </main>
+    );
+  }
+
+  if (resultat.statut === "introuvable") {
+    notFound();
+  }
+
+  const ticket = resultat.ticket;
 
   return (
     <main>

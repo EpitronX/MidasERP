@@ -1,7 +1,12 @@
+import { cookies } from "next/headers";
+import { notFound, redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
-import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { documents } from "@/db/schema-metier";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
+import { gedActive } from "@/lib/ged-activation";
+import { idSchema } from "@/lib/validation";
 import BoutonSuppression from "@/components/bouton-suppression";
 import SignatureForm from "./signature-form";
 
@@ -19,7 +24,50 @@ export default async function DocumentPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  // Garde de rôle (défense en profondeur, même principe que /pilotage) :
+  // placée AVANT le gate module et toute requête DB.
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+
+  if (!session || !estAutorise(session.role as Role, "documents", "lecture")) {
+    redirect("/");
+  }
+
+  // Droits explicites de la session : suppression réservée à l'administrateur
+  // (MATRICE documents), écriture admin + gestionnaire → conditionnent
+  // respectivement le bouton de retrait et le formulaire de signature.
+  const peutSupprimer = estAutorise(
+    session.role as Role,
+    "documents",
+    "suppression",
+  );
+  const peutEditer = estAutorise(session.role as Role, "documents", "ecriture");
+
+  // Gate module (fail-closed) : même écran que la liste quand la GED n'est
+  // pas active sur le palier du client.
+  const active = await gedActive();
+
+  if (!active) {
+    return (
+      <main>
+        <h1>Documents</h1>
+        <p>
+          La GED (gestion électronique de documents) est réservée aux paliers
+          Pro et Custom.
+        </p>
+      </main>
+    );
+  }
+
   const { id } = await params;
+
+  // Validation de l'identifiant AVANT la requête : un id non-UUID ne part
+  // pas en base (404 propre, même comportement que les routes API).
+  if (!idSchema.safeParse(id).success) {
+    notFound();
+  }
 
   const [document] = await db
     .select()
@@ -46,10 +94,11 @@ export default async function DocumentPage({
           Télécharger ({document.nomOriginal})
         </a>
       </p>
-      {["contrat", "convention"].includes(document.typeDocument) && (
+      {["contrat", "convention", "devis"].includes(document.typeDocument) && (
         <SignatureForm
           documentId={document.id}
           statutSignature={document.statutSignature}
+          peutEditer={peutEditer}
         />
       )}
       <BoutonSuppression
@@ -57,6 +106,7 @@ export default async function DocumentPage({
         redirectionApres="/documents"
         libelle="Retirer"
         confirmation="Confirmez-vous le retrait de ce document ? Il reste archivé mais ne sera plus listé."
+        afficher={peutSupprimer}
       />
     </main>
   );

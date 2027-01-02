@@ -1,0 +1,5 @@
+{
+  "entry": ["src/app/**/*.{ts,tsx}", "src/lib/**/*.ts"],
+  "project": ["src/**/*.{ts,tsx}"],
+  "ignore": ["**/*.test.ts", "drizzle/**"]
+}

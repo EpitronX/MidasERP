@@ -1,7 +1,11 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { documents, evenements, artistes } from "@/db/schema-metier";
+import { estAutorise, type Role } from "@/lib/autorisation";
+import { verifierJetonSession } from "@/lib/auth";
 import { gedActive } from "@/lib/ged-activation";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +22,19 @@ const LIBELLES_TYPE: Record<string, string> = {
 };
 
 export default async function DocumentsPage() {
+  // Garde de rôle (défense en profondeur, même principe que /pilotage) :
+  // la MATRICE est deny-by-default, `artiste`/`mc`/`pilotage` n'ont aucun
+  // droit sur la table `documents`. Placée AVANT le gate module et toute
+  // requête DB : un rôle non autorisé ne doit pas même appeler gedActive().
+  const magasinCookies = await cookies();
+  const session = verifierJetonSession(
+    magasinCookies.get("session")?.value ?? "",
+  );
+
+  if (!session || !estAutorise(session.role as Role, "documents", "lecture")) {
+    redirect("/");
+  }
+
   const active = await gedActive();
 
   if (!active) {
@@ -50,7 +67,9 @@ export default async function DocumentsPage() {
   return (
     <main>
       <h1>Documents</h1>
-      <Link href="/documents/nouveau">Ajouter un document</Link>
+      {estAutorise(session.role as Role, "documents", "ecriture") && (
+        <Link href="/documents/nouveau">Ajouter un document</Link>
+      )}
       <table>
         <thead>
           <tr>

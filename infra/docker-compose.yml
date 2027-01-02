@@ -1,8 +1,18 @@
-# Reverse-proxy partagé du VPS : une seule instance pour tous les clients,
-# qui route chaque sous-domaine (nomduclient.midaserp.com) vers le
-# conteneur du bon client (découverte automatique via les labels Docker,
-# cf. docker-compose.yml à la racine). Ne contient aucune donnée client :
-# juste le routage et les certificats TLS.
+# Infrastructure partagée du VPS : une seule fois par serveur, rien de
+# spécifique à un client.
+# - traefik : reverse-proxy qui route chaque sous-domaine
+#   (nomduclient.midaserp.com) vers le conteneur du bon client
+#   (découverte automatique par labels Docker, cf. docker-compose.yml à la
+#   racine). Ne contient aucune donnée client : juste le routage et les
+#   certificats TLS.
+# - unleash/unleash-db : feature flags (open-source, auto-hébergé),
+#   instance unique partagée par l'éditeur pour piloter le déploiement
+#   progressif des améliorations UI sur tous les clients (comme le
+#   registre central, pas une donnée propre à un client). Les conteneurs
+#   clients la joignent via le réseau `web` (nom de service Docker
+#   "unleash", cf. UNLEASH_URL dans docker-compose.yml à la racine) ;
+#   l'interface d'administration est exposée via Traefik pour l'éditeur
+#   seul (voir .env.example : UNLEASH_DOMAINE).
 services:
   traefik:
     image: traefik:v3.3
@@ -28,9 +38,49 @@ services:
       - web
     restart: unless-stopped
 
+  unleash-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: unleash
+      POSTGRES_PASSWORD: ${UNLEASH_DB_PASSWORD:?UNLEASH_DB_PASSWORD doit être défini (voir .env.example)}
+      POSTGRES_DB: unleash
+    volumes:
+      - unleash_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unleash -d unleash"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  unleash:
+    image: unleashorg/unleash-server:6
+    environment:
+      DATABASE_URL: postgres://unleash:${UNLEASH_DB_PASSWORD:?UNLEASH_DB_PASSWORD doit être défini (voir .env.example)}@unleash-db/unleash
+      DATABASE_SSL: "false"
+      # Jeton API préconfiguré, lu par chaque conteneur client
+      # (UNLEASH_API_TOKEN, voir docker-compose.yml à la racine) : évite de
+      # créer le jeton à la main dans l'interface à chaque nouveau client.
+      INIT_CLIENT_API_TOKENS: ${UNLEASH_API_TOKEN:?UNLEASH_API_TOKEN doit être défini (voir .env.example)}
+    depends_on:
+      unleash-db:
+        condition: service_healthy
+    networks:
+      - default
+      - web
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=midaserp_web
+      - traefik.http.routers.unleash.rule=Host(`${UNLEASH_DOMAINE:?UNLEASH_DOMAINE doit être défini (voir .env.example)}`)
+      - traefik.http.routers.unleash.entrypoints=websecure
+      - traefik.http.routers.unleash.tls.certresolver=midaserp
+      - traefik.http.services.unleash.loadbalancer.server.port=4242
+    restart: unless-stopped
+
 networks:
   web:
     name: midaserp_web
 
 volumes:
   traefik_certs:
+  unleash_db_data:

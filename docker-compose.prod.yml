@@ -16,6 +16,11 @@ services:
       # Plafond d'annuaire (contacts e-mail) du palier de ce client ; absent
       # = Pro/Custom, pas de limite. Décidé au palier Essentiel : 150.
       PLAFOND_CONTACTS_EMAIL: ${PLAFOND_CONTACTS_EMAIL:-}
+      # Quotas GED du palier de ce client : taille max par fichier en Mo
+      # (vide = défaut 10) et nombre de documents actifs (vide = illimité).
+      # Voir src/lib/documents-stockage.ts et .env.example.
+      PLAFOND_DOCUMENTS_MO: ${PLAFOND_DOCUMENTS_MO:-}
+      PLAFOND_DOCUMENTS_NOMBRE: ${PLAFOND_DOCUMENTS_NOMBRE:-}
       # Pages publiques (vitrine) : nombre de pages (absent = illimité) et
       # de photos par page (absent = 1, inclus même au palier gratuit).
       PLAFOND_PAGES_PUBLIQUES: ${PLAFOND_PAGES_PUBLIQUES:-}
@@ -31,10 +36,22 @@ services:
       VITRINE_PORTFOLIO_ACTIVE: ${VITRINE_PORTFOLIO_ACTIVE:-false}
       REGISTRE_URL: ${REGISTRE_URL:-}
       CLIENT_ID: ${CLIENT_ID:-}
+      CLES_API_CLE_INTERNE: ${CLES_API_CLE_INTERNE:-}
+      # Feature flags (Unleash) : instance unique partagée par l'éditeur,
+      # joignable sur le réseau "web" par son nom de service Docker (voir
+      # infra/docker-compose.yml). UNLEASH_API_TOKEN : même valeur que
+      # UNLEASH_API_TOKEN dans infra/.env (jeton de lecture, pas une
+      # donnée sensible propre au client).
+      UNLEASH_URL: ${UNLEASH_URL:-http://unleash:4242/api/}
+      UNLEASH_API_TOKEN: ${UNLEASH_API_TOKEN:-}
       # API publique : clé publique Ed25519 du registre central, pour
       # vérifier localement les jetons émis par /api/cles-api/jeton (voir
       # .env.example et README "API publique").
       API_PUBLIQUE_CLE_PUBLIQUE: ${API_PUBLIQUE_CLE_PUBLIQUE:-}
+      # Observabilité technique (voir README "Observabilité") : DSN du
+      # projet GlitchTip propre à ce client. Absent = SDK Sentry inactif.
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
     networks:
       - default
       - web
